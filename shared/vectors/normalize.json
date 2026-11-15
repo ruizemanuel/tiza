@@ -71,5 +71,15 @@
   {"type":"integer","raw":"“7”","expect":{"kind":"invalid","raw":"“7”"}},
   {"type":"word","raw":"PINGÜINO","expect":{"kind":"value","canonical":"pinguino"}},
   {"type":"word","raw":"abcdefghijklmnopqrstuvwx","expect":{"kind":"value","canonical":"abcdefghijklmnopqrstuvwx"}},
-  {"type":"word","raw":"abcdefghijklmnopqrstuvwxy","expect":{"kind":"invalid","raw":"abcdefghijklmnopqrstuvwxy"}}
+  {"type":"word","raw":"abcdefghijklmnopqrstuvwxy","expect":{"kind":"invalid","raw":"abcdefghijklmnopqrstuvwxy"}},
+  {"type":"integer","raw":"' 7 '","expect":{"kind":"value","canonical":"7"}},
+  {"type":"integer","raw":"\" \"","expect":{"kind":"blank"}},
+  {"type":"fraction","raw":"0/5","expect":{"kind":"value","canonical":"0/5"}},
+  {"type":"fraction","raw":"01/02","expect":{"kind":"value","canonical":"1/2"}},
+  {"type":"fraction","raw":"00012/5","expect":{"kind":"invalid","raw":"00012/5"}},
+  {"type":"integer","raw":"\uff17","expect":{"kind":"value","canonical":"7"}},
+  {"type":"fraction","raw":"\uff11½","expect":{"kind":"value","canonical":"1 1/2"}},
+  {"type":"fraction","raw":"1\u00a01/2","expect":{"kind":"value","canonical":"1 1/2"}},
+  {"type":"integer","raw":"7\n","expect":{"kind":"value","canonical":"7"}},
+  {"type":"fraction","raw":"1\t1/2","expect":{"kind":"value","canonical":"1 1/2"}}
 ]
