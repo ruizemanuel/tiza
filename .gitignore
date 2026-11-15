@@ -1,0 +1,8 @@
+node_modules
+dist
+.env.local
+GoogleService-Info.plist
+eval/private/
+.firebase
+DerivedData
+xcuserdata

@@ -1,0 +1,11 @@
+{
+  "name": "tiza",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "web"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present"
+  }
+}
