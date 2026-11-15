@@ -81,5 +81,15 @@
   {"type":"fraction","raw":"\uff11½","expect":{"kind":"value","canonical":"1 1/2"}},
   {"type":"fraction","raw":"1\u00a01/2","expect":{"kind":"value","canonical":"1 1/2"}},
   {"type":"integer","raw":"7\n","expect":{"kind":"value","canonical":"7"}},
-  {"type":"fraction","raw":"1\t1/2","expect":{"kind":"value","canonical":"1 1/2"}}
+  {"type":"fraction","raw":"1\t1/2","expect":{"kind":"value","canonical":"1 1/2"}},
+  {"type":"decimal","raw":"-3,5","expect":{"kind":"value","canonical":"-3.5"}},
+  {"type":"percent","raw":"-12,5%","expect":{"kind":"value","canonical":"-12.5"}},
+  {"type":"decimal","raw":"123456789,5","expect":{"kind":"value","canonical":"123456789.5"}},
+  {"type":"decimal","raw":"1234567890,5","expect":{"kind":"invalid","raw":"1234567890,5"}},
+  {"type":"decimal","raw":"3.","expect":{"kind":"invalid","raw":"3."}},
+  {"type":"fraction","raw":"1234","expect":{"kind":"value","canonical":"1234"}},
+  {"type":"fraction","raw":"12345","expect":{"kind":"invalid","raw":"12345"}},
+  {"type":"fraction","raw":"1234 1/2","expect":{"kind":"value","canonical":"1234 1/2"}},
+  {"type":"fraction","raw":"12345 1/2","expect":{"kind":"invalid","raw":"12345 1/2"}},
+  {"type":"fraction","raw":"1/12345","expect":{"kind":"invalid","raw":"1/12345"}}
 ]
