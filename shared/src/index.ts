@@ -9,3 +9,11 @@ export type {
   ReadingKind,
 } from './reading/types';
 export { resolveBox } from './reading/consensus';
+export type { Point, Rect, SlipLayout } from './layout/layout';
+export { LAYOUT_T1, PX_PER_MM, boxRects, boxesViewRect, qrCorners } from './layout/layout';
+export type { QrPayload } from './layout/qrPayload';
+export { decodeQr, encodeQr, newTicketId } from './layout/qrPayload';
+export type { Mat3 } from './layout/homography';
+export { applyHomography, solveHomography } from './layout/homography';
+export type { MatchFailure, QrDetection, SlipMatch } from './layout/matchSlip';
+export { matchSlip } from './layout/matchSlip';

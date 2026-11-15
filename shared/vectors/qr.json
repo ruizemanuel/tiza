@@ -1,0 +1,13 @@
+[
+  {"text":"T1:K3F9X2A7:17:A","expect":{"layoutId":"T1","ticketId":"K3F9X2A7","seat":17,"corner":"A"}},
+  {"text":"T1:TEST0001:1:B","expect":{"layoutId":"T1","ticketId":"TEST0001","seat":1,"corner":"B"}},
+  {"text":"T1:TEST0001:99:A","expect":{"layoutId":"T1","ticketId":"TEST0001","seat":99,"corner":"A"}},
+  {"text":"T1:TEST0001:0:A","expect":null},
+  {"text":"T1:TEST0001:100:A","expect":null},
+  {"text":"T1:test0001:17:A","expect":null},
+  {"text":"T1:TESTI001:17:A","expect":null},
+  {"text":"T2:TEST0001:17:A","expect":null},
+  {"text":"T1:TEST0001:17:C","expect":null},
+  {"text":"https://example.com","expect":null},
+  {"text":"","expect":null}
+]
