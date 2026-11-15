@@ -1,0 +1,300 @@
+[
+  {
+    "name": "#1 dos primarias iguales se aceptan",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"48","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2}
+    ],
+    "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+  },
+  {
+    "name": "#2 primarias distintas: disputa",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2}
+    ],
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null}
+  },
+  {
+    "name": "#3 el árbitro da la razón a la segunda",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"48","at":3}
+    ],
+    "expect": {"status":"arbitrated","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter"}
+  },
+  {
+    "name": "#4 el árbitro no coincide con ninguna",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"40","at":3}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["40","49","48"],"resolvedBy":null}
+  },
+  {
+    "name": "#5 sin autoaceptar va a revisión",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": false},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"48","at":3}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null}
+  },
+  {
+    "name": "#6 dos primarias en blanco",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"","at":2}
+    ],
+    "expect": {"status":"blank","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+  },
+  {
+    "name": "#7 blanco contra valor",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2}
+    ],
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["7"],"resolvedBy":null}
+  },
+  {
+    "name": "#8 una sola primaria: pendiente",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1}
+    ],
+    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null}
+  },
+  {
+    "name": "#9 dos lecturas del mismo lector",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":2}
+    ],
+    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null}
+  },
+  {
+    "name": "#10 fracción resuelta por el docente",
+    "type": "fraction",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"2/5","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"2/3","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"2/5","at":3}
+    ],
+    "expect": {"status":"reviewed","value":"2/5","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+  },
+  {
+    "name": "#11 el docente marca ilegible",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"1","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"","mark":"illegible","at":3}
+    ],
+    "expect": {"status":"reviewed","value":null,"blank":false,"illegible":true,"candidates":[],"resolvedBy":"teacher"}
+  },
+  {
+    "name": "#12 dos inválidos iguales no coinciden",
+    "type": "word",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"gato negro","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"gato negro","at":2}
+    ],
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null}
+  },
+  {
+    "name": "#13 decimal con coma y con punto",
+    "type": "decimal",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"3,25","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"3.25","at":2}
+    ],
+    "expect": {"status":"accepted","value":"3.25","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+  },
+  {
+    "name": "#14 el árbitro no pisa un consenso",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"9","at":3}
+    ],
+    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+  },
+  {
+    "name": "#15 el árbitro coincide en blanco",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"","at":3}
+    ],
+    "expect": {"status":"arbitrated","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"arbiter"}
+  },
+  {
+    "name": "#16 a igual at desempata readerId",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":1}
+    ],
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null}
+  },
+  {
+    "name": "#17 el docente deja en blanco",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"1","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"","at":3}
+    ],
+    "expect": {"status":"reviewed","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+  },
+  {
+    "name": "#18 texto inválido del docente, literal",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"1","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":" 3 cm","at":3}
+    ],
+    "expect": {"status":"reviewed","value":" 3 cm","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+  },
+  {
+    "name": "#19 vale la última lectura del docente",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"1","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"5","at":3},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"6","at":4}
+    ],
+    "expect": {"status":"reviewed","value":"6","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+  },
+  {
+    "name": "#20 el árbitro inválido no es candidato",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"48 cm","at":3}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null}
+  },
+  {
+    "name": "#21 deciden los dos primeros readerId",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2},
+      {"readerId":"cloud:gemini-3.8-flash:boxes_view","kind":"boxes_view","source":"IN_CLOUD","raw":"9","at":3}
+    ],
+    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+  },
+  {
+    "name": "#22 vale el último árbitro",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"40","at":3},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"48","at":4}
+    ],
+    "expect": {"status":"arbitrated","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter"}
+  },
+  {
+    "name": "#23 sin autoaceptar, árbitro en blanco",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": false},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"","at":3}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["7"],"resolvedBy":null}
+  },
+  {
+    "name": "#24 de cada lector vale la primera",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"9","at":2},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":3}
+    ],
+    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+  },
+  {
+    "name": "#25 el árbitro no cuenta como primaria",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"7","at":2}
+    ],
+    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null}
+  },
+  {
+    "name": "#26 primaria inválida contra valor",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"48 cm","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2}
+    ],
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["48"],"resolvedBy":null}
+  },
+  {
+    "name": "#27 el docente pisa un consenso",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"9","at":3}
+    ],
+    "expect": {"status":"reviewed","value":"9","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+  },
+  {
+    "name": "#28 el árbitro da la razón a la primera",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"49","at":3}
+    ],
+    "expect": {"status":"arbitrated","value":"49","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter"}
+  }
+]
