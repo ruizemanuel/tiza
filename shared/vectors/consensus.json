@@ -160,10 +160,10 @@
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":1}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"48","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"49","at":1}
     ],
-    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null}
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null}
   },
   {
     "name": "#17 el docente deja en blanco",
@@ -296,5 +296,67 @@
       {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"49","at":3}
     ],
     "expect": {"status":"arbitrated","value":"49","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter"}
+  },
+  {
+    "name": "#29 a igual raw, la marca va última",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"1","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"7","at":3},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"7","mark":"illegible","at":3}
+    ],
+    "expect": {"status":"reviewed","value":null,"blank":false,"illegible":true,"candidates":[],"resolvedBy":"teacher"}
+  },
+  {
+    "name": "#30 a igual readerId desempata raw",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"9","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2}
+    ],
+    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+  },
+  {
+    "name": "#31 readerId por unidades de código",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"Z:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
+      {"readerId":"a:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":1}
+    ],
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null}
+  },
+  {
+    "name": "#32 el docente sin otras lecturas",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"7","at":1}
+    ],
+    "expect": {"status":"reviewed","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+  },
+  {
+    "name": "#33 marca ignorada fuera del docente",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","mark":"illegible","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2}
+    ],
+    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+  },
+  {
+    "name": "#34 dos lectores de nube coinciden",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:gemini-3.8-flash:boxes_view","kind":"boxes_view","source":"IN_CLOUD","raw":"48","at":1},
+      {"readerId":"cloud:gemini-3.5-flash-lite:boxes_view","kind":"boxes_view","source":"IN_CLOUD","raw":"48","at":2}
+    ],
+    "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
   }
 ]

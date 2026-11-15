@@ -11,4 +11,9 @@ describe('resolveBox', () => {
     const reversed = [...v.readings].reverse();
     expect(resolveBox(v.type as never, reversed as never, v.policy)).toEqual(v.expect);
   });
+  it('no modifica el arreglo de lecturas', () => {
+    const v = vectors[21]; // #22, cuatro lecturas
+    const frozen = Object.freeze([...v.readings].reverse());
+    expect(resolveBox(v.type as never, frozen as never, v.policy)).toEqual(v.expect);
+  });
 });

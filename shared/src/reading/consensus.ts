@@ -4,12 +4,12 @@ import type { BoxState, BoxStatus, ConsensusPolicy, Reading } from './types';
 
 type ResolvedBy = BoxState['resolvedBy'];
 
-/** Orden total: `at`, luego `readerId`, luego `raw`. Cadenas con `<`, nunca con localeCompare. */
+/** Orden total: `at`, `readerId`, `raw` y, al final, la marca. Cadenas con `<`, nunca con localeCompare. */
 function byOrder(a: Reading, b: Reading): number {
   if (a.at !== b.at) return a.at < b.at ? -1 : 1;
   if (a.readerId !== b.readerId) return a.readerId < b.readerId ? -1 : 1;
   if (a.raw !== b.raw) return a.raw < b.raw ? -1 : 1;
-  return 0;
+  return Number(a.mark === 'illegible') - Number(b.mark === 'illegible'); // sin marca va antes
 }
 
 function state(status: BoxStatus, resolvedBy: ResolvedBy, fields: Partial<BoxState> = {}): BoxState {
