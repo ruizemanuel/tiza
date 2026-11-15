@@ -1,7 +1,8 @@
 import type { AnswerType, EquivalenceOptions, Normalized } from './types';
 
-// Dígito pegado a ¼ ½ ¾, U+2150–U+215E o U+2189. Va antes de NFKC: 1½ → 1 ½ → 1 1⁄2, nunca 11⁄2.
-const DIGIT_BEFORE_VULGAR_FRACTION = /(\p{Nd})(?=[¼-¾⅐-⅞↉])/gu;
+// Primer carácter de cada contacto entre un dígito y ¼ ½ ¾, U+2150–U+215E o U+2189, de cualquier lado.
+// Se le agrega un espacio antes de NFKC: 1½ → 1 1⁄2 (nunca 11⁄2) y ½3 → 1⁄2 3 (nunca 1⁄23).
+const FRACTION_CHAR_TOUCHING_DIGIT = /\p{Nd}(?=[¼-¾⅐-⅞↉])|[¼-¾⅐-⅞↉](?=\p{Nd})/gu;
 const WRAPPERS = ['"', "'", '`'];
 
 const INTEGER = /^([+-]?)([0-9]{1,9})$/;
@@ -87,7 +88,7 @@ const CANONICAL: Record<AnswerType, (cleaned: string) => string | null> = {
 
 export function normalizeAnswer(type: AnswerType, raw: string | null | undefined): Normalized {
   let text = String(raw ?? '');
-  if (type === 'fraction') text = text.replace(DIGIT_BEFORE_VULGAR_FRACTION, '$1 ');
+  if (type === 'fraction') text = text.replace(FRACTION_CHAR_TOUCHING_DIGIT, '$& ');
   const cleaned = cleanCommon(text);
   if (cleaned === '') return { kind: 'blank' };
   const canonical = CANONICAL[type](cleaned);

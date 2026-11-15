@@ -22,6 +22,7 @@
   {"type":"fraction","raw":"10/12","expect":{"kind":"value","canonical":"10/12"}},
   {"type":"fraction","raw":"½","expect":{"kind":"value","canonical":"1/2"}},
   {"type":"fraction","raw":"1½","expect":{"kind":"value","canonical":"1 1/2"}},
+  {"type":"fraction","raw":"½3","expect":{"kind":"invalid","raw":"1/2 3"}},
   {"type":"fraction","raw":"2","expect":{"kind":"value","canonical":"2"}},
   {"type":"fraction","raw":"3/0","expect":{"kind":"invalid","raw":"3/0"}},
   {"type":"fraction","raw":"3/4/5","expect":{"kind":"invalid","raw":"3/4/5"}},
