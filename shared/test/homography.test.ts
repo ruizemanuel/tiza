@@ -26,6 +26,11 @@ it('tolera un píxel de ruido en las esquinas', () => {
   }));
   expect(close(applyHomography(h, { x: 92, y: 80 }), project(truth)({ x: 92, y: 80 }), 3)).toBe(true);
 });
+it('funciona con la foto girada 90 grados', () => {
+  const rot90: Mat3 = [0, -14, 1500, 14, 0, 100, 0, 0, 1];
+  const h = solveHomography(mm.map((from) => ({ from, to: project(rot90)(from) })));
+  expect(close(applyHomography(h, { x: 8, y: 69 }), { x: 534, y: 212 }, 1e-6)).toBe(true);
+});
 it('exige al menos 4 pares', () => {
   expect(() => solveHomography(mm.slice(0, 3).map((from) => ({ from, to: from })))).toThrow();
 });

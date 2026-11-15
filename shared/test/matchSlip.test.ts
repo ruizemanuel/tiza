@@ -9,6 +9,13 @@ const a17 = det('T1:TEST0001:17:A', 'A');
 const b17 = det('T1:TEST0001:17:B', 'B');
 const b17ThreeCorners = { ...b17, corners: b17.corners.slice(0, 3) };
 const a17NaN = { ...a17, corners: [{ x: NaN, y: a17.corners[0].y }, ...a17.corners.slice(1)] };
+// Esquinas en otro orden: rotate(d, 1) da [TR, BR, BL, TL]; rotate(d, 2), [BR, BL, TL, TR].
+const rotate = (d: typeof a17, k: number) => ({ ...d, corners: d.corners.map((_, i) => d.corners[(i + k) % 4]) });
+const collapse = (d: typeof a17) => ({ ...d, corners: d.corners.map(() => ({ x: 500, y: 500 })) });
+// El mismo ruido de 'tolera un píxel de ruido en las esquinas' (homography.test.ts), A y después B.
+const noise = [0.8, -0.6, 0.3, -0.9, 0.5, 0.7, -0.4, 0.2];
+const noisy = (d: typeof a17, first: number) =>
+  ({ ...d, corners: d.corners.map((p, i) => ({ x: p.x + noise[first + i], y: p.y - noise[first + i] })) });
 
 it('acepta una tira con sus dos QR', () => {
   const r = matchSlip(LAYOUT_T1, [det('T1:TEST0001:17:A', 'A'), det('T1:TEST0001:17:B', 'B')]);
@@ -25,6 +32,12 @@ it.each([
   ['multiple_slips', [det('T1:TEST0001:17:A', 'A'), det('T1:TEST0001:17:A', 'A'), det('T1:TEST0001:17:B', 'B')]],
   ['bad_geometry', [a17, b17ThreeCorners]],
   ['bad_geometry', [a17NaN, b17]],
+  ['bad_geometry', [a17, rotate(b17, 1)]],
+  ['bad_geometry', [rotate(a17, 2), rotate(b17, 2)]],
+  ['bad_geometry', [collapse(a17), collapse(b17)]],
+  ['bad_geometry', [collapse(a17), b17]],
+  ['bad_geometry', [a17, { text: b17.text }]],
+  ['bad_geometry', [{ ...a17, corners: [null, ...a17.corners.slice(1)] }, b17]],
 ])('rechaza con %s', (reason, detections) => {
   expect(matchSlip(LAYOUT_T1, detections as never)).toEqual({ ok: false, reason });
 });
@@ -36,11 +49,10 @@ it('con detecciones exactas el residuo es casi cero', () => {
   const r = matchSlip(LAYOUT_T1, [a17, b17]);
   expect(r.ok && r.slip.residualPx).toBeLessThan(1e-6);
 });
-it('el residuo delata las esquinas de B rotadas un lugar', () => {
-  const [tl, tr, br, bl] = b17.corners;
-  const r = matchSlip(LAYOUT_T1, [a17, { ...b17, corners: [tr, br, bl, tl] }]);
+it('acepta un píxel de ruido en las esquinas', () => {
+  const r = matchSlip(LAYOUT_T1, [noisy(a17, 0), noisy(b17, 4)]);
   expect(r.ok).toBe(true);
-  expect(r.ok && r.slip.residualPx).toBeGreaterThan(10);
+  expect(r.ok && r.slip.residualPx).toBeLessThan(3);
 });
 it('endereza la foto cabeza abajo a la misma tira', () => {
   const rot180: Mat3 = [-14, 0, 3060, 0, -14, 1500, 0, 0, 1];

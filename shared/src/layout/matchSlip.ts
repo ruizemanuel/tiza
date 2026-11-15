@@ -7,13 +7,27 @@ export type MatchFailure = 'no_qr' | 'bad_payload' | 'one_qr' | 'multiple_slips'
 /** `residualPx`: mayor distancia, en píxeles de la foto, entre una esquina detectada y su esquina del diseño proyectada. */
 export interface SlipMatch { ticketId: string; seat: number; slipToImage: Mat3; residualPx: number }
 
+/** Tope grueso de `residualPx / escala`, en mm de la tira: igual a `cropInset`; con más, el recorte pisa el borde impreso. */
+export const MAX_RESIDUAL_MM = 1.5;
+
 type Pair = { from: Point; to: Point };
+
+function isFinitePoint(p: unknown): boolean {
+  return typeof p === 'object' && p !== null && Number.isFinite((p as Point).x) && Number.isFinite((p as Point).y);
+}
 
 /** Pares mm → píxeles de las cuatro esquinas de un QR; null si no son 4 esquinas finitas. */
 function cornerPairs(layout: SlipLayout, d: QrDetection, corner: 'A' | 'B'): Pair[] | null {
-  if (d.corners.length !== 4) return null;
-  if (!d.corners.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))) return null;
+  const corners: unknown = d.corners;
+  if (!Array.isArray(corners) || corners.length !== 4 || !corners.every(isFinitePoint)) return null;
   return qrCorners(layout, corner).map((from, i) => ({ from, to: d.corners[i] }));
+}
+
+/** Suma de los 4 lados TL→TR→BR→BL→TL, en píxeles. */
+function perimeter(c: Point[]): number {
+  let s = 0;
+  for (let i = 0; i < 4; i++) s += Math.hypot(c[(i + 1) % 4].x - c[i].x, c[(i + 1) % 4].y - c[i].y);
+  return s;
 }
 
 function solve(pairs: Pair[]): Mat3 | null {
@@ -49,6 +63,9 @@ export function matchSlip(layout: SlipLayout, detections: QrDetection[]):
   const pairsA = cornerPairs(layout, a[0].d, 'A');
   const pairsB = cornerPairs(layout, b[0].d, 'B');
   if (!pairsA || !pairsB) return { ok: false, reason: 'bad_geometry' };
+  // Escala de la foto, en píxeles por mm, medida con los 8 lados detectados.
+  const scale = (perimeter(a[0].d.corners) + perimeter(b[0].d.corners)) / (8 * layout.qrSize);
+  if (!(Number.isFinite(scale) && scale > 0)) return { ok: false, reason: 'bad_geometry' };
   const pairs = [...pairsA, ...pairsB];
   const slipToImage = solve(pairs);
   if (!slipToImage) return { ok: false, reason: 'bad_geometry' };
@@ -58,5 +75,7 @@ export function matchSlip(layout: SlipLayout, detections: QrDetection[]):
     const p = applyHomography(slipToImage, from);
     residualPx = Math.max(residualPx, Math.hypot(p.x - to.x, p.y - to.y));
   }
+  // Tope grueso: esquinas en otro orden o colapsadas, no ruido.
+  if (!Number.isFinite(residualPx) || residualPx / scale > MAX_RESIDUAL_MM) return { ok: false, reason: 'bad_geometry' };
   return { ok: true, slip: { ticketId, seat, slipToImage, residualPx } };
 }
