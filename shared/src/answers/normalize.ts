@@ -1,8 +1,16 @@
 import type { AnswerType, EquivalenceOptions, Normalized } from './types';
 
-// Primer carácter de cada contacto entre un dígito y ¼ ½ ¾, U+2150–U+215E o U+2189, de cualquier lado.
-// Se le agrega un espacio antes de NFKC: 1½ → 1 1⁄2 (nunca 11⁄2) y ½3 → 1⁄2 3 (nunca 1⁄23).
-const FRACTION_CHAR_TOUCHING_DIGIT = /\p{Nd}(?=[¼-¾⅐-⅞↉])|[¼-¾⅐-⅞↉](?=\p{Nd})/gu;
+// Caracteres de fracción admitidos: ¼ ½ ¾, U+2150–U+215E y U+2189.
+const FRACTION_CHAR = String.raw`[\u00BC-\u00BE\u2150-\u215E\u2189]`;
+// Cualquier otro carácter `No` (superíndices, subíndices, dígitos en círculo, U+215F) invalida la
+// respuesta: NFKC lo fundiría con los dígitos vecinos (7² → 72).
+const COMPATIBILITY_DIGIT = new RegExp(String.raw`(?!${FRACTION_CHAR})\p{No}`, 'u');
+// Primer carácter de cada contacto entre un dígito y un carácter de fracción, de cualquier lado.
+// Se le agrega un espacio antes de NFKC: 1½ queda 1 1/2 (nunca 11/2) y ½3 queda 1/2 3 (nunca 1/23).
+const FRACTION_CHAR_TOUCHING_DIGIT = new RegExp(
+  String.raw`\p{Nd}(?=${FRACTION_CHAR})|${FRACTION_CHAR}(?=\p{Nd})`,
+  'gu',
+);
 const WRAPPERS = ['"', "'", '`'];
 
 const INTEGER = /^([+-]?)([0-9]{1,9})$/;
@@ -13,14 +21,18 @@ const CHOICE = /^[A-D]$/;
 const WORD = /^[a-zñ]{1,24}$/;
 const UNACCENTED: Record<string, string> = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ü: 'u' };
 
+function collapseSpaces(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
 /** Limpieza común. Su resultado es también el `raw` de un inválido. */
 function cleanCommon(text: string): string {
-  let s = text
-    .normalize('NFKC')
-    .replace(/[⁄∕]/g, '/') // barra de fracción, barra de división
-    .replace(/−/g, '-') // signo menos
-    .replace(/\s+/g, ' ')
-    .trim();
+  let s = collapseSpaces(
+    text
+      .normalize('NFKC')
+      .replace(/[\u2044\u2215]/g, '/') // barra de fracción, barra de división
+      .replace(/\u2212/g, '-'), // signo menos
+  );
   // Comillas o acentos graves envolventes, capa por capa y sin importar los espacios de afuera.
   while (s.length >= 2 && WRAPPERS.includes(s[0]) && s.endsWith(s[0])) {
     s = s.slice(1, -1).trim();
@@ -87,9 +99,10 @@ const CANONICAL: Record<AnswerType, (cleaned: string) => string | null> = {
 };
 
 export function normalizeAnswer(type: AnswerType, raw: string | null | undefined): Normalized {
-  let text = String(raw ?? '');
-  if (type === 'fraction') text = text.replace(FRACTION_CHAR_TOUCHING_DIGIT, '$& ');
-  const cleaned = cleanCommon(text);
+  const original = String(raw ?? '');
+  if (COMPATIBILITY_DIGIT.test(original)) return { kind: 'invalid', raw: collapseSpaces(original) };
+  const spaced = type === 'fraction' ? original.replace(FRACTION_CHAR_TOUCHING_DIGIT, '$& ') : original;
+  const cleaned = cleanCommon(spaced);
   if (cleaned === '') return { kind: 'blank' };
   const canonical = CANONICAL[type](cleaned);
   return canonical === null ? { kind: 'invalid', raw: cleaned } : { kind: 'value', canonical };
