@@ -1,0 +1,44 @@
+/* Hoja A4 exacta: el SVG mide lo mismo que el papel, sin escalar. */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+.screen-only label {
+  display: block;
+  margin: 0.4rem 0;
+}
+
+.sheet {
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: #fff;
+  break-after: page;
+}
+
+.sheet:last-child {
+  break-after: auto;
+}
+
+/* Sin el hueco de línea que deja un SVG en línea. */
+.sheet svg {
+  display: block;
+}
+
+@media screen {
+  .sheet {
+    margin: 8mm auto;
+    box-shadow: 0 0 2mm rgba(0, 0, 0, 0.35);
+  }
+}
+
+@media print {
+  body {
+    margin: 0;
+  }
+
+  .screen-only {
+    display: none;
+  }
+}

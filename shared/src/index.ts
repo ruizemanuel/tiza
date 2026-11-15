@@ -17,3 +17,5 @@ export type { Mat3 } from './layout/homography';
 export { applyHomography, solveHomography } from './layout/homography';
 export type { MatchFailure, QrDetection, SlipMatch } from './layout/matchSlip';
 export { MAX_RESIDUAL_MM, matchSlip } from './layout/matchSlip';
+export type { QrMatrix, QrMatrixFn, SlipContent } from './layout/slipSvg';
+export { renderPageSvg, renderSlipSvg } from './layout/slipSvg';
