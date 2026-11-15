@@ -9,5 +9,8 @@
   {"text":"T2:TEST0001:17:A","expect":null},
   {"text":"T1:TEST0001:17:C","expect":null},
   {"text":"https://example.com","expect":null},
-  {"text":"","expect":null}
+  {"text":"","expect":null},
+  {"text":"T1:TEST0001:17:A\n","expect":null},
+  {"text":" T1:TEST0001:17:A","expect":null},
+  {"text":"T1:TEST0001:17:A ","expect":null}
 ]

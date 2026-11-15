@@ -16,6 +16,8 @@ it('la vista de casilleros no toca enunciados ni QR', () => {
   expect(v).toEqual({ x: 6, y: 63, w: 172, h: 30 });
   expect(v.y).toBeGreaterThanOrEqual(LAYOUT_T1.questions.y + LAYOUT_T1.questions.h);
   expect(v.x + v.w).toBeLessThan(LAYOUT_T1.qrB.x - 3);
+  expect(() => boxesViewRect(LAYOUT_T1, 6)).toThrow();
+  expect(() => boxesViewRect(LAYOUT_T1, 0)).toThrow();
 });
 it('da las esquinas de los QR en orden TL, TR, BR, BL', () => {
   expect(qrCorners(LAYOUT_T1, 'A')).toEqual([{ x: 8, y: 8 }, { x: 26, y: 8 }, { x: 26, y: 26 }, { x: 8, y: 26 }]);
