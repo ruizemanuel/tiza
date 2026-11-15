@@ -68,6 +68,7 @@ export function PrintLab() {
         <button type="button" onClick={() => window.print()} disabled={result.pages.length === 0}>Imprimir</button>
       </main>
       <div className="sheets">
+        {/* Solo entra la salida de renderPageSvg, que escapa todo el contenido; nada más se inyecta acá. */}
         {result.pages.map((svg, i) => <div key={i} className="sheet" dangerouslySetInnerHTML={{ __html: svg }} />)}
       </div>
     </>

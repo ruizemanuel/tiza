@@ -1,4 +1,4 @@
-import { boxRects, type SlipLayout } from './layout';
+import { boxRects, type Rect, type SlipLayout } from './layout';
 import { encodeQr } from './qrPayload';
 
 export interface SlipContent {
@@ -16,6 +16,7 @@ const GRAY = '#8a98a8';
 const BOX_STROKE = 0.4;            // mm
 const CUT_STROKE = 0.2;            // mm
 const LABEL_SIZE = 3.5;            // mm; entra en los 4 mm sobre labelY
+const HEADER_SEAT_COLUMN_MM = 70;  // columna derecha del encabezado: N.º y nombre
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FONT = 'Arial, Helvetica, sans-serif';
 
@@ -36,6 +37,14 @@ function present(s: string | null): s is string {
 
 function text(x: number, y: number, size: number, value: string, attrs = ''): string {
   return `<text${attrs} x="${mm(x)}" y="${mm(y)}" font-size="${mm(size)}">${esc(value)}</text>`;
+}
+
+/**
+ * `<svg>` anidado sin viewBox: no escala, solo lleva el origen a `r` y recorta lo que se sale.
+ * Sin ajuste de línea (plan 2), así un texto largo no pisa otra zona ni la zona de silencio de un QR.
+ */
+function clip(r: Rect, body: string): string {
+  return `<svg x="${mm(r.x)}" y="${mm(r.y)}" width="${mm(r.w)}" height="${mm(r.h)}" overflow="hidden">${body}</svg>`;
 }
 
 function qrGroup(layout: SlipLayout, content: SlipContent, corner: 'A' | 'B', qr: QrMatrixFn): string {
@@ -59,26 +68,28 @@ function qrGroup(layout: SlipLayout, content: SlipContent, corner: 'A' | 'B', qr
     + '</g>';
 }
 
-/** Título y curso a la izquierda; número de lista grande y nombre a la derecha, dentro del alto de `layout.header`. */
+/** Dos columnas recortadas dentro de `layout.header`: título y curso a la izquierda; N.º grande y nombre a la derecha. */
 function header(layout: SlipLayout, content: SlipContent): string {
-  const { x, y, w } = layout.header;
-  const right = x + w;
+  const { x, y, w, h } = layout.header;
+  const leftW = w - HEADER_SEAT_COLUMN_MM;
   const end = ' text-anchor="end"';
-  let out = '<g data-zone="header">';
-  if (present(content.title)) out += text(x, y + 5.5, 5, content.title, ' font-weight="bold"');
-  if (present(content.className)) out += text(x, y + 12.5, 3.5, content.className);
-  out += text(right, y + 7.5, 8, `N.º ${content.seat}`, `${end} font-weight="bold"`);
-  if (present(content.studentLabel)) out += text(right, y + 12.5, 3.5, content.studentLabel, ` data-zone="student"${end}`);
-  return out + '</g>';
+  let left = '';
+  if (present(content.title)) left += text(0, 5.5, 5, content.title, ' font-weight="bold"');
+  if (present(content.className)) left += text(0, 12.5, 3.5, content.className);
+  let right = text(HEADER_SEAT_COLUMN_MM, 7.5, 8, `N.º ${content.seat}`, `${end} font-weight="bold"`);
+  if (present(content.studentLabel)) right += text(HEADER_SEAT_COLUMN_MM, 12.5, 3.5, content.studentLabel, ` data-zone="student"${end}`);
+  return '<g data-zone="header">'
+    + clip({ x, y, w: leftW, h }, left)
+    + clip({ x: x + leftW, y, w: HEADER_SEAT_COLUMN_MM, h }, right)
+    + '</g>';
 }
 
 /** Un enunciado por línea, sin ajuste; el alto alcanza para `maxBoxes` líneas. */
 function questions(layout: SlipLayout, content: SlipContent): string {
-  const { x, y, h } = layout.questions;
-  const pitch = h / layout.maxBoxes;
-  return content.questions
-    .map((q, i) => (present(q) ? text(x, y + (i + 0.75) * pitch, 0.7 * pitch, `${i + 1}) ${q}`, ' data-zone="question"') : ''))
-    .join('');
+  const pitch = layout.questions.h / layout.maxBoxes;
+  return clip(layout.questions, content.questions
+    .map((q, i) => (present(q) ? text(0, (i + 0.75) * pitch, 0.7 * pitch, `${i + 1}) ${q}`, ' data-zone="question"') : ''))
+    .join(''));
 }
 
 /** Rectángulos de los casilleros y su número arriba, en `labelY`. */
