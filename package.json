@@ -6,6 +6,7 @@
     "web"
   ],
   "scripts": {
-    "test": "npm test --workspaces --if-present"
+    "test": "npm test --workspaces --if-present",
+    "vectors:sync": "node scripts/sync-vectors.mjs"
   }
 }
