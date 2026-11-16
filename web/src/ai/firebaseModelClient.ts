@@ -1,6 +1,7 @@
 import { InferenceMode, InferenceSource, getGenerativeModel } from 'firebase/ai';
 import type { GenerativeModel, InlineDataPart, LanguageModelExpected } from 'firebase/ai';
 import { getTizaAI } from '../firebase';
+import { assertOnDeviceAdapter } from './deviceGuard';
 import type { ModelCall, ModelClient, ModelResponse } from './modelClient';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png'];
@@ -61,6 +62,7 @@ export function createFirebaseModelClient(): ModelClient {
           },
         },
       });
+      assertOnDeviceAdapter(model);
       await model.initializeDeviceModel(onProgress);
     },
 
@@ -69,6 +71,7 @@ export function createFirebaseModelClient(): ModelClient {
         throw new Error(`tipo de imagen no admitido: "${call.image.type}" (solo image/jpeg o image/png)`);
       }
       const model = modelFor(call);
+      if (call.route === 'on_device') assertOnDeviceAdapter(model);
       // Imagen primero y después el texto, como recomienda la guía de Gemini para una sola imagen.
       const parts = call.image ? [await imagePart(call.image), call.userText] : [call.userText];
       const result = await model.generateContent(parts);

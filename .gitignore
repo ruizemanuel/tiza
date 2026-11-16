@@ -6,3 +6,4 @@ eval/private/
 .firebase
 DerivedData
 xcuserdata
+firebase-debug.log
