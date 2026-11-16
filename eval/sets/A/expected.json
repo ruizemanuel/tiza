@@ -1,0 +1,29 @@
+{
+  "note": "Same 24 expected answers on both sheets. 'type' is known by the app because the app generates the worksheet; it is never the answer itself. 'inScope' is false for the types the reader does not handle (expression, measure).",
+  "boxes": [
+    { "id": "B01", "expected": "7", "type": "integer", "inScope": true },
+    { "id": "B02", "expected": "3", "type": "integer", "inScope": true },
+    { "id": "B03", "expected": "12", "type": "integer", "inScope": true },
+    { "id": "B04", "expected": "48", "type": "integer", "inScope": true },
+    { "id": "B05", "expected": "105", "type": "integer", "inScope": true },
+    { "id": "B06", "expected": "3/4", "type": "fraction", "inScope": true },
+    { "id": "B07", "expected": "1/2", "type": "fraction", "inScope": true },
+    { "id": "B08", "expected": "2/5", "type": "fraction", "inScope": true },
+    { "id": "B09", "expected": "0,5", "type": "decimal", "inScope": true },
+    { "id": "B10", "expected": "3,25", "type": "decimal", "inScope": true },
+    { "id": "B11", "expected": "x=4", "type": "expression", "inScope": false },
+    { "id": "B12", "expected": "A", "type": "choice", "inScope": true },
+    { "id": "B13", "expected": "C", "type": "choice", "inScope": true },
+    { "id": "B14", "expected": "D", "type": "choice", "inScope": true },
+    { "id": "B15", "expected": "sí", "type": "word", "inScope": true },
+    { "id": "B16", "expected": "no", "type": "word", "inScope": true },
+    { "id": "B17", "expected": "gato", "type": "word", "inScope": true },
+    { "id": "B18", "expected": "rojo", "type": "word", "inScope": true },
+    { "id": "B19", "expected": "12 cm", "type": "measure", "inScope": false },
+    { "id": "B20", "expected": "9", "type": "integer", "inScope": true },
+    { "id": "B21", "expected": "6", "type": "integer", "inScope": true },
+    { "id": "B22", "expected": "0", "type": "integer", "inScope": true },
+    { "id": "B23", "expected": "25%", "type": "percent", "inScope": true },
+    { "id": "B24", "expected": "8+5", "type": "expression", "inScope": false }
+  ]
+}

@@ -40,6 +40,11 @@ function primaries(ordered: Reading[]): Reading[] {
   return firsts;
 }
 
+/** Las dos lecturas primarias que compara resolveBox, en su orden. Puede haber menos de dos. */
+export function primaryReadings(readings: Reading[]): Reading[] {
+  return primaries([...readings].sort(byOrder));
+}
+
 /** Canónicos válidos sin repetir, en el orden dado. */
 function candidates(readings: Normalized[]): string[] {
   const out: string[] = [];

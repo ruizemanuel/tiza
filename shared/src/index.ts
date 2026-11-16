@@ -9,6 +9,8 @@ export type {
   ReadingKind,
 } from './reading/types';
 export { resolveBox } from './reading/consensus';
+export type { EvalRow, EvalSummary } from './eval/summarize';
+export { summarizeRun } from './eval/summarize';
 export type { Point, Rect, SlipLayout } from './layout/layout';
 export { LAYOUT_T1, PX_PER_MM, boxRects, boxesViewRect, qrCorners } from './layout/layout';
 export type { QrPayload } from './layout/qrPayload';
