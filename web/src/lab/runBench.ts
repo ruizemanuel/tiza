@@ -39,10 +39,27 @@ function wait(ms: number): Promise<void> {
 }
 
 /**
- * Corre una receta sobre las tiras, en serie, con un solo cliente. Entre una tira y la siguiente espera
- * `pauseS` segundos, fuera del `ms` de toda lectura. Con `arbiter`, desempata con `arbitrateBox` solo los
- * casilleros que quedan `disputed` y vuelve a resolver con `arbiterAutoAccept: true`; sin `arbiter` no
- * hay llamadas al árbitro y la política es `arbiterAutoAccept: false`.
+ * Reparte los elementos, en su orden, en `ceil(n / maxSize)` grupos de tamaños lo más parejos posible,
+ * los más grandes primero: 21 con 5 da 5-4-4-4-4. Así ninguna tira queda de un solo casillero, cuya vista
+ * sería idéntica a su recorte.
+ */
+export function balancedGroups<T>(items: readonly T[], maxSize: number): T[][] {
+  const count = Math.ceil(items.length / maxSize);
+  const groups: T[][] = [];
+  let start = 0;
+  for (let g = 0; g < count; g++) {
+    const size = Math.floor(items.length / count) + (g < items.length % count ? 1 : 0);
+    groups.push(items.slice(start, start + size));
+    start += size;
+  }
+  return groups;
+}
+
+/**
+ * Corre una receta sobre las tiras, en serie, con un solo cliente. Espera `pauseS` segundos entre una tira
+ * y la siguiente, y antes de cada llamada al árbitro; la espera no entra en ningún `ms`. Con `arbiter`,
+ * desempata con `arbitrateBox` solo los casilleros que quedan `disputed` y vuelve a resolver con
+ * `arbiterAutoAccept: true`; sin `arbiter` no hay llamadas al árbitro y la política es `arbiterAutoAccept: false`.
  */
 export async function runBench(client: ModelClient, slips: BenchSlip[], opts: BenchOptions): Promise<BenchProgress> {
   const sleep = opts.sleep ?? wait;
@@ -72,6 +89,10 @@ export async function runBench(client: ModelClient, slips: BenchSlip[], opts: Be
       const readings = [...(read.byBox.get(slip.toRead.boxes[k].n) ?? [])];
       let state = resolveBox(box.type, readings, policy);
       if (opts.arbiter && state.status === 'disputed') {
+        if (opts.pauseS > 0) {
+          opts.onProgress?.(`Pausa de ${opts.pauseS} s antes del desempate de ${slip.sheet} ${box.id}…`);
+          await sleep(opts.pauseS * 1000);
+        }
         opts.onProgress?.(`Desempate de ${slip.sheet} ${box.id}…`);
         const verdict = await arbitrateBox(client, slip.toRead.boxes[k], slip.toRead.language, Date.now, opts.models);
         done.calls++;

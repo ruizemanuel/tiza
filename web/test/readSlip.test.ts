@@ -39,7 +39,7 @@ it('una llamada fallida no deja lecturas, ni siquiera en blanco', async () => {
   const c = scripted((_call, i) => (i === 2 ? new Error('boom') : JSON.stringify({ text: '7' })));
   const r = await readSlip(c, 'local', slip);
   expect(r.byBox.get(1)!.map((x) => x.readerId)).toEqual([READER_IDS.localPerBox]);
-  expect(r.failures).toEqual([{ readerId: READER_IDS.localView, failure: 'model_error', detail: 'boom' }]);
+  expect(r.failures).toEqual([{ readerId: READER_IDS.localView, failure: 'model_error', detail: 'boom', ms: expect.any(Number), at: expect.any(Number) }]);
 });
 it('ignora casilleros inventados o repetidos y no rellena los que faltan', async () => {
   const c = scripted((_call, i) => (i < 2 ? '{"text":"7"}' : '{"answers":[{"box":1,"text":"7"},{"box":1,"text":"9"},{"box":5,"text":"3"}]}'));
@@ -51,12 +51,13 @@ it('una entrada mal formada invalida toda la respuesta de la vista', async () =>
   const c = scripted((_call, i) => (i < 2 ? '{"text":"7"}' : '{"answers":[{"box":1,"text":"7"},{"box":2,"text":8}]}'));
   const r = await readSlip(c, 'local', slip);
   expect([...r.byBox.values()].flat().some((x) => x.readerId === READER_IDS.localView)).toBe(false);
-  expect(r.failures).toEqual([{ readerId: READER_IDS.localView, failure: 'bad_json', detail: expect.any(String) }]);
+  expect(r.failures).toEqual([{ readerId: READER_IDS.localView, failure: 'bad_json', detail: expect.any(String), ms: expect.any(Number), at: expect.any(Number) }]);
 });
-it('una falla de una llamada de un solo casillero lleva su número', async () => {
+it('una falla de una llamada de un solo casillero lleva su número, su tiempo y su hora', async () => {
   const c = scripted((_call, i) => (i === 1 ? new Error('boom') : i === 0 ? '{"text":"7"}' : '{"answers":[]}'));
-  const r = await readSlip(c, 'local', slip);
-  expect(r.failures).toEqual([{ readerId: READER_IDS.localPerBox, failure: 'model_error', detail: 'boom', box: 2 }]);
+  const r = await readSlip(c, 'local', slip, () => 1234);
+  expect(r.failures).toEqual([{ readerId: READER_IDS.localPerBox, failure: 'model_error', detail: 'boom', ms: expect.any(Number), at: 1234, box: 2 }]);
+  expect(r.failures[0].ms).toBeGreaterThanOrEqual(0);
   expect(r.byBox.get(2)).toEqual([]);
 });
 it('el árbitro lee por la nube y devuelve su falla con el casillero', async () => {
@@ -65,7 +66,7 @@ it('el árbitro lee por la nube y devuelve su falla con el casillero', async () 
   expect(calls.map((x) => [x.route, x.cloudModel])).toEqual([['cloud', 'gemini-3.8-flash']]);
   expect(ok).toEqual({ ok: true, reading: expect.objectContaining({ readerId: READER_IDS.arbiter, kind: 'arbiter', source: 'IN_CLOUD', raw: '48', at: 5 }) });
   const bad = await arbitrateBox(scripted(() => '{"text":7}'), slip.boxes[1], 'es');
-  expect(bad).toEqual({ ok: false, failure: { readerId: READER_IDS.arbiter, failure: 'bad_json', detail: expect.any(String), box: 2 } });
+  expect(bad).toEqual({ ok: false, failure: { readerId: READER_IDS.arbiter, failure: 'bad_json', detail: expect.any(String), ms: expect.any(Number), at: expect.any(Number), box: 2 } });
 });
 it('la receta de nube usa los modelos elegidos', async () => {
   const calls: ModelCall[] = [];

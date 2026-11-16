@@ -10,4 +10,6 @@ Handwritten answer boxes with their expected answers, used by the lab pages to m
 - `sets/A/crops/sheet1_B01.png` to `sheet1_B24.png`: sheet 1, written by Emanuel. Public, in git.
 - `private/A/crops/`: sheet 2, written by another person. It is never published: `eval/private/` is ignored by git, and it never goes into `web/dist`. Only the development server serves it, under `/__private/` (see `web/vite.config.ts`).
 
-`/lab/set-a` reads these files. It groups the boxes in scope of each sheet into virtual slips of up to 5 boxes, in id order, and runs a reading recipe on them.
+`/lab/set-a` reads these files. It splits the boxes in scope of each sheet, in id order, into `ceil(n / 5)` virtual slips as even as possible, larger ones first (21 boxes: 5-4-4-4-4), and runs a reading recipe on them.
+
+The `ms` of a view reading is the time of the whole call, shared by every box of that slip. So `perReader.avgMs` cannot be compared between a per-box reader (one call per box) and a view reader (one call per slip).

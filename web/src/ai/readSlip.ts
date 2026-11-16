@@ -20,11 +20,16 @@ export interface SlipToRead {
   language: 'es' | 'en';
 }
 
-/** `box` solo en las fallas de una llamada de un solo casillero (`nano:per_box` y el árbitro). */
+/**
+ * `ms` es el del TaskResult y `at`, `now()`: distinguen un plazo vencido de un rechazo inmediato.
+ * `box` solo en las fallas de una llamada de un solo casillero (`nano:per_box` y el árbitro).
+ */
 export interface ReaderFailure {
   readerId: string;
   failure: string;
   detail: string;
+  ms: number;
+  at: number;
   box?: number;
 }
 
@@ -54,7 +59,7 @@ export const READER_IDS = {
 type Box = SlipToRead['boxes'][number];
 type Language = SlipToRead['language'];
 type Done = { source: Reading['source']; ms: number };
-type Failed = { failure: string; detail: string };
+type Failed = { failure: string; detail: string; ms: number };
 
 /** El identificador de cada lector de nube sale del modelo que se usó. */
 function cloudReaderIds(models: CloudModels) {
@@ -70,8 +75,8 @@ function reading(readerId: string, kind: ReadingKind, result: Done, raw: string,
   return { readerId, kind, source: result.source, raw, ms: result.ms, at };
 }
 
-function readerFailure(readerId: string, result: Failed, box?: number): ReaderFailure {
-  const failure: ReaderFailure = { readerId, failure: result.failure, detail: result.detail };
+function readerFailure(readerId: string, result: Failed, at: number, box?: number): ReaderFailure {
+  const failure: ReaderFailure = { readerId, failure: result.failure, detail: result.detail, ms: result.ms, at };
   if (box !== undefined) failure.box = box;
   return failure;
 }
@@ -95,7 +100,7 @@ async function readView(
     image: view.image,
   });
   if (!r.ok) {
-    out.failures.push(readerFailure(view.readerId, r));
+    out.failures.push(readerFailure(view.readerId, r, now()));
     return;
   }
   const at = now();
@@ -125,7 +130,7 @@ export async function readSlip(
       const input: ReadBoxInput = { type: box.type, language: slip.language };
       const r = await runTask<ReadBoxInput, ReadBoxOutput>(client, 'read_box', input, { route: 'on_device', image: box.image });
       if (r.ok) out.byBox.get(box.n)!.push(reading(READER_IDS.localPerBox, 'per_box', r, r.json.text, now()));
-      else out.failures.push(readerFailure(READER_IDS.localPerBox, r, box.n));
+      else out.failures.push(readerFailure(READER_IDS.localPerBox, r, now(), box.n));
     }
     await readView(client, out, { ordered: slip.boxes, image: slip.boxesView, readerId: READER_IDS.localView, route: 'on_device' }, slip.language, now);
     return out;
@@ -164,6 +169,6 @@ export async function arbitrateBox(
     cloudModel: models.arbiter,
     image: box.image,
   });
-  if (!r.ok) return { ok: false, failure: readerFailure(readerId, r, box.n) };
+  if (!r.ok) return { ok: false, failure: readerFailure(readerId, r, now(), box.n) };
   return { ok: true, reading: reading(readerId, 'arbiter', r, r.json.text, now()) };
 }

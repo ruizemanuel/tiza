@@ -13,7 +13,7 @@ import type { CloudModels, RecipeId } from '../ai/readSlip';
 import { CLOUD_MODELS } from '../ai/runTask';
 import { composeMontage } from '../imaging/montage';
 import { fileToPixelBuffer, toJpegBlob } from '../imaging/pixelBuffer';
-import { runBench, type BenchFailure, type BenchProgress, type BenchSlip } from './runBench';
+import { balancedGroups, runBench, type BenchFailure, type BenchProgress, type BenchSlip } from './runBench';
 
 const LANGUAGE = 'es';
 const SLIP_SIZE = 5;
@@ -46,9 +46,11 @@ interface RunRecord {
   recipe: RecipeId;
   arbiter: boolean;
   models: CloudModels;
+  equivalence: EquivalenceOptions;
   device: string;
   startedAt: string;
   finishedAt: string | null;
+  error: string | null; // el mensaje si la corrida se cortó por una excepción
   pauseS: number;
   calls: number;
   rows: EvalRow[];
@@ -108,15 +110,14 @@ async function fetchBlob(url: string): Promise<Blob> {
 }
 
 /**
- * Tiras virtuales de hasta SLIP_SIZE casilleros en alcance, en orden de identificador. Cada recorte pasa a
+ * Tiras virtuales equilibradas de hasta SLIP_SIZE casilleros en alcance, en orden de identificador. Cada recorte pasa a
  * PixelBuffer; las vistas salen de composeMontage, y vistas y casilleros se codifican con toJpegBlob.
  */
 async function buildSlips(source: SheetSource): Promise<BenchSlip[]> {
   const missing = SET_A.inScope.filter((b) => !source.crops.has(b.id)).map((b) => b.id);
   if (missing.length > 0) throw new Error(`faltan recortes: ${missing.join(', ')}`);
   const slips: BenchSlip[] = [];
-  for (let i = 0; i < SET_A.inScope.length; i += SLIP_SIZE) {
-    const boxes = SET_A.inScope.slice(i, i + SLIP_SIZE);
+  for (const boxes of balancedGroups(SET_A.inScope, SLIP_SIZE)) {
     const buffers = await Promise.all(boxes.map(async (b) => fileToPixelBuffer(await fetchBlob(source.crops.get(b.id)!))));
     const order = boxes.map((_, k) => k);
     const [images, boxesView, boxesViewReversed] = await Promise.all([
@@ -215,8 +216,10 @@ function Summary({ record }: { record: RunRecord }) {
         Receta <code>{record.recipe}</code> · desempate {record.arbiter ? 'sí' : 'no'} · modelos A{' '}
         <code>{record.models.readerA}</code>, B <code>{record.models.readerB}</code>, árbitro{' '}
         <code>{record.models.arbiter}</code> · equipo «{record.device}» · inicio {record.startedAt}
-        {record.finishedAt && <> · fin {record.finishedAt}</>} · pausa {record.pauseS} s · {record.calls} llamadas
+        {record.finishedAt && <> · fin {record.finishedAt}</>} · pausa {record.pauseS} s · {record.calls} llamadas ·
+        fracciones equivalentes {record.equivalence.acceptEquivalentFractions ? 'aceptadas' : 'no aceptadas'}
       </p>
+      {record.error && <p role="alert">La corrida se cortó: {record.error}</p>}
       <ul>
         <li>Casilleros: {s.n}</li>
         <li>Aceptados sin docente (accepted + blank + arbitrated): {s.autoAccepted} ({percent(s.autoAccepted, s.n)})</li>
@@ -240,12 +243,12 @@ function Summary({ record }: { record: RunRecord }) {
         <>
           <h3>Fallas</h3>
           <table>
-            <thead><tr><th>Hoja</th><th>Tira</th><th>Casillero</th><th>Lector</th><th>Falla</th><th>Detalle</th></tr></thead>
+            <thead><tr><th>Hoja</th><th>Tira</th><th>Casillero</th><th>Lector</th><th>Falla</th><th>ms</th><th>Detalle</th></tr></thead>
             <tbody>
               {record.failures.map((f, i) => (
                 <tr key={i}>
                   <td>{f.sheet}</td><td>{f.slip}</td><td>{f.boxId ?? f.slipBoxIds.join(' ')}</td>
-                  <td><code>{f.readerId}</code></td><td>{f.failure}</td><td><code>{f.detail}</code></td>
+                  <td><code>{f.readerId}</code></td><td>{f.failure}</td><td>{Math.round(f.ms)}</td><td><code>{f.detail}</code></td>
                 </tr>
               ))}
             </tbody>
@@ -318,7 +321,6 @@ export function SetALab() {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState('');
   const [record, setRecord] = useState<RunRecord | null>(null);
-  const [runError, setRunError] = useState<string | null>(null);
   // Un solo cliente para la página: "Preparar modelo local" y las corridas comparten su caché de modelos
   // locales y su cola de llamadas. Firebase se carga recién al usarlo.
   const clientRef = useRef<ModelClient | null>(null);
@@ -377,26 +379,47 @@ export function SetALab() {
   }
 
   async function onRun() {
-    const base = { set: 'A' as const, recipe, arbiter, models: { ...models }, device: device.trim(), startedAt: new Date().toISOString(), pauseS };
-    const publish = (done: BenchProgress, finishedAt: string | null) =>
-      setRecord({ ...base, finishedAt, calls: done.calls, rows: done.rows, summary: summarizeRun(done.rows, EQUIVALENCE), failures: done.failures });
+    const base = {
+      set: 'A' as const,
+      recipe,
+      arbiter,
+      models: { ...models },
+      equivalence: EQUIVALENCE,
+      device: device.trim(),
+      startedAt: new Date().toISOString(),
+    };
+    // Lo último que terminó: si la corrida se corta, el JSON guarda las tiras completas y el error.
+    let latest: BenchProgress = { rows: [], failures: [], calls: 0 };
+    const publish = (finishedAt: string | null, error: string | null) =>
+      setRecord({
+        ...base,
+        finishedAt,
+        error,
+        pauseS,
+        calls: latest.calls,
+        rows: latest.rows,
+        summary: summarizeRun(latest.rows, EQUIVALENCE),
+        failures: latest.failures,
+      });
 
     setRunning(true);
-    setRunError(null);
-    publish({ rows: [], failures: [], calls: 0 }, null);
+    publish(null, null);
     try {
       const client = await getClient();
-      const done = await runBench(client, slipsToRun, {
+      latest = await runBench(client, slipsToRun, {
         recipe,
         arbiter,
         models: base.models,
         pauseS,
         onProgress: setProgress,
-        onSlipDone: (partial) => publish(partial, null),
+        onSlipDone: (partial) => {
+          latest = partial;
+          publish(null, null);
+        },
       });
-      publish(done, new Date().toISOString());
+      publish(new Date().toISOString(), null);
     } catch (e) {
-      setRunError(describe(e));
+      publish(new Date().toISOString(), describe(e));
     } finally {
       setRunning(false);
       setProgress('');
@@ -409,7 +432,7 @@ export function SetALab() {
     <main>
       <h1>Conjunto A</h1>
       <p>
-        {SET_A.inScope.length} casilleros en alcance por hoja, en tiras virtuales de hasta {SLIP_SIZE}, en orden de
+        {SET_A.inScope.length} casilleros en alcance por hoja, en tiras virtuales equilibradas de hasta {SLIP_SIZE}, en orden de
         identificador. Fuera de alcance: {SET_A.outOfScope.join(', ')}. Idioma <code>{LANGUAGE}</code>.
       </p>
       {SET_A.problems.length > 0 && <p role="alert">expected.json: {SET_A.problems.join(' · ')}</p>}
@@ -496,7 +519,6 @@ export function SetALab() {
           Descargar JSON
         </button>{' '}
         {progress}
-        {runError && <span role="alert">Error: {runError}</span>}
       </p>
 
       {record && <Summary record={record} />}

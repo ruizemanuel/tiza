@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { runBench, type BenchSlip } from '../src/lab/runBench';
+import { balancedGroups, runBench, type BenchSlip } from '../src/lab/runBench';
 import type { ModelCall, ModelClient } from '../src/ai/modelClient';
 import { CLOUD_MODELS } from '../src/ai/runTask';
 
@@ -51,12 +51,14 @@ it('las fallas llevan hoja, tira y casillero', async () => {
   const { client } = scripted((call, i) => (i === 1 || call.route === 'cloud' ? new Error(`boom ${i}`) : localReply(call)));
   const r = await runBench(client, [benchSlip('sheet2', 3, ['B17', 'B18'])], { recipe: 'local', arbiter: true, models: CLOUD_MODELS, pauseS: 0 });
   expect(r.failures).toEqual([
-    { sheet: 'sheet2', slip: 3, slipBoxIds: ['B17', 'B18'], boxId: 'B18', readerId: 'nano:per_box', failure: 'model_error', detail: 'boom 1', box: 2 },
+    { sheet: 'sheet2', slip: 3, slipBoxIds: ['B17', 'B18'], boxId: 'B18', readerId: 'nano:per_box', failure: 'model_error', detail: 'boom 1',
+      ms: expect.any(Number), at: expect.any(Number), box: 2 },
   ]);
   const view = scripted((call) => (call.userText.startsWith('This image shows') ? new Error('down') : localReply(call)));
   const v = await runBench(view.client, [benchSlip('sheet2', 3, ['B17', 'B18'])], { recipe: 'local', arbiter: true, models: CLOUD_MODELS, pauseS: 0 });
   expect(v.failures).toEqual([
-    { sheet: 'sheet2', slip: 3, slipBoxIds: ['B17', 'B18'], readerId: 'nano:boxes_view', failure: 'model_error', detail: 'down' },
+    { sheet: 'sheet2', slip: 3, slipBoxIds: ['B17', 'B18'], readerId: 'nano:boxes_view', failure: 'model_error', detail: 'down',
+      ms: expect.any(Number), at: expect.any(Number) },
   ]);
   expect(v.rows.map((x) => x.state.status)).toEqual(['pending', 'pending']);
 });
@@ -70,4 +72,38 @@ it('pausa entre tiras, no antes de la primera, y avisa cada tira terminada', asy
   });
   expect(events).toEqual(['done 2 rows, 2 calls', 'sleep 13000', 'done 4 rows, 4 calls']);
   expect(r.calls).toBe(4);
+});
+it('un árbitro que falla deja su falla con el casillero, la disputa y la llamada contada', async () => {
+  const { client } = scripted((call) => (call.route === 'cloud' ? new Error('quota') : localReply(call)));
+  const r = await runBench(client, [benchSlip('sheet1', 2, ['B06', 'B07'])], { recipe: 'local', arbiter: true, models: CLOUD_MODELS, pauseS: 0 });
+  expect(r.failures).toEqual([
+    { sheet: 'sheet1', slip: 2, slipBoxIds: ['B06', 'B07'], boxId: 'B07', readerId: 'cloud:gemini-3.8-flash:arbiter', failure: 'model_error',
+      detail: 'quota', ms: expect.any(Number), at: expect.any(Number), box: 2 },
+  ]);
+  expect(r.rows.map((x) => x.state.status)).toEqual(['accepted', 'disputed']);
+  expect(r.calls).toBe(4);
+});
+it('la pausa va también antes de cada llamada al árbitro', async () => {
+  const events: string[] = [];
+  // Las dos lecturas discrepan en los dos casilleros: por casillero "7" y "A", en la vista "9" y "B".
+  const { client } = scripted((call) => {
+    events.push(`call ${call.route}`);
+    if (call.userText.startsWith('This image shows')) return '{"answers":[{"box":1,"text":"9"},{"box":2,"text":"B"}]}';
+    return localReply(call);
+  });
+  const r = await runBench(client, [benchSlip('sheet1', 1, ['B01', 'B12'])], {
+    recipe: 'local', arbiter: true, models: CLOUD_MODELS, pauseS: 13,
+    sleep: async (ms) => { events.push(`sleep ${ms}`); },
+  });
+  expect(events).toEqual(['call on_device', 'call on_device', 'call on_device', 'sleep 13000', 'call cloud', 'sleep 13000', 'call cloud']);
+  expect(r.calls).toBe(5);
+});
+it('reparte los casilleros en tiras equilibradas, las más grandes primero y en orden', () => {
+  const sizes = (n: number) => balancedGroups(Array.from({ length: n }, (_, i) => i), 5).map((g) => g.length);
+  expect(sizes(21)).toEqual([5, 4, 4, 4, 4]);
+  expect(sizes(5)).toEqual([5]);
+  expect(sizes(6)).toEqual([3, 3]);
+  expect(sizes(11)).toEqual([4, 4, 3]);
+  expect(balancedGroups(['a', 'b', 'c', 'd', 'e', 'f', 'g'], 5)).toEqual([['a', 'b', 'c', 'd'], ['e', 'f', 'g']]);
+  expect(balancedGroups([], 5)).toEqual([]);
 });
