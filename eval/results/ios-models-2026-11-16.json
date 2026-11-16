@@ -1,0 +1,240 @@
+{
+  "app" : "app.tiza.lab",
+  "device" : "iPhone17,3",
+  "exportedAt" : "2026-11-16T14:39:15Z",
+  "firebaseSDK" : "12.19.3",
+  "os" : "iOS 26.6.1",
+  "results" : [
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi+wifi)",
+      "id" : "E2",
+      "ms" : 3585,
+      "ok" : true,
+      "output" : "Una fracción es una representación numérica de una parte de un todo, expresada como la relación entre dos números, donde el numerador indica cuántas partes se tienen y el denominador indica cuántas partes son en total."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=generativeModelSession(model: .hybridModel(primary: .systemModel(), secondary: .geminiModel(name: \"gemini-3.8-flash\"))); network=satisfied(wifi+wifi)",
+      "id" : "E1",
+      "ms" : 1459,
+      "ok" : true,
+      "output" : "Una fracción es una manera de representar una parte de un todo, expresada como el cociente de dos números, donde el numerador indica cuántas partes se tienen y el denominador indica cuántas partes hay en total."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi+wifi)",
+      "id" : "E3-01",
+      "ms" : 1163,
+      "ok" : true,
+      "output" : "Hola familia de Sofía,\n\nQuería compartir que hoy Sofía resolvió bien 2 de 3 ejercicios de fracciones. Recuerdo que la semana pasada tuvo el mismo error, sumando numeradores y denominadores en su respuesta. ¡Mucho ánimo y seguir practicando!"
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi+wifi)",
+      "id" : "E3-02",
+      "ms" : 982,
+      "ok" : true,
+      "output" : "¡Qué gran progreso! Sofía logró resolver bien dos de tres ejercicios de fracciones. Recuerda que cuando sumas fracciones, debes agregar los numeradores y mantener el denominador igual. ¡Sigue así!"
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi+wifi)",
+      "id" : "E3-03",
+      "ms" : 1604,
+      "ok" : true,
+      "output" : "Querida familia de Sofía:\n\nQuería compartir con ustedes que hoy Sofía logró resolver bien dos de sus tres ejercicios de fracciones. Sin embargo, se equivocó al sumar numeradores y denominadores, respondiendo 2/5 a 1/2 + 1/3. Esta fue una de las mismas situaciones que enfrentó la semana pasada.\n\nEspero que esto sea de ayuda."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi+wifi)",
+      "id" : "E3-04",
+      "ms" : 1755,
+      "ok" : true,
+      "output" : "Hola familia de Sofía,\n\nQuería compartir con ustedes que hoy, en su tarea de fracciones, Sofía logró resolver correctamente dos de los tres ejercicios. Sin embargo, cometió un error al sumar los numeradores y denominadores, respondiendo 2/5 a 1/2 + 1/3. Espero que esto le sirva de aprendizaje para la próxima vez.\n\nUn abrazo,\n\n[Tu nombre]"
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi+wifi)",
+      "id" : "E3-05",
+      "ms" : 776,
+      "ok" : true,
+      "output" : "Querida familia de Sofía,\n\nQuiero felicitarte por su excelente desempeño en los ejercicios de fracciones. Este año, ha demostrado ser muy perseverante."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi+wifi)",
+      "id" : "E3-06",
+      "ms" : 1059,
+      "ok" : true,
+      "output" : "Querida familia de Sofía:\n\nQuiero felicitarte por su progreso. Hoy resolvió bien dos de tres ejercicios de fracciones. Su error fue sumar numeradores y denominadores (respondió 2/5 a 1/2 + 1/3). La semana pasada tuvo el mismo error."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi+wifi)",
+      "id" : "E3-07",
+      "ms" : 1938,
+      "ok" : true,
+      "output" : "Querida familia de Sofía,\n\nQuería compartir que hoy Sofía logró resolver bien dos de los tres ejercicios de fracciones. Sin embargo, como hemos notado en la semana pasada, cometió el error de sumar numeradores y denominadores al resolver \\( \\frac{1}{2} + \\frac{1}{3} \\), lo que resultó en \\( \\frac{2}{5} \\). Seguiremos apoyándola en su aprendizaje.\n\nCon cariño,\n\n[Tu Nombre]"
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi+wifi)",
+      "id" : "E3-08",
+      "ms" : 1818,
+      "ok" : true,
+      "output" : "Hola familia de Sofía,\n\nEspero que se encuentren bien. Quiero compartirles que hoy Sofía resolvió bien 2 de 3 ejercicios de fracciones, pero cometió un error al sumar los numeradores y denominadores. Recuerden que, para sumar fracciones, se debe encontrar un denominador común. ¡Continúen apoyándola en su aprendizaje!\n\nCon cariño,\n\n[Tu nombre]"
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi+wifi)",
+      "id" : "E3-09",
+      "ms" : 865,
+      "ok" : true,
+      "output" : "Hola familia, quería compartir que Sofía resolvió bien dos de los tres ejercicios de fracciones. Sin embargo, su error fue sumar numeradores y denominadores en lugar de encontrar un denominador común."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi+wifi)",
+      "id" : "E3-10",
+      "ms" : 958,
+      "ok" : true,
+      "output" : "Sofía, hoy en la clase de matemáticas, resolvió bien 2 de 3 ejercicios de fracciones. Sin embargo, cometió el mismo error de sumar numeradores y denominadores, respondiendo 2/5 a 1/2 + 1/3."
+    },
+    {
+      "detail" : "boxes=5; residualPx=5.340; scale=15.302 px/mm; residualMm=0.3489; ticket=TEST0001; seat=17; photo=4032x3024",
+      "id" : "E6-up",
+      "ms" : 150,
+      "ok" : true
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-up-B1",
+      "ms" : 148,
+      "ok" : true,
+      "output" : "7"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-up-B2",
+      "ms" : 19,
+      "ok" : true,
+      "output" : "48"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-up-B3",
+      "ms" : 16,
+      "ok" : true,
+      "output" : "1/2"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190",
+      "id" : "E7-up-B4",
+      "ms" : 17,
+      "ok" : true,
+      "output" : ""
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-up-B5",
+      "ms" : 17,
+      "ok" : true,
+      "output" : "gato"
+    },
+    {
+      "detail" : "boxes=5; residualPx=3.536; scale=15.157 px/mm; residualMm=0.2333; ticket=TEST0001; seat=17; photo=4032x3024",
+      "id" : "E6-down",
+      "ms" : 40,
+      "ok" : true
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-down-B1",
+      "ms" : 15,
+      "ok" : true,
+      "output" : "7"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-down-B2",
+      "ms" : 19,
+      "ok" : true,
+      "output" : "48"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-down-B3",
+      "ms" : 17,
+      "ok" : true,
+      "output" : "1/2"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190",
+      "id" : "E7-down-B4",
+      "ms" : 14,
+      "ok" : true,
+      "output" : ""
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-down-B5",
+      "ms" : 18,
+      "ok" : true,
+      "output" : "gato"
+    },
+    {
+      "detail" : "boxes=5; residualPx=3.644; scale=15.344 px/mm; residualMm=0.2375; ticket=TEST0001; seat=17; photo=3024x4032",
+      "id" : "E6-rot90",
+      "ms" : 48,
+      "ok" : true
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-rot90-B1",
+      "ms" : 20,
+      "ok" : true,
+      "output" : "7"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-rot90-B2",
+      "ms" : 18,
+      "ok" : true,
+      "output" : "48"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-rot90-B3",
+      "ms" : 18,
+      "ok" : true,
+      "output" : "1/2"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190",
+      "id" : "E7-rot90-B4",
+      "ms" : 15,
+      "ok" : true,
+      "output" : ""
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190",
+      "id" : "E7-rot90-B5",
+      "ms" : 16,
+      "ok" : true,
+      "output" : "gato"
+    },
+    {
+      "detail" : "multiple_slips; detections=4 [T1:TEST0001:17:A, T1:TEST0001:17:B, T1:TEST0002:18:B, T1:TEST0002:18:A]; photo=4032x3024",
+      "id" : "E6-two",
+      "ms" : 30,
+      "ok" : false
+    },
+    {
+      "detail" : "one_qr; detections=1 [T1:TEST0001:17:A]; photo=3000x3024",
+      "id" : "E6-oneqr",
+      "ms" : 24,
+      "ok" : false
+    },
+    {
+      "detail" : "out_of_frame; residualPx=2.327; ticket=TEST0001; seat=17; photo=4032x2150",
+      "id" : "E6-cut",
+      "ms" : 22,
+      "ok" : false
+    },
+    {
+      "detail" : "too_small; residualPx=0.000; scale=4.000 px/mm; residualMm=0.0000; ticket=TEST0001; seat=17; photo=4032x3024",
+      "id" : "E6-small",
+      "ms" : 26,
+      "ok" : false
+    }
+  ]
+}

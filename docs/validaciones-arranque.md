@@ -24,10 +24,14 @@ Risk: the printed slip with two QR codes is detected, rectified and cropped corr
 
 Risk: on iOS, Foundation Models through Firebase AI Logic works on the iPhone 16, and a guaranteed local session exists without a secondary model. The latency of a note is measured. If not: iOS does not write the note with history and uses the per-group template with the hybrid session.
 
-- **What was measured:** pending (task 10).
-- **Evidence file:** pending.
-- **Verdict:** pending.
-- **Design change:** pending.
+- **What was measured:** on 2026-11-16, on an iPhone 16 (iPhone17,3) with iOS 26.6.1, with the lab app `ios/TizaLab` and Firebase iOS SDK 12.19.3. Every call went through Firebase AI Logic; the app does not import FoundationModels. The device had network for all three experiments; the run without network is R11.
+  - **E1, hybrid session** (system model as primary, `gemini-3.8-flash` as secondary): answered by the system model. `rawResponse.modelVersion` was `apple-foundation-models-system-language-model`, in 1459 ms. No cloud call was made.
+  - **E2, local-only session:** it exists. `FirebaseAI.generativeModelSession(model: .systemModel())` creates a session with the system model as its only model, with no secondary. It answered on the device in 3585 ms; this was the first model call after the app was installed.
+  - **E3, latency of a note:** 10 runs of the family-note prompt, each in a new local-only session. 10 of 10 answered on the device. Median 1111 ms, maximum 1938 ms, minimum 776 ms.
+  - **The ten notes, as a data point about the text and not a verdict:** 2 of the 10 are two sentences long, as the prompt asked (E3-09, E3-10). Three end with a placeholder signature such as "[Tu nombre]" (E3-04, E3-07, E3-08). One states a wrong rule for adding fractions (E3-02), one does not mention the error at all (E3-05), and one writes the fractions as LaTeX markup (E3-07).
+- **Evidence file:** `eval/results/ios-models-2026-11-16.json`, ids `E1`, `E2` and `E3-01` to `E3-10`. The `E6-*` and `E7-*` entries in that file come from synthetic slip images made on the Mac to check the app; they are not photos and are not part of R2 or R12.
+- **Verdict:** Foundation Models through Firebase AI Logic works on the iPhone 16, and a local-only session exists. Not exercised: what that session does when the system model is unavailable. In the SDK source (`SystemLanguageModel+LanguageModel.swift`, 12.19.3) it throws `GenerativeModelSession.GenerationError.assetsUnavailable` and has no other model to call.
+- **Design change:** none required by the latency. One constraint: iOS has to stay on Firebase iOS SDK 12.x, because 13.0.0 removed this API (see "Firebase AI Logic iOS" under SDK differences).
 
 ## R4: Free quota
 
@@ -133,3 +137,24 @@ Installed: `zxing-wasm` 3.1.7 (zxing-cpp commit `f19f7c6e`). Checked against the
 
   zxing-cpp derives `rotation` from these same four points, which only works if they follow the symbol. The corners lie on the outer edge of the symbol (without the quiet zone), in pixel-edge coordinates: pixel `i` covers `[i, i + 1)`. A symbol drawn over pixel columns 60 to 227 reports `x` = 60 and 228. `warpRegion` samples pixel centres at `i + 0.5` to match.
 - **Duplicates.** The docs do not say whether one symbol can come back twice, for example from the downscaled or inverted passes. `dedupeDetections` keeps the first of two results that have the same text and whose centres are less than half a side apart. No duplicate was seen in the synthetic tests.
+
+### Firebase AI Logic iOS (task 10)
+
+Installed: `firebase-ios-sdk` 12.19.3 (products `FirebaseAILogic`, `FirebaseAppCheck`, `FirebaseCore`), built with Xcode 26.2 and Swift 6.2.3. Checked against the current docs (context7 and the live hybrid page for iOS) and the checked-out SDK source.
+
+- **The hybrid API does not exist in 13.x.** Firebase iOS SDK 13.0.0 (2026-10-07) removed `GenerativeModelSession`, `SystemLanguageModel`, `HybridModel` and their protocols. Its changelog says to use `GeminiLanguageModel` with Apple's Foundation Models framework instead. In 13.x that leaves no way to reach the system model through Firebase: the app would have to call FoundationModels itself, which this plan forbids. `GeminiLanguageModel` also needs Swift 6.4 or later to compile, and Xcode 26.2 ships Swift 6.2.3. The latest release when this was written was 13.2.0 (2026-11-13).
+  - **Pin.** `ios/TizaLab` requires `firebase-ios-sdk` from 12.13.0 up to the next major, which resolves to 12.19.3 (2026-10-22). This satisfies the plan's "12.13.0 or later" and keeps the hybrid API.
+  - **The docs still describe the 12.x API.** The hybrid page for iOS (`firebase.google.com/docs/ai-logic/hybrid/ios/get-started`, read on 2026-11-16) documents `HybridModel` for "SDK v12.13.0+", calls the feature Experimental, and does not mention the removal in 13.0.0.
+- **Module name.** The Swift module and package product are `FirebaseAILogic` (`import FirebaseAILogic`). The older `FirebaseAI` name was renamed in 12.5.0.
+- **Creating the sessions.** The app uses the SDK's provider factories: `ai.generativeModelSession(model: .hybridModel(primary: .systemModel(), secondary: .geminiModel(name:)))` for the hybrid session and `ai.generativeModelSession(model: .systemModel())` for the local-only one. The docs' sample builds the hybrid model as a value, `HybridModel(primary: FirebaseAI.SystemLanguageModel.default, secondary: ai.geminiModel(name:))`; that form was not tried.
+- **No FoundationModels type is needed.** The system model is named with the SDK's own `FirebaseAI.SystemLanguageModel`. The SDK calls FoundationModels internally.
+- **Which model answered.** `response.rawResponse.modelVersion`, as in the docs. For the system model the value is the constant `apple-foundation-models-system-language-model`.
+- **Local-only is a single-model session, not a mode.** There is no `ONLY_ON_DEVICE` flag on iOS. A session with one model only ever uses that model. Unlike the web SDK, there is no default cloud model behind it.
+- **Cloud timeout.** `RequestOptions(timeout:)` defaults to 180 s. The app passes 60 s to every cloud model, the same ceiling as the web client.
+- **App Check debug token.** `AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())` before `FirebaseApp.configure()`, as in the docs. On the device the SDK logged the token as `[AppCheckCore][I-GAC004001] App Check debug token: '<token>'` without the `-FIRDebugEnabled` launch argument that the SDK header says is needed. The app also reads it with `AppCheckDebugProvider(app:)?.currentDebugToken()` and shows it on screen.
+- **`TizaCore` tools version.** Declaring `.iOS(.v26)` needs `swift-tools-version: 6.2`; `.v26` does not exist in PackageDescription 6.0.
+
+### Vision (task 10)
+
+- **OCR languages.** `VNRecognizeTextRequest.recognitionLanguages` is set to `es-ES` and `en-US`, the identifiers Vision lists, not the bare `es` and `en` of the plan.
+- **QR corner order.** On synthetic slip images (not photos) run on the iPhone 16, `VNBarcodeObservation.topLeft`, `topRight`, `bottomRight` and `bottomLeft` followed the symbol's own orientation: the same slip upright, upside down and turned 90 degrees gave the same five crops in the same order. Real photos are measured in task 11.
