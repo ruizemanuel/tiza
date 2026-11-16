@@ -20,7 +20,7 @@ export interface ReadBoxesViewOutput {
   answers: { box: number; text: string }[];
 }
 
-export interface TaskDef<I> {
+export interface TaskDef<I, O> {
   id: TaskId;
   privacy: PrivacyClass;
   allowedRoutes: Route[];
@@ -28,6 +28,8 @@ export interface TaskDef<I> {
   userText(input: I): string;
   schema(input: I): JsonSchema;
   inputLanguages(input: I): string[];
+  /** Devuelve el objeto con su tipo, o null si su forma no es la del esquema. No mira los valores. */
+  parseOutput(json: object): O | null;
 }
 
 const SYSTEM =
@@ -78,10 +80,27 @@ function readBoxesViewSchema(): JsonSchema {
   };
 }
 
+function parseReadBox(json: object): ReadBoxOutput | null {
+  return typeof (json as { text?: unknown }).text === 'string' ? (json as ReadBoxOutput) : null;
+}
+
+function parseReadBoxesView(json: object): ReadBoxesViewOutput | null {
+  const answers = (json as { answers?: unknown }).answers;
+  if (!Array.isArray(answers)) return null;
+  const wellFormed = answers.every(
+    (entry: unknown) =>
+      typeof entry === 'object' &&
+      entry !== null &&
+      Number.isInteger((entry as { box?: unknown }).box) &&
+      typeof (entry as { text?: unknown }).text === 'string',
+  );
+  return wellFormed ? (json as ReadBoxesViewOutput) : null;
+}
+
 export const TASKS: {
-  read_box: TaskDef<ReadBoxInput>;
-  read_boxes_view: TaskDef<ReadBoxesViewInput>;
-  arbitrate_box: TaskDef<ReadBoxInput>;
+  read_box: TaskDef<ReadBoxInput, ReadBoxOutput>;
+  read_boxes_view: TaskDef<ReadBoxesViewInput, ReadBoxesViewOutput>;
+  arbitrate_box: TaskDef<ReadBoxInput, ReadBoxOutput>;
 } = {
   read_box: {
     id: 'read_box',
@@ -91,6 +110,7 @@ export const TASKS: {
     userText: (input) => typeHint(input.type, input.language),
     schema: readBoxSchema,
     inputLanguages,
+    parseOutput: parseReadBox,
   },
   read_boxes_view: {
     id: 'read_boxes_view',
@@ -105,6 +125,7 @@ export const TASKS: {
       ].join(' '),
     schema: readBoxesViewSchema,
     inputLanguages,
+    parseOutput: parseReadBoxesView,
   },
   arbitrate_box: {
     id: 'arbitrate_box',
@@ -114,6 +135,7 @@ export const TASKS: {
     userText: (input) => typeHint(input.type, input.language),
     schema: readBoxSchema,
     inputLanguages,
+    parseOutput: parseReadBox,
   },
 };
 

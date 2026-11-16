@@ -23,3 +23,21 @@ it('ninguna tarea de lectura es individual y el árbitro solo va a la nube', () 
 it('una tarea individual nunca va a la nube', () => {
   expect(() => assertRouteAllowed({ privacy: 'individual', allowedRoutes: ['on_device', 'cloud'] }, 'cloud')).toThrow(RouteNotAllowedError);
 });
+it.each([{}, { text: null }, { text: 48 }, { answer: '48' }])('read_box y arbitrate_box rechazan la forma %j', (json) => {
+  expect(TASKS.read_box.parseOutput(json)).toBeNull();
+  expect(TASKS.arbitrate_box.parseOutput(json)).toBeNull();
+});
+it('read_box y arbitrate_box aceptan text cadena, con claves de más', () => {
+  const json = { text: '48', note: 'x' };
+  expect(TASKS.read_box.parseOutput(json)).toBe(json);
+  expect(TASKS.arbitrate_box.parseOutput(json)).toBe(json);
+});
+it.each([{ answers: 'x' }, { answers: [{ box: 1, text: 8 }] }, { answers: [{ box: 1.5, text: '7' }] }, { answers: [null] }, {}])(
+  'read_boxes_view rechaza la forma %j',
+  (json) => {
+    expect(TASKS.read_boxes_view.parseOutput(json)).toBeNull();
+  },
+);
+it.each([{ answers: [] }, { answers: [{ box: 1, text: '7' }] }])('read_boxes_view acepta la forma %j', (json) => {
+  expect(TASKS.read_boxes_view.parseOutput(json)).toBe(json);
+});

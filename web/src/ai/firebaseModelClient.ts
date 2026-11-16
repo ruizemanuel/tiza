@@ -6,21 +6,22 @@ import type { ModelCall, ModelClient, ModelResponse } from './modelClient';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png'];
 
-function modelFor(call: ModelCall): GenerativeModel {
-  if (call.route === 'on_device') {
-    const text: LanguageModelExpected = { type: 'text', languages: call.inputLanguages };
-    return getGenerativeModel(getTizaAI(), {
-      mode: InferenceMode.ONLY_ON_DEVICE,
-      onDeviceParams: {
-        createOptions: {
-          expectedInputs: call.image ? [text, { type: 'image' }] : [text],
-          expectedOutputs: [{ type: 'text', languages: call.inputLanguages }],
-          initialPrompts: [{ role: 'system', content: [{ type: 'text', value: call.system }] }],
-        },
-        promptOptions: { responseConstraint: call.schema },
+function onDeviceModel(call: ModelCall): GenerativeModel {
+  const text: LanguageModelExpected = { type: 'text', languages: call.inputLanguages };
+  return getGenerativeModel(getTizaAI(), {
+    mode: InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: {
+      createOptions: {
+        expectedInputs: call.image ? [text, { type: 'image' }] : [text],
+        expectedOutputs: [{ type: 'text', languages: call.inputLanguages }],
+        initialPrompts: [{ role: 'system', content: [{ type: 'text', value: call.system }] }],
       },
-    });
-  }
+      promptOptions: { responseConstraint: call.schema },
+    },
+  });
+}
+
+function cloudModel(call: ModelCall): GenerativeModel {
   // En modo híbrido el SDK ignora generationConfig y systemInstruction de nivel superior:
   // la configuración de la nube va en inCloudParams.
   return getGenerativeModel(getTizaAI(), {
@@ -51,6 +52,20 @@ function toSource(source: InferenceSource | undefined): ModelResponse['source'] 
 
 /** Cliente de Firebase AI Logic. No inicializa Firebase hasta la primera llamada. */
 export function createFirebaseModelClient(): ModelClient {
+  // Cada pedido local abre una sesión de Chrome nueva, y el SDK cierra la anterior solo dentro del mismo
+  // modelo. Reutilizar el modelo deja una sola sesión viva por configuración. El texto de sistema y el
+  // esquema son parte de la clave porque el SDK los fija al crear el modelo y no se pueden cambiar por pedido.
+  const onDeviceModels = new Map<string, GenerativeModel>();
+  function cachedOnDeviceModel(call: ModelCall): GenerativeModel {
+    const key = JSON.stringify([call.inputLanguages, call.image !== undefined, call.system, call.schema]);
+    let model = onDeviceModels.get(key);
+    if (!model) {
+      model = onDeviceModel(call);
+      onDeviceModels.set(key, model);
+    }
+    return model;
+  }
+
   return {
     async initDeviceModel(onProgress) {
       const model = getGenerativeModel(getTizaAI(), {
@@ -70,7 +85,7 @@ export function createFirebaseModelClient(): ModelClient {
       if (call.image && !IMAGE_TYPES.includes(call.image.type)) {
         throw new Error(`tipo de imagen no admitido: "${call.image.type}" (solo image/jpeg o image/png)`);
       }
-      const model = modelFor(call);
+      const model = call.route === 'on_device' ? cachedOnDeviceModel(call) : cloudModel(call);
       if (call.route === 'on_device') assertOnDeviceAdapter(model);
       // Imagen primero y después el texto, como recomienda la guía de Gemini para una sola imagen.
       const parts = call.image ? [await imagePart(call.image), call.userText] : [call.userText];

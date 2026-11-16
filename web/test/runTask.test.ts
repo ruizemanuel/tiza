@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { TASKS } from '@tiza/shared';
 import { runTask } from '../src/ai/runTask';
 import type { ModelClient } from '../src/ai/modelClient';
 
@@ -30,7 +31,7 @@ it('no llama al modelo si la ruta no está permitida', async () => {
   expect(r).toMatchObject({ ok: false, failure: 'route_not_allowed' });
   expect(c.generate).not.toHaveBeenCalled();
 });
-it.each(['48', '', '{"text":', '"48"', 'null', '["48"]'])('marca JSON inválido: %s', async (text) => {
+it.each(['48', '', '{"text":', '"48"', 'null', '["48"]', '{}', '{"text":48}'])('marca JSON inválido: %s', async (text) => {
   const r = await runTask(client(text, 'ON_DEVICE'), 'read_box', input, { route: 'on_device' });
   expect(r).toMatchObject({ ok: false, failure: 'bad_json' });
 });
@@ -43,4 +44,43 @@ it('convierte una excepción que no es Error en model_error', async () => {
   const c: ModelClient = { initDeviceModel: async () => {}, generate: async () => { throw 'offline'; } };
   const r = await runTask(c, 'read_box', input, { route: 'cloud' });
   expect(r).toMatchObject({ ok: false, failure: 'model_error', detail: 'offline' });
+});
+it.each(['read_box', 'arbitrate_box'] as const)('sin cloudModel, %s usa gemini-3.8-flash', async (taskId) => {
+  const c = client('{"text":"48"}', 'IN_CLOUD');
+  const r = await runTask(c, taskId, input, { route: 'cloud' });
+  expect(r).toMatchObject({ ok: true, model: 'gemini-3.8-flash' });
+  expect(c.generate).toHaveBeenCalledWith(expect.objectContaining({ cloudModel: 'gemini-3.8-flash' }));
+});
+it('rechaza una respuesta de nube que vino del dispositivo', async () => {
+  const r = await runTask(client('{"text":"48"}', 'ON_DEVICE'), 'read_box', input, { route: 'cloud' });
+  expect(r).toMatchObject({ ok: false, failure: 'route_violation' });
+});
+it('pasa al cliente la imagen, el texto de sistema, el esquema y los idiomas de la tarea', async () => {
+  const c = client('{"text":"48"}', 'ON_DEVICE');
+  const image = new Blob(['x'], { type: 'image/png' });
+  await runTask(c, 'read_box', input, { route: 'on_device', image });
+  expect(c.generate).toHaveBeenCalledWith({
+    route: 'on_device',
+    cloudModel: 'gemini-3.8-flash',
+    system: TASKS.read_box.system,
+    userText: TASKS.read_box.userText(input),
+    image,
+    schema: TASKS.read_box.schema(input),
+    inputLanguages: ['en', 'es'],
+  });
+});
+it('una entrada que no corresponde a la tarea es model_error, sin llamar al modelo', async () => {
+  const c = client('{"answers":[]}', 'IN_CLOUD');
+  const r = await runTask(c, 'read_boxes_view', input, { route: 'cloud' });
+  expect(r).toMatchObject({ ok: false, failure: 'model_error' });
+  expect(c.generate).not.toHaveBeenCalled();
+});
+it('un text que no es cadena es bad_json y no rechaza', async () => {
+  const r = await runTask(client(48 as never, 'IN_CLOUD'), 'read_box', input, { route: 'cloud' });
+  expect(r).toMatchObject({ ok: false, failure: 'bad_json' });
+});
+it('un cliente que no devuelve respuesta es model_error', async () => {
+  const c: ModelClient = { initDeviceModel: async () => {}, generate: async () => undefined as never };
+  const r = await runTask(c, 'read_box', input, { route: 'cloud' });
+  expect(r).toMatchObject({ ok: false, failure: 'model_error' });
 });
