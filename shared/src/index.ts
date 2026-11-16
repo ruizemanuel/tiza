@@ -19,3 +19,15 @@ export type { MatchFailure, QrDetection, SlipMatch } from './layout/matchSlip';
 export { MAX_RESIDUAL_MM, matchSlip } from './layout/matchSlip';
 export type { QrMatrix, QrMatrixFn, SlipContent } from './layout/slipSvg';
 export { renderPageSvg, renderSlipSvg } from './layout/slipSvg';
+export type {
+  JsonSchema,
+  PrivacyClass,
+  ReadBoxInput,
+  ReadBoxOutput,
+  ReadBoxesViewInput,
+  ReadBoxesViewOutput,
+  Route,
+  TaskDef,
+  TaskId,
+} from './tasks/registry';
+export { RouteNotAllowedError, TASKS, assertRouteAllowed } from './tasks/registry';

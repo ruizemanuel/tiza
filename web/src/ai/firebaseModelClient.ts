@@ -1,0 +1,78 @@
+import { InferenceMode, InferenceSource, getGenerativeModel } from 'firebase/ai';
+import type { GenerativeModel, InlineDataPart, LanguageModelExpected } from 'firebase/ai';
+import { getTizaAI } from '../firebase';
+import type { ModelCall, ModelClient, ModelResponse } from './modelClient';
+
+const IMAGE_TYPES = ['image/jpeg', 'image/png'];
+
+function modelFor(call: ModelCall): GenerativeModel {
+  if (call.route === 'on_device') {
+    const text: LanguageModelExpected = { type: 'text', languages: call.inputLanguages };
+    return getGenerativeModel(getTizaAI(), {
+      mode: InferenceMode.ONLY_ON_DEVICE,
+      onDeviceParams: {
+        createOptions: {
+          expectedInputs: call.image ? [text, { type: 'image' }] : [text],
+          expectedOutputs: [{ type: 'text', languages: call.inputLanguages }],
+          initialPrompts: [{ role: 'system', content: [{ type: 'text', value: call.system }] }],
+        },
+        promptOptions: { responseConstraint: call.schema },
+      },
+    });
+  }
+  // En modo híbrido el SDK ignora generationConfig y systemInstruction de nivel superior:
+  // la configuración de la nube va en inCloudParams.
+  return getGenerativeModel(getTizaAI(), {
+    mode: InferenceMode.ONLY_IN_CLOUD,
+    inCloudParams: {
+      model: call.cloudModel,
+      systemInstruction: call.system,
+      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: call.schema },
+    },
+  });
+}
+
+async function imagePart(image: Blob): Promise<InlineDataPart> {
+  const bytes = new Uint8Array(await image.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return { type: 'inlineData', inlineData: { mimeType: image.type, data: btoa(binary) } };
+}
+
+/** Traduce la fuente del SDK. Una fuente ausente o desconocida pasa tal cual: runTask la rechaza. */
+function toSource(source: InferenceSource | undefined): ModelResponse['source'] {
+  if (source === InferenceSource.ON_DEVICE) return 'ON_DEVICE';
+  if (source === InferenceSource.IN_CLOUD) return 'IN_CLOUD';
+  return source as never;
+}
+
+/** Cliente de Firebase AI Logic. No inicializa Firebase hasta la primera llamada. */
+export function createFirebaseModelClient(): ModelClient {
+  return {
+    async initDeviceModel(onProgress) {
+      const model = getGenerativeModel(getTizaAI(), {
+        mode: InferenceMode.ONLY_ON_DEVICE,
+        onDeviceParams: {
+          createOptions: {
+            expectedInputs: [{ type: 'text', languages: ['en', 'es'] }, { type: 'image' }],
+            expectedOutputs: [{ type: 'text', languages: ['en', 'es'] }],
+          },
+        },
+      });
+      await model.initializeDeviceModel(onProgress);
+    },
+
+    async generate(call) {
+      if (call.image && !IMAGE_TYPES.includes(call.image.type)) {
+        throw new Error(`tipo de imagen no admitido: "${call.image.type}" (solo image/jpeg o image/png)`);
+      }
+      const model = modelFor(call);
+      // Imagen primero y después el texto, como recomienda la guía de Gemini para una sola imagen.
+      const parts = call.image ? [await imagePart(call.image), call.userText] : [call.userText];
+      const result = await model.generateContent(parts);
+      return { text: result.response.text(), source: toSource(result.response.inferenceSource) };
+    },
+  };
+}

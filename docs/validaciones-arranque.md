@@ -1,0 +1,110 @@
+# Startup validations
+
+These are the startup risks of plan 1. Each one decides whether the design stays as it is. Tasks 8, 10 and 11 fill in each section with what they measured, and nothing else. Task 12 adds a summary table at the top and the decision.
+
+## R1: Gemini Nano through the Firebase SDK
+
+Risk: Nano through Firebase AI Logic (image input and structured output) reads as well as it did through the direct Prompt API in the spike, also with the boxes view. If it does not: adjust instructions and schemas, then measure again.
+
+- **What was measured:** pending (task 8).
+- **Evidence file:** pending.
+- **Verdict:** pending.
+- **Design change:** pending.
+
+## R2: Printed slip detection
+
+Risk: the printed slip with two QR codes is detected, rectified and cropped correctly on web and iOS, with photos from the iPhone and the Moto G32. If it is not: larger QR codes or a third one; another QR library on web.
+
+- **What was measured:** pending (task 11).
+- **Evidence file:** pending.
+- **Verdict:** pending.
+- **Design change:** pending.
+
+## R3: Foundation Models on iOS
+
+Risk: on iOS, Foundation Models through Firebase AI Logic works on the iPhone 16, and a guaranteed local session exists without a secondary model. The latency of a note is measured. If not: iOS does not write the note with history and uses the per-group template with the hybrid session.
+
+- **What was measured:** pending (task 10).
+- **Evidence file:** pending.
+- **Verdict:** pending.
+- **Design change:** pending.
+
+## R4: Free quota
+
+Risk: the free quotas, per minute and per day, cover reading a whole class through the cloud and the judging week with several judges. If not: a per-user limit, a queue with a notice and the recorded reading in the demo. Last resort: billing, only with Emanuel's confirmation.
+
+- **What was measured:** pending (task 8).
+- **Evidence file:** pending.
+- **Verdict:** pending.
+- **Design change:** pending.
+
+## R5: App Check enforced
+
+Risk: enforced App Check works with AI Logic: reCAPTCHA Enterprise on the published web app and a debug token on iOS. If not: debug tokens on web while it is solved.
+
+- **What was measured:** pending (task 8 for web, task 10 for iOS).
+- **Evidence file:** pending.
+- **Verdict:** pending.
+- **Design change:** pending.
+
+## R9: Independence of the two cloud readings
+
+Risk: the two readings of the cloud recipe are really independent, so they make mistakes on different boxes. If not: other models or other views; as a last resort, verification mode.
+
+- **What was measured:** pending (task 8).
+- **Evidence file:** pending.
+- **Verdict:** pending.
+- **Design change:** pending.
+
+## R10: Cloud recipe accuracy
+
+Risk: the cloud recipe meets the reading acceptance criterion. Before this plan there was no measurement of cloud reading at all.
+
+- **What was measured:** pending (task 8).
+- **Evidence file:** pending.
+- **Verdict:** pending.
+- **Design change:** pending.
+
+## R11: Offline local inference
+
+Risk: local inference through the SDK works without network with App Check enforced, on web and iOS. If not: the offline scenes of the video are filmed online with the network panel in view.
+
+- **What was measured:** pending (task 8 for web, task 10 for iOS).
+- **Evidence file:** pending.
+- **Verdict:** pending.
+- **Design change:** pending.
+
+## R12: Apple's local reading on the printed slip
+
+Risk: how accurate Apple's local reading is on the printed slip. It does not change the design; it decides which number is published.
+
+- **What was measured:** pending (task 11).
+- **Evidence file:** pending.
+- **Verdict:** pending.
+- **Design change:** pending.
+
+## SDK differences from the plan
+
+Where an SDK name differs from the plan, the SDK's documentation and its installed type definitions win. Each difference is listed here.
+
+### Firebase AI Logic web (task 5)
+
+Installed: `firebase` 13.3.0, `@firebase/ai` 3.1.0, `@firebase/app-check` 0.13.1. Checked against the current docs (context7) and the installed `.d.ts` files.
+
+- **`inferenceSource` values.** `response.inferenceSource` holds the values of the SDK constant `InferenceSource`: `InferenceSource.ON_DEVICE` is `'on_device'` and `InferenceSource.IN_CLOUD` is `'in_cloud'`. The plan and the docs' prose say `"ON_DEVICE"` / `"IN_CLOUD"`. `web/src/ai/firebaseModelClient.ts` compares against the SDK constants and translates them to the plan's labels (`'ON_DEVICE'`, `'IN_CLOUD'`). Any other value, including a missing one, is passed through unchanged and `runTask` rejects it as `route_violation`. The client never fills in a missing source from the requested route.
+- **`inferenceSource` in `ONLY_IN_CLOUD`.** The installed SDK sets it in every mode, including `ONLY_IN_CLOUD` (`IN_CLOUD`) and `ONLY_ON_DEVICE` (`ON_DEVICE`). The docs say it exists since JS SDK 12.5.0. No difference; noted because the plan asked.
+- **Where the schema goes.** On device it is `onDeviceParams.promptOptions.responseConstraint`, not a field of `createOptions`. In the cloud the field is not called `responseConstraint`: it is `inCloudParams.generationConfig` with `responseMimeType: 'application/json'` plus a schema. We use `responseJsonSchema`, which takes standard JSON Schema, so the registry's schema goes unchanged to both routes (including the `enum` with `''` for `choice`). The alternative, `responseSchema`, takes the SDK's OpenAPI subset (`SchemaRequest` or `Schema.*`), and the hybrid docs' examples use it. `responseJsonSchema` is documented in the installed types (`GenerationConfig.responseJsonSchema`), and the SDK refuses to have both set.
+- **System prompt.** In a hybrid mode the SDK ignores top-level `generationConfig` and `systemInstruction` and logs a warning. The cloud system prompt goes in `inCloudParams.systemInstruction`. The on-device system prompt goes in `onDeviceParams.createOptions.initialPrompts` as a `system` message. Same as the plan.
+- **Input languages.** `onDeviceParams.createOptions.expectedInputs` and `expectedOutputs` are arrays of `{ type: 'text' | 'image' | 'audio', languages?: string[] }` (`LanguageModelExpected`), the names the plan used. When they are left out, the SDK defaults to English text plus image input and English text output.
+- **`initializeDeviceModel`.** It exists on `GenerativeModel` and receives download progress between 0 and 1. It does nothing for a model in `ONLY_IN_CLOUD` mode, so `initDeviceModel` creates its own `ONLY_ON_DEVICE` model (text in `en` and `es`, plus image). In `ONLY_ON_DEVICE` it throws `API_NOT_ENABLED` when the browser reports the on-device model as unavailable. The download is tracked per model instance, and an `ONLY_ON_DEVICE` call on a model that is still downloadable starts the download itself, outside a user gesture. So `initDeviceModel` has to run after a user gesture and before the first on-device read.
+- **`ONLY_ON_DEVICE` in a browser without the on-device API goes to the cloud.** The docs say that `ONLY_ON_DEVICE` throws when the on-device model is not available. In the installed SDK that holds only when the browser exposes Chrome's on-device model API: `getGenerativeModel` creates its on-device adapter only if the global `LanguageModel` exists (`chromeAdapterFactory`). Without it, the model has no adapter, so `initializeDeviceModel` returns without error and `generateContent` sends the request to the cloud (`callCloudOrDevice`: no adapter means cloud). The cloud model is the hybrid default, `gemini-3.5-flash-lite`, with no system prompt or schema, and the response is labelled `in_cloud`. `runTask` rejects that answer as `route_violation`, so no reading is accepted, but the request and its image do leave the device. This affects browsers without Gemini Nano. Tiza's code never touches `LanguageModel`; this describes the SDK's own check.
+- **Image parts.** In `@firebase/ai` 3.x the TypeScript part types carry a `type` discriminant: `{ type: 'inlineData', inlineData: { mimeType, data } }` (base64 data). On device, the SDK accepts only `image/jpeg` and `image/png`. The client sends the `Blob` with its own type and throws, without calling the model, for any other type.
+- **Default cloud model in hybrid mode.** Without `inCloudParams`, a hybrid model uses `gemini-3.5-flash-lite`. It does not matter here: on-device calls use `ONLY_ON_DEVICE`, and cloud calls always name their model.
+- **App Check.** `initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(siteKey), isTokenAutoRefreshEnabled: true })` and `self.FIREBASE_APPCHECK_DEBUG_TOKEN` (`true` or a token string, set before `initializeAppCheck`) match the plan. With `true`, the SDK reuses the token stored in the browser's IndexedDB or creates one. It prints a message only when it creates the token, and the message differs from the docs (`AppCheck debug token: "<token>". You will need to safelist it…`): `@firebase/app-check` 0.13.1 logs a multi-line message that contains `Firebase App Check debug token: <token>`, a link to the project's App Check page in the console, and a `firebase appcheck:debugtokens:create` command. With a token string, nothing is printed.
+- **The debug token name in production builds.** The App Check SDK itself reads the global `FIREBASE_APPCHECK_DEBUG_TOKEN`, so that name is always in a production bundle that includes App Check. The production check therefore looks for the token value and for an assignment to the global, and confirms that every remaining occurrence of the name comes from the SDK.
+
+### `qrcode`, Vite and react-router (task 4)
+
+- **`qrcode`.** `QRCode.create(text, { errorCorrectionLevel: 'M' })` matches the plan, but `modules.get(row, col)` returns a number (`0` or `1`), not a boolean (docs and `@types/qrcode`: `get(row: number, col: number): number`). `web/src/lab/qr.ts` converts it with `=== 1`.
+- **create-vite / Vite.** `npm create vite` (create-vite 9) ships the `react-ts` template with oxlint instead of ESLint, on Vite 8.
+- **react-router.** Version 8 has no `react-router-dom` package. `BrowserRouter`, `Routes`, `Route` and `Link` are imported from `react-router`.
