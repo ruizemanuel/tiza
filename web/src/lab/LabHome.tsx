@@ -41,6 +41,7 @@ export function LabHome() {
       <h1>Tiza · laboratorio</h1>
       <ul>
         <li><Link to="/lab/print">Imprimir tiras</Link></li>
+        <li><Link to="/lab/slip">Enderezar tiras</Link></li>
       </ul>
 
       <section>

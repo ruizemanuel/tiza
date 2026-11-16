@@ -1,0 +1,34 @@
+import { expect, it } from 'vitest';
+import { LAYOUT_T1, applyHomography, qrCorners, type Mat3 } from '@tiza/shared';
+import { rectifyFromDetections } from '../src/imaging/rectifySlip';
+import { paintSlip } from './helpers';
+
+const dets = (h: Mat3, seatB = 17) => [
+  { text: 'T1:TEST0001:17:A', corners: qrCorners(LAYOUT_T1, 'A').map((p) => applyHomography(h, p)) },
+  { text: `T1:TEST0001:${seatB}:B`, corners: qrCorners(LAYOUT_T1, 'B').map((p) => applyHomography(h, p)) },
+];
+
+it('devuelve identidad, casilleros y vista', () => {
+  const h: Mat3 = [6, 0, 50, 0, 6, 70, 0, 0, 1];
+  const r = rectifyFromDetections(paintSlip(h), dets(h), 5);
+  expect(r.ok && [r.slip.ticketId, r.slip.seat, r.slip.boxes.length]).toEqual(['TEST0001', 17, 5]);
+  expect(r.ok && [r.slip.boxesView.width, r.slip.boxesView.height]).toEqual([1720, 300]);
+});
+it('informa el residuo y la escala de la foto', () => {
+  const h: Mat3 = [6, 0, 50, 0, 6, 70, 0, 0, 1];
+  const r = rectifyFromDetections(paintSlip(h), dets(h), 5);
+  expect(r.ok && r.slip.residualPx).toBeCloseTo(0, 6);
+  expect(r.ok && r.slip.scalePxPerMm).toBeCloseTo(6, 3);
+});
+it('rechaza una foto tomada de muy lejos', () => {
+  const h: Mat3 = [3, 0, 50, 0, 3, 70, 0, 0, 1];
+  expect(rectifyFromDetections(paintSlip(h), dets(h), 5)).toEqual({ ok: false, reason: 'too_small' });
+});
+it('propaga el motivo cuando hay dos tiras', () => {
+  const h: Mat3 = [6, 0, 50, 0, 6, 70, 0, 0, 1];
+  expect(rectifyFromDetections(paintSlip(h), dets(h, 18), 5)).toEqual({ ok: false, reason: 'multiple_slips' });
+});
+it('rechaza una tira que se sale de la foto', () => {
+  const h: Mat3 = [6, 0, -100, 0, 6, 70, 0, 0, 1];
+  expect(rectifyFromDetections(paintSlip(h), dets(h), 5)).toEqual({ ok: false, reason: 'out_of_frame' });
+});

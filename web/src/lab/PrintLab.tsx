@@ -46,7 +46,7 @@ export function PrintLab() {
 
   return (
     <>
-      <main className="screen-only">
+      <main className="print-screen">
         <h1>Imprimir tiras</h1>
         <form onSubmit={(e) => e.preventDefault()}>
           <label>Ticket <input value={ticketId} onChange={(e) => setTicketId(e.target.value)} /></label>
@@ -67,9 +67,9 @@ export function PrintLab() {
         <p>{result.pages.length} hoja(s). Imprimir en A4, escala 100 %, sin márgenes.</p>
         <button type="button" onClick={() => window.print()} disabled={result.pages.length === 0}>Imprimir</button>
       </main>
-      <div className="sheets">
+      <div className="print-sheets">
         {/* Solo entra la salida de renderPageSvg, que escapa todo el contenido; nada más se inyecta acá. */}
-        {result.pages.map((svg, i) => <div key={i} className="sheet" dangerouslySetInnerHTML={{ __html: svg }} />)}
+        {result.pages.map((svg, i) => <div key={i} className="print-sheet" dangerouslySetInnerHTML={{ __html: svg }} />)}
       </div>
     </>
   );

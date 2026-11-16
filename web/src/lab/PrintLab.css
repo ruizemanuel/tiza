@@ -1,15 +1,21 @@
+/*
+ * Este archivo queda vigente en toda la aplicación una vez importado: cada regla se limita a /lab/print
+ * con una página con nombre y clases con el prefijo print-.
+ */
+
 /* Hoja A4 exacta: el SVG mide lo mismo que el papel, sin escalar. */
-@page {
+@page print-a4 {
   size: A4 portrait;
   margin: 0;
 }
 
-.screen-only label {
+.print-screen label {
   display: block;
   margin: 0.4rem 0;
 }
 
-.sheet {
+.print-sheet {
+  page: print-a4;
   width: 210mm;
   height: 297mm;
   overflow: hidden;
@@ -17,28 +23,29 @@
   break-after: page;
 }
 
-.sheet:last-child {
+.print-sheet:last-child {
   break-after: auto;
 }
 
 /* Sin el hueco de línea que deja un SVG en línea. */
-.sheet svg {
+.print-sheet > svg {
   display: block;
 }
 
 @media screen {
-  .sheet {
+  .print-sheet {
     margin: 8mm auto;
     box-shadow: 0 0 2mm rgba(0, 0, 0, 0.35);
   }
 }
 
 @media print {
-  body {
+  /* Solo mientras /lab/print está montada. */
+  body:has(.print-sheets) {
     margin: 0;
   }
 
-  .screen-only {
+  .print-screen {
     display: none;
   }
 }
