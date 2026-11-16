@@ -6,6 +6,9 @@ import type { ModelCall, ModelClient, ModelResponse } from './modelClient';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png'];
 
+/** Plazo de cada solicitud a la nube. Al vencer, el SDK lanza un error y runTask lo vuelve model_error. */
+export const CLOUD_TIMEOUT_MS = 60000;
+
 function onDeviceModel(call: ModelCall): GenerativeModel {
   const text: LanguageModelExpected = { type: 'text', languages: call.inputLanguages };
   return getGenerativeModel(getTizaAI(), {
@@ -24,14 +27,18 @@ function onDeviceModel(call: ModelCall): GenerativeModel {
 function cloudModel(call: ModelCall): GenerativeModel {
   // En modo híbrido el SDK ignora generationConfig y systemInstruction de nivel superior:
   // la configuración de la nube va en inCloudParams.
-  return getGenerativeModel(getTizaAI(), {
-    mode: InferenceMode.ONLY_IN_CLOUD,
-    inCloudParams: {
-      model: call.cloudModel,
-      systemInstruction: call.system,
-      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: call.schema },
+  return getGenerativeModel(
+    getTizaAI(),
+    {
+      mode: InferenceMode.ONLY_IN_CLOUD,
+      inCloudParams: {
+        model: call.cloudModel,
+        systemInstruction: call.system,
+        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: call.schema },
+      },
     },
-  });
+    { timeout: CLOUD_TIMEOUT_MS },
+  );
 }
 
 async function imagePart(image: Blob): Promise<InlineDataPart> {
@@ -66,6 +73,19 @@ export function createFirebaseModelClient(): ModelClient {
     return model;
   }
 
+  // Una sola llamada local a la vez, para todas las claves: el SDK destruye la sesión anterior del modelo
+  // al abrir la siguiente, y dos sesiones a la vez competirían por la GPU. Cada llamada espera a que la
+  // anterior termine, bien o mal.
+  let deviceQueue: Promise<unknown> = Promise.resolve();
+  function onDeviceTurn<T>(run: () => Promise<T>): Promise<T> {
+    const turn = deviceQueue.then(run);
+    deviceQueue = turn.then(
+      () => undefined,
+      () => undefined,
+    );
+    return turn;
+  }
+
   return {
     async initDeviceModel(onProgress) {
       const model = getGenerativeModel(getTizaAI(), {
@@ -89,7 +109,8 @@ export function createFirebaseModelClient(): ModelClient {
       if (call.route === 'on_device') assertOnDeviceAdapter(model);
       // Imagen primero y después el texto, como recomienda la guía de Gemini para una sola imagen.
       const parts = call.image ? [await imagePart(call.image), call.userText] : [call.userText];
-      const result = await model.generateContent(parts);
+      const send = () => model.generateContent(parts);
+      const result = await (call.route === 'on_device' ? onDeviceTurn(send) : send());
       return { text: result.response.text(), source: toSource(result.response.inferenceSource) };
     },
   };

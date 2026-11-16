@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { createFirebaseModelClient } from '../src/ai/firebaseModelClient';
+import { CLOUD_TIMEOUT_MS, createFirebaseModelClient } from '../src/ai/firebaseModelClient';
 import type { ModelCall } from '../src/ai/modelClient';
 
 const sdk = vi.hoisted(() => ({ getGenerativeModel: vi.fn() }));
@@ -77,4 +77,66 @@ it('cambiar idiomas, imagen o esquema crea otro modelo local', async () => {
   await client.generate(call({ image: new Blob(['x'], { type: 'image/png' }) }));
   await client.generate(call({ schema: { type: 'object', required: ['answers'] } }));
   expect(sdk.getGenerativeModel).toHaveBeenCalledTimes(4);
+});
+
+const answer = { response: { text: () => '{"text":"48"}', inferenceSource: 'on_device' } };
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** generateContent compartido por todos los modelos; cada llamada queda pendiente hasta resolverla a mano. */
+function manualDevice() {
+  const pending: { resolve: (v: unknown) => void; reject: (e: unknown) => void }[] = [];
+  const generateContent = vi.fn(() => new Promise((resolve, reject) => pending.push({ resolve, reject })));
+  sdk.getGenerativeModel.mockImplementation(() => ({ chromeAdapter: {}, generateContent, initializeDeviceModel: vi.fn() }));
+  return { pending, generateContent };
+}
+
+it('las llamadas locales van de a una, también con claves distintas', async () => {
+  const device = manualDevice();
+  const client = createFirebaseModelClient();
+  const first = client.generate(call());
+  const second = client.generate(call({ inputLanguages: ['en'] }));
+  await flush();
+  expect(device.generateContent).toHaveBeenCalledTimes(1);
+  device.pending[0].resolve(answer);
+  await expect(first).resolves.toMatchObject({ source: 'ON_DEVICE' });
+  await flush();
+  expect(device.generateContent).toHaveBeenCalledTimes(2);
+  device.pending[1].resolve(answer);
+  await expect(second).resolves.toMatchObject({ source: 'ON_DEVICE' });
+});
+
+it('si la primera llamada local falla, la segunda igual se ejecuta', async () => {
+  const device = manualDevice();
+  const client = createFirebaseModelClient();
+  const first = client.generate(call());
+  const second = client.generate(call());
+  await flush();
+  expect(device.generateContent).toHaveBeenCalledTimes(1);
+  device.pending[0].reject(new Error('sesión destruida'));
+  await expect(first).rejects.toThrow('sesión destruida');
+  await flush();
+  expect(device.generateContent).toHaveBeenCalledTimes(2);
+  device.pending[1].resolve(answer);
+  await expect(second).resolves.toMatchObject({ source: 'ON_DEVICE' });
+});
+
+it('una llamada de nube no espera a la cola local', async () => {
+  const device = manualDevice();
+  const client = createFirebaseModelClient();
+  void client.generate(call());
+  await flush();
+  void client.generate(call({ route: 'cloud' }));
+  await flush();
+  expect(device.generateContent).toHaveBeenCalledTimes(2);
+});
+
+it('los modelos de nube llevan el tope de tiempo de 60 s', async () => {
+  sdk.getGenerativeModel.mockReturnValue(fakeModel({ adapter: true, source: 'in_cloud' }));
+  await createFirebaseModelClient().generate(call({ route: 'cloud' }));
+  expect(CLOUD_TIMEOUT_MS).toBe(60000);
+  expect(sdk.getGenerativeModel).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ mode: 'only_in_cloud' }),
+    { timeout: CLOUD_TIMEOUT_MS },
+  );
 });
