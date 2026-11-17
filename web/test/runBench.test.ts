@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { balancedGroups, runBench, type BenchSlip } from '../src/lab/runBench';
 import type { ModelCall, ModelClient } from '../src/ai/modelClient';
 import { CLOUD_MODELS } from '../src/ai/runTask';
+import { MODEL_CHOICES } from '../src/lab/benchRecord';
 
 const blob = new Blob(['x']);
 const benchSlip = (sheet: string, index: number, ids: [string, string]): BenchSlip => ({
@@ -106,4 +107,9 @@ it('reparte los casilleros en tiras equilibradas, las más grandes primero y en 
   expect(sizes(11)).toEqual([4, 4, 3]);
   expect(balancedGroups(['a', 'b', 'c', 'd', 'e', 'f', 'g'], 5)).toEqual([['a', 'b', 'c', 'd'], ['e', 'f', 'g']]);
   expect(balancedGroups([], 5)).toEqual([]);
+});
+
+it('los selectores de modelos de los bancos ofrecen gemini-3.1-flash-lite; el par del producto no cambia', () => {
+  expect(MODEL_CHOICES).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
+  expect(CLOUD_MODELS).toEqual({ readerA: 'gemini-3.8-flash', readerB: 'gemini-3.5-flash-lite', arbiter: 'gemini-3.8-flash' });
 });
