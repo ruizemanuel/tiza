@@ -55,27 +55,46 @@ Risk: on iOS, Foundation Models through Firebase AI Logic works on the iPhone 16
 
 Risk: the free quotas, per minute and per day, cover reading a whole class through the cloud and the judging week with several judges. If not: a per-user limit, a queue with a notice and the recorded reading in the demo. Last resort: billing, only with Emanuel's confirmation.
 
-- **What was measured:** pending (task 8).
-- **Evidence file:** pending.
-- **Verdict:** pending.
-- **Design change:** pending.
+- **What was measured:** the free-tier limits of project `tiza-e1a49`, read in the Google Cloud console (Gemini API > quotas) on 2026-11-16 and 2026-11-17. They apply per project and per model, so all users and judges share them. They reset at midnight Pacific time (05:00 GMT-3).
+
+  | Model | Requests per day | Requests per minute |
+  |---|---|---|
+  | `gemini-3.8-flash` (reader A and arbiter in the spec) | 20 | 5 |
+  | `gemini-4-hydrogen` | 20 | 5 |
+  | `gemini-3.5-flash-lite` (reader B in the spec) | 500 | 15 |
+
+  - The public pricing and rate-limit pages give no per-model free limits for these models. The per-project console is the source.
+  - **Slips per day.** The cloud recipe makes one call per reader per slip, plus one arbiter call per disputed box.
+    - With the spec's pair, `gemini-3.8-flash` caps the whole project at 20 slips per day, minus arbiter calls.
+    - With `gemini-4-hydrogen` as reader A, the cap is also 20.
+    - With `gemini-3.5-flash-lite` as both readers, the cap is 250 slips per day and about 7 per minute.
+  - **Calls and quota errors in the runs.** The flash-lite run on both sheets made 20 calls in 3 min 10 s, and the run on sheet 1 from the published site made 10 calls in 61 s. Neither got a quota error.
+    - On 2026-11-16, `gemini-3.8-flash` answered 429 `GenerateRequestsPerDayPerProjectPerModel-FreeTier` (quota value 20) once the day's calls ran out.
+    - On 2026-11-17, `gemini-3.8-flash` and `gemini-4-hydrogen` did not answer within 60 s, on the web and on iOS alike. The console counted 4 requests for that day after the Mac's two timed-out calls and before any call from the PC, so the calls that timed out were counted.
+- **Evidence files:** `eval/results/A-cloud-2026-11-17-pc-litelite.json` and `eval/results/A-cloud-2026-11-17-pc-hosted.json` (call counts and durations).
+- **Verdict:** fails for the spec's pair. Twenty slips per day for the whole project cannot cover one class of about 30 students, let alone the judging week. With `gemini-3.5-flash-lite` as both readers, the free tier covers about 250 slips per day. Task 12 decides, with Emanuel, which pair to use and whether billing is needed.
+- **Design change:** pending (task 12).
 
 ## R5: App Check enforced
 
 Risk: enforced App Check works with AI Logic: reCAPTCHA Enterprise on the published web app and a debug token on iOS. If not: debug tokens on web while it is solved.
 
-- **What was measured:** pending (task 8 for web, task 10 for iOS).
-- **Evidence file:** pending.
-- **Verdict:** pending.
-- **Design change:** pending.
+- **What was measured (web, task 8):** the production build was deployed to Firebase Hosting on 2026-11-16 (`https://tiza-e1a49.web.app`) after a scripted check that the debug token was not in `web/dist`. On 2026-11-17 it was opened in Emanuel's Chrome on the PC. The production build has no debug-token code, and `self.FIREBASE_APPCHECK_DEBUG_TOKEN` was undefined in the page. A wrapper around `fetch` recorded which headers each request carried, without their values.
+  - **App Check:** the first cloud call ran reCAPTCHA Enterprise and then `exchangeRecaptchaEnterpriseToken`, which returned 200 in 407 ms. No billing was asked for. Every `generateContent` request carried an `X-Firebase-AppCheck` header.
+  - **"Probar nube" (`gemini-3.8-flash`), 09:26 GMT-3:** the request reached the model with the App Check header and got no answer in 60 s (`model_error`, "Timeout has expired."). A rejected App Check token returns 401 or 403 at once, so the wait was on the model side.
+  - **A cloud run on sheet 1 from the published site**, with `gemini-3.5-flash-lite` as both readers: 10 calls, all 200 and all with the App Check header, 21 boxes read. The same run is reported under R10.
+- **What was measured (iOS, task 10):** pending.
+- **Evidence file:** web: `eval/results/A-cloud-2026-11-17-pc-hosted.json` (the run from the published site).
+- **Verdict:** web passes. Enforced App Check works with reCAPTCHA Enterprise on the published app, with no debug token and no billing. iOS pending.
+- **Design change:** none for the web.
 
 ## R9: Independence of the two cloud readings
 
 Risk: the two readings of the cloud recipe are really independent, so they make mistakes on different boxes. If not: other models or other views; as a last resort, verification mode.
 
-- **What was measured:** pending (task 8).
-- **Evidence file:** pending.
-- **Verdict:** pending.
+- **What was measured:** the spec's pair (`gemini-3.8-flash` + `gemini-3.5-flash-lite`) has not been measured yet: `gemini-3.8-flash` did not answer within 60 s on the morning of 2026-11-17 (see R10). The candidate pair with `gemini-3.5-flash-lite` as both readers was measured on both sheets of set A. It had 0 `sharedWrongValues` and both readers read all 42 boxes correctly.
+- **Evidence file:** `eval/results/A-cloud-2026-11-17-pc-litelite.json` (candidate pair).
+- **Verdict:** pending for the spec's pair. The candidate pair passes on set A with a caveat. Its two readers are the same model with two views, so they can share a mistake, and a set on which neither reader made any mistake cannot show whether their mistakes are independent. Set B has to show it.
 - **Design change:** pending.
 - **Observation, 2026-11-16 (a data point, not a verdict):** during the first live check, `gemini-3.8-flash` (reader A and arbiter) answered HTTP 500 "This model is currently experiencing high demand…" after 27 s on a streaming call, and gave no answer within 150 s on a non-streaming call. At the same time, `gemini-3.5-flash-lite` (reader B) answered the same probe (the crop of a handwritten 48) in 3 s and read "48".
 
@@ -83,10 +102,15 @@ Risk: the two readings of the cloud recipe are really independent, so they make 
 
 Risk: the cloud recipe meets the reading acceptance criterion. Before this plan there was no measurement of cloud reading at all.
 
-- **What was measured:** pending (task 8).
-- **Evidence file:** pending.
-- **Verdict:** pending.
-- **Design change:** pending.
+- **What was measured:** on 2026-11-17, the `cloud` recipe without the arbiter, in `/lab/set-a` on Emanuel's Chrome on the PC. Reader A reads the boxes view and reader B the reversed view. The virtual slips are the same as in the local runs, 5 per sheet.
+  - **Spec's pair** (`gemini-3.8-flash` + `gemini-3.5-flash-lite`): not measured yet. `gemini-3.8-flash` did not answer within 60 s at 09:26 and 09:41 GMT-3, on the web and on iOS alike, while `gemini-3.5-flash-lite` answered in 3 to 8 s.
+  - **Candidate pair: `gemini-3.5-flash-lite` as both readers, both sheets** (09:31–09:34 GMT-3, local development with the debug token, a 5 s pause between slips). 20 calls in 3 min 10 s, no reader failure, all 84 readings `IN_CLOUD`. All 42 boxes were auto-accepted, with 0 silent errors. Both readers read 42 of 42 correctly, at 6.1 s per view call and 8.4 s per reversed-view call on average. The word boxes that Nano misread (sheet 1 B17 "gato", sheet 2 B18 "rojo") were read right by both readers.
+  - **The same pair on sheet 1 from the published site** (09:28–09:29 GMT-3, reCAPTCHA Enterprise): 10 calls, 21 boxes, 21 auto-accepted, 0 silent errors, both readers 21 of 21.
+  - **Candidate pair `gemini-4-hydrogen` + `gemini-3.5-flash-lite`:** not measured. The first `gemini-4-hydrogen` call did not answer within 60 s (09:35 GMT-3) and the run was stopped.
+  - **`choice`:** all 6 `choice` boxes were read right by both readers in every cloud run. As in R1, every `choice` box in set A holds a letter, so set A cannot show whether the `choice` schema makes a reader invent a letter for other content. On 2026-11-16, `gemini-3.5-flash-lite` answered "B" with the `choice` schema on a crop that says 48. Set B has to include `choice` boxes with other content.
+- **Evidence files:** `eval/results/A-cloud-2026-11-17-pc-litelite.json` and `eval/results/A-cloud-2026-11-17-pc-hosted.json`.
+- **Verdict:** pending for the spec's pair. The candidate pair with `gemini-3.5-flash-lite` as both readers had 0 silent errors on set A, with 42 boxes auto-accepted. That sample size admits an error rate of up to about 7%.
+- **Design change:** pending (task 12).
 - **Observation, 2026-11-16 (a data point, not a verdict):** during the first live check, `gemini-3.8-flash` (reader A and arbiter) answered HTTP 500 "This model is currently experiencing high demand…" after 27 s on a streaming call, and gave no answer within 150 s on a non-streaming call. At the same time, `gemini-3.5-flash-lite` (reader B) answered the same probe (the crop of a handwritten 48) in 3 s and read "48".
 
 ## R11: Offline local inference
