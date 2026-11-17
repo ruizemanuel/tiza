@@ -1,13 +1,13 @@
 import { useRef, useState, type CSSProperties } from 'react';
-import { LAYOUT_T1, summarizeRun, type EquivalenceOptions } from '@tiza/shared';
+import { LAYOUT_T1, summarizeRun, type EquivalenceOptions, type QrDetection } from '@tiza/shared';
 import r2Expected from '../../../eval/sets/R2/expected.json';
 import type { ModelClient } from '../ai/modelClient';
 import { CLOUD_MODELS } from '../ai/runTask';
 import { measureBoxEdges, type BoxEdgeOffsets } from '../imaging/boxEdges';
 import { detectQrs } from '../imaging/detectQr';
 import { composeMontage } from '../imaging/montage';
-import { fileToPixelBuffer, toJpegBlob } from '../imaging/pixelBuffer';
-import { rectifyFromDetections } from '../imaging/rectifySlip';
+import { fileToPixelBuffer, toJpegBlob, type PixelBuffer } from '../imaging/pixelBuffer';
+import { rectifyFromDetections, type RectifyResult } from '../imaging/rectifySlip';
 import { BlobImage, RunRows, RunSettings, RunSummary } from './BenchView';
 import {
   DEFAULT_PAUSE_S,
@@ -20,14 +20,17 @@ import {
 } from './benchRecord';
 import { runBench, type BenchProgress } from './runBench';
 import {
+  READER_IMAGES,
   RECTIFY_REASONS,
   R2_MAX_EDGE_OFFSET_MM,
   batchFile,
   errorRecord,
   expectedProblems,
+  failureText,
   photoRecord,
   planRun,
   toBenchSlip,
+  withFailure,
   type BatchPhoto,
   type SlipImages,
 } from './photoBatch';
@@ -46,6 +49,7 @@ interface BatchItem { record: BatchPhoto; images: SlipImages | null }
 interface RunRecord extends BenchRunRecord {
   set: 'R2';
   boxCount: number;
+  images: typeof READER_IMAGES;
   photos: string[];
   skipped: { photo: string; reason: string }[];
 }
@@ -57,20 +61,44 @@ type Prep =
   | { state: 'error'; message: string };
 
 /**
- * Lee una foto: QR, enderezado, bordes impresos y las imágenes que van al modelo. Una foto que no se puede leer da un
- * registro con el error, nunca una excepción. Vista hacia adelante: la vista real de la tira (con rótulos); vista
- * invertida: los recortes en orden n..1 con composeMontage, como en el conjunto A.
+ * Lee una foto: QR, enderezado, bordes impresos y las imágenes que van al modelo (ver READER_IMAGES). Nunca lanza: la
+ * excepción de un paso queda en el registro con el paso. Antes de enderezar, el registro guarda lo que se sabía; después,
+ * guarda ticket, N.º y escala, y una falla al medir los bordes no impide armar las imágenes.
  */
 async function processPhoto(file: File, boxCount: number): Promise<BatchItem> {
+  const name = file.name;
+  let photo: PixelBuffer;
   try {
-    const photo = await fileToPixelBuffer(file);
+    photo = await fileToPixelBuffer(file);
+  } catch (e) {
+    return { record: errorRecord(name, 'decode', describe(e)), images: null };
+  }
+  const size = { width: photo.width, height: photo.height };
+  let detections: QrDetection[];
+  let detectMs: number;
+  try {
     const t0 = performance.now();
-    const detections = await detectQrs(photo);
-    const detectMs = performance.now() - t0;
-    const result = rectifyFromDetections(photo, detections, boxCount);
-    const boxEdges = result.ok ? measureBoxEdges(photo, result.slip.slipToImage, boxCount) : null;
-    const record = photoRecord({ photo: file.name, width: photo.width, height: photo.height, detectMs, detections, result, boxEdges });
-    if (!result.ok) return { record, images: null };
+    detections = await detectQrs(photo);
+    detectMs = performance.now() - t0;
+  } catch (e) {
+    return { record: errorRecord(name, 'detect', describe(e), size), images: null };
+  }
+  let result: RectifyResult;
+  try {
+    result = rectifyFromDetections(photo, detections, boxCount);
+  } catch (e) {
+    return { record: errorRecord(name, 'rectify', describe(e), { ...size, detectMs, qr: detections }), images: null };
+  }
+  if (!result.ok) return { record: photoRecord({ photo: name, ...size, detectMs, detections, result, boxEdges: null }), images: null };
+
+  let record: BatchPhoto;
+  try {
+    const boxEdges = measureBoxEdges(photo, result.slip.slipToImage, boxCount);
+    record = photoRecord({ photo: name, ...size, detectMs, detections, result, boxEdges });
+  } catch (e) {
+    record = withFailure(photoRecord({ photo: name, ...size, detectMs, detections, result, boxEdges: null }), 'edges', describe(e));
+  }
+  try {
     const { boxes, boxesView } = result.slip;
     const reversedOrder = boxes.map((_, k) => boxes.length - 1 - k);
     const [crops, view, reversed] = await Promise.all([
@@ -80,7 +108,7 @@ async function processPhoto(file: File, boxCount: number): Promise<BatchItem> {
     ]);
     return { record, images: { boxes: crops, view, reversed } };
   } catch (e) {
-    return { record: errorRecord(file.name, describe(e)), images: null };
+    return { record: withFailure(record, 'images', describe(e)), images: null };
   }
 }
 
@@ -127,12 +155,18 @@ function BatchTable({ items }: { items: BatchItem[] }) {
         {items.map(({ record: r }) => (
           <tr key={r.photo}>
             <td>{r.photo}</td>
-            <td>{r.ok ? 'enderezada' : r.error !== null ? `error: ${r.error}` : `${r.reason}: ${RECTIFY_REASONS[r.reason!]}`}</td>
+            <td>
+              {r.ok ? 'enderezada' : r.reason !== null ? `${r.reason}: ${RECTIFY_REASONS[r.reason]}` : ''}
+              {failureText(r) && <span style={{ color: '#c62828' }}>{r.ok ? '; ' : ''}{failureText(r)}</span>}
+            </td>
             <td>{r.seat ?? '–'}<SeatCheck r={r} /></td>
             <td>{mm(r.scalePxPerMm)}</td>
             <td>{r.residualPx === null || r.scalePxPerMm === null ? '–' : mm(r.residualPx / r.scalePxPerMm, 3)}</td>
-            <td style={r.ok ? edgeStyle(r.maxEdgeOffsetMm) : undefined}>{mm(r.maxEdgeOffsetMm)}</td>
-            <td>{r.boxEdges?.missing ?? '–'}</td>
+            <td style={r.ok ? edgeStyle(r.maxEdgeOffsetMm) : undefined}>
+              {mm(r.maxEdgeOffsetMm)}
+              {r.maxEdgeOffsetMm === null && r.maxMeasuredEdgeOffsetMm !== null && <> (medidos: {mm(r.maxMeasuredEdgeOffsetMm)})</>}
+            </td>
+            <td>{r.missingEdges ?? '–'}</td>
           </tr>
         ))}
       </tbody>
@@ -161,9 +195,9 @@ function BatchCard({ item }: { item: BatchItem }) {
   return (
     <section style={{ borderTop: '1px solid #999', marginTop: '1rem' }}>
       <h3>{r.photo}</h3>
-      {r.error !== null && <p role="alert">Error: {r.error}</p>}
-      {r.error === null && !r.ok && (
-        <p role="alert">Motivo: <code>{r.reason}</code>, {RECTIFY_REASONS[r.reason!]}. {r.qr.length} QR detectado(s).</p>
+      {failureText(r) && <p role="alert">Error: {failureText(r)}</p>}
+      {!r.ok && r.reason !== null && (
+        <p role="alert">Motivo: <code>{r.reason}</code>, {RECTIFY_REASONS[r.reason]}. {r.qr.length} QR detectado(s).</p>
       )}
       {r.ok && (
         <>
@@ -171,6 +205,7 @@ function BatchCard({ item }: { item: BatchItem }) {
             Ticket <code>{r.ticketId}</code>, N.º {r.seat}<SeatCheck r={r} /> · foto {r.width} x {r.height} px · escala{' '}
             {mm(r.scalePxPerMm)} px/mm · residuo {mm(r.residualPx)} px · bordes impresos: máx.{' '}
             <span style={edgeStyle(r.maxEdgeOffsetMm)}>{mm(r.maxEdgeOffsetMm)} mm</span> (tope {R2_MAX_EDGE_OFFSET_MM} mm)
+            {r.missingEdges !== null && r.missingEdges > 0 && <> · {r.missingEdges} borde(s) sin trazo, peor medido {mm(r.maxMeasuredEdgeOffsetMm)} mm</>}
           </p>
           {r.boxEdges && <EdgesTable boxes={r.boxEdges.boxes} />}
         </>
@@ -269,6 +304,7 @@ export function SlipBatch() {
       device: device.trim(),
       startedAt: nowIso(),
       boxCount,
+      images: READER_IMAGES,
       photos: plan.slips.map((s) => s.photo),
       skipped: plan.skipped,
     };

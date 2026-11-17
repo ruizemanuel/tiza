@@ -20,6 +20,25 @@ export const RECTIFY_REASONS: Record<RectifyFailure, string> = {
   too_small: 'la foto está tomada de muy lejos (menos de 5 px por mm)',
 };
 
+/** El paso en que falló una foto: decodificarla, detectar los QR, enderezarla, medir los bordes o armar las imágenes. */
+export type BatchStep = 'decode' | 'detect' | 'rectify' | 'edges' | 'images';
+
+const STEP_LABELS: Record<BatchStep, string> = {
+  decode: 'decodificar la foto',
+  detect: 'detectar los QR',
+  rectify: 'enderezar la tira',
+  edges: 'medir los bordes',
+  images: 'armar las imágenes',
+};
+
+/** Cómo se arma la imagen que lee cada lector de la corrida, por el final de su identificador (`readerId`). */
+export const READER_IMAGES = {
+  boxes_view: 'vista real de la tira enderezada (boxesView): casilleros con sus rótulos y bordes impresos, en orden 1..n',
+  boxes_view_reversed: 'montaje sin rótulos de los recortes en orden n..1 (composeMontage), como en el conjunto A',
+  per_box: 'recorte de cada casillero, cropInset 1,5 mm hacia adentro del borde',
+  arbiter: 'recorte del casillero en disputa, cropInset 1,5 mm hacia adentro del borde',
+} as const;
+
 const ANSWER_TYPES: AnswerType[] = ['integer', 'decimal', 'fraction', 'percent', 'choice', 'word'];
 const NAME_SEAT = /-([1-9][0-9]?)\.[A-Za-z0-9]+$/;
 
@@ -32,7 +51,8 @@ export interface BatchPhoto {
   qr: QrDetection[]; // texto y esquinas (TL, TR, BR, BL del símbolo, en píxeles de la foto) de cada QR detectado
   ok: boolean; // la tira se enderezó
   reason: RectifyFailure | null; // por qué no se enderezó
-  error: string | null; // la foto no se pudo leer (decodificar o detectar)
+  error: string | null; // la excepción de un paso; con ok, la tira se enderezó y lo que falló vino después
+  errorStep: BatchStep | null;
   ticketId: string | null;
   seat: number | null;
   nameSeat: number | null; // N.º al final del nombre: <telefono>-<luz>-<numero>.jpg
@@ -41,7 +61,9 @@ export interface BatchPhoto {
   residualPx: number | null;
   slipToImage: Mat3 | null;
   boxEdges: BoxEdges | null;
-  maxEdgeOffsetMm: number | null; // `boxEdges.maxAbsMm`: null si algún borde quedó sin trazo
+  maxEdgeOffsetMm: number | null; // `boxEdges.maxAbsMm`, la regla de R2 por foto: null si algún borde quedó sin trazo
+  maxMeasuredEdgeOffsetMm: number | null; // `boxEdges.maxMeasuredAbsMm`: el peor de los bordes medidos
+  missingEdges: number | null; // `boxEdges.missing`; null si no se midieron los bordes
 }
 
 /** El N.º del final del nombre (`-<1..99>.<ext>`), o null. */
@@ -54,12 +76,13 @@ export function seatFromName(name: string): number | null {
 function emptyRecord(photo: string): BatchPhoto {
   const nameSeat = seatFromName(photo);
   return {
-    photo, width: null, height: null, detectMs: null, qr: [], ok: false, reason: null, error: null, ticketId: null, seat: null,
-    nameSeat, seatMatchesName: null, scalePxPerMm: null, residualPx: null, slipToImage: null, boxEdges: null, maxEdgeOffsetMm: null,
+    photo, width: null, height: null, detectMs: null, qr: [], ok: false, reason: null, error: null, errorStep: null,
+    ticketId: null, seat: null, nameSeat, seatMatchesName: null, scalePxPerMm: null, residualPx: null, slipToImage: null,
+    boxEdges: null, maxEdgeOffsetMm: null, maxMeasuredEdgeOffsetMm: null, missingEdges: null,
   };
 }
 
-/** El registro de una foto leída. `boxEdges` es el de `measureBoxEdges` si la tira se enderezó. */
+/** El registro de una foto leída. `boxEdges` es el de `measureBoxEdges` si la tira se enderezó y se midió. */
 export function photoRecord(input: {
   photo: string;
   width: number;
@@ -84,21 +107,35 @@ export function photoRecord(input: {
     slipToImage,
     boxEdges,
     maxEdgeOffsetMm: boxEdges === null ? null : boxEdges.maxAbsMm,
+    maxMeasuredEdgeOffsetMm: boxEdges === null ? null : boxEdges.maxMeasuredAbsMm,
+    missingEdges: boxEdges === null ? null : boxEdges.missing,
   };
 }
 
-/** El registro de una foto que no se pudo leer. */
-export function errorRecord(photo: string, message: string): BatchPhoto {
-  return { ...emptyRecord(photo), error: message };
+/** El registro de una foto que falló antes de enderezarse (`decode`, `detect` o `rectify`), con lo que se sabía de ella. */
+export function errorRecord(
+  photo: string,
+  step: BatchStep,
+  message: string,
+  known: Partial<Pick<BatchPhoto, 'width' | 'height' | 'detectMs' | 'qr'>> = {},
+): BatchPhoto {
+  return { ...emptyRecord(photo), ...known, error: message, errorStep: step };
+}
+
+/** El registro con la falla de un paso posterior (`edges` o `images`): conserva ticket, N.º, escala y lo demás. */
+export function withFailure(record: BatchPhoto, step: BatchStep, message: string): BatchPhoto {
+  return { ...record, error: message, errorStep: step };
 }
 
 /**
- * El JSON del lote. `summary`: fotos enderezadas, con el N.º del nombre, con todos los bordes a no más de
- * R2_MAX_EDGE_OFFSET_MM, con algún borde sin trazo, y el peor `maxEdgeOffsetMm` (null si ninguna lo tiene).
+ * El JSON del lote. `summary`, sobre las fotos enderezadas: con el N.º del nombre; que cumplen el tope de R2 (todos
+ * los bordes medidos y a no más de R2_MAX_EDGE_OFFSET_MM: un borde sin trazo no cumple); con algún borde sin trazo;
+ * sin medición de bordes (falló el paso); el total de bordes sin trazo; y el peor borde medido de todas (null si no
+ * se midió ninguno).
  */
 export function batchFile(photos: BatchPhoto[], boxCount: number, createdAt: string) {
   const ok = photos.filter((p) => p.ok);
-  const offsets = ok.map((p) => p.maxEdgeOffsetMm).filter((v) => v !== null);
+  const measured = ok.map((p) => p.maxMeasuredEdgeOffsetMm).filter((v) => v !== null);
   return {
     kind: 'slip-batch' as const,
     layoutId: 'T1' as const,
@@ -109,9 +146,11 @@ export function batchFile(photos: BatchPhoto[], boxCount: number, createdAt: str
       photos: photos.length,
       rectified: ok.length,
       seatMatchesName: ok.filter((p) => p.seatMatchesName === true).length,
-      edgesWithinLimit: offsets.filter((v) => v <= R2_MAX_EDGE_OFFSET_MM).length,
-      edgesMissing: ok.filter((p) => p.boxEdges !== null && p.boxEdges.missing > 0).length,
-      worstEdgeOffsetMm: offsets.length === 0 ? null : Math.max(...offsets),
+      photosWithinEdgeLimit: ok.filter((p) => p.maxEdgeOffsetMm !== null && p.maxEdgeOffsetMm <= R2_MAX_EDGE_OFFSET_MM).length,
+      photosWithMissingEdges: ok.filter((p) => (p.missingEdges ?? 0) > 0).length,
+      photosWithoutEdges: ok.filter((p) => p.boxEdges === null).length,
+      missingEdges: ok.reduce((sum, p) => sum + (p.missingEdges ?? 0), 0),
+      worstEdgeOffsetMm: measured.length === 0 ? null : Math.max(...measured),
     },
     photos,
   };
@@ -148,16 +187,23 @@ export function expectedBoxes(file: ExpectedFile, ticketId: string, seat: number
 
 export interface PlannedSlip { photo: string; seat: number; boxes: ExpectedBox[] }
 
+/** Para mostrar: «falló <paso>: <mensaje>». */
+export function failureText(p: BatchPhoto): string | null {
+  return p.error === null || p.errorStep === null ? null : `falló ${STEP_LABELS[p.errorStep]}: ${p.error}`;
+}
+
 /**
- * Las tiras a leer: las fotos enderezadas cuyo ticket y N.º están en el archivo, en el orden del lote. Las demás van a
- * `skipped` con su motivo: ninguna foto se saltea en silencio.
+ * Las tiras a leer: las fotos enderezadas, con sus imágenes, cuyo ticket y N.º están en el archivo, en el orden del
+ * lote. Una falla al medir los bordes no impide leer. Las demás van a `skipped` con su motivo: ninguna foto se saltea
+ * en silencio.
  */
 export function planRun(photos: BatchPhoto[], file: ExpectedFile, boxCount: number):
   { slips: PlannedSlip[]; skipped: { photo: string; reason: string }[] } {
   const slips: PlannedSlip[] = [];
   const skipped: { photo: string; reason: string }[] = [];
   for (const p of photos) {
-    if (p.error !== null) skipped.push({ photo: p.photo, reason: `no se pudo leer: ${p.error}` });
+    const failure = failureText(p);
+    if (failure !== null && (!p.ok || p.errorStep === 'images')) skipped.push({ photo: p.photo, reason: failure });
     else if (!p.ok || p.ticketId === null || p.seat === null) skipped.push({ photo: p.photo, reason: `no se enderezó: ${p.reason}` });
     else {
       const match = expectedBoxes(file, p.ticketId, p.seat, boxCount);

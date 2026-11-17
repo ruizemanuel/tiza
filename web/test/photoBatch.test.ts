@@ -6,6 +6,7 @@ import type { RectifyResult } from '../src/imaging/rectifySlip';
 import { runFileName } from '../src/lab/benchRecord';
 import {
   R2_MAX_EDGE_OFFSET_MM,
+  READER_IMAGES,
   batchFile,
   errorRecord,
   expectedBoxes,
@@ -14,6 +15,7 @@ import {
   planRun,
   seatFromName,
   toBenchSlip,
+  withFailure,
   type BatchPhoto,
 } from '../src/lab/photoBatch';
 
@@ -25,6 +27,7 @@ const QR: QrDetection[] = [
 const EDGES: BoxEdges = {
   boxes: Array.from({ length: 5 }, () => ({ left: 0.4, right: -0.3, top: 0.1, bottom: -0.2 })),
   maxAbsMm: 0.4,
+  maxMeasuredAbsMm: 0.4,
   missing: 0,
 };
 const buf = { width: 1, height: 1, data: new Uint8ClampedArray(4) };
@@ -56,6 +59,7 @@ it('una foto enderezada guarda identidad, escala, matriz, bordes y el chequeo de
     ok: true,
     reason: null,
     error: null,
+    errorStep: null,
     ticketId: 'TEST0001',
     seat: 3,
     nameSeat: 3,
@@ -65,34 +69,57 @@ it('una foto enderezada guarda identidad, escala, matriz, bordes y el chequeo de
     slipToImage: H,
     boxEdges: EDGES,
     maxEdgeOffsetMm: 0.4,
+    maxMeasuredEdgeOffsetMm: 0.4,
+    missingEdges: 0,
   });
   expect(JSON.parse(JSON.stringify(r))).toEqual(r);
   expect(record('iphone-buena-4.jpg', rectified(3)).seatMatchesName).toBe(false);
   expect(record('iphone16-up.jpg', rectified(3)).seatMatchesName).toBeNull();
 });
 
-it('una foto que no se endereza guarda el motivo y los QR; una que no se lee, el error', () => {
+it('una foto que no se endereza guarda el motivo y los QR; una que no se lee, el error y el paso', () => {
   expect(record('moto-mala-2.jpg', { ok: false, reason: 'one_qr' })).toEqual({
     photo: 'moto-mala-2.jpg', width: 4032, height: 3024, detectMs: 210, qr: QR,
-    ok: false, reason: 'one_qr', error: null, ticketId: null, seat: null, nameSeat: 2, seatMatchesName: null,
-    scalePxPerMm: null, residualPx: null, slipToImage: null, boxEdges: null, maxEdgeOffsetMm: null,
+    ok: false, reason: 'one_qr', error: null, errorStep: null, ticketId: null, seat: null, nameSeat: 2, seatMatchesName: null,
+    scalePxPerMm: null, residualPx: null, slipToImage: null, boxEdges: null,
+    maxEdgeOffsetMm: null, maxMeasuredEdgeOffsetMm: null, missingEdges: null,
   });
-  expect(errorRecord('raro-1.heic', 'el navegador no puede decodificar la imagen (tipo: image/heic)')).toEqual({
+  expect(errorRecord('raro-1.heic', 'decode', 'el navegador no puede decodificar la imagen (tipo: image/heic)')).toEqual({
     photo: 'raro-1.heic', width: null, height: null, detectMs: null, qr: [],
-    ok: false, reason: null, error: 'el navegador no puede decodificar la imagen (tipo: image/heic)', ticketId: null, seat: null,
-    nameSeat: 1, seatMatchesName: null, scalePxPerMm: null, residualPx: null, slipToImage: null, boxEdges: null, maxEdgeOffsetMm: null,
+    ok: false, reason: null, error: 'el navegador no puede decodificar la imagen (tipo: image/heic)', errorStep: 'decode',
+    ticketId: null, seat: null, nameSeat: 1, seatMatchesName: null, scalePxPerMm: null, residualPx: null, slipToImage: null,
+    boxEdges: null, maxEdgeOffsetMm: null, maxMeasuredEdgeOffsetMm: null, missingEdges: null,
   });
+  expect(errorRecord('moto-mala-3.jpg', 'detect', 'wasm', { width: 4080, height: 3072 })).toMatchObject(
+    { width: 4080, height: 3072, error: 'wasm', errorStep: 'detect', ok: false });
 });
 
-it('el archivo del lote resume lo que pide R2', () => {
+it('una falla después de enderezar guarda ticket, N.º y escala, y dice en qué paso falló', () => {
+  const edges = withFailure(record('iphone-buena-3.jpg', rectified(3), null), 'edges', 'boom');
+  expect(edges).toMatchObject({
+    ok: true, ticketId: 'TEST0001', seat: 3, seatMatchesName: true, scalePxPerMm: 6.5, slipToImage: H,
+    error: 'boom', errorStep: 'edges', boxEdges: null, maxEdgeOffsetMm: null, missingEdges: null,
+  });
+  const images = withFailure(record('iphone-buena-4.jpg', rectified(4)), 'images', 'sin OffscreenCanvas');
+  expect(images).toMatchObject({ ok: true, seat: 4, boxEdges: EDGES, error: 'sin OffscreenCanvas', errorStep: 'images' });
+  // Sin bordes la tira se puede leer igual; sin imágenes, no.
+  const plan = planRun([edges, images], r2Expected, 5);
+  expect(plan.slips.map((s) => s.photo)).toEqual(['iphone-buena-3.jpg']);
+  expect(plan.skipped).toEqual([{ photo: 'iphone-buena-4.jpg', reason: 'falló armar las imágenes: sin OffscreenCanvas' }]);
+});
+
+it('el archivo del lote resume lo que pide R2: fotos dentro del tope, bordes sin trazo y el peor medido', () => {
   const photos: BatchPhoto[] = [
     record('iphone-buena-1.jpg', rectified(1)),
     record('iphone-buena-2.jpg', rectified(1)),
-    record('iphone-mala-3.jpg', rectified(3), { ...EDGES, maxAbsMm: 1.4 }),
-    record('iphone-mala-4.jpg', rectified(4), { ...EDGES, maxAbsMm: null, missing: 2 }),
+    record('iphone-mala-3.jpg', rectified(3), { ...EDGES, maxAbsMm: 1.4, maxMeasuredAbsMm: 1.4 }),
+    // Una foto con dos bordes sin trazo: no cumple, y su peor borde medido (2,6) igual cuenta para el peor del lote.
+    record('iphone-mala-4.jpg', rectified(4), { ...EDGES, maxAbsMm: null, maxMeasuredAbsMm: 2.6, missing: 2 }),
     record('moto-buena-5.jpg', { ok: false, reason: 'too_small' }),
-    errorRecord('moto-buena-6.jpg', 'boom'),
+    errorRecord('moto-buena-6.jpg', 'decode', 'boom'),
+    withFailure(record('moto-mala-1.jpg', rectified(1), null), 'edges', 'boom'),
   ];
+  expect(photos[3]).toMatchObject({ maxEdgeOffsetMm: null, maxMeasuredEdgeOffsetMm: 2.6, missingEdges: 2 });
   const f = batchFile(photos, 5, '2026-11-18T12:00:00.000Z');
   expect(f).toEqual({
     kind: 'slip-batch',
@@ -100,10 +127,25 @@ it('el archivo del lote resume lo que pide R2', () => {
     boxCount: 5,
     createdAt: '2026-11-18T12:00:00.000Z',
     maxEdgeOffsetLimitMm: R2_MAX_EDGE_OFFSET_MM,
-    summary: { photos: 6, rectified: 4, seatMatchesName: 3, edgesWithinLimit: 2, edgesMissing: 1, worstEdgeOffsetMm: 1.4 },
+    summary: {
+      photos: 7,
+      rectified: 5,
+      seatMatchesName: 4,
+      photosWithinEdgeLimit: 2,
+      photosWithMissingEdges: 1,
+      photosWithoutEdges: 1,
+      missingEdges: 2,
+      worstEdgeOffsetMm: 2.6,
+    },
     photos,
   });
   expect(R2_MAX_EDGE_OFFSET_MM).toBe(1);
+});
+
+it('dice cómo se armó la imagen de cada lector, por el final de su identificador', () => {
+  expect(Object.keys(READER_IMAGES)).toEqual(['boxes_view', 'boxes_view_reversed', 'per_box', 'arbiter']);
+  expect(READER_IMAGES.boxes_view).toMatch(/vista real/);
+  expect(READER_IMAGES.boxes_view_reversed).toMatch(/sin rótulos.*n\.\.1/);
 });
 
 it('expected.json de R2 es la tabla de la tarea y normaliza entero', () => {
@@ -147,7 +189,7 @@ it('planifica la corrida con las fotos enderezadas que tienen esperados, y lista
     record('iphone-buena-1.jpg', rectified(1)),
     record('iphone-buena-9.jpg', rectified(9)),
     record('moto-mala-2.jpg', { ok: false, reason: 'one_qr' }),
-    errorRecord('moto-mala-3.jpg', 'boom'),
+    errorRecord('moto-mala-3.jpg', 'decode', 'boom'),
     record('otra.jpg', rectified(1, 'SETB0001')),
   ];
   const plan = planRun(photos, r2Expected, 5);
@@ -157,7 +199,7 @@ it('planifica la corrida con las fotos enderezadas que tienen esperados, y lista
   expect(plan.skipped).toEqual([
     { photo: 'iphone-buena-9.jpg', reason: 'expected.json no tiene el N.º 9' },
     { photo: 'moto-mala-2.jpg', reason: 'no se enderezó: one_qr' },
-    { photo: 'moto-mala-3.jpg', reason: 'no se pudo leer: boom' },
+    { photo: 'moto-mala-3.jpg', reason: 'falló decodificar la foto: boom' },
     { photo: 'otra.jpg', reason: 'el ticket SETB0001 no es el de expected.json (TEST0001)' },
   ]);
 });
@@ -190,5 +232,6 @@ it('los registros tienen siempre las mismas claves, en el mismo orden', () => {
   const keys = (r: BatchPhoto) => Object.keys(r).join(',');
   const ok = record('iphone-buena-3.jpg', rectified(3));
   expect(keys(record('moto-mala-2.jpg', { ok: false, reason: 'one_qr' }))).toBe(keys(ok));
-  expect(keys(errorRecord('raro-1.heic', 'boom'))).toBe(keys(ok));
+  expect(keys(errorRecord('raro-1.heic', 'decode', 'boom'))).toBe(keys(ok));
+  expect(keys(withFailure(ok, 'images', 'boom'))).toBe(keys(ok));
 });
