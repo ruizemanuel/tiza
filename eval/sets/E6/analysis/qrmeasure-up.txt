@@ -1,0 +1,14 @@
+QR T1:TEST0001:1:A
+  vision corners TL(322.2,1208.2) TR(638.7,1214.2) BR(628.3,1526.4) BL(302.6,1520.2)
+  vision sides px: top 316.6 right 312.4 bottom 325.7 left 312.6
+  dark extent in vision square units: left 0.0003 right 0.9877 top 0.0023 bottom 0.9857 (0 and 1 = vision corners)
+  => edge offsets px (outward +): left -0.1 right -3.9 top -0.7 bottom -4.5
+  measured symbol side px: along u 317.0, along v 307.2 (vision: 321.2 / 312.5)
+QR T1:TEST0001:1:B
+  vision corners TL(3434.8,2396.7) TR(3759.0,2400.2) BR(3794.2,2736.8) BL(3470.9,2742.3)
+  vision sides px: top 324.2 right 338.5 bottom 323.3 left 347.4
+  dark extent in vision square units: left 0.0023 right 1.0117 top -0.0017 bottom 1.0097 (0 and 1 = vision corners)
+  => edge offsets px (outward +): left -0.7 right 3.8 top 0.6 bottom 3.4
+  measured symbol side px: along u 326.7, along v 346.8 (vision: 323.8 / 342.9)
+Box band: slope 0.013, threshold 131 (median 186, min 76)
+  dark runs (x from..to px): 781..786 820..823 1422..1428 1459..1466 2055..2061 2093..2098 2683..2689 2719..2725 3302..3312

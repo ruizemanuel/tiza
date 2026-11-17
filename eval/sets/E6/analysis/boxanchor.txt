@@ -1,0 +1,26 @@
+== up
+box 1 in QR-fit mm: left 4.21 right 36.91 top 68.18 bottom 90.42
+box 2 in QR-fit mm: left 38.99 right 71.84 top 68.30 bottom 90.56
+box 3 in QR-fit mm: left 73.69 right 106.29 top 68.44 bottom 90.72
+box 4 in QR-fit mm: left 108.45 right 141.11 top 68.60 bottom 90.82
+box 5 in QR-fit mm: left 143.08 right 175.69 top 68.74 bottom 90.94
+box-anchored fit: 20 box corners, max residual 3.16 px
+QR A Vision corners in box-anchored slip mm (layout (8,8) (26,8) (26,26) (8,26)):
+    (8.03, 8.00) (26.12, 8.01) (27.13, 26.54) (8.92, 26.47)
+    side: 18.15 mm across, 18.52 mm down
+QR B Vision corners in box-anchored slip mm (layout (184,73) (202,73) (202,91) (184,91)):
+    (183.93, 73.13) (202.09, 73.18) (201.86, 90.78) (184.10, 91.13)
+    side: 17.96 mm across, 17.80 mm down
+== down
+box 1 in QR-fit mm: left 3.00 right 36.53 top 69.34 bottom 92.00
+box 2 in QR-fit mm: left 38.61 right 71.90 top 69.20 bottom 91.82
+box 3 in QR-fit mm: left 73.91 right 106.69 top 69.06 bottom 91.60
+box 4 in QR-fit mm: left 108.86 right 141.51 top 69.04 bottom 91.56
+box 5 in QR-fit mm: left 143.55 right 175.85 top 69.04 bottom 91.48
+box-anchored fit: 20 box corners, max residual 3.72 px
+QR A Vision corners in box-anchored slip mm (layout (8,8) (26,8) (26,26) (8,26)):
+    (8.16, 8.25) (26.16, 8.44) (27.65, 26.18) (9.51, 26.05)
+    side: 18.07 mm across, 17.82 mm down
+QR B Vision corners in box-anchored slip mm (layout (184,73) (202,73) (202,91) (184,91)):
+    (183.96, 72.76) (202.24, 72.72) (201.95, 90.90) (183.98, 91.00)
+    side: 18.13 mm across, 18.21 mm down

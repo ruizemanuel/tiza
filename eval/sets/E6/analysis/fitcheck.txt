@@ -1,0 +1,22 @@
+photo: iphone16-up.jpg 4032x3024
+  darkest point in slip x 2..12 mm: x 4.15 d 129 (threshold 129, median 187)
+vision corners : residual 4.936 px
+  border centers (slip mm): 37.00 39.02 71.75 73.78 106.40 108.45 141.10 143.15 175.78
+  measured - layout (mm): 8:none 40:-0.98 42:-2.98 74:-0.22 76:-2.22 108:+0.45 110:-1.55 142:-0.90 144:-0.85 176:-0.22
+  darkest point in slip x 2..12 mm: x 4.25 d 129 (threshold 129, median 188)
+refined corners: residual 4.457 px
+  border centers (slip mm): 37.43 39.45 72.33 74.38 106.98 109.03 141.55 143.55 175.90
+  measured - layout (mm): 8:none 40:-0.55 42:-2.55 74:+0.38 76:-1.62 108:-1.02 110:-0.97 142:-0.45 144:-0.45 176:-0.10
+  QR A refined - vision (px): (+0.0,+0.7) (-3.9,+0.6) (-3.9,-4.7) (+0.4,-4.6)
+  QR B refined - vision (px): (+0.7,-0.6) (+3.6,-0.5) (+4.0,+3.2) (+1.1,+3.3)
+photo: iphone16-down.jpg 4032x3024
+  darkest point in slip x 2..12 mm: x 2.75 d 106 (threshold 143, median 188)
+vision corners : residual 10.204 px
+  border centers (slip mm): 2.95 36.58 38.65 71.83 73.90 106.75 108.85 141.48 143.50 175.90
+  measured - layout (mm): 8:none 40:-1.35 42:-3.35 74:-0.10 76:-2.10 108:+0.85 110:-1.15 142:-0.52 144:-0.50 176:-0.10
+  darkest point in slip x 2..12 mm: x 2.50 d 108 (threshold 143, median 188)
+refined corners: residual 9.299 px
+  border centers (slip mm): 2.70 36.40 38.48 71.72 73.80 106.68 108.75 141.40 143.43 175.85
+  measured - layout (mm): 8:none 40:-1.52 42:-3.52 74:-0.20 76:-2.20 108:+0.75 110:-1.25 142:-0.60 144:-0.57 176:-0.15
+  QR A refined - vision (px): (-2.1,-0.1) (-0.6,-0.1) (-0.5,+0.8) (-2.0,+0.8)
+  QR B refined - vision (px): (-1.5,-5.6) (-1.1,-5.6) (-1.2,-3.2) (-1.4,-3.2)

@@ -37,14 +37,14 @@ The package is pinned to Firebase iOS SDK 12.x (`upToNextMajorVersion` from 12.1
 
    The project has no shared scheme: `xcodebuild` creates the `TizaLab` scheme from the target. This command was checked on a clean clone, without `GoogleService-Info.plist`.
 
-   To install on a device, the build has to be signed. The signing team is not stored in the project (`CODE_SIGN_STYLE = Automatic`, no team). Pick your team in Xcode without committing that change, or pass it on the command line:
+   To install on a device, the build has to be signed. The signing team is not stored in the project (`CODE_SIGN_STYLE = Automatic`, no team). Pick your team in Xcode without committing that change, or pass it on the command line. This command was not tested here:
 
    ```bash
    xcodebuild -project ios/TizaLab/TizaLab.xcodeproj -scheme TizaLab \
      -destination 'generic/platform=iOS' DEVELOPMENT_TEAM=<your team id> -allowProvisioningUpdates build
    ```
 
-   The app uses no capability that needs an explicit App ID.
+   The measurements in `docs/validaciones-arranque.md` used the unsigned build above with `-configuration Release`, signed afterwards with `codesign` and a development profile, and installed with `xcrun devicectl device install app`. The app uses no capability that needs an explicit App ID.
 
 ## Register the App Check debug token
 

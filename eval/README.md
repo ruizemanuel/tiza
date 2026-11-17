@@ -20,5 +20,6 @@ Two photos of one printed T1 slip (ticket `TEST0001`, seat 1, five boxes answere
 
 - `sets/E6/iphone16-up.jpg`: the slip upright, 4032x3024.
 - `sets/E6/iphone16-down.jpg`: the same slip upside down, 4032x3024.
+- `sets/E6/analysis/`: the Mac scripts and their output for the geometry and orientation checks in that section of the doc (see its README).
 
-The GPS metadata was removed with ImageIO (`kCGImageMetadataShouldExcludeGPS`) without re-encoding: the pixels are those of the camera files. The EXIF orientation (1), capture time, device model and iOS version are kept.
+The metadata was stripped with ImageIO (`CGImageDestinationCopyImageSource` with `kCGImageMetadataShouldExcludeGPS`) without re-encoding: the decoded pixels are identical to those of the camera files. The files have no EXIF block: the GPS and the rest of the EXIF were removed. What remains is JFIF, an empty XMP packet, MPF, the ICC profile and Apple's AROT segment. With no orientation tag, the photos read as upright (orientation 1).
