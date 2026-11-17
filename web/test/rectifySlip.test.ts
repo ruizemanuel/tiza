@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { LAYOUT_T1, applyHomography, qrCorners, type Mat3 } from '@tiza/shared';
+import { LAYOUT_T1, applyHomography, matchSlip, qrCorners, type Mat3 } from '@tiza/shared';
 import { rectifyFromDetections } from '../src/imaging/rectifySlip';
 import { paintSlip } from './helpers';
 
@@ -19,6 +19,14 @@ it('informa el residuo y la escala de la foto', () => {
   const r = rectifyFromDetections(paintSlip(h), dets(h), 5);
   expect(r.ok && r.slip.residualPx).toBeCloseTo(0, 6);
   expect(r.ok && r.slip.scalePxPerMm).toBeCloseTo(6, 3);
+});
+it('devuelve la matriz de matchSlip', () => {
+  const h: Mat3 = [6, 0.2, 50, -0.1, 6, 70, 0.0001, 0, 1];
+  const detections = dets(h);
+  const r = rectifyFromDetections(paintSlip(h), detections, 5);
+  const m = matchSlip(LAYOUT_T1, detections);
+  expect(r.ok && m.ok && r.slip.slipToImage).toEqual(m.ok && m.slip.slipToImage);
+  expect(r.ok && r.slip.slipToImage.map((v, i) => Math.abs(v - h[i]) < 1e-6)).toEqual(Array(9).fill(true));
 });
 it('rechaza una foto tomada de muy lejos', () => {
   const h: Mat3 = [3, 0, 50, 0, 3, 70, 0, 0, 1];

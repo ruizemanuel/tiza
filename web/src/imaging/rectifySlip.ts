@@ -5,6 +5,7 @@ import {
   boxRects,
   boxesViewRect,
   matchSlip,
+  type Mat3,
   type MatchFailure,
   type QrDetection,
   type Rect,
@@ -19,6 +20,7 @@ const MIN_SCALE_PX_PER_MM = 5;
 /**
  * `boxes`: cada casillero reducido `cropInset` mm por lado, a PX_PER_MM. `boxesView`: la vista de casilleros a PX_PER_MM.
  * `residualPx`: el de `matchSlip`. `scalePxPerMm`: `photoScaleAt` sobre la vista de casilleros.
+ * `slipToImage`: la matriz de `matchSlip`, mm de la tira → píxeles de la foto (la usa `measureBoxEdges`).
  */
 export interface RectifiedSlip {
   ticketId: string;
@@ -27,6 +29,7 @@ export interface RectifiedSlip {
   boxesView: PixelBuffer;
   residualPx: number;
   scalePxPerMm: number;
+  slipToImage: Mat3;
 }
 export type RectifyFailure = MatchFailure | 'too_small' | 'out_of_frame';
 export type RectifyResult = { ok: true; slip: RectifiedSlip } | { ok: false; reason: RectifyFailure };
@@ -61,7 +64,7 @@ export function rectifyFromDetections(photo: PixelBuffer, detections: QrDetectio
   const boxes = boxRects(LAYOUT_T1, boxCount).map((b) =>
     warpRegion(photo, slipToImage, inset(b, LAYOUT_T1.cropInset), PX_PER_MM));
   const boxesView = warpRegion(photo, slipToImage, view, PX_PER_MM);
-  return { ok: true, slip: { ticketId, seat, boxes, boxesView, residualPx, scalePxPerMm } };
+  return { ok: true, slip: { ticketId, seat, boxes, boxesView, residualPx, scalePxPerMm, slipToImage } };
 }
 
 /** `detectQrs` + `rectifyFromDetections`. Solo navegador. */
