@@ -1,0 +1,440 @@
+{
+ "what": "R11 network witness for eval/results/A-local-2026-11-16-pc-offline.json",
+ "method": "In-page sampler injected by the controller before the run, every 3 s: navigator.onLine and fetch(\"https://www.gstatic.com/generate_204\", {mode: \"no-cors\", cache: \"no-store\"}). Stored in localStorage; times truncated to the second. Emanuel set DevTools > Network > Offline and pressed Run himself; the controller did not touch the tab during the run.",
+ "run": {
+  "startedAt": "2026-11-17T01:06:04.297Z",
+  "finishedAt": "2026-11-17T01:07:48.843Z"
+ },
+ "samples": [
+  {
+   "at": "2026-11-17T01:04:16Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:19Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:22Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:25Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:28Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:31Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:34Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:37Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:40Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:43Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:46Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:49Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:52Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:55Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:04:58Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:01Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:04Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:07Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:10Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:13Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:16Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:19Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:22Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:25Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:28Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:31Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:34Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:37Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:40Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:43Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:46Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:05:49Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:05:52Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:05:55Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:05:58Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:01Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:04Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:07Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:10Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:13Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:16Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:19Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:22Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:25Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:28Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:31Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:34Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:37Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:40Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:43Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:46Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:49Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:52Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:55Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:06:58Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:01Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:04Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:07Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:10Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:13Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:16Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:19Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:22Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:25Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:28Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:31Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:34Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:37Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:40Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:43Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:46Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:49Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:52Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:55Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:07:58Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:08:01Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:08:04Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:08:07Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:08:10Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:08:13Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:08:16Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:08:19Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:08:22Z",
+   "onLine": false,
+   "fetch": "failed"
+  },
+  {
+   "at": "2026-11-17T01:08:25Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:08:28Z",
+   "onLine": true,
+   "fetch": "ok"
+  },
+  {
+   "at": "2026-11-17T01:08:31Z",
+   "onLine": true,
+   "fetch": "ok"
+  }
+ ]
+}

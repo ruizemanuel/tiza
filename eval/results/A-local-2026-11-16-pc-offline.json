@@ -1,0 +1,741 @@
+{
+  "set": "A",
+  "recipe": "local",
+  "arbiter": false,
+  "models": {
+    "readerA": "gemini-3.8-flash",
+    "readerB": "gemini-3.5-flash-lite",
+    "arbiter": "gemini-3.8-flash"
+  },
+  "equivalence": {
+    "acceptEquivalentFractions": false
+  },
+  "device": "pc",
+  "startedAt": "2026-11-17T01:06:04.297Z",
+  "finishedAt": "2026-11-17T01:07:48.843Z",
+  "error": null,
+  "pauseS": 0,
+  "calls": 26,
+  "rows": [
+    {
+      "sheet": "sheet1",
+      "boxId": "B01",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "7",
+          "ms": 3340.8000000715256,
+          "at": 1794877567657
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "7",
+          "ms": 6456.700000047684,
+          "at": 1794877588587
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B02",
+      "type": "integer",
+      "expected": "3",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "3",
+          "ms": 3558,
+          "at": 1794877571215
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "3",
+          "ms": 6456.700000047684,
+          "at": 1794877588587
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B03",
+      "type": "integer",
+      "expected": "12",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "12",
+          "ms": 3624.5,
+          "at": 1794877574839
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "12",
+          "ms": 6456.700000047684,
+          "at": 1794877588587
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B04",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "49",
+          "ms": 3616.600000023842,
+          "at": 1794877578456
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "48",
+          "ms": 6456.700000047684,
+          "at": 1794877588587
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "49",
+          "48"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B05",
+      "type": "integer",
+      "expected": "105",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "105",
+          "ms": 3674,
+          "at": 1794877582130
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "105",
+          "ms": 6456.700000047684,
+          "at": 1794877588587
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "105",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B06",
+      "type": "fraction",
+      "expected": "3/4",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "3/4",
+          "ms": 3530.600000023842,
+          "at": 1794877592118
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "3/4",
+          "ms": 5415.799999952316,
+          "at": 1794877608169
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3/4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B07",
+      "type": "fraction",
+      "expected": "1/2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "1/2",
+          "ms": 3569.5999999046326,
+          "at": 1794877595687
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "1/2",
+          "ms": 5415.799999952316,
+          "at": 1794877608169
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B08",
+      "type": "fraction",
+      "expected": "2/5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "2/5",
+          "ms": 3521.7000000476837,
+          "at": 1794877599209
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "2/5",
+          "ms": 5415.799999952316,
+          "at": 1794877608169
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2/5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B09",
+      "type": "decimal",
+      "expected": "0,5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0,5",
+          "ms": 3544.2000000476837,
+          "at": 1794877602753
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0,5",
+          "ms": 5415.799999952316,
+          "at": 1794877608169
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B10",
+      "type": "decimal",
+      "expected": "3,25",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "3,25",
+          "ms": 3621.399999976158,
+          "at": 1794877611791
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "3,75",
+          "ms": 5801.799999952316,
+          "at": 1794877628030
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "3.25",
+          "3.75"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B12",
+      "type": "choice",
+      "expected": "A",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "A",
+          "ms": 3474.4000000953674,
+          "at": 1794877615265
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "A",
+          "ms": 5801.799999952316,
+          "at": 1794877628030
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "A",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B13",
+      "type": "choice",
+      "expected": "C",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "C",
+          "ms": 3462,
+          "at": 1794877618727
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "C",
+          "ms": 5801.799999952316,
+          "at": 1794877628030
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "C",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B14",
+      "type": "choice",
+      "expected": "D",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "D",
+          "ms": 3501.4000000953674,
+          "at": 1794877622229
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "D",
+          "ms": 5801.799999952316,
+          "at": 1794877628030
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "D",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B15",
+      "type": "word",
+      "expected": "sí",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "cinco",
+          "ms": 3724.7999999523163,
+          "at": 1794877631756
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "Sol",
+          "ms": 5806.700000047684,
+          "at": 1794877648349
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "cinco",
+          "sol"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B16",
+      "type": "word",
+      "expected": "no",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "no",
+          "ms": 3546.2000000476837,
+          "at": 1794877635302
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "No",
+          "ms": 5806.700000047684,
+          "at": 1794877648349
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "no",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B17",
+      "type": "word",
+      "expected": "gato",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "Sato",
+          "ms": 3653.899999976158,
+          "at": 1794877638956
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "Sato",
+          "ms": 5806.700000047684,
+          "at": 1794877648349
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "sato",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B18",
+      "type": "word",
+      "expected": "rojo",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "mojo",
+          "ms": 3586,
+          "at": 1794877642542
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "fojo",
+          "ms": 5806.700000047684,
+          "at": 1794877648349
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "mojo",
+          "fojo"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B20",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "9",
+          "ms": 3605.899999976158,
+          "at": 1794877651955
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "9",
+          "ms": 6107.399999976158,
+          "at": 1794877668842
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B21",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "6",
+          "ms": 3582.7999999523163,
+          "at": 1794877655538
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "6",
+          "ms": 6107.399999976158,
+          "at": 1794877668842
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B22",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0",
+          "ms": 3605.3000000715256,
+          "at": 1794877659143
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0",
+          "ms": 6107.399999976158,
+          "at": 1794877668842
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B23",
+      "type": "percent",
+      "expected": "25%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "25%",
+          "ms": 3591.2999999523163,
+          "at": 1794877662734
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "25%",
+          "ms": 6107.399999976158,
+          "at": 1794877668842
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    }
+  ],
+  "summary": {
+    "n": 21,
+    "autoAccepted": 17,
+    "silentErrors": [
+      {
+        "sheet": "sheet1",
+        "boxId": "B17",
+        "expected": "gato",
+        "got": "sato"
+      }
+    ],
+    "byStatus": {
+      "pending": 0,
+      "accepted": 17,
+      "blank": 0,
+      "disputed": 4,
+      "arbitrated": 0,
+      "needs_review": 0,
+      "reviewed": 0
+    },
+    "autoAcceptRate": 0.8095238095238095,
+    "perReader": {
+      "nano:per_box": {
+        "n": 21,
+        "correct": 17,
+        "avgMs": 3568.352380962599
+      },
+      "nano:boxes_view": {
+        "n": 21,
+        "correct": 17,
+        "avgMs": 5943.347619045348
+      }
+    },
+    "sharedWrongValues": 1
+  },
+  "failures": []
+}
