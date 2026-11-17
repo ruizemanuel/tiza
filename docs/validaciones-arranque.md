@@ -33,7 +33,20 @@ Risk: Nano through Firebase AI Logic (image input and structured output) reads a
 
 Risk: the printed slip with two QR codes is detected, rectified and cropped correctly on web and iOS, with photos from the iPhone and the Moto G32. If it is not: larger QR codes or a third one; another QR library on web.
 
-- **What was measured:** pending (task 11).
+- **The photos:** 24 photos of the six printed `TEST0001` slips in `eval/sets/R2/expected.json`, handwritten by Emanuel. Each slip was photographed four ways: iPhone 16 and Moto G32, each in good light and in poor light. All 12 poor-light photos are stored upside down (EXIF orientation 3). Each file holds one slip. Several files are crops of one wider shot: their original names and capture times show it, for example `IMG_1602`, `IMG_1602_1` and `IMG_1602_2` share the same capture time. The slip 6 iPhone good-light photo was taken again because the first crop cut box 1's left border. Before they went into the repository, the GPS and every other metadata block were removed without re-encoding; only the orientation tag was kept.
+- **What was measured (web, task 11):** on 2026-11-17, in the `/lab/slip` batch mode on Emanuel's Chrome on the PC, with the code at `cbf650f`. Detection is zxing-wasm.
+  - **Rectification:** all 24 photos matched, and in all 24 the seat in the QR was the N.º in the file name. The QR-fit residual ranged from 0.08 to 0.66 mm, and the scale from 12.4 to 19.5 px/mm.
+  - **Printed box edges with the two-QR fit (`raw`):** 3 of 24 photos have every measured edge within 1.0 mm of the layout and no printed border inside any crop: `motog32-buena-2` (0.55 mm), `motog32-buena-6` (0.66 mm) and `motog32-mala-2` (0.75 mm). The worst measured edge was 2.54 mm. `cropBorderIntrusion` found a printed border inside 20 crops, in 11 photos. 23 edges had no stroke found, in 11 photos.
+  - **Refined fit (`refined`):** the homography is fitted again on the box corners that `measureBoxEdges` measured, plus the 8 QR corners, in two passes.
+    - All 24 photos were refined, with an RMS of 0.06 to 0.68 mm.
+    - 19 of 24 have every measured edge within 1.0 mm and no printed border inside any crop.
+    - The 5 that do not are the four photos of seat 3 and `iphone16-mala-2`, at 1.01 mm.
+    - The slip of seat 3 does not lie flat. On three of its photos no corner of box 1 is measured, the fit extrapolates box 1 from boxes 2–5, and box 1's crop shows its printed top border: `motog32-buena-3` at 3.94 mm, `motog32-mala-3` and `iphone16-mala-3`. On `motog32-buena-3` the refined fit is worse than the two-QR fit (1.77 mm).
+  - **Visual check:** 31 refined crops were inspected one by one: box 1 of every photo, and every box with an edge that had no stroke in a photo that passed. No crop of the 19 photos that pass includes a printed border or cuts the writing. The poor-light photos give upright crops.
+  - **The two photos from task 10 (`eval/sets/E6/`, a slip printed at a shop):** with the two-QR fit, 3.42 and 5.07 mm. With the refined fit, 0.15 and 0.25 mm, with no crop showing a border.
+  - **Reading the printed slips, the first measurement with the real boxes view:** the refined crops and view of the 24 photos, 120 boxes.
+    - `local` recipe: 112 accepted (93.3%), 8 disputed, and 2 silent errors. In both errors, `10,1` in box 3 of slip 6 was read `10,7` by the two readers, on `motog32-mala-6` and `iphone16-mala-6`; the handwritten 1 has a hook. On the other two photos of slip 6 the readers disagreed. `nano:per_box` read 111 of 120 correctly and `nano:boxes_view` 117 of 120. Every reading was `ON_DEVICE`. The words on these slips had no silent error.
+    - `cloud` recipe with `gemini-3.5-flash-lite` (view) and `gemini-3.1-flash-lite` (reversed view): 109 accepted (90.8%), 1 disputed, 10 pending, 0 silent errors. Two of the 48 calls timed out at 60 s, both with `gemini-3.1-flash-lite`; their boxes are the 10 pending. `gemini-3.5-flash-lite` read 119 of 120 correctly and `gemini-3.1-flash-lite` 110 of 110.
 - **What was measured (iOS, task 11):** on 2026-11-17 at 16:08 UTC, on the iPhone 16 (iOS 26.6.1) with `ios/TizaLab` built at `c1a1bc9`. The 24 photos in `eval/sets/R2/photos/` were copied unchanged to the app and run through E6 and E7 from the command line. No model was called.
   - **Rectification:** E6 matched all 24 photos, and in all 24 the seat in the QR was the N.º in the file name. The fit residual ranged from 2.542 to 12.366 px (0.158 to 0.853 mm). The scale was 16.2 to 20.2 px/mm on the iPhone 16 photos and 12.4 to 14.1 px/mm on the Moto G32 ones. E6 reads the file's pixels without applying the EXIF orientation. The 12 photos in poor light, stored with orientation 3, matched like the rest. The four photos of seat 3 have the four largest residuals, in px and in mm.
   - **Printed box edges:** measured on the Mac with the iPhone's fit. The same Vision call as E6 gives the QR corners, `matchSlip` from `@tiza/shared` fits them, and the web batch's detector (`measureBoxEdges`) finds the edges. On 23 photos that fit gives the residual, scale and seat E6 reported, to 3 decimals. On `motog32-buena-4` Vision on the Mac found other corners than on the iPhone (residual 5.086 px against 3.206 px), so the counts below leave it out.
@@ -42,10 +55,14 @@ Risk: the printed slip with two QR codes is detected, rectified and cropped corr
     - 11 photos have at least one edge with no stroke found, 24 edges in all; 16 of them are in the four photos of seat 3.
     - The worst edge was 2.738 mm, the left edge of box 1 in `iphone16-buena-1`.
   - **Crops:** `cropBorderIntrusion`, run on the crops E6 saved on the iPhone, found a printed border inside 17 of the 120 crops, in 10 of the 24 photos.
-- **Evidence file:** pending.
+- **Evidence files (web):** `eval/results/R2-web-lote-2026-11-17.json` (per photo: QR, rectification, and the `raw` and `refined` edges and crop checks), `eval/results/R2-E6-web-lote-2026-11-17.json` (the two task 10 photos), `eval/results/R2-web-local-2026-11-17.json` and `eval/results/R2-web-cloud-lite35-lite31-2026-11-17.json` (the two reading runs).
 - **Evidence files (iOS):** `eval/results/R2-ios-2026-11-17.json`. For each photo it holds the E6 row as exported, the QR corners, the fit, the edges and the crop check. How it was made: `eval/sets/R2/analysis-ios/README.md`.
-- **Verdict:** pending.
-- **Design change:** pending.
+- **Verdict:** fails as specified. R2 needs every photo rectified with its crops clean, and each part of the pipeline gives a different result:
+  - **Detection, seat and rectification:** pass on both platforms, 24 of 24.
+  - **Crop placement with the two-QR fit:** fails. 3 of 24 photos are within 1.0 mm on the web, and 2 of 23 on iOS.
+  - **Refined fit (web only):** 19 of 24. Its failures are one slip that does not lie flat (all four of its photos) and one photo at 1.01 mm.
+  - **Why the two-QR fit fails:** the analysis in task 10 points to a small tilt of the detected QR A being carried down to the boxes row. Larger QR codes, the first fallback in the risk, would shrink that tilt but not remove the extrapolation. This was not measured.
+- **Design change:** pending (task 12). The measured candidate is the refined fit with the printed box edges. Paper that does not lie flat needs more than one homography: for example, cropping each box from its own measured corners, or a third marker.
 - **Observation from task 10 (not a verdict):** on two iPhone photos of one printed slip, the crops of boxes 1 to 3 include the printed right border of the box. See "QR corner order" under "Vision (task 10)" in SDK differences.
 
 ## R3: Foundation Models on iOS
@@ -107,7 +124,8 @@ Risk: the two readings of the cloud recipe are really independent, so they make 
 
 - **What was measured:** the spec's pair (`gemini-3.8-flash` + `gemini-3.5-flash-lite`) has not been measured yet: `gemini-3.8-flash` did not answer within 60 s on the morning of 2026-11-17 (see R10). The candidate pair with `gemini-3.5-flash-lite` as both readers was measured on both sheets of set A. It had 0 `sharedWrongValues` and both readers read all 42 boxes correctly.
 - **Evidence file:** `eval/results/A-cloud-2026-11-17-pc-litelite.json` (candidate pair).
-- **Verdict:** pending for the spec's pair. The candidate pair passes on set A with a caveat. Its two readers are the same model with two views, so they can share a mistake, and a set on which neither reader made any mistake cannot show whether their mistakes are independent. Set B has to show it.
+- **Also measured:** the pair of two different models, `gemini-3.5-flash-lite` + `gemini-3.1-flash-lite` (`eval/results/A-cloud-2026-11-17-pc-lite35-lite31.json`, and R2's cloud run). It had 0 `sharedWrongValues` on set A and on the printed slips. On set A its only wrong reading (B17 "gato" read "poto") was caught, because the other reader had it right.
+- **Verdict:** pending for the spec's pair, which could not be measured on the free tier. Both candidate pairs had 0 `sharedWrongValues`, on samples where the readers made very few mistakes, so independence is shown only weakly. With two different models the readers can fail differently; with the same model twice they can share a mistake. Set B has to show it.
 - **Design change:** pending.
 - **Observation, 2026-11-16 (a data point, not a verdict):** during the first live check, `gemini-3.8-flash` (reader A and arbiter) answered HTTP 500 "This model is currently experiencing high demand…" after 27 s on a streaming call, and gave no answer within 150 s on a non-streaming call. At the same time, `gemini-3.5-flash-lite` (reader B) answered the same probe (the crop of a handwritten 48) in 3 s and read "48".
 
@@ -120,9 +138,18 @@ Risk: the cloud recipe meets the reading acceptance criterion. Before this plan 
   - **Candidate pair: `gemini-3.5-flash-lite` as both readers, both sheets** (09:31–09:34 GMT-3, local development with the debug token, a 5 s pause between slips). 20 calls in 3 min 10 s, no reader failure, all 84 readings `IN_CLOUD`. All 42 boxes were auto-accepted, with 0 silent errors. Both readers read 42 of 42 correctly, at 6.1 s per view call and 8.4 s per reversed-view call on average. The word boxes that Nano misread (sheet 1 B17 "gato", sheet 2 B18 "rojo") were read right by both readers.
   - **The same pair on sheet 1 from the published site** (09:28–09:29 GMT-3, reCAPTCHA Enterprise): 10 calls, 21 boxes, 21 auto-accepted, 0 silent errors, both readers 21 of 21.
   - **Candidate pair `gemini-4-hydrogen` + `gemini-3.5-flash-lite`:** not measured. The first `gemini-4-hydrogen` call did not answer within 60 s (09:35 GMT-3) and the run was stopped.
+  - **More probes of `gemini-3.8-flash` the same day:** HTTP 500 "This model is currently experiencing high demand…" after 10 s at 10:45 GMT-3, and no answer within 60 s at 11:45 GMT-3. Probing stopped there to keep the day's quota.
+  - **Candidate pair of two different models: `gemini-3.5-flash-lite` (view) + `gemini-3.1-flash-lite` (reversed view), both sheets** (12:40–12:47 GMT-3, a 5 s pause between slips). `gemini-3.1-flash-lite` also has 500 free requests per day. Of the 20 calls, 4 failed: `gemini-3.5-flash-lite` once (no answer in 60 s), and `gemini-3.1-flash-lite` three times (HTTP 500 "high demand" after 17 s, and two with no answer in 60 s). The boxes of a failed call have one reading or none, so they stay pending.
+    - 23 boxes were auto-accepted, 18 stayed pending and 1 was disputed, with 0 silent errors.
+    - When they answered, `gemini-3.5-flash-lite` read 37 of 37 correctly and `gemini-3.1-flash-lite` 28 of 29. The one wrong reading, sheet 1 B17 "gato" read "poto", ended in a dispute because the other reader had it right.
+  - **Printed slips:** the same two-model pair read the 24 R2 photos with 0 silent errors (see R2).
   - **`choice`:** all 6 `choice` boxes were read right by both readers in every cloud run. As in R1, every `choice` box in set A holds a letter, so set A cannot show whether the `choice` schema makes a reader invent a letter for other content. On 2026-11-16, `gemini-3.5-flash-lite` answered "B" with the `choice` schema on a crop that says 48. Set B has to include `choice` boxes with other content.
-- **Evidence files:** `eval/results/A-cloud-2026-11-17-pc-litelite.json` and `eval/results/A-cloud-2026-11-17-pc-hosted.json`.
-- **Verdict:** pending for the spec's pair. The candidate pair with `gemini-3.5-flash-lite` as both readers had 0 silent errors on set A, with 42 boxes auto-accepted. That sample size admits an error rate of up to about 7%.
+- **Evidence files:** `eval/results/A-cloud-2026-11-17-pc-litelite.json`, `eval/results/A-cloud-2026-11-17-pc-hosted.json` and `eval/results/A-cloud-2026-11-17-pc-lite35-lite31.json`.
+- **Reliability on the free tier.** On 2026-11-16 and 2026-11-17, all four models tried (`gemini-3.8-flash`, `gemini-4-hydrogen`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`) failed or hung at some hour. The same `gemini-3.5-flash-lite` answered all 20 calls at 09:31 and timed out once at 12:40. A failed call leaves its boxes pending; it never produced a wrong value.
+- **Verdict:** the spec's pair could not be measured on the free tier on 2026-11-16 or 2026-11-17. Both candidate pairs pass the criterion where they were measured, 0 silent errors among auto-accepted values:
+  - `gemini-3.5-flash-lite` as both readers: 42 of 42 accepted on set A, which admits an error rate of up to about 7%.
+  - `gemini-3.5-flash-lite` + `gemini-3.1-flash-lite`: 23 accepted on set A and 109 on the printed slips. Its acceptance rate depends on how many calls fail.
+  - Task 12 decides, with Emanuel, the pair and how the app handles calls that fail.
 - **Design change:** pending (task 12).
 - **Observation, 2026-11-16 (a data point, not a verdict):** during the first live check, `gemini-3.8-flash` (reader A and arbiter) answered HTTP 500 "This model is currently experiencing high demand…" after 27 s on a streaming call, and gave no answer within 150 s on a non-streaming call. At the same time, `gemini-3.5-flash-lite` (reader B) answered the same probe (the crop of a handwritten 48) in 3 s and read "48".
 
@@ -141,8 +168,6 @@ Risk: local inference through the SDK works without network with App Check enfor
 ## R12: Apple's local reading on the printed slip
 
 Risk: how accurate Apple's local reading is on the printed slip. It does not change the design; it decides which number is published.
-
-- **What was measured:** pending (task 11).
 - **What was measured (iOS, task 11):** E7 on the 120 crops that E6 made from the 24 R2 photos on the iPhone 16, in the same run as R2 iOS. E7 is Vision OCR: `VNRecognizeTextRequest`, accurate, Spanish and English, no language correction. Each reading and each expected value was normalized with `normalizeAnswer` and compared the way `summarizeRun` does, without accepting equivalent fractions.
   - **Result:** 93 of 120 correct (77.5%). By type: decimal 24/24, percent 24/24, fraction 17/24, integer 15/24, word 10/12, `choice` 3/12. By phone and light: iPhone 16 24/30 in good light and 24/30 in poor light; Moto G32 22/30 in good light and 23/30 in poor light. On average, Vision took 17 ms per crop.
   - **Empty readings:** 18. All are boxes with a single character: `9` (4 of 4 empty), `0` (4 of 4), `D` (4 of 4), `A` (3 of 4), `C` (2 of 4) and `7` (1 of 4). Of the 24 single-character boxes, 6 were read, all of them correctly.
@@ -151,10 +176,9 @@ Risk: how accurate Apple's local reading is on the printed slip. It does not cha
     - `1 1/2` was read `11/2` twice, a different value, and `1 1/г` once (with a Cyrillic letter), which does not normalize.
     - `rojo` was read `Yojo` twice.
     - `sí` was read `Si` in all 4 photos. `normalizeAnswer` turns both into `si`, so those count as correct.
-- **Evidence file:** pending.
 - **Evidence file (iOS):** `eval/results/R12-ios-2026-11-17.json`, with each E7 row as exported and its normalized reading.
-- **Verdict:** pending.
-- **Design change:** pending.
+- **Verdict:** R12 has no threshold. The number to publish is 77.5% correct on 120 boxes of the printed slip, single readings with no consensus. Vision often returns nothing for a box with a single character, and it read 3 of the 12 `choice` boxes. As measured, it is not a second local reader for iOS. Set B measures it again (plan 4).
+- **Design change:** none.
 
 ## SDK differences from the plan
 

@@ -2,22 +2,42 @@
   "kind": "slip-batch",
   "layoutId": "T1",
   "boxCount": 5,
-  "createdAt": "2026-11-17T13:30:30.025Z",
+  "createdAt": "2026-11-17T16:25:22.281Z",
   "maxEdgeOffsetLimitMm": 1,
   "summary": {
     "photos": 2,
     "rectified": 2,
     "seatMatchesName": 0,
-    "edgesWithinLimit": 0,
-    "edgesMissing": 1,
-    "worstEdgeOffsetMm": 3.4365988378597656
+    "raw": {
+      "photosWithinEdgeLimit": 0,
+      "photosWithMissingEdges": 0,
+      "photosWithoutEdges": 0,
+      "missingEdges": 0,
+      "worstEdgeOffsetMm": 5.069736028757459,
+      "photosWithIntrusion": 2,
+      "cropsWithIntrusion": 3,
+      "photosWithoutIntrusionCheck": 0,
+      "photosWithinLimitWithoutIntrusion": 0
+    },
+    "refined": {
+      "refinedPhotos": 2,
+      "photosWithinEdgeLimit": 2,
+      "photosWithMissingEdges": 0,
+      "photosWithoutEdges": 0,
+      "missingEdges": 0,
+      "worstEdgeOffsetMm": 0.2501737571473299,
+      "photosWithIntrusion": 0,
+      "cropsWithIntrusion": 0,
+      "photosWithoutIntrusionCheck": 0,
+      "photosWithinLimitWithoutIntrusion": 2
+    }
   },
   "photos": [
     {
       "photo": "iphone16-up.jpg",
       "width": 4032,
       "height": 3024,
-      "detectMs": 210.10000002384186,
+      "detectMs": 143.80000007152557,
       "qr": [
         {
           "text": "T1:TEST0001:1:A",
@@ -65,66 +85,215 @@
       "ok": true,
       "reason": null,
       "error": null,
+      "errorStep": null,
       "ticketId": "TEST0001",
       "seat": 1,
       "nameSeat": null,
       "seatMatchesName": null,
       "scalePxPerMm": 18.241750298519204,
       "residualPx": 4.747935912354773,
-      "slipToImage": [
-        17.149905884776718,
-        -1.437595933022453,
-        197.7301507465426,
-        0.2944596996503607,
-        15.534079263442536,
-        1076.1767306577588,
-        0.00006475434507753158,
-        -0.0009244308814519353,
-        1
-      ],
-      "boxEdges": {
-        "boxes": [
+      "raw": {
+        "slipToImage": [
+          17.149905884776718,
+          -1.437595933022453,
+          197.7301507465426,
+          0.2944596996503607,
+          15.534079263442536,
+          1076.1767306577588,
+          0.00006475434507753158,
+          -0.0009244308814519353,
+          1
+        ],
+        "boxEdges": {
+          "boxes": [
+            {
+              "left": -3.415270440263809,
+              "right": -2.3015907868935344,
+              "top": -0.1081400759824902,
+              "bottom": 0.23368736603636364
+            },
+            {
+              "left": -2.2538979219506814,
+              "right": -1.4426920003041488,
+              "top": -0.06484066139478273,
+              "bottom": 0.16201059363532977
+            },
+            {
+              "left": -1.399482806284496,
+              "right": -0.8408534527397507,
+              "top": -0.09247829984468581,
+              "bottom": 0.13522967410806075
+            },
+            {
+              "left": -0.7946815353163572,
+              "right": -0.38497719270793596,
+              "top": -0.06174048138791477,
+              "bottom": 0.05980187959004013
+            },
+            {
+              "left": -0.35484579213624556,
+              "right": -0.11207249767670646,
+              "top": -0.06441776770397212,
+              "bottom": 0.038062557579806366
+            }
+          ],
+          "maxAbsMm": 3.415270440263809,
+          "maxMeasuredAbsMm": 3.415270440263809,
+          "missing": 0
+        },
+        "maxEdgeOffsetMm": 3.415270440263809,
+        "maxMeasuredEdgeOffsetMm": 3.415270440263809,
+        "missingEdges": 0,
+        "cropIntrusion": [
           {
-            "left": -3.4365988378597656,
-            "right": -2.2971665287839897,
-            "top": -0.09072741795176853,
-            "bottom": 0.2268382850884052
+            "left": false,
+            "right": true,
+            "top": false,
+            "bottom": false
           },
           {
-            "left": -2.274493238953532,
-            "right": -1.4322889740552398,
-            "top": -0.0653378596534111,
-            "bottom": 0.18741944034447044
+            "left": false,
+            "right": true,
+            "top": false,
+            "bottom": false
           },
           {
-            "left": -1.3860891575564835,
-            "right": -0.8276746191802857,
-            "top": -0.05786232039946526,
-            "bottom": 0.1339825883812864
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
           },
           {
-            "left": -0.7869473537635088,
-            "right": -0.3617154080013165,
-            "top": -0.030997692368003982,
-            "bottom": 0.07742868159668603
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
           },
           {
-            "left": -0.35197709610096695,
-            "right": -0.1277312159533608,
-            "top": -0.03232923342109473,
-            "bottom": 0.043014758842218725
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
           }
         ],
-        "maxAbsMm": 3.4365988378597656,
-        "missing": 0
+        "cropsWithIntrusion": 2
       },
-      "maxEdgeOffsetMm": 3.4365988378597656
+      "refined": {
+        "refinement": {
+          "refined": true,
+          "slipToImage": [
+            17.347484936587485,
+            -2.307291680707035,
+            206.11812299773015,
+            0.48044963886176306,
+            14.822419462027268,
+            1080.8184076411355,
+            0.00014040620082539197,
+            -0.0011845367912186539,
+            1
+          ],
+          "residualMm": 0.08828483016039546,
+          "boxesUsed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "vertices": 20,
+          "rejected": 0
+        },
+        "slipToImage": [
+          17.347484936587485,
+          -2.307291680707035,
+          206.11812299773015,
+          0.48044963886176306,
+          14.822419462027268,
+          1080.8184076411355,
+          0.00014040620082539197,
+          -0.0011845367912186539,
+          1
+        ],
+        "boxEdges": {
+          "boxes": [
+            {
+              "left": -0.15084360471894165,
+              "right": -0.0073018208247503935,
+              "top": 0.04181327667784274,
+              "bottom": -0.04221736904437989
+            },
+            {
+              "left": -0.010977647669697888,
+              "right": 0.03549339548901287,
+              "top": 0.08565739066679612,
+              "bottom": -0.03554274650110756
+            },
+            {
+              "left": 0.03608772443553221,
+              "right": -0.00887881002088875,
+              "top": 0.04106585809748253,
+              "bottom": -0.03960334090616868
+            },
+            {
+              "left": -0.0026306039430181727,
+              "right": -0.004968552544596605,
+              "top": 0.036526019513132724,
+              "bottom": -0.048157817219845356
+            },
+            {
+              "left": -0.00986581604988146,
+              "right": -0.014436310171902278,
+              "top": 0.029727330033267663,
+              "bottom": -0.047882991206265046
+            }
+          ],
+          "maxAbsMm": 0.15084360471894165,
+          "maxMeasuredAbsMm": 0.15084360471894165,
+          "missing": 0
+        },
+        "maxEdgeOffsetMm": 0.15084360471894165,
+        "maxMeasuredEdgeOffsetMm": 0.15084360471894165,
+        "missingEdges": 0,
+        "cropIntrusion": [
+          {
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
+          },
+          {
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
+          },
+          {
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
+          },
+          {
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
+          },
+          {
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
+          }
+        ],
+        "cropsWithIntrusion": 0
+      }
     },
     {
       "photo": "iphone16-down.jpg",
       "width": 4032,
       "height": 3024,
-      "detectMs": 101.70000004768372,
+      "detectMs": 100.80000007152557,
       "qr": [
         {
           "text": "T1:TEST0001:1:A",
@@ -172,60 +341,209 @@
       "ok": true,
       "reason": null,
       "error": null,
+      "errorStep": null,
       "ticketId": "TEST0001",
       "seat": 1,
       "nameSeat": null,
       "seatMatchesName": null,
       "scalePxPerMm": 17.839799050167922,
       "residualPx": 9.70809476070574,
-      "slipToImage": [
-        -19.412639588423428,
-        0.5748102396564155,
-        4130.323846568458,
-        -0.29812089626196836,
-        -17.90961251574701,
-        1952.5819930167456,
-        -0.0003327246003482445,
-        0.0007434389811163571,
-        1
-      ],
-      "boxEdges": {
-        "boxes": [
+      "raw": {
+        "slipToImage": [
+          -19.412639588423428,
+          0.5748102396564155,
+          4130.323846568458,
+          -0.29812089626196836,
+          -17.90961251574701,
+          1952.5819930167456,
+          -0.0003327246003482445,
+          0.0007434389811163571,
+          1
+        ],
+        "boxEdges": {
+          "boxes": [
+            {
+              "left": -5.069736028757459,
+              "right": -3.362628771508227,
+              "top": 0.4927780157082253,
+              "bottom": 1.0926023682238224
+            },
+            {
+              "left": -3.340112897011281,
+              "right": -2.145386706884068,
+              "top": 0.29627763869000034,
+              "bottom": 0.7413204877871067
+            },
+            {
+              "left": -2.049060772841841,
+              "right": -1.2382399318831574,
+              "top": 0.09429971080365362,
+              "bottom": 0.5592466052666509
+            },
+            {
+              "left": -1.1474094639379189,
+              "right": -0.5082281726079714,
+              "top": 0.03529474655501019,
+              "bottom": 0.4335646675978637
+            },
+            {
+              "left": -0.5052149669932646,
+              "right": -0.14725823974805508,
+              "top": -0.01814519937568093,
+              "bottom": 0.3332466831530354
+            }
+          ],
+          "maxAbsMm": 5.069736028757459,
+          "maxMeasuredAbsMm": 5.069736028757459,
+          "missing": 0
+        },
+        "maxEdgeOffsetMm": 5.069736028757459,
+        "maxMeasuredEdgeOffsetMm": 5.069736028757459,
+        "missingEdges": 0,
+        "cropIntrusion": [
           {
-            "left": null,
-            "right": -3.3715015061329296,
-            "top": 0.48681982341807384,
-            "bottom": 1.0646265346051393
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
           },
           {
-            "left": -3.333063109956896,
-            "right": -2.119230862407875,
-            "top": 0.29124062623453995,
-            "bottom": 0.7191902296656991
+            "left": false,
+            "right": true,
+            "top": false,
+            "bottom": false
           },
           {
-            "left": -2.0451344796343136,
-            "right": -1.1990839562543414,
-            "top": 0.09065065883898171,
-            "bottom": 0.5635044199200365
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
           },
           {
-            "left": -1.140848542633222,
-            "right": -0.5281183666490961,
-            "top": 0.043504171117149326,
-            "bottom": 0.4181180092455463
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
           },
           {
-            "left": -0.5066638528042802,
-            "right": -0.14134770205825475,
-            "top": -0.02657211267815285,
-            "bottom": 0.3189857875649835
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
           }
         ],
-        "maxAbsMm": null,
-        "missing": 1
+        "cropsWithIntrusion": 1
       },
-      "maxEdgeOffsetMm": null
+      "refined": {
+        "refinement": {
+          "refined": true,
+          "slipToImage": [
+            -19.231643648457542,
+            0.2691689697488258,
+            4116.549870328652,
+            -0.1703163293608829,
+            -18.183216244010573,
+            1946.6465829500744,
+            -0.00021420318108003887,
+            0.00033741122118622957,
+            1
+          ],
+          "residualMm": 0.1507700581166156,
+          "boxesUsed": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "vertices": 20,
+          "rejected": 0
+        },
+        "slipToImage": [
+          -19.231643648457542,
+          0.2691689697488258,
+          4116.549870328652,
+          -0.1703163293608829,
+          -18.183216244010573,
+          1946.6465829500744,
+          -0.00021420318108003887,
+          0.00033741122118622957,
+          1
+        ],
+        "boxEdges": {
+          "boxes": [
+            {
+              "left": -0.2501737571473299,
+              "right": -0.011758981287904646,
+              "top": 0.1998079544011091,
+              "bottom": 0.03683614016851777
+            },
+            {
+              "left": -0.07910036386542885,
+              "right": 0.003432071226484368,
+              "top": 0.10353022928072164,
+              "bottom": -0.14113664946822269
+            },
+            {
+              "left": -0.002593356462085694,
+              "right": -0.011239617918334943,
+              "top": -0.00436784780384869,
+              "bottom": -0.10074570340431421
+            },
+            {
+              "left": -0.006909353552870812,
+              "right": -0.002832841371628092,
+              "top": 0.036551844211970774,
+              "bottom": -0.06282823283176242
+            },
+            {
+              "left": -0.04066092548004008,
+              "right": -0.007685535817330447,
+              "top": 0.0788322973476312,
+              "bottom": -0.0014753728355714202
+            }
+          ],
+          "maxAbsMm": 0.2501737571473299,
+          "maxMeasuredAbsMm": 0.2501737571473299,
+          "missing": 0
+        },
+        "maxEdgeOffsetMm": 0.2501737571473299,
+        "maxMeasuredEdgeOffsetMm": 0.2501737571473299,
+        "missingEdges": 0,
+        "cropIntrusion": [
+          {
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
+          },
+          {
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
+          },
+          {
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
+          },
+          {
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
+          },
+          {
+            "left": false,
+            "right": false,
+            "top": false,
+            "bottom": false
+          }
+        ],
+        "cropsWithIntrusion": 0
+      }
     }
   ]
 }

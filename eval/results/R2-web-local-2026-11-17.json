@@ -1,0 +1,3957 @@
+{
+  "set": "R2",
+  "recipe": "local",
+  "arbiter": false,
+  "models": {
+    "readerA": "gemini-3.8-flash",
+    "readerB": "gemini-3.5-flash-lite",
+    "arbiter": "gemini-3.8-flash"
+  },
+  "equivalence": {
+    "acceptEquivalentFractions": false
+  },
+  "device": "pc-R2",
+  "startedAt": "2026-11-17T16:05:09.412Z",
+  "boxCount": 5,
+  "images": {
+    "boxes_view": "vista real de la tira enderezada (boxesView): casilleros con sus rótulos y bordes impresos, en orden 1..n",
+    "boxes_view_reversed": "montaje sin rótulos de los recortes en orden n..1 (composeMontage), como en el conjunto A",
+    "per_box": "recorte de cada casillero, cropInset 1,5 mm hacia adentro del borde",
+    "arbiter": "recorte del casillero en disputa, cropInset 1,5 mm hacia adentro del borde"
+  },
+  "rectification": "refined",
+  "photos": [
+    "iphone16-buena-1.jpg",
+    "iphone16-buena-2.jpg",
+    "iphone16-buena-3.jpg",
+    "iphone16-buena-4.jpg",
+    "iphone16-buena-5.jpg",
+    "iphone16-buena-6.jpg",
+    "motog32-buena-1.jpg",
+    "motog32-buena-2.jpg",
+    "motog32-buena-3.jpg",
+    "motog32-buena-4.jpg",
+    "motog32-buena-5.jpg",
+    "motog32-buena-6.jpg",
+    "motog32-mala-1.jpg",
+    "motog32-mala-2.jpg",
+    "motog32-mala-3.jpg",
+    "motog32-mala-4.jpg",
+    "motog32-mala-5.jpg",
+    "motog32-mala-6.jpg",
+    "iphone16-mala-1.jpg",
+    "iphone16-mala-2.jpg",
+    "iphone16-mala-3.jpg",
+    "iphone16-mala-4.jpg",
+    "iphone16-mala-5.jpg",
+    "iphone16-mala-6.jpg"
+  ],
+  "readWithQrHomography": [],
+  "skipped": [],
+  "finishedAt": "2026-11-17T16:15:16.156Z",
+  "error": null,
+  "pauseS": 0,
+  "calls": 144,
+  "rows": [
+    {
+      "sheet": "iphone16-buena-1.jpg",
+      "boxId": "N1-C1",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "7",
+          "ms": 21535,
+          "at": 1794931531008
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "7",
+          "ms": 6642.899999976158,
+          "at": 1794931551750
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-1.jpg",
+      "boxId": "N1-C2",
+      "type": "fraction",
+      "expected": "3/4",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "3/4",
+          "ms": 3548.2999999523163,
+          "at": 1794931534557
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "3/4",
+          "ms": 6642.899999976158,
+          "at": 1794931551750
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3/4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-1.jpg",
+      "boxId": "N1-C3",
+      "type": "decimal",
+      "expected": "0,5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0,5",
+          "ms": 3560.7999999523163,
+          "at": 1794931538118
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0,5",
+          "ms": 6642.899999976158,
+          "at": 1794931551750
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-1.jpg",
+      "boxId": "N1-C4",
+      "type": "percent",
+      "expected": "25%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "25%",
+          "ms": 3618.600000023842,
+          "at": 1794931541736
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "25%",
+          "ms": 6642.899999976158,
+          "at": 1794931551750
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-1.jpg",
+      "boxId": "N1-C5",
+      "type": "choice",
+      "expected": "A",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "A",
+          "ms": 3370.600000023842,
+          "at": 1794931545107
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "A",
+          "ms": 6642.899999976158,
+          "at": 1794931551750
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "A",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-2.jpg",
+      "boxId": "N2-C1",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "48",
+          "ms": 3560.5,
+          "at": 1794931555312
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "48",
+          "ms": 5861.5,
+          "at": 1794931574987
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "48",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-2.jpg",
+      "boxId": "N2-C2",
+      "type": "fraction",
+      "expected": "1/2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "1/z",
+          "ms": 3515.6999999284744,
+          "at": 1794931558828
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "1/2",
+          "ms": 5861.5,
+          "at": 1794931574987
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "1/2"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-2.jpg",
+      "boxId": "N2-C3",
+      "type": "decimal",
+      "expected": "3,25",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "3,25",
+          "ms": 3526.7000000476837,
+          "at": 1794931562354
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "3,25",
+          "ms": 5861.5,
+          "at": 1794931574987
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3.25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-2.jpg",
+      "boxId": "N2-C4",
+      "type": "percent",
+      "expected": "50%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "50%",
+          "ms": 3430.600000023842,
+          "at": 1794931565785
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "50%",
+          "ms": 5861.5,
+          "at": 1794931574987
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "50",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-2.jpg",
+      "boxId": "N2-C5",
+      "type": "choice",
+      "expected": "C",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "C",
+          "ms": 3340,
+          "at": 1794931569125
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "C",
+          "ms": 5861.5,
+          "at": 1794931574987
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "C",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-3.jpg",
+      "boxId": "N3-C1",
+      "type": "integer",
+      "expected": "105",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "105",
+          "ms": 3799.100000023842,
+          "at": 1794931578787
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "105",
+          "ms": 5816.899999976158,
+          "at": 1794931598830
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "105",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-3.jpg",
+      "boxId": "N3-C2",
+      "type": "fraction",
+      "expected": "2/5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "2/5",
+          "ms": 3550.5,
+          "at": 1794931582338
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "2/5",
+          "ms": 5816.899999976158,
+          "at": 1794931598830
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2/5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-3.jpg",
+      "boxId": "N3-C3",
+      "type": "decimal",
+      "expected": "12,5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "12,5",
+          "ms": 3637.2999999523163,
+          "at": 1794931585975
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "12,5",
+          "ms": 5816.899999976158,
+          "at": 1794931598830
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-3.jpg",
+      "boxId": "N3-C4",
+      "type": "percent",
+      "expected": "8%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "8",
+          "ms": 3507.9000000953674,
+          "at": 1794931589483
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "8%",
+          "ms": 5816.899999976158,
+          "at": 1794931598830
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-3.jpg",
+      "boxId": "N3-C5",
+      "type": "choice",
+      "expected": "D",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "D",
+          "ms": 3530.399999976158,
+          "at": 1794931593013
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "D",
+          "ms": 5816.899999976158,
+          "at": 1794931598830
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "D",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-4.jpg",
+      "boxId": "N4-C1",
+      "type": "integer",
+      "expected": "12",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "12",
+          "ms": 3689.5999999046326,
+          "at": 1794931602520
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "12",
+          "ms": 7033.399999976158,
+          "at": 1794931624149
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-4.jpg",
+      "boxId": "N4-C2",
+      "type": "fraction",
+      "expected": "10/12",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "10/12",
+          "ms": 3688.9000000953674,
+          "at": 1794931606209
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "10/12",
+          "ms": 7033.399999976158,
+          "at": 1794931624149
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10/12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-4.jpg",
+      "boxId": "N4-C3",
+      "type": "decimal",
+      "expected": "0,75",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0,75",
+          "ms": 3583.5999999046326,
+          "at": 1794931609793
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0,75",
+          "ms": 7033.399999976158,
+          "at": 1794931624149
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-4.jpg",
+      "boxId": "N4-C4",
+      "type": "percent",
+      "expected": "100%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "100",
+          "ms": 3596.2000000476837,
+          "at": 1794931613389
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "100%",
+          "ms": 7033.399999976158,
+          "at": 1794931624149
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "100",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-4.jpg",
+      "boxId": "N4-C5",
+      "type": "word",
+      "expected": "gato",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "gato",
+          "ms": 3726.399999976158,
+          "at": 1794931617116
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "gato",
+          "ms": 7033.399999976158,
+          "at": 1794931624149
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "gato",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-5.jpg",
+      "boxId": "N5-C1",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "9",
+          "ms": 3658.5,
+          "at": 1794931627808
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "9",
+          "ms": 5955.100000023842,
+          "at": 1794931648475
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-5.jpg",
+      "boxId": "N5-C2",
+      "type": "fraction",
+      "expected": "1 1/2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "1 1/2",
+          "ms": 3674,
+          "at": 1794931631482
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "1 1/2",
+          "ms": 5955.100000023842,
+          "at": 1794931648475
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1 1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-5.jpg",
+      "boxId": "N5-C3",
+      "type": "decimal",
+      "expected": "2,05",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "2,05",
+          "ms": 3693.6999999284744,
+          "at": 1794931635176
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "2,05",
+          "ms": 5955.100000023842,
+          "at": 1794931648475
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2.05",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-5.jpg",
+      "boxId": "N5-C4",
+      "type": "percent",
+      "expected": "33%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "33%",
+          "ms": 3618.899999976158,
+          "at": 1794931638795
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "33%",
+          "ms": 5955.100000023842,
+          "at": 1794931648475
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "33",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-5.jpg",
+      "boxId": "N5-C5",
+      "type": "word",
+      "expected": "rojo",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "rojo",
+          "ms": 3725,
+          "at": 1794931642520
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "rojo",
+          "ms": 5955.100000023842,
+          "at": 1794931648475
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "rojo",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-6.jpg",
+      "boxId": "N6-C1",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0",
+          "ms": 3651.399999976158,
+          "at": 1794931652128
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0",
+          "ms": 5791.699999928474,
+          "at": 1794931672005
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-6.jpg",
+      "boxId": "N6-C2",
+      "type": "fraction",
+      "expected": "5/8",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "5/8",
+          "ms": 3548.100000023842,
+          "at": 1794931655676
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "5/8",
+          "ms": 5791.699999928474,
+          "at": 1794931672005
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5/8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-6.jpg",
+      "boxId": "N6-C3",
+      "type": "decimal",
+      "expected": "10,1",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "10,7",
+          "ms": 3527,
+          "at": 1794931659203
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "10,1",
+          "ms": 5791.699999928474,
+          "at": 1794931672005
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "10.7",
+          "10.1"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-6.jpg",
+      "boxId": "N6-C4",
+      "type": "percent",
+      "expected": "75%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "75%",
+          "ms": 3521.899999976158,
+          "at": 1794931662725
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "75%",
+          "ms": 5791.699999928474,
+          "at": 1794931672005
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-buena-6.jpg",
+      "boxId": "N6-C5",
+      "type": "word",
+      "expected": "sí",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "si",
+          "ms": 3488.600000023842,
+          "at": 1794931666213
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "sí",
+          "ms": 5791.699999928474,
+          "at": 1794931672005
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "si",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-1.jpg",
+      "boxId": "N1-C1",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "7",
+          "ms": 3567,
+          "at": 1794931675573
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "7",
+          "ms": 5543.200000047684,
+          "at": 1794931695042
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-1.jpg",
+      "boxId": "N1-C2",
+      "type": "fraction",
+      "expected": "3/4",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "3/4",
+          "ms": 3512.399999976158,
+          "at": 1794931679086
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "3/4",
+          "ms": 5543.200000047684,
+          "at": 1794931695042
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3/4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-1.jpg",
+      "boxId": "N1-C3",
+      "type": "decimal",
+      "expected": "0,5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0,5",
+          "ms": 3451.7000000476837,
+          "at": 1794931682537
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0,5",
+          "ms": 5543.200000047684,
+          "at": 1794931695042
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-1.jpg",
+      "boxId": "N1-C4",
+      "type": "percent",
+      "expected": "25%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "25%",
+          "ms": 3548,
+          "at": 1794931686085
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "25%",
+          "ms": 5543.200000047684,
+          "at": 1794931695042
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-1.jpg",
+      "boxId": "N1-C5",
+      "type": "choice",
+      "expected": "A",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "A",
+          "ms": 3413.7999999523163,
+          "at": 1794931689499
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "A",
+          "ms": 5543.200000047684,
+          "at": 1794931695042
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "A",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-2.jpg",
+      "boxId": "N2-C1",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "48",
+          "ms": 3640.9000000953674,
+          "at": 1794931698684
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "48",
+          "ms": 5693.799999952316,
+          "at": 1794931718409
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "48",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-2.jpg",
+      "boxId": "N2-C2",
+      "type": "fraction",
+      "expected": "1/2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "1/2",
+          "ms": 3498.6999999284744,
+          "at": 1794931702183
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "1/2",
+          "ms": 5693.799999952316,
+          "at": 1794931718409
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-2.jpg",
+      "boxId": "N2-C3",
+      "type": "decimal",
+      "expected": "3,25",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "3,25",
+          "ms": 3579.899999976158,
+          "at": 1794931705763
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "3,25",
+          "ms": 5693.799999952316,
+          "at": 1794931718409
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3.25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-2.jpg",
+      "boxId": "N2-C4",
+      "type": "percent",
+      "expected": "50%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "50%",
+          "ms": 3554.100000023842,
+          "at": 1794931709317
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "50%",
+          "ms": 5693.799999952316,
+          "at": 1794931718409
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "50",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-2.jpg",
+      "boxId": "N2-C5",
+      "type": "choice",
+      "expected": "C",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "C",
+          "ms": 3397.899999976158,
+          "at": 1794931712715
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "C",
+          "ms": 5693.799999952316,
+          "at": 1794931718409
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "C",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-3.jpg",
+      "boxId": "N3-C1",
+      "type": "integer",
+      "expected": "105",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "105",
+          "ms": 3724.100000023842,
+          "at": 1794931722134
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "105",
+          "ms": 5707.899999976158,
+          "at": 1794931742309
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "105",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-3.jpg",
+      "boxId": "N3-C2",
+      "type": "fraction",
+      "expected": "2/5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "2/5",
+          "ms": 3530,
+          "at": 1794931725664
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "2/5",
+          "ms": 5707.899999976158,
+          "at": 1794931742309
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2/5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-3.jpg",
+      "boxId": "N3-C3",
+      "type": "decimal",
+      "expected": "12,5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "12,5",
+          "ms": 3562.7000000476837,
+          "at": 1794931729227
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "12,5",
+          "ms": 5707.899999976158,
+          "at": 1794931742309
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-3.jpg",
+      "boxId": "N3-C4",
+      "type": "percent",
+      "expected": "8%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "8%}",
+          "ms": 3896.100000023842,
+          "at": 1794931733123
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "8%",
+          "ms": 5707.899999976158,
+          "at": 1794931742309
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "8"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-3.jpg",
+      "boxId": "N3-C5",
+      "type": "choice",
+      "expected": "D",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "D",
+          "ms": 3478.2000000476837,
+          "at": 1794931736601
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "D",
+          "ms": 5707.899999976158,
+          "at": 1794931742309
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "D",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-4.jpg",
+      "boxId": "N4-C1",
+      "type": "integer",
+      "expected": "12",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "12",
+          "ms": 3711.3000000715256,
+          "at": 1794931746022
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "12",
+          "ms": 6779.699999928474,
+          "at": 1794931767400
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-4.jpg",
+      "boxId": "N4-C2",
+      "type": "fraction",
+      "expected": "10/12",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "10/12",
+          "ms": 3723.899999976158,
+          "at": 1794931749746
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "10/12",
+          "ms": 6779.699999928474,
+          "at": 1794931767400
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10/12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-4.jpg",
+      "boxId": "N4-C3",
+      "type": "decimal",
+      "expected": "0,75",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0,75",
+          "ms": 3612.899999976158,
+          "at": 1794931753359
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0,75",
+          "ms": 6779.699999928474,
+          "at": 1794931767400
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-4.jpg",
+      "boxId": "N4-C4",
+      "type": "percent",
+      "expected": "100%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "100%",
+          "ms": 3667.100000023842,
+          "at": 1794931757026
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "100%",
+          "ms": 6779.699999928474,
+          "at": 1794931767400
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "100",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-4.jpg",
+      "boxId": "N4-C5",
+      "type": "word",
+      "expected": "gato",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "gato",
+          "ms": 3594,
+          "at": 1794931760620
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "gato",
+          "ms": 6779.699999928474,
+          "at": 1794931767400
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "gato",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-5.jpg",
+      "boxId": "N5-C1",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "9",
+          "ms": 3637.9000000953674,
+          "at": 1794931771039
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "9",
+          "ms": 5830,
+          "at": 1794931791664
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-5.jpg",
+      "boxId": "N5-C2",
+      "type": "fraction",
+      "expected": "1 1/2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "1 1/2",
+          "ms": 3785.6999999284744,
+          "at": 1794931774825
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "1 1/2",
+          "ms": 5830,
+          "at": 1794931791664
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1 1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-5.jpg",
+      "boxId": "N5-C3",
+      "type": "decimal",
+      "expected": "2,05",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "2,05",
+          "ms": 3717.8000000715256,
+          "at": 1794931778542
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "2,05",
+          "ms": 5830,
+          "at": 1794931791664
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2.05",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-5.jpg",
+      "boxId": "N5-C4",
+      "type": "percent",
+      "expected": "33%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "33%",
+          "ms": 3672.1999999284744,
+          "at": 1794931782215
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "33%",
+          "ms": 5830,
+          "at": 1794931791664
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "33",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-5.jpg",
+      "boxId": "N5-C5",
+      "type": "word",
+      "expected": "rojo",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "rojo",
+          "ms": 3619.399999976158,
+          "at": 1794931785834
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "rojo",
+          "ms": 5830,
+          "at": 1794931791664
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "rojo",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-6.jpg",
+      "boxId": "N6-C1",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0",
+          "ms": 3694.2000000476837,
+          "at": 1794931795360
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0",
+          "ms": 5853.399999976158,
+          "at": 1794931815778
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-6.jpg",
+      "boxId": "N6-C2",
+      "type": "fraction",
+      "expected": "5/8",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "5/8",
+          "ms": 3685.5,
+          "at": 1794931799045
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "5/8",
+          "ms": 5853.399999976158,
+          "at": 1794931815778
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5/8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-6.jpg",
+      "boxId": "N6-C3",
+      "type": "decimal",
+      "expected": "10,1",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "10,7",
+          "ms": 3682,
+          "at": 1794931802727
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "10,1",
+          "ms": 5853.399999976158,
+          "at": 1794931815778
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "10.7",
+          "10.1"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-6.jpg",
+      "boxId": "N6-C4",
+      "type": "percent",
+      "expected": "75%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "75%",
+          "ms": 3659.899999976158,
+          "at": 1794931806387
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "75%",
+          "ms": 5853.399999976158,
+          "at": 1794931815778
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-buena-6.jpg",
+      "boxId": "N6-C5",
+      "type": "word",
+      "expected": "sí",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "si",
+          "ms": 3537.399999976158,
+          "at": 1794931809925
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "sí",
+          "ms": 5853.399999976158,
+          "at": 1794931815778
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "si",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-1.jpg",
+      "boxId": "N1-C1",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "7",
+          "ms": 3628.7999999523163,
+          "at": 1794931819409
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "7",
+          "ms": 6580.600000023842,
+          "at": 1794931840717
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-1.jpg",
+      "boxId": "N1-C2",
+      "type": "fraction",
+      "expected": "3/4",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "3/4",
+          "ms": 3628.5,
+          "at": 1794931823037
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "3/4",
+          "ms": 6580.600000023842,
+          "at": 1794931840717
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3/4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-1.jpg",
+      "boxId": "N1-C3",
+      "type": "decimal",
+      "expected": "0,5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0,5",
+          "ms": 3610,
+          "at": 1794931826647
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0,5",
+          "ms": 6580.600000023842,
+          "at": 1794931840717
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-1.jpg",
+      "boxId": "N1-C4",
+      "type": "percent",
+      "expected": "25%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "25%",
+          "ms": 3659.7999999523163,
+          "at": 1794931830307
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "25%",
+          "ms": 6580.600000023842,
+          "at": 1794931840717
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-1.jpg",
+      "boxId": "N1-C5",
+      "type": "choice",
+      "expected": "A",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "A",
+          "ms": 3829.5,
+          "at": 1794931834137
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "A",
+          "ms": 6580.600000023842,
+          "at": 1794931840717
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "A",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-2.jpg",
+      "boxId": "N2-C1",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "4 - 8",
+          "ms": 3798,
+          "at": 1794931844517
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "48",
+          "ms": 6651.600000023842,
+          "at": 1794931865905
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "48"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-2.jpg",
+      "boxId": "N2-C2",
+      "type": "fraction",
+      "expected": "1/2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "1/2",
+          "ms": 3682.100000023842,
+          "at": 1794931848199
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "1/2",
+          "ms": 6651.600000023842,
+          "at": 1794931865905
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-2.jpg",
+      "boxId": "N2-C3",
+      "type": "decimal",
+      "expected": "3,25",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "3,25",
+          "ms": 3709.100000023842,
+          "at": 1794931851908
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "3,25",
+          "ms": 6651.600000023842,
+          "at": 1794931865905
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3.25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-2.jpg",
+      "boxId": "N2-C4",
+      "type": "percent",
+      "expected": "50%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "50%",
+          "ms": 3701.399999976158,
+          "at": 1794931855610
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "50%",
+          "ms": 6651.600000023842,
+          "at": 1794931865905
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "50",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-2.jpg",
+      "boxId": "N2-C5",
+      "type": "choice",
+      "expected": "C",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "C",
+          "ms": 3643.5,
+          "at": 1794931859253
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "C",
+          "ms": 6651.600000023842,
+          "at": 1794931865905
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "C",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-3.jpg",
+      "boxId": "N3-C1",
+      "type": "integer",
+      "expected": "105",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "105",
+          "ms": 3800.7999999523163,
+          "at": 1794931869708
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "105",
+          "ms": 6728.900000095367,
+          "at": 1794931891065
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "105",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-3.jpg",
+      "boxId": "N3-C2",
+      "type": "fraction",
+      "expected": "2/5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "2/5",
+          "ms": 3650.399999976158,
+          "at": 1794931873358
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "2/5",
+          "ms": 6728.900000095367,
+          "at": 1794931891065
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2/5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-3.jpg",
+      "boxId": "N3-C3",
+      "type": "decimal",
+      "expected": "12,5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "12,5",
+          "ms": 3716.2000000476837,
+          "at": 1794931877074
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "12,5",
+          "ms": 6728.900000095367,
+          "at": 1794931891065
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-3.jpg",
+      "boxId": "N3-C4",
+      "type": "percent",
+      "expected": "8%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "8%",
+          "ms": 3686,
+          "at": 1794931880760
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "8%",
+          "ms": 6728.900000095367,
+          "at": 1794931891065
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-3.jpg",
+      "boxId": "N3-C5",
+      "type": "choice",
+      "expected": "D",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "D",
+          "ms": 3576.0999999046326,
+          "at": 1794931884337
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "D",
+          "ms": 6728.900000095367,
+          "at": 1794931891065
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "D",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-4.jpg",
+      "boxId": "N4-C1",
+      "type": "integer",
+      "expected": "12",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "12",
+          "ms": 3833.399999976158,
+          "at": 1794931894901
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "12",
+          "ms": 5975.5,
+          "at": 1794931915727
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-4.jpg",
+      "boxId": "N4-C2",
+      "type": "fraction",
+      "expected": "10/12",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "10/12",
+          "ms": 3831.5,
+          "at": 1794931898732
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "10/12",
+          "ms": 5975.5,
+          "at": 1794931915727
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10/12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-4.jpg",
+      "boxId": "N4-C3",
+      "type": "decimal",
+      "expected": "0,75",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0,75",
+          "ms": 3754.7999999523163,
+          "at": 1794931902487
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0,75",
+          "ms": 5975.5,
+          "at": 1794931915727
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-4.jpg",
+      "boxId": "N4-C4",
+      "type": "percent",
+      "expected": "100%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "100",
+          "ms": 3642.399999976158,
+          "at": 1794931906130
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "100%",
+          "ms": 5975.5,
+          "at": 1794931915727
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "100",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-4.jpg",
+      "boxId": "N4-C5",
+      "type": "word",
+      "expected": "gato",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "gato",
+          "ms": 3621.5,
+          "at": 1794931909751
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "gato",
+          "ms": 5975.5,
+          "at": 1794931915727
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "gato",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-5.jpg",
+      "boxId": "N5-C1",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "9",
+          "ms": 3640.8000000715256,
+          "at": 1794931919370
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "9",
+          "ms": 6857.5,
+          "at": 1794931941071
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-5.jpg",
+      "boxId": "N5-C2",
+      "type": "fraction",
+      "expected": "1 1/2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "1 1/2",
+          "ms": 3771.600000023842,
+          "at": 1794931923141
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "1 1/2",
+          "ms": 6857.5,
+          "at": 1794931941071
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1 1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-5.jpg",
+      "boxId": "N5-C3",
+      "type": "decimal",
+      "expected": "2,05",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "2,05",
+          "ms": 3737.5,
+          "at": 1794931926879
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "2,05",
+          "ms": 6857.5,
+          "at": 1794931941071
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2.05",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-5.jpg",
+      "boxId": "N5-C4",
+      "type": "percent",
+      "expected": "33%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "33%",
+          "ms": 3715,
+          "at": 1794931930594
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "33%",
+          "ms": 6857.5,
+          "at": 1794931941071
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "33",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-5.jpg",
+      "boxId": "N5-C5",
+      "type": "word",
+      "expected": "rojo",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "rojo",
+          "ms": 3619.9000000953674,
+          "at": 1794931934214
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "rojo",
+          "ms": 6857.5,
+          "at": 1794931941071
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "rojo",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-6.jpg",
+      "boxId": "N6-C1",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0",
+          "ms": 3702.7999999523163,
+          "at": 1794931944777
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0",
+          "ms": 6717.599999904633,
+          "at": 1794931966125
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-6.jpg",
+      "boxId": "N6-C2",
+      "type": "fraction",
+      "expected": "5/8",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "5/8",
+          "ms": 3772.2000000476837,
+          "at": 1794931948549
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "5/8",
+          "ms": 6717.599999904633,
+          "at": 1794931966125
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5/8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-6.jpg",
+      "boxId": "N6-C3",
+      "type": "decimal",
+      "expected": "10,1",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "10,7",
+          "ms": 3675.2999999523163,
+          "at": 1794931952224
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "10,7",
+          "ms": 6717.599999904633,
+          "at": 1794931966125
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10.7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-6.jpg",
+      "boxId": "N6-C4",
+      "type": "percent",
+      "expected": "75%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "75%",
+          "ms": 3654.100000023842,
+          "at": 1794931955878
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "75%",
+          "ms": 6717.599999904633,
+          "at": 1794931966125
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "motog32-mala-6.jpg",
+      "boxId": "N6-C5",
+      "type": "word",
+      "expected": "sí",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "si",
+          "ms": 3529.2000000476837,
+          "at": 1794931959407
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "si",
+          "ms": 6717.599999904633,
+          "at": 1794931966125
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "si",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-1.jpg",
+      "boxId": "N1-C1",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "7",
+          "ms": 3690.7999999523163,
+          "at": 1794931969818
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "7",
+          "ms": 5740.299999952316,
+          "at": 1794931990419
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-1.jpg",
+      "boxId": "N1-C2",
+      "type": "fraction",
+      "expected": "3/4",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "3/4",
+          "ms": 3766.3000000715256,
+          "at": 1794931973584
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "3/4",
+          "ms": 5740.299999952316,
+          "at": 1794931990419
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3/4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-1.jpg",
+      "boxId": "N1-C3",
+      "type": "decimal",
+      "expected": "0,5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0,5",
+          "ms": 3720.5999999046326,
+          "at": 1794931977305
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0,5",
+          "ms": 5740.299999952316,
+          "at": 1794931990419
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-1.jpg",
+      "boxId": "N1-C4",
+      "type": "percent",
+      "expected": "25%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "25%",
+          "ms": 3733.9000000953674,
+          "at": 1794931981039
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "25%",
+          "ms": 5740.299999952316,
+          "at": 1794931990419
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-1.jpg",
+      "boxId": "N1-C5",
+      "type": "choice",
+      "expected": "A",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "A",
+          "ms": 3639.6999999284744,
+          "at": 1794931984679
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "A",
+          "ms": 5740.299999952316,
+          "at": 1794931990419
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "A",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-2.jpg",
+      "boxId": "N2-C1",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "4-8",
+          "ms": 4348.300000071526,
+          "at": 1794931994770
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "48",
+          "ms": 5873.100000023842,
+          "at": 1794932015218
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "48"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-2.jpg",
+      "boxId": "N2-C2",
+      "type": "fraction",
+      "expected": "1/2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "1/2",
+          "ms": 3619.8000000715256,
+          "at": 1794931998390
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "1/2",
+          "ms": 5873.100000023842,
+          "at": 1794932015218
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-2.jpg",
+      "boxId": "N2-C3",
+      "type": "decimal",
+      "expected": "3,25",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "3,25",
+          "ms": 3636.899999976158,
+          "at": 1794932002027
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "3,25",
+          "ms": 5873.100000023842,
+          "at": 1794932015218
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3.25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-2.jpg",
+      "boxId": "N2-C4",
+      "type": "percent",
+      "expected": "50%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "50%",
+          "ms": 3704.2999999523163,
+          "at": 1794932005731
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "50%",
+          "ms": 5873.100000023842,
+          "at": 1794932015218
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "50",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-2.jpg",
+      "boxId": "N2-C5",
+      "type": "choice",
+      "expected": "C",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "C",
+          "ms": 3614.100000023842,
+          "at": 1794932009345
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "C",
+          "ms": 5873.100000023842,
+          "at": 1794932015218
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "C",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-3.jpg",
+      "boxId": "N3-C1",
+      "type": "integer",
+      "expected": "105",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "105",
+          "ms": 3831.8000000715256,
+          "at": 1794932019053
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "105",
+          "ms": 5827.399999976158,
+          "at": 1794932039683
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "105",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-3.jpg",
+      "boxId": "N3-C2",
+      "type": "fraction",
+      "expected": "2/5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "2/5",
+          "ms": 3752.899999976158,
+          "at": 1794932022806
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "2/5",
+          "ms": 5827.399999976158,
+          "at": 1794932039683
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2/5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-3.jpg",
+      "boxId": "N3-C3",
+      "type": "decimal",
+      "expected": "12,5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "12,5",
+          "ms": 3790.5,
+          "at": 1794932026596
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "12,5",
+          "ms": 5827.399999976158,
+          "at": 1794932039683
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-3.jpg",
+      "boxId": "N3-C4",
+      "type": "percent",
+      "expected": "8%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "8 %}",
+          "ms": 3701.7999999523163,
+          "at": 1794932030298
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "8%",
+          "ms": 5827.399999976158,
+          "at": 1794932039683
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "8"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-3.jpg",
+      "boxId": "N3-C5",
+      "type": "choice",
+      "expected": "D",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "D",
+          "ms": 3557.100000023842,
+          "at": 1794932033855
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "D",
+          "ms": 5827.399999976158,
+          "at": 1794932039683
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "D",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-4.jpg",
+      "boxId": "N4-C1",
+      "type": "integer",
+      "expected": "12",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "12",
+          "ms": 3736.100000023842,
+          "at": 1794932043421
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "12",
+          "ms": 6993.600000023842,
+          "at": 1794932065369
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-4.jpg",
+      "boxId": "N4-C2",
+      "type": "fraction",
+      "expected": "10/12",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "10/12",
+          "ms": 3811.6999999284744,
+          "at": 1794932047233
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "10/12",
+          "ms": 6993.600000023842,
+          "at": 1794932065369
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10/12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-4.jpg",
+      "boxId": "N4-C3",
+      "type": "decimal",
+      "expected": "0,75",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0,75",
+          "ms": 3714.9000000953674,
+          "at": 1794932050948
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0,75",
+          "ms": 6993.600000023842,
+          "at": 1794932065369
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-4.jpg",
+      "boxId": "N4-C4",
+      "type": "percent",
+      "expected": "100%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "100%",
+          "ms": 3827.7999999523163,
+          "at": 1794932054776
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "100%",
+          "ms": 6993.600000023842,
+          "at": 1794932065369
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "100",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-4.jpg",
+      "boxId": "N4-C5",
+      "type": "word",
+      "expected": "gato",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "gato",
+          "ms": 3599.2999999523163,
+          "at": 1794932058375
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "gato",
+          "ms": 6993.600000023842,
+          "at": 1794932065369
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "gato",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-5.jpg",
+      "boxId": "N5-C1",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "9",
+          "ms": 3700.100000023842,
+          "at": 1794932069072
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "9",
+          "ms": 6823.300000071526,
+          "at": 1794932090934
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-5.jpg",
+      "boxId": "N5-C2",
+      "type": "fraction",
+      "expected": "1 1/2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "1 1/2",
+          "ms": 3811.600000023842,
+          "at": 1794932072883
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "1 1/2",
+          "ms": 6823.300000071526,
+          "at": 1794932090934
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1 1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-5.jpg",
+      "boxId": "N5-C3",
+      "type": "decimal",
+      "expected": "2,05",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "2,05",
+          "ms": 3799.0999999046326,
+          "at": 1794932076683
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "2,05",
+          "ms": 6823.300000071526,
+          "at": 1794932090934
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2.05",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-5.jpg",
+      "boxId": "N5-C4",
+      "type": "percent",
+      "expected": "33%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "33%",
+          "ms": 3741.9000000953674,
+          "at": 1794932080424
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "33%",
+          "ms": 6823.300000071526,
+          "at": 1794932090934
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "33",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-5.jpg",
+      "boxId": "N5-C5",
+      "type": "word",
+      "expected": "rojo",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "rojo",
+          "ms": 3686.6999999284744,
+          "at": 1794932084111
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "rojo",
+          "ms": 6823.300000071526,
+          "at": 1794932090934
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "rojo",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-6.jpg",
+      "boxId": "N6-C1",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "0",
+          "ms": 3680.7000000476837,
+          "at": 1794932094618
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "0",
+          "ms": 6710.5,
+          "at": 1794932116153
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-6.jpg",
+      "boxId": "N6-C2",
+      "type": "fraction",
+      "expected": "5/8",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "5/8",
+          "ms": 3755.5999999046326,
+          "at": 1794932098374
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "5/8",
+          "ms": 6710.5,
+          "at": 1794932116153
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5/8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-6.jpg",
+      "boxId": "N6-C3",
+      "type": "decimal",
+      "expected": "10,1",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "10,7",
+          "ms": 3726.7000000476837,
+          "at": 1794932102100
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "10,7",
+          "ms": 6710.5,
+          "at": 1794932116153
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10.7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-6.jpg",
+      "boxId": "N6-C4",
+      "type": "percent",
+      "expected": "75%",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "75%",
+          "ms": 3739.6999999284744,
+          "at": 1794932105840
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "75%",
+          "ms": 6710.5,
+          "at": 1794932116153
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "iphone16-mala-6.jpg",
+      "boxId": "N6-C5",
+      "type": "word",
+      "expected": "sí",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "raw": "si",
+          "ms": 3602.9000000953674,
+          "at": 1794932109443
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "raw": "<l",
+          "ms": 6710.5,
+          "at": 1794932116153
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "si"
+        ],
+        "resolvedBy": null
+      }
+    }
+  ],
+  "summary": {
+    "n": 120,
+    "autoAccepted": 112,
+    "silentErrors": [
+      {
+        "sheet": "motog32-mala-6.jpg",
+        "boxId": "N6-C3",
+        "expected": "10,1",
+        "got": "10.7"
+      },
+      {
+        "sheet": "iphone16-mala-6.jpg",
+        "boxId": "N6-C3",
+        "expected": "10,1",
+        "got": "10.7"
+      }
+    ],
+    "byStatus": {
+      "pending": 0,
+      "accepted": 112,
+      "blank": 0,
+      "disputed": 8,
+      "arbitrated": 0,
+      "needs_review": 0,
+      "reviewed": 0
+    },
+    "autoAcceptRate": 0.9333333333333333,
+    "perReader": {
+      "nano:per_box": {
+        "n": 120,
+        "correct": 111,
+        "avgMs": 3805.385833332936
+      },
+      "nano:boxes_view": {
+        "n": 120,
+        "correct": 117,
+        "avgMs": 6249.558333327373
+      }
+    },
+    "sharedWrongValues": 2
+  },
+  "failures": []
+}
