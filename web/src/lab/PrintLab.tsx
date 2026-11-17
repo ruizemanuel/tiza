@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { LAYOUT_T1, renderPageSvg, type SlipContent } from '@tiza/shared';
+import { LAYOUT_T1, type SlipContent } from '@tiza/shared';
+import setBProtocol from '../../../eval/sets/B/protocol.json';
+import { setBSlips, slipPages } from './printPages';
 import { qrMatrix } from './qr';
 import './PrintLab.css';
 
@@ -7,24 +9,22 @@ import './PrintLab.css';
 const MIN_QUESTIONS = 3;
 const COUNTS = Array.from({ length: LAYOUT_T1.maxBoxes - MIN_QUESTIONS + 1 }, (_, i) => MIN_QUESTIONS + i);
 const SAMPLE = ['3 + 4 =', '12 - 5 =', '6 x 7 =', '1/2 + 1/4 =', '0,5 + 0,25 ='];
+const SET_B = setBSlips(setBProtocol);
 
+type Source = 'manual' | 'setB';
 interface Sheet { ticketId: string; from: number; to: number; title: string; className: string; questions: string[] }
 
-/** Una hoja por cada 3 números de lista; lanza si una carga de QR sale fuera de formato. */
-function buildPages(s: Sheet): string[] {
-  const pages: string[] = [];
-  const per = LAYOUT_T1.slipsPerPage;
-  for (let first = s.from; first <= s.to; first += per) {
-    const slips: SlipContent[] = [];
-    for (let seat = first; seat <= Math.min(s.to, first + per - 1); seat++) {
-      slips.push({ ticketId: s.ticketId, seat, title: s.title, className: s.className, studentLabel: null, questions: s.questions });
-    }
-    pages.push(renderPageSvg(LAYOUT_T1, slips, qrMatrix));
+/** Una tira por número de lista, de `from` a `to`, todas con el mismo contenido. */
+function manualSlips(s: Sheet): SlipContent[] {
+  const slips: SlipContent[] = [];
+  for (let seat = s.from; seat <= s.to; seat++) {
+    slips.push({ ticketId: s.ticketId, seat, title: s.title, className: s.className, studentLabel: null, questions: s.questions });
   }
-  return pages;
+  return slips;
 }
 
 export function PrintLab() {
+  const [source, setSource] = useState<Source>('manual');
   const [ticketId, setTicketId] = useState('TEST0001');
   const [from, setFrom] = useState('1');
   const [to, setTo] = useState('6');
@@ -36,11 +36,11 @@ export function PrintLab() {
   const result = useMemo(() => {
     try {
       const sheet = { ticketId, from: Number(from), to: Number(to), title, className, questions: questions.slice(0, count) };
-      return { pages: buildPages(sheet), error: null };
+      return { pages: slipPages(source === 'setB' ? SET_B : manualSlips(sheet), qrMatrix), error: null };
     } catch (e) {
       return { pages: [], error: e instanceof Error ? e.message : String(e) };
     }
-  }, [ticketId, from, to, title, className, count, questions]);
+  }, [source, ticketId, from, to, title, className, count, questions]);
 
   const setQuestion = (i: number, value: string) => setQuestions((qs) => qs.map((q, j) => (j === i ? value : q)));
 
@@ -49,19 +49,34 @@ export function PrintLab() {
       <main className="print-screen">
         <h1>Imprimir tiras</h1>
         <form onSubmit={(e) => e.preventDefault()}>
-          <label>Ticket <input value={ticketId} onChange={(e) => setTicketId(e.target.value)} /></label>
-          <label>Desde N.º <input type="number" min={1} max={99} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label>Hasta N.º <input type="number" min={1} max={99} value={to} onChange={(e) => setTo(e.target.value)} /></label>
-          <label>Título <input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-          <label>Curso <input value={className} onChange={(e) => setClassName(e.target.value)} /></label>
-          <label>Preguntas
-            <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
-              {COUNTS.map((n) => <option key={n} value={n}>{n}</option>)}
+          <label>Tiras
+            <select value={source} onChange={(e) => setSource(e.target.value as Source)}>
+              <option value="manual">a mano</option>
+              <option value="setB">Conjunto B</option>
             </select>
           </label>
-          {questions.slice(0, count).map((q, i) => (
-            <label key={i}>{i + 1}) <input value={q} onChange={(e) => setQuestion(i, e.target.value)} /></label>
-          ))}
+          {source === 'setB' && (
+            <p>
+              Conjunto B: {SET_B.length} tiras del ticket <code>{setBProtocol.ticketId}</code>, de{' '}
+              <code>eval/sets/B/protocol.json</code>. El encabezado dice instrumento y estilo; cada línea, el tipo y qué
+              escribir en su casillero.
+            </p>
+          )}
+          <fieldset hidden={source === 'setB'} style={{ border: 0, margin: 0, padding: 0 }}>
+            <label>Ticket <input value={ticketId} onChange={(e) => setTicketId(e.target.value)} /></label>
+            <label>Desde N.º <input type="number" min={1} max={99} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label>Hasta N.º <input type="number" min={1} max={99} value={to} onChange={(e) => setTo(e.target.value)} /></label>
+            <label>Título <input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+            <label>Curso <input value={className} onChange={(e) => setClassName(e.target.value)} /></label>
+            <label>Preguntas
+              <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
+                {COUNTS.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            {questions.slice(0, count).map((q, i) => (
+              <label key={i}>{i + 1}) <input value={q} onChange={(e) => setQuestion(i, e.target.value)} /></label>
+            ))}
+          </fieldset>
         </form>
         {result.error && <p role="alert">{result.error}</p>}
         <p>{result.pages.length} hoja(s). Imprimir en A4, escala 100 %, sin márgenes.</p>
