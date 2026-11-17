@@ -21,19 +21,38 @@ const PROMINENCE_SIDE_MM = 1.5;
 const PEAK_HALF_MM = 0.4;
 /** El centroide de un trazo toma el tramo sobre la mitad de su altura, hasta esta distancia del máximo, en mm. */
 const PEAK_REACH_MM = 1.5;
+/**
+ * Continuidad: el tramo promediado se parte en CONTINUITY_BANDS franjas, y un trazo cuenta como candidato a borde solo
+ * si en cada franja sobresale al menos CONTINUITY_RATIO de lo que sobresale en el promedio, a no más de
+ * CONTINUITY_REACH_MM de su lugar (el borde puede estar inclinado). El borde impreso cruza todo el tramo; la escritura,
+ * casi nunca.
+ */
+const CONTINUITY_BANDS = 4;
+const CONTINUITY_RATIO = 0.6;
+const CONTINUITY_REACH_MM = 0.8;
 /** Tolerancia, en mm, sobre la separación de 2 mm entre el borde derecho de un casillero y el izquierdo del siguiente. */
 const PAIR_TOL_MM = 0.4;
 /**
- * Distancia máxima, en mm, de un trazo a la curva de desplazamientos (ver `fitEdges`) para tomarlo como el borde. Menor
- * que la mitad de los 2 mm entre el borde derecho de un casillero y el izquierdo del siguiente: con la curva bien
- * anclada, un trazo nunca entra en los dos.
+ * Un anclaje concuerda con una curva si queda a no más de esto de ella, en mm. Estricto: un par falso (el borde del
+ * vecino y escritura a 2 mm de él) queda 2 mm corrido de la curva de los demás.
  */
-const FIT_TOL_MM = 0.8;
+const ANCHOR_TOL_MM = 0.3;
 /**
- * Dos curvas que dejan los mismos bordes con trazo y cuya suma de distancias difiere menos que esto (mm) explican la
- * fila igual de bien (por ejemplo, la misma escritura repetida en todos los casilleros): decide el lado de afuera.
+ * Una curva se acepta si la confirman anclajes en al menos esta cantidad de posiciones además de las que la definen:
+ * una recta por dos anclajes, o una parábola por tres, concuerda con ellos siempre, sean verdaderos o no.
  */
-const SPREAD_BAND_MM = 0.1;
+const MIN_CONFIRMATION = 1;
+/**
+ * Un borde toma un trazo solo si hay un anclaje concordante a no más de esto (mm) a lo largo de la fila: la curva no se
+ * extrapola lejos de lo que la sostiene. Un paso de casillero: alcanza para los bordes de afuera desde el primer y el
+ * último hueco.
+ */
+const REACH_MM = LAYOUT_T1.box.pitch;
+/**
+ * Un borde toma un trazo solo si es el único a no más de esto (mm) de la curva elegida. Menor que la mitad de los 2 mm
+ * entre el borde derecho de un casillero y el izquierdo del siguiente.
+ */
+const ASSIGN_TOL_MM = 0.5;
 
 /** Desplazamiento con signo de cada borde, en mm: lo medido menos LAYOUT_T1, + hacia la derecha y hacia abajo. null: sin trazo. */
 export interface BoxEdgeOffsets { left: number | null; right: number | null; top: number | null; bottom: number | null }
@@ -61,30 +80,42 @@ function pixelSpan(originMm: number, fromMm: number, toMm: number, size: number)
   ];
 }
 
-/** Oscuridad de cada columna, promediada sobre las filas [r0, r1]. */
-function columnProfile(dark: Float32Array, width: number, [r0, r1]: [number, number]): Float64Array {
+/** Oscuridad de cada columna, promediada sobre las filas dadas. */
+function columnProfile(dark: Float32Array, width: number, rows: number[]): Float64Array {
   const p = new Float64Array(width);
-  for (let r = r0; r <= r1; r++) for (let c = 0; c < width; c++) p[c] += dark[r * width + c];
-  return p.map((v) => v / (r1 - r0 + 1));
+  for (const r of rows) for (let c = 0; c < width; c++) p[c] += dark[r * width + c];
+  return p.map((v) => v / Math.max(1, rows.length));
 }
 
-/** Oscuridad de cada fila, promediada sobre las columnas de los tramos dados. */
-function rowProfile(dark: Float32Array, width: number, height: number, spans: [number, number][]): Float64Array {
+/** Oscuridad de cada fila, promediada sobre las columnas dadas. */
+function rowProfile(dark: Float32Array, width: number, height: number, cols: number[]): Float64Array {
   const p = new Float64Array(height);
-  let count = 0;
-  for (const [c0, c1] of spans) {
-    for (let c = c0; c <= c1; c++) {
-      count++;
-      for (let r = 0; r < height; r++) p[r] += dark[r * width + c];
-    }
-  }
-  return p.map((v) => v / Math.max(1, count));
+  for (const c of cols) for (let r = 0; r < height; r++) p[r] += dark[r * width + c];
+  return p.map((v) => v / Math.max(1, cols.length));
+}
+
+/** Los índices de los tramos [i0, i1], en orden. */
+function indices(spans: [number, number][]): number[] {
+  return spans.flatMap(([i0, i1]) => Array.from({ length: Math.max(0, i1 - i0 + 1) }, (_, k) => i0 + k));
+}
+
+/** `xs` partido en `n` grupos consecutivos de tamaños parejos. */
+function bands<T>(xs: T[], n: number): T[][] {
+  return Array.from({ length: n }, (_, b) => xs.slice(Math.round((b * xs.length) / n), Math.round(((b + 1) * xs.length) / n)));
 }
 
 function minOf(p: Float64Array, from: number, to: number): number | null {
   let min: number | null = null;
   for (let k = Math.max(0, from); k <= Math.min(p.length - 1, to); k++) if (min === null || p[k] < min) min = p[k];
   return min;
+}
+
+/** El fondo bajo el índice i: el mayor de los mínimos de cada lado, dentro de PROMINENCE_SIDE_MM. */
+function baseAt(p: Float64Array, i: number): number {
+  const side = Math.round(PROMINENCE_SIDE_MM * PX_PER_MM);
+  const left = minOf(p, i - side, i - 1);
+  const right = minOf(p, i + 1, i + side);
+  return Math.max(left ?? right ?? p[i], right ?? left ?? p[i]);
 }
 
 /**
@@ -110,11 +141,12 @@ function centroid(p: Float64Array, i: number, base: number): number {
 
 /**
  * Posiciones (mm) de los trazos del perfil, de menor a mayor: máximos locales (el primero de una meseta) que
- * sobresalen MIN_PROMINENCE sobre el mínimo de cada lado. Una mancha ancha no sobresale de sus lados y no cuenta.
+ * sobresalen MIN_PROMINENCE sobre el mínimo de cada lado y que siguen en cada una de las franjas `bandProfiles` (ver
+ * CONTINUITY_RATIO). Una mancha ancha no sobresale de sus lados; un trazo corto no sigue en todas las franjas.
  */
-function findPeaks(p: Float64Array, toMm: (index: number) => number): number[] {
-  const side = Math.round(PROMINENCE_SIDE_MM * PX_PER_MM);
+function findPeaks(p: Float64Array, bandProfiles: Float64Array[], toMm: (index: number) => number): number[] {
   const half = Math.round(PEAK_HALF_MM * PX_PER_MM);
+  const reach = Math.round(CONTINUITY_REACH_MM * PX_PER_MM);
   const peaks: number[] = [];
   for (let i = 0; i < p.length; i++) {
     let isMax = true;
@@ -122,37 +154,28 @@ function findPeaks(p: Float64Array, toMm: (index: number) => number): number[] {
       if (k < i ? p[k] >= p[i] : p[k] > p[i]) isMax = false;
     }
     if (!isMax) continue;
-    const left = minOf(p, i - side, i - 1);
-    const right = minOf(p, i + 1, i + side);
-    const base = Math.max(left ?? right ?? p[i], right ?? left ?? p[i]);
-    if (p[i] - base < MIN_PROMINENCE) continue;
-    peaks.push(toMm(centroid(p, i, base)));
+    const base = baseAt(p, i);
+    const prominence = p[i] - base;
+    if (prominence < MIN_PROMINENCE) continue;
+    const continuous = bandProfiles.every((band) => {
+      let best = -Infinity;
+      for (let k = Math.max(0, i - reach); k <= Math.min(band.length - 1, i + reach); k++) best = Math.max(best, band[k] - baseAt(band, k));
+      return best >= CONTINUITY_RATIO * prominence;
+    });
+    if (continuous) peaks.push(toMm(centroid(p, i, base)));
   }
   return peaks.sort((a, b) => a - b);
 }
 
-/**
- * Un borde: `u`, su posición a lo largo de la fila (mm); `offsets`, los trazos a no más de EDGE_SEARCH_MM, menos su
- * posición en el diseño; `outward`, hacia dónde queda el lado de afuera si del otro lado del borde no hay nada impreso
- * dentro de la búsqueda (-1: menor, +1: mayor, 0: hay otro borde a 2 mm).
- */
-interface EdgeItem { u: number; offsets: number[]; outward: -1 | 0 | 1 }
+/** Un borde: `u`, su posición a lo largo de la fila (mm); `offsets`, los trazos a no más de EDGE_SEARCH_MM, menos su posición en el diseño. */
+interface EdgeItem { u: number; offsets: number[] }
 
-function edgeItem(u: number, expected: number, peaks: number[], outward: -1 | 0 | 1): EdgeItem {
-  return { u, offsets: peaks.map((mm) => mm - expected).filter((d) => Math.abs(d) <= EDGE_SEARCH_MM), outward };
+function edgeItem(u: number, expected: number, peaks: number[]): EdgeItem {
+  return { u, offsets: peaks.map((mm) => mm - expected).filter((d) => Math.abs(d) <= EDGE_SEARCH_MM) };
 }
 
-/** Un anclaje de la curva: un desplazamiento `d` en `u` que sale de trazos cuyo borde es seguro. */
+/** Un anclaje de la curva: un desplazamiento `d` en `u`. */
 interface Anchor { u: number; d: number }
-
-function nearest(offsets: number[], target: number): { value: number; dist: number } | null {
-  let best: { value: number; dist: number } | null = null;
-  for (const value of offsets) {
-    const dist = Math.abs(value - target);
-    if (best === null || dist < best.dist) best = { value, dist };
-  }
-  return best;
-}
 
 /** El polinomio de grado anchors.length - 1 que pasa por los anclajes (Lagrange), evaluado en u. */
 function interpolate(anchors: Anchor[], u: number): number {
@@ -181,83 +204,133 @@ function* curves(anchors: Anchor[]): Generator<Anchor[]> {
   }
 }
 
+/** Los anclajes que concuerdan con la curva: en cada `u`, el más cercano a no más de ANCHOR_TOL_MM. */
+function agreeing(curve: Anchor[], anchors: Anchor[]): Anchor[] {
+  const best = new Map<number, { a: Anchor; dist: number }>();
+  for (const a of anchors) {
+    const dist = Math.abs(a.d - interpolate(curve, a.u));
+    if (dist > ANCHOR_TOL_MM) continue;
+    const prev = best.get(a.u);
+    if (prev === undefined || dist < prev.dist) best.set(a.u, { a, dist });
+  }
+  return [...best.values()].map((v) => v.a).sort((p, q) => p.u - q.u);
+}
+
+/** La curva que pasa por los anclajes: constante, recta o parábola de mínimos cuadrados (con 3 o más). */
+function refit(anchors: Anchor[]): (u: number) => number {
+  if (anchors.length <= 2) return (u) => interpolate(anchors, u);
+  const mean = anchors.reduce((s, a) => s + a.u, 0) / anchors.length;
+  // Ecuaciones normales de d = c0 + c1·t + c2·t², con t = u - mean.
+  const m = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const v = [0, 0, 0];
+  for (const a of anchors) {
+    const t = a.u - mean;
+    const row = [1, t, t * t];
+    for (let i = 0; i < 3; i++) {
+      v[i] += row[i] * a.d;
+      for (let j = 0; j < 3; j++) m[i][j] += row[i] * row[j];
+    }
+  }
+  const det = (x: number[][]) =>
+    x[0][0] * (x[1][1] * x[2][2] - x[1][2] * x[2][1]) - x[0][1] * (x[1][0] * x[2][2] - x[1][2] * x[2][0])
+    + x[0][2] * (x[1][0] * x[2][1] - x[1][1] * x[2][0]);
+  const d = det(m);
+  const c = [0, 1, 2].map((k) => det(m.map((r, i) => r.map((val, j) => (j === k ? v[i] : val)))) / d);
+  return (u) => c[0] + c[1] * (u - mean) + c[2] * (u - mean) ** 2;
+}
+
 /**
- * Elige para cada borde a lo sumo un trazo: el más cercano a una curva de desplazamientos δ(u), si está a no más de
- * FIT_TOL_MM; si no, null. El error de la homografía es suave a lo largo de la fila (en las fotos de la Mac, casi una
- * recta de 3 a 4 mm de punta a punta; un papel combado lo curva). Las curvas son constantes, rectas y parábolas que
- * pasan por uno, dos o tres `anchors`: solo trazos cuyo borde no admite otra lectura (ver `measureBoxEdges`).
- * Gana la curva que deja más bordes con trazo. Entre las que dejan los mismos y suman distancias a menos de
- * SPREAD_BAND_MM de la mejor, la de trazos más hacia afuera (dentro de un casillero puede haber escritura; del lado de
- * afuera del borde, no hay nada impreso); después, la de menor suma de distancias y la de menos anclajes.
- * Devuelve el desplazamiento medido (no el de la curva) de cada borde.
+ * Elige para cada borde a lo sumo un trazo. El error de la homografía es suave a lo largo de la fila (en las fotos de
+ * E6, una curva de 3 a 5 mm de punta a punta): se prueban constantes, rectas y parábolas por uno, dos o tres
+ * `anchors` y se elige por concordancia, no por cuántos bordes reciben un trazo:
+ * 1. más posiciones concordantes, y después más posiciones que confirman, además de las que definen la curva (una
+ *    parábola por tres anclajes concuerda con ellos siempre);
+ * 2. la curva final se ajusta por todos los anclajes concordantes (`refit`);
+ * 3. si otra curva igual de buena por (1) da otra asignación, esa asignación es ambigua: esos bordes quedan null;
+ * 4. un borde toma un trazo si es el único a no más de ASSIGN_TOL_MM de la curva y hay un anclaje concordante a no
+ *    más de REACH_MM; si no, null.
+ * Si la mejor curva no tiene MIN_CONFIRMATION posiciones que la confirmen, todo null: nada contrasta sus anclajes, y
+ * otra curva con menos concordancia no es más confiable.
+ * `forcedNull`: bordes que ya se sabe ambiguos. Devuelve el desplazamiento medido (no el de la curva) de cada borde.
  */
-function fitEdges(items: EdgeItem[], anchors: Anchor[]): (number | null)[] {
-  const pick = (curve: Anchor[]) => items.map((it) => {
-    const n = nearest(it.offsets, interpolate(curve, it.u));
-    return n !== null && n.dist <= FIT_TOL_MM ? n : null;
-  });
-  const scored = [...curves(anchors)].map((curve) => {
-    const picked = pick(curve);
-    let inliers = 0;
-    let spread = 0;
-    let outward = 0;
-    picked.forEach((n, i) => {
-      if (n === null) return;
-      inliers++;
-      spread += n.dist;
-      outward += items[i].outward * n.value;
+function fitEdges(items: EdgeItem[], anchors: Anchor[], forcedNull: ReadonlySet<number> = new Set()): (number | null)[] {
+  let bestScore: [number, number] | null = null;
+  const tied = new Map<string, Anchor[]>();
+  for (const curve of curves(anchors)) {
+    const inliers = agreeing(curve, anchors);
+    const score: [number, number] = [inliers.length, inliers.length - curve.length];
+    const cmp = bestScore === null ? 1 : score[0] - bestScore[0] || score[1] - bestScore[1];
+    if (cmp < 0) continue;
+    if (cmp > 0) {
+      bestScore = score;
+      tied.clear();
+    }
+    tied.set(inliers.map((a) => `${a.u}:${a.d}`).join('|'), inliers);
+  }
+  if (bestScore === null || bestScore[1] < MIN_CONFIRMATION) return items.map(() => null);
+  const assignments = [...tied.values()].map((inliers) => {
+    const curve = refit(inliers);
+    return items.map((it) => {
+      if (!inliers.some((a) => Math.abs(a.u - it.u) <= REACH_MM)) return null;
+      const near = it.offsets.filter((d) => Math.abs(d - curve(it.u)) <= ASSIGN_TOL_MM);
+      return near.length === 1 ? near[0] : null;
     });
-    return { picked, curve, inliers, spread, outward };
   });
-  if (scored.length === 0) return items.map(() => null);
-  const inliers = Math.max(...scored.map((c) => c.inliers));
-  const top = scored.filter((c) => c.inliers === inliers);
-  const spread = Math.min(...top.map((c) => c.spread));
-  const close = top.filter((c) => c.spread <= spread + SPREAD_BAND_MM);
-  close.sort((a, b) => b.outward - a.outward || a.spread - b.spread || a.curve.length - b.curve.length);
-  return close[0].picked.map((n) => (n === null ? null : n.value));
+  return items.map((_, i) => {
+    if (forcedNull.has(i)) return null;
+    const v = assignments[0][i];
+    return assignments.every((a) => a[i] === v) ? v : null;
+  });
 }
 
 /**
  * Anclajes de los bordes verticales, en orden a lo largo de la fila: L1, R1, L2, R2, … (casilleros de 32 mm, huecos
- * de 2 mm). Un trazo suelto cerca de un hueco puede ser el borde derecho de un casillero o el izquierdo del siguiente:
- * no ancla. Lo que sí ancla:
- * - un par de trazos separados 2 mm (± PAIR_TOL_MM), sin otro trazo en el medio, en un hueco: el de la izquierda es
- *   Rk y el de la derecha Lk+1;
- * - un trazo junto al borde izquierdo del primer casillero o al derecho del último, que no tienen vecino.
- * Así la curva nunca se apoya en el borde del vecino, y un trazo no se atribuye al borde de al lado salvo que la curva
- * esté errada en 2 mm.
+ * de 2 mm). Solo anclan los pares de trazos de un hueco separados 2 mm (± PAIR_TOL_MM) y sin otro trazo en el medio,
+ * como en la tira impresa: el de la izquierda es Rk y el de la derecha Lk+1. Un trazo suelto no ancla, tampoco junto
+ * al primer o al último borde (puede ser escritura dentro del casillero). Un par puede ser falso: el borde de un
+ * casillero y escritura a 2 mm de él, adentro. Si comparte un trazo con otro par del mismo hueco, ese hueco es ambiguo:
+ * no ancla y sus dos bordes van en `ambiguous` (quedan null). Si no comparte, queda 2 mm corrido de la curva que forman
+ * los demás huecos y no concuerda con ella (ANCHOR_TOL_MM).
  */
-function verticalAnchors(items: EdgeItem[], peaks: number[]): Anchor[] {
+function verticalAnchors(items: EdgeItem[], peaks: number[]): { anchors: Anchor[]; ambiguous: Set<number> } {
   const gap = LAYOUT_T1.box.pitch - LAYOUT_T1.box.w;
   const anchors: Anchor[] = [];
-  const outer = [items[0], items[items.length - 1]];
-  for (const it of outer) for (const d of it.offsets) anchors.push({ u: it.u, d });
+  const ambiguous = new Set<number>();
   for (let k = 1; k + 1 < items.length; k += 2) {
     const right = items[k];
     const left = items[k + 1];
+    const pairs: { p: number; q: number }[] = [];
     for (const dr of right.offsets) {
       for (const dl of left.offsets) {
         const p = right.u + dr;
         const q = left.u + dl;
-        // Separados 2 mm y con el hueco vacío, como en la tira impresa: la escritura dentro de un casillero no hace pares.
-        if (Math.abs(q - p - gap) > PAIR_TOL_MM || peaks.some((mm) => mm > p && mm < q)) continue;
-        anchors.push({ u: (right.u + left.u) / 2, d: (dr + dl) / 2 });
+        if (Math.abs(q - p - gap) <= PAIR_TOL_MM && !peaks.some((mm) => mm > p && mm < q)) pairs.push({ p, q });
       }
     }
+    const shared = pairs.some((a, i) => pairs.some((b, j) => j > i && (a.p === b.p || a.q === b.q || a.p === b.q || a.q === b.p)));
+    if (shared) {
+      ambiguous.add(k);
+      ambiguous.add(k + 1);
+      continue;
+    }
+    for (const { p, q } of pairs) anchors.push({ u: (right.u + left.u) / 2, d: (p - right.u + (q - left.u)) / 2 });
   }
-  return anchors;
+  return { anchors, ambiguous };
 }
 
 /**
  * Dónde caen los bordes impresos de los casilleros en la tira enderezada con `slipToImage`. Endereza a PX_PER_MM la
  * región de los casilleros con MARGIN_MM de margen y busca cada borde hasta EDGE_SEARCH_MM de su lugar en LAYOUT_T1.
+ * Los candidatos son los trazos que cruzan todo el tramo promediado (ver CONTINUITY_RATIO).
  * - Izquierdos y derechos: perfil de oscuridad por columna, promediado sobre el 60 % central del alto de los casilleros
- *   (todos comparten filas). Los 2·boxCount bordes se resuelven juntos con `fitEdges`, anclados por `verticalAnchors`.
+ *   (todos comparten filas). Los 2·boxCount bordes se resuelven juntos con `fitEdges`, anclados por `verticalAnchors`
+ *   (con un solo casillero no hay huecos ni anclajes: quedan null; el laboratorio usa de 3 a 5).
  * - Superiores e inferiores: perfil por fila sobre el 60 % central del ancho de cada casillero, sin la columna del
- *   rótulo, corrida con el casillero (el rótulo queda arriba del borde superior y no entra). Debajo del inferior no hay nada impreso
- *   dentro de la búsqueda. Los superiores por un lado y los inferiores por otro, cada uno con su curva (pueden correrse
- *   distinto), anclados por cualquiera de sus trazos: dentro de un casillero no hay dos bordes a menos de 22 mm.
+ *   rótulo, los dos corridos con el casillero según sus bordes verticales medidos (el rótulo queda arriba del borde
+ *   superior y no entra). Los superiores por un lado y los inferiores por otro, cada uno con su curva (pueden correrse
+ *   distinto), anclados por cualquiera de sus trazos. La escritura y la línea de corte (8 mm bajo el borde inferior)
+ *   también anclan, pero no concuerdan entre casilleros como el borde; si lo hacen (la misma marca en todos), la
+ *   asignación es ambigua y queda null.
  */
 export function measureBoxEdges(photo: PixelBuffer, slipToImage: Mat3, boxCount: number): BoxEdges {
   const boxes = boxRects(LAYOUT_T1, boxCount);
@@ -275,34 +348,35 @@ export function measureBoxEdges(photo: PixelBuffer, slipToImage: Mat3, boxCount:
   const rowMm = (i: number) => region.y + (i + 0.5) / PX_PER_MM;
   const trim = (1 - CENTRAL_FRACTION) / 2;
 
-  const rows = pixelSpan(region.y, first.y + trim * first.h, first.y + (1 - trim) * first.h, img.height);
-  const xPeaks = findPeaks(columnProfile(dark, img.width, rows), colMm);
-  // A la izquierda del primer casillero y a la derecha del último no hay nada impreso dentro de la búsqueda.
-  const xItems = boxes.flatMap((b, k) => [
-    edgeItem(b.x, b.x, xPeaks, k === 0 ? -1 : 0),
-    edgeItem(b.x + b.w, b.x + b.w, xPeaks, k === boxes.length - 1 ? 1 : 0),
-  ]);
-  const x = fitEdges(xItems, verticalAnchors(xItems, xPeaks));
+  const rows = indices([pixelSpan(region.y, first.y + trim * first.h, first.y + (1 - trim) * first.h, img.height)]);
+  const xBands = bands(rows, CONTINUITY_BANDS).map((r) => columnProfile(dark, img.width, r));
+  const xPeaks = findPeaks(columnProfile(dark, img.width, rows), xBands, colMm);
+  const xItems = boxes.flatMap((b) => [edgeItem(b.x, b.x, xPeaks), edgeItem(b.x + b.w, b.x + b.w, xPeaks)]);
+  const { anchors, ambiguous } = verticalAnchors(xItems, xPeaks);
+  const x = fitEdges(xItems, anchors, ambiguous);
 
   const yPeaks = boxes.map((b, k) => {
-    // El rótulo se corre con el casillero: su columna sale de los bordes izquierdo y derecho medidos; sin ninguno, se
-    // deja afuera toda la franja donde podría estar.
+    // El tramo y la columna del rótulo se corren con el casillero, según sus bordes izquierdo y derecho medidos (un
+    // casillero corrido 5 mm dejaría parte del tramo fuera de su borde). Sin ninguno medido, el tramo queda en su lugar
+    // del diseño y se deja afuera toda la franja donde podría estar el rótulo.
     const measured = [x[2 * k], x[2 * k + 1]].filter((v) => v !== null);
     const shift = measured.length === 0 ? 0 : measured.reduce((s, v) => s + v, 0) / measured.length;
     const halfWidth = measured.length === 0 ? LABEL_HALF_MM + EDGE_SEARCH_MM : LABEL_HALF_MM;
-    const center = b.x + b.w / 2 + shift;
-    const spans = [
-      pixelSpan(region.x, b.x + trim * b.w, center - halfWidth, img.width),
-      pixelSpan(region.x, center + halfWidth, b.x + (1 - trim) * b.w, img.width),
-    ];
-    return findPeaks(rowProfile(dark, img.width, img.height, spans), rowMm);
+    const left = b.x + shift;
+    const center = left + b.w / 2;
+    const cols = indices([
+      pixelSpan(region.x, left + trim * b.w, center - halfWidth, img.width),
+      pixelSpan(region.x, center + halfWidth, left + (1 - trim) * b.w, img.width),
+    ]);
+    const yBands = bands(cols, CONTINUITY_BANDS).map((c) => rowProfile(dark, img.width, img.height, c));
+    return findPeaks(rowProfile(dark, img.width, img.height, cols), yBands, rowMm);
   });
-  const horizontal = (edgeY: (b: Rect) => number, outward: -1 | 1) => {
-    const items = boxes.map((b, k) => edgeItem(b.x + b.w / 2, edgeY(b), yPeaks[k], outward));
+  const horizontal = (edgeY: (b: Rect) => number) => {
+    const items = boxes.map((b, k) => edgeItem(b.x + b.w / 2, edgeY(b), yPeaks[k]));
     return fitEdges(items, items.flatMap((it) => it.offsets.map((d) => ({ u: it.u, d }))));
   };
-  const top = horizontal((b) => b.y, -1);
-  const bottom = horizontal((b) => b.y + b.h, 1);
+  const top = horizontal((b) => b.y);
+  const bottom = horizontal((b) => b.y + b.h);
 
   const out = boxes.map((_, k): BoxEdgeOffsets => ({ left: x[2 * k], right: x[2 * k + 1], top: top[k], bottom: bottom[k] }));
   const all = out.flatMap((b) => [b.left, b.right, b.top, b.bottom]);

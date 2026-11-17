@@ -14,10 +14,10 @@ const INK: RGB = [35, 40, 70]; // lapicera oscura, más oscura que el trazo impr
 const STROKE_MM = 0.4;
 const TOLERANCE_MM = 0.2;
 
-/** Foto de la tira entera, 210 x 99 mm a 10 px por mm, de fondo claro. */
-function blankPhoto(): PixelBuffer {
+/** Foto de la tira entera, 210 x 99 mm (o `heightMm`) a 10 px por mm, de fondo claro. */
+function blankPhoto(heightMm: number = LAYOUT_T1.slip.h): PixelBuffer {
   const width = LAYOUT_T1.slip.w * PX;
-  const height = LAYOUT_T1.slip.h * PX;
+  const height = heightMm * PX;
   const data = new Uint8ClampedArray(width * height * 4);
   for (let o = 0; o < data.length; o += 4) data.set([...BACKGROUND, 255], o);
   return { width, height, data };
@@ -25,7 +25,7 @@ function blankPhoto(): PixelBuffer {
 
 /** Pinta un rectángulo en mm, con la fracción exacta de cada píxel que cubre (antialias). */
 function fillRect(buf: PixelBuffer, r: Rect, color: RGB): void {
-  const [x0, x1, y0, y1] = [r.x * PX, (r.x + r.w) * PX, r.y * PX, (r.y + r.h) * PX];
+  const [x0, x1, y0, y1] = [Math.max(0, r.x * PX), Math.min(buf.width, (r.x + r.w) * PX), Math.max(0, r.y * PX), Math.min(buf.height, (r.y + r.h) * PX)];
   for (let py = Math.floor(y0); py < Math.ceil(y1); py++) {
     for (let px = Math.floor(x0); px < Math.ceil(x1); px++) {
       const cover = (Math.min(px + 1, x1) - Math.max(px, x0)) * (Math.min(py + 1, y1) - Math.max(py, y0));
@@ -274,4 +274,124 @@ it('foto cabeza abajo: exacta y con el QR A inclinado 2°', () => {
   for (const edge of EDGES) expectNear(offsets(exact, edge), 0);
   const h = tilted(DOWN, 'A', 2);
   expectTruthOrNull(measureBoxEdges(down, h, 5), truthOffsets(h, DOWN));
+});
+
+// --- Ronda 2 de la revisión: más allá de 6 mm con escritura cerca de los bordes, y la línea de corte. ---
+
+/** La línea de corte punteada bajo la tira (slipSvg: gris, 0,2 mm, guiones de 1 mm cada 2,5 mm), a 8 mm del borde inferior. */
+function drawCutLine(buf: PixelBuffer): void {
+  for (let x = 0; x < LAYOUT_T1.slip.w; x += 2.5) fillRect(buf, { x, y: LAYOUT_T1.slip.h - 0.1, w: 1, h: 0.2 }, BOX_GRAY);
+}
+
+/** La homografía que resuelve matchSlip con el QR A girado `degA` y el QR B girado `degB`, y su residuo en mm. */
+function tiltedBoth(degA: number, degB: number): { h: Mat3; residualMm: number } {
+  const rot = (q: Point, deg: number) => (p: Point) => {
+    const t = (deg * Math.PI) / 180;
+    const c = { x: q.x + LAYOUT_T1.qrSize / 2, y: q.y + LAYOUT_T1.qrSize / 2 };
+    return { x: c.x + (p.x - c.x) * Math.cos(t) - (p.y - c.y) * Math.sin(t), y: c.y + (p.x - c.x) * Math.sin(t) + (p.y - c.y) * Math.cos(t) };
+  };
+  const pairs = [
+    ...qrCorners(LAYOUT_T1, 'A').map((from) => ({ from, to: applyHomography(H, rot(LAYOUT_T1.qrA, degA)(from)) })),
+    ...qrCorners(LAYOUT_T1, 'B').map((from) => ({ from, to: applyHomography(H, rot(LAYOUT_T1.qrB, degB)(from)) })),
+  ];
+  const h = solveHomography(pairs);
+  let r = 0;
+  for (const { from, to } of pairs) {
+    const q = applyHomography(h, from);
+    r = Math.max(r, Math.hypot(q.x - to.x, q.y - to.y));
+  }
+  return { h, residualMm: r / PX };
+}
+
+it('prueba 50 de la revisión: el casillero 1 más allá de 6 mm, con escritura; cada borde, su verdad o null', () => {
+  // Mismo generador y mismo orden de sorteo que la prueba 4 de la revisión (sección D, escritura a 1,2 mm de los
+  // bordes): se repiten los sorteos de las pruebas 0 a 49 sin pintar y se pinta la 50.
+  let seed = 12345;
+  const rnd = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const between = (a: number, b: number) => a + rnd() * (b - a);
+  const margin = 1.2;
+  const boxes = boxRects(LAYOUT_T1, 5);
+  let photo: PixelBuffer | null = null;
+  let h: Mat3 | null = null;
+  let degs: [number, number] = [0, 0];
+  for (let t = 0; t <= 50; t++) {
+    const degA = between(-6.5, 6.5);
+    const degB = between(-5, 5);
+    const fit = tiltedBoth(degA, degB);
+    if (fit.residualMm > 1.5) continue;
+    const strokes: Rect[] = [];
+    for (const b of boxes) {
+      const n = 4 + Math.floor(rnd() * 9);
+      for (let k = 0; k < n; k++) {
+        const len = between(2, 9);
+        const thick = between(0.4, 0.9);
+        if (rnd() < 0.5) strokes.push({ x: between(b.x + margin, b.x + b.w - margin - thick), y: between(b.y + margin, b.y + b.h - margin - len), w: thick, h: len });
+        else strokes.push({ x: between(b.x + margin, b.x + b.w - margin - len), y: between(b.y + margin, b.y + b.h - margin - thick), w: len, h: thick });
+      }
+    }
+    if (t === 50) {
+      const p = blankPhoto(110);
+      drawBoxes(p);
+      drawCutLine(p);
+      for (const r of strokes) fillRect(p, r, INK);
+      photo = p;
+      h = fit.h;
+      degs = [degA, degB];
+    }
+  }
+  expect(degs.map((d) => +d.toFixed(2))).toEqual([-5.68, -0.87]);
+  const truth = truthOffsets(h!, H);
+  expect(truth[0].left).toBeLessThan(-6); // el borde izquierdo del casillero 1 queda fuera de la búsqueda
+  const e = measureBoxEdges(photo!, h!, 5);
+  truth.forEach((t, k) => {
+    for (const edge of EDGES) {
+      const m = e.boxes[k][edge];
+      if (m !== null) expect(Math.abs(m - t[edge]), `casillero ${k + 1} ${edge}: medido ${m}, verdad ${t[edge].toFixed(2)}`).toBeLessThanOrEqual(0.25);
+    }
+  });
+  expect(e.boxes[0].left).toBeNull();
+  // Lo que no es ambiguo se sigue midiendo: los casilleros 3 a 5.
+  for (const k of [2, 3, 4]) for (const edge of EDGES) expect(e.boxes[k][edge], `casillero ${k + 1} ${edge}`).not.toBeNull();
+});
+
+it('la línea de corte no se toma por el borde inferior con los casilleros 3 mm más arriba', () => {
+  const photo = blankPhoto(110);
+  drawBoxes(photo);
+  drawCutLine(photo);
+  const e = measureBoxEdges(photo, [PX, 0, 0, 0, PX, 3 * PX, 0, 0, 1], 5); // lo dibujado en y queda en y - 3
+  for (const b of e.boxes) {
+    // La línea de corte quedaría en +5: ambigua con el borde, null. Nunca la línea de corte.
+    if (b.bottom !== null) expect(Math.abs(b.bottom + 3)).toBeLessThanOrEqual(TOLERANCE_MM);
+  }
+  expectNear(offsets(e, 'top'), -3);
+  expectNear(offsets(e, 'left'), 0);
+  expectNear(offsets(e, 'right'), 0);
+});
+
+it('un trazo corto a 2 mm adentro de un borde no hace par con él: el borde se sigue midiendo', () => {
+  // 6 mm de largo: no cruza todo el tramo promediado, así que no es candidato a borde.
+  const photo = blankPhoto();
+  drawBoxes(photo);
+  const b = boxRects(LAYOUT_T1, 5)[2];
+  fillRect(photo, { x: b.x + 2 - 0.25, y: b.y + 8, w: 0.5, h: 6 }, INK);
+  const e = measureBoxEdges(photo, H, 5);
+  for (const edge of EDGES) expectNear(offsets(e, edge), 0);
+});
+
+it('un trazo largo a 2 mm adentro de un borde hace dos pares con un trazo en común: esos bordes, null, nunca el trazo', () => {
+  // 18 mm de largo: cruza el tramo como un borde. (borde del 2, borde del 3) y (borde del 3, trazo) son pares.
+  const photo = blankPhoto();
+  drawBoxes(photo);
+  const b = boxRects(LAYOUT_T1, 5)[2];
+  fillRect(photo, { x: b.x + 2 - 0.25, y: b.y + 2, w: 0.5, h: 18 }, INK);
+  const e = measureBoxEdges(photo, H, 5);
+  expect(e.boxes[1].right).toBeNull();
+  expect(e.boxes[2].left).toBeNull();
+  // Los otros ocho bordes verticales se miden.
+  const others = e.boxes.flatMap((x, k) => [...(k === 2 ? [] : [x.left]), ...(k === 1 ? [] : [x.right])]);
+  expect(others).toHaveLength(8);
+  expectNear(others, 0);
 });
