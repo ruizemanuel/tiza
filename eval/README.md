@@ -13,3 +13,12 @@ Handwritten answer boxes with their expected answers, used by the lab pages to m
 `/lab/set-a` reads these files. It splits the boxes in scope of each sheet, in id order, into `ceil(n / 5)` virtual slips as even as possible, larger ones first (21 boxes: 5-4-4-4-4), and runs a reading recipe on them.
 
 The `ms` of a view reading is the time of the whole call, shared by every box of that slip. So `perReader.avgMs` cannot be compared between a per-box reader (one call per box) and a view reader (one call per slip).
+
+## Set E6
+
+Two photos of one printed T1 slip (ticket `TEST0001`, seat 1, five boxes answered in pencil by Emanuel), taken with an iPhone 16 for the E6 check of task 10 (`docs/validaciones-arranque.md`, "Vision (task 10)"). Public, in git.
+
+- `sets/E6/iphone16-up.jpg`: the slip upright, 4032x3024.
+- `sets/E6/iphone16-down.jpg`: the same slip upside down, 4032x3024.
+
+The GPS metadata was removed with ImageIO (`kCGImageMetadataShouldExcludeGPS`) without re-encoding: the pixels are those of the camera files. The EXIF orientation (1), capture time, device model and iOS version are kept.

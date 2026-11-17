@@ -28,14 +28,23 @@ The package is pinned to Firebase iOS SDK 12.x (`upToNextMajorVersion` from 12.1
 
 1. In the Firebase console, register an iOS app. Use the bundle identifier `app.tiza.lab`, or your own and pass it as `PRODUCT_BUNDLE_IDENTIFIER=...` in the commands below.
 2. Download its `GoogleService-Info.plist` and put it in `ios/TizaLab/TizaLab/`. The file is ignored by git and Xcode picks it up from that folder. Without it the app still opens, and the model experiments report that Firebase is not configured.
-3. Build:
+3. Build. To check that it compiles, without signing:
 
    ```bash
    xcodebuild -project ios/TizaLab/TizaLab.xcodeproj -scheme TizaLab \
-     -destination 'generic/platform=iOS' DEVELOPMENT_TEAM=<your team id> build
+     -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
    ```
 
-   The signing team is not stored in the project. Pass `DEVELOPMENT_TEAM` on the command line, or pick your team in Xcode without committing that change. The app uses no capability that needs an explicit App ID.
+   The project has no shared scheme: `xcodebuild` creates the `TizaLab` scheme from the target. This command was checked on a clean clone, without `GoogleService-Info.plist`.
+
+   To install on a device, the build has to be signed. The signing team is not stored in the project (`CODE_SIGN_STYLE = Automatic`, no team). Pick your team in Xcode without committing that change, or pass it on the command line:
+
+   ```bash
+   xcodebuild -project ios/TizaLab/TizaLab.xcodeproj -scheme TizaLab \
+     -destination 'generic/platform=iOS' DEVELOPMENT_TEAM=<your team id> -allowProvisioningUpdates build
+   ```
+
+   The app uses no capability that needs an explicit App ID.
 
 ## Register the App Check debug token
 
@@ -51,9 +60,12 @@ The token is a secret: do not commit it. Deleting the app creates a new one.
 
 Tap a button and wait for its result to appear in the list. "Exportar JSON" writes `ios-models-<date>.json` to the app's Documents folder and offers to share it. The app's Documents folder is visible in Files and in Finder.
 
+Results accumulate until you tap "Borrar los resultados". Each one ends its `detail` with `at=<time>`, when it was saved, in ISO 8601 UTC. The device, OS and SDK at the top of the JSON are those at export time, so clear the results after installing a new build.
+
 - E4: turn airplane mode on, tap E4, then turn it off.
+- E5b: sends the first crop of the last E6 run on screen, or a sample image with the number 48 if there is none. `detail` records which one as `input=`, with its size.
 - E6: choose a photo of a slip from the photo library. The result shows the fit residual in pixels and millimetres and the scale in px per mm. The crops are also saved to `Documents/e6/<run>/`.
-- E7: tap one of the crops from E6, or choose a photo to read as a crop.
+- E7: tap one of the crops from E6, or choose a photo to read as a crop. A chosen photo is read with its EXIF orientation.
 
 ### From the command line
 
@@ -61,7 +73,8 @@ For repeatable measurements the app accepts launch arguments:
 
 ```bash
 # Run experiments at launch, in order. Names: E1 E2 E3 E4 E5a E5b appcheck
-# Also: export (only writes the JSON) and reset-slip (drops the E6 and E7 results)
+# E5b from the command line always sends the sample image with the number 48
+# Also: export (only writes the JSON), reset (drops all results) and reset-slip (drops the E6 and E7 results)
 xcrun devicectl device process launch --device <device> app.tiza.lab -- -tizalab-run E1,E2,E3
 
 # Run E6 and E7 on photos copied to Documents/inbox/ of the app

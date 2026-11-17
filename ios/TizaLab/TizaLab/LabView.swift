@@ -1,3 +1,4 @@
+import ImageIO
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -12,6 +13,8 @@ struct LabView: View {
     @State private var boxPhoto: PhotosPickerItem?
     @State private var boxesView: CGImage?
     @State private var boxes: [CGImage] = []
+    /// Carpeta de la corrida de E6 que muestra la pantalla, por ejemplo `e6/20261116T150000`.
+    @State private var boxesRun: String?
     @State private var exported: URL?
     @State private var message: String?
 
@@ -91,9 +94,11 @@ struct LabView: View {
                 [await ModelExperiments.cloudText()]
             }
             experimentButton("E5b · Imagen a \(ModelExperiments.cloudModel)", id: "E5b") {
-                // El último recorte de E6 si hay; si no, una imagen de prueba con un número.
-                let jpeg = boxes.first.flatMap(SlipRuns.jpeg) ?? SlipRuns.sampleBoxJPEG()
-                return [await ModelExperiments.cloudImage(jpeg)]
+                // El primer recorte de la última corrida de E6 si hay; si no, una imagen de prueba con un número.
+                if let box = boxes.first, let jpeg = SlipRuns.jpeg(box) {
+                    return [await ModelExperiments.cloudImage(jpeg, input: "source=E6 crop 1 of Documents/\(boxesRun ?? "?")")]
+                }
+                return [await ModelExperiments.cloudImage(SlipRuns.sampleBoxJPEG(), input: "source=sample image with the number 48")]
             }
         }
     }
@@ -180,6 +185,7 @@ struct LabView: View {
         store.add(run.result)
         boxesView = run.boxesView
         boxes = run.boxes
+        boxesRun = run.saved
         exported = nil
         message = run.saved.map { "Recortes guardados en Documents/\($0)." }
     }
@@ -190,12 +196,13 @@ struct LabView: View {
             message = "No pude abrir la foto."
             return
         }
-        await read(image, label: "foto")
+        // La foto viene sin rotar: Vision recibe su orientación EXIF para leer el texto derecho.
+        await read(image, label: "foto", orientation: SlipRuns.orientation(from: data))
     }
 
-    private func read(_ box: CGImage, label: String) async {
+    private func read(_ box: CGImage, label: String, orientation: CGImagePropertyOrientation = .up) async {
         running = "E7"
-        store.add(await SlipRuns.read(box, label: label))
+        store.add(await SlipRuns.read(box, label: label, orientation: orientation))
         exported = nil
         running = nil
     }

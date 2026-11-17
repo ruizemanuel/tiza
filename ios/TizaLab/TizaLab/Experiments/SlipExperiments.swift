@@ -149,7 +149,8 @@ enum SlipExperiments {
     // MARK: - E7
 
     /// E7: OCR de Vision en modo preciso, español e inglés, sobre un recorte. `output` es el texto reconocido.
-    static func visionRead(_ box: CGImage) async -> ExperimentResult {
+    /// Los recortes de E6 ya salen derechos (`.up`); una foto elegida trae su orientación EXIF.
+    static func visionRead(_ box: CGImage, orientation: CGImagePropertyOrientation = .up) async -> ExperimentResult {
         let clock = ContinuousClock()
         let start = clock.now
         let request = VNRecognizeTextRequest()
@@ -157,7 +158,7 @@ enum SlipExperiments {
         request.recognitionLanguages = ["es-ES", "en-US"]
         request.usesLanguageCorrection = false
         do {
-            try VNImageRequestHandler(cgImage: box, orientation: .up, options: [:]).perform([request])
+            try VNImageRequestHandler(cgImage: box, orientation: orientation, options: [:]).perform([request])
         } catch {
             return ExperimentResult(id: "E7", ok: false, ms: nil, detail: "vision_error: \(error)", output: nil)
         }
@@ -171,7 +172,7 @@ enum SlipExperiments {
         let confidence = lines.map { String(format: "%.2f", $0.confidence) }.joined(separator: ",")
         return ExperimentResult(
             id: "E7", ok: true, ms: ms,
-            detail: "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=\(lines.count); confidence=[\(confidence)]; image=\(box.width)x\(box.height)",
+            detail: "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=\(lines.count); confidence=[\(confidence)]; image=\(box.width)x\(box.height); exifOrientation=\(orientation.rawValue)",
             output: text)
     }
 

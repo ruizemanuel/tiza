@@ -39,8 +39,11 @@ final class ResultStore: ObservableObject {
     }
 
     /// Los resultados se acumulan en el orden en que se midieron; repetir un experimento no borra el anterior.
+    /// Cada fila lleva al final de `detail` la hora en que se guardó (`at=`, ISO-8601 en UTC): el entorno
+    /// del JSON es el del momento de exportar, y esta hora dice cuándo se midió cada fila.
     func add(_ r: ExperimentResult) {
-        results.append(r)
+        let at = Date.now.formatted(.iso8601)
+        results.append(ExperimentResult(id: r.id, ok: r.ok, ms: r.ms, detail: r.detail + "; at=\(at)", output: r.output))
         try? Self.encoder.encode(results).write(to: Self.autosaveURL, options: .atomic)
     }
 

@@ -28,8 +28,25 @@ enum SlipRuns {
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
+    /// La orientación EXIF del archivo; `.up` si no tiene. E6 no la usa (los QR dan la orientación de la
+    /// tira); E7 sobre una foto elegida sí, para que el OCR no lea el texto de costado.
+    static func orientation(from data: Data) -> CGImagePropertyOrientation {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let raw = properties[kCGImagePropertyOrientation] as? UInt32,
+            let orientation = CGImagePropertyOrientation(rawValue: raw)
+        else { return .up }
+        return orientation
+    }
+
     static func jpeg(_ image: CGImage) -> Data? {
         UIImage(cgImage: image).jpegData(compressionQuality: 0.9)
+    }
+
+    /// Tamaño en píxeles y en bytes de un JPEG, para dejar en `detail` qué imagen se mandó.
+    static func describe(jpeg: Data) -> String {
+        let image = cgImage(from: jpeg)
+        return "size=\(image.map { "\($0.width)x\($0.height)" } ?? "unknown"); bytes=\(jpeg.count)"
     }
 
     /// Imagen de prueba para E5b cuando todavía no hay un recorte: un número, sin nada más.
@@ -62,15 +79,16 @@ enum SlipRuns {
         return (result, run.boxes, run.boxesView, "e6/\(name)")
     }
 
-    static func read(_ box: CGImage, label: String) async -> ExperimentResult {
-        renamed(await SlipExperiments.visionRead(box), "E7-\(label)")
+    static func read(_ box: CGImage, label: String, orientation: CGImagePropertyOrientation = .up) async -> ExperimentResult {
+        renamed(await SlipExperiments.visionRead(box, orientation: orientation), "E7-\(label)")
     }
 }
 
 /// Corridas sin tocar la pantalla, para medir desde la Mac:
 /// `-tizalab-run E1,E2,E3` corre esos experimentos al abrir;
 /// `-tizalab-e6 a.jpg,b.jpg` corre E6 y E7 sobre fotos copiadas a `Documents/inbox/`.
-/// `-tizalab-run export` no mide nada y `reset-slip` descarta las corridas de E6 y E7. Al terminar exporta el JSON y escribe `Documents/automation-done.txt`.
+/// `-tizalab-run export` no mide nada, `reset` descarta todos los resultados y `reset-slip` solo las corridas de E6 y E7.
+/// Al terminar exporta el JSON y escribe `Documents/automation-done.txt`.
 enum Automation {
     @MainActor static func runIfRequested(store: ResultStore) async {
         let defaults = UserDefaults.standard
@@ -89,9 +107,12 @@ enum Automation {
             case "E3": results = await ModelExperiments.noteLatency(runs: 10)
             case "E4": results = await ModelRuns.airplane()
             case "E5a": results = [await ModelExperiments.cloudText()]
-            case "E5b": results = [await ModelExperiments.cloudImage(SlipRuns.sampleBoxJPEG())]
+            case "E5b": results = [await ModelExperiments.cloudImage(SlipRuns.sampleBoxJPEG(), input: "source=sample image with the number 48")]
             case "appcheck": results = [await ModelExperiments.appCheckToken()]
             case "export": results = []  // solo exportar lo que ya está medido
+            case "reset":  // empezar de cero, por ejemplo con una compilación nueva
+                store.clear()
+                results = []
             case "reset-slip":  // descartar las corridas de E6 y E7, por ejemplo las de imágenes de prueba
                 store.remove(idPrefixes: ["E6-", "E7-"])
                 results = []

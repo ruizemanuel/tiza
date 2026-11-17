@@ -3,6 +3,7 @@ import FirebaseAppCheck
 import FirebaseCore
 import Foundation
 import Network
+import os
 
 // Toda llamada a un modelo pasa por Firebase AI Logic. Este archivo no importa FoundationModels:
 // el modelo del sistema se nombra solo con los tipos del SDK de Firebase.
@@ -95,13 +96,15 @@ enum ModelExperiments {
     }
 
     /// E5b: imagen a `gemini-3.8-flash`. La imagen es el recorte de un casillero: sin enunciado, QR ni nombre.
-    static func cloudImage(_ jpeg: Data) async -> ExperimentResult {
+    /// `input` dice de dónde salió la imagen y queda en `detail` con su tamaño.
+    static func cloudImage(_ jpeg: Data, input: String) async -> ExperimentResult {
         await runCloud(
             id: "E5b",
             parts: [
                 InlineDataPart(data: jpeg, mimeType: "image/jpeg"),
                 "Transcribí exactamente lo que está escrito a mano en la imagen. Respondé solo con eso.",
-            ])
+            ],
+            input: "\(input); \(SlipRuns.describe(jpeg: jpeg))")
     }
 
     /// Canje del debug token por un token de App Check. No llama a ningún modelo: sirve para saber si
@@ -152,9 +155,10 @@ enum ModelExperiments {
         }
     }
 
-    private static func runCloud(id: String, parts: [any PartsRepresentable]) async -> ExperimentResult {
+    private static func runCloud(id: String, parts: [any PartsRepresentable], input: String? = nil) async -> ExperimentResult {
         guard isConfigured else { return notConfigured(id: id) }
         let network = await networkStatus()
+        let inputText = input.map { "; input=\($0)" } ?? ""
         let model = ai.generativeModel(modelName: cloudModel, requestOptions: RequestOptions(timeout: cloudTimeout))
         let clock = ContinuousClock()
         let start = clock.now
@@ -162,12 +166,12 @@ enum ModelExperiments {
             let response = try await model.generateContent(parts)
             return ExperimentResult(
                 id: id, ok: response.text != nil, ms: elapsedMs(since: start, clock),
-                detail: "modelVersion=\(response.modelVersion); requested=\(cloudModel); api=generativeModel(modelName:).generateContent; network=\(network)",
+                detail: "modelVersion=\(response.modelVersion); requested=\(cloudModel); api=generativeModel(modelName:).generateContent; network=\(network)\(inputText)",
                 output: response.text)
         } catch {
             return ExperimentResult(
                 id: id, ok: false, ms: elapsedMs(since: start, clock),
-                detail: "error=\(describe(error)); requested=\(cloudModel); network=\(network)", output: nil)
+                detail: "error=\(describe(error)); requested=\(cloudModel); network=\(network)\(inputText)", output: nil)
         }
     }
 
@@ -190,7 +194,15 @@ enum ModelExperiments {
     static func networkStatus() async -> String {
         await withCheckedContinuation { continuation in
             let monitor = NWPathMonitor()
+            // Puede quedar encolada otra actualización antes de que `cancel()` surta efecto, sobre todo justo
+            // después de cambiar el modo avión. Solo la primera responde: reanudar dos veces cierra la app.
+            let answered = OSAllocatedUnfairLock(initialState: false)
             monitor.pathUpdateHandler = { path in
+                let first = answered.withLock { done in
+                    defer { done = true }
+                    return !done
+                }
+                guard first else { return }
                 monitor.cancel()
                 var types: [String] = []
                 for interface in path.availableInterfaces where !types.contains("\(interface.type)") { types.append("\(interface.type)") }

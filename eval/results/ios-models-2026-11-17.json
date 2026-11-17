@@ -1,0 +1,360 @@
+{
+  "app" : "app.tiza.lab",
+  "device" : "iPhone17,3",
+  "exportedAt" : "2026-11-17T12:43:37Z",
+  "firebaseSDK" : "12.19.3",
+  "os" : "iOS 26.6.1",
+  "results" : [
+    {
+      "detail" : "debug token exchanged; App Check token expires 2026-11-16T16:00:33Z; network=satisfied(wifi); at=2026-11-16T15:00:34Z",
+      "id" : "E5-appcheck",
+      "ms" : 843,
+      "ok" : true
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=generativeModelSession(model: .hybridModel(primary: .systemModel(), secondary: .geminiModel(name: \"gemini-3.8-flash\"))); network=satisfied(wifi); at=2026-11-16T15:00:37Z",
+      "id" : "E1",
+      "ms" : 2485,
+      "ok" : true,
+      "output" : "Una fracción es una manera de representar una parte de un todo, expresada como una fracción de la forma \\( \\frac{numerador}{denominador} \\)."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi); at=2026-11-16T15:00:38Z",
+      "id" : "E2",
+      "ms" : 1113,
+      "ok" : true,
+      "output" : "Una fracción es una manera de representar una parte de un todo, expresada como un número sobre otro, donde el número superior indica cuántas partes se tienen y el número inferior indica el total de partes que el todo está dividido en."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi); at=2026-11-16T15:00:52Z",
+      "id" : "E3-01",
+      "ms" : 2238,
+      "ok" : true,
+      "output" : "Querida familia de Sofía,\n\nQuiero felicitarte por su esfuerzo y dedicación. Hoy, Sofía logró resolver dos de los tres ejercicios de fracciones correctamente. Sin embargo, nuevamente cometió el error de sumar numeradores y denominadores, como en la semana pasada.\n\nEspero que este pequeño detalle no la desanime y que sigan apoyándola en su aprendizaje. Estoy seguro de que con la práctica continuada, Sofía podrá superar este desafío.\n\nUn abrazo cálido,\n\n\\[Tu Nombre]"
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi); at=2026-11-16T15:00:52Z",
+      "id" : "E3-02",
+      "ms" : 1367,
+      "ok" : true,
+      "output" : "Querida familia de Sofía,\n\nEspero que se encuentren bien. Hoy Sofía resolvió bien 2 de 3 ejercicios de fracciones, pero cometió el mismo error de sumar numeradores y denominadores en 1/2 + 1/3, respondiendo 2/5. Esta semana también tuvo este error, así que nos enfocaremos en corregirlo."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi); at=2026-11-16T15:00:52Z",
+      "id" : "E3-03",
+      "ms" : 1015,
+      "ok" : true,
+      "output" : "¡Qué buena noticia! Sofía logró resolver bien 2 de 3 ejercicios de fracciones. Sin embargo, su error fue sumar numeradores y denominadores en su respuesta a 1/2 + 1/3, ya que el resultado correcto sería 1/6."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi); at=2026-11-16T15:00:52Z",
+      "id" : "E3-04",
+      "ms" : 1470,
+      "ok" : true,
+      "output" : "Querida familia de Sofía,\n\nQuiero compartirles que hoy Sofía logró resolver dos de sus tres ejercicios sobre fracciones. Sin embargo, cometió el mismo error: sumó numeradores y denominadores en lugar de sumar las fracciones. Espero que esto le sirva como una oportunidad para aprender y mejorar.\n\nUn abrazo,"
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi); at=2026-11-16T15:00:52Z",
+      "id" : "E3-05",
+      "ms" : 1484,
+      "ok" : true,
+      "output" : "Querida familia de Sofía,\n\nQuería compartir que hoy, Sofía logró resolver bien 2 de 3 ejercicios de fracciones, aunque cometió un pequeño error al sumar numeradores y denominadores. Espero que esto no se repita y que continúe mejorando en este aspecto.\n\nCon cariño,\n\n\\[Tu nombre]"
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi); at=2026-11-16T15:00:52Z",
+      "id" : "E3-06",
+      "ms" : 1145,
+      "ok" : true,
+      "output" : "Querida familia de Sofía,\n\nQuiero felicitarte por el gran esfuerzo que ha puesto en sus estudios. Espero que siga mejorando su comprensión y que tenga éxito en sus futuros desafíos.\n\nUn saludo cálido,\n\n[Tu Nombre]"
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi); at=2026-11-16T15:00:52Z",
+      "id" : "E3-07",
+      "ms" : 1614,
+      "ok" : true,
+      "output" : "Querida familia de Sofía,\n\nEspero que se encuentren bien. Hoy, Sofía resolvió correctamente 2 de 3 ejercicios de fracciones, pero cometió el error de sumar numeradores y denominadores en el ejercicio 1/2 + 1/3, respondiendo 2/5. Esto sucedió también la semana pasada, así que le recordamos la importancia de sumar fracciones manteniendo los denominadores iguales."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi); at=2026-11-16T15:00:52Z",
+      "id" : "E3-08",
+      "ms" : 984,
+      "ok" : true,
+      "output" : "¡Felicidades a Sofía! Hoy logró resolver bien dos de sus ejercicios de fracciones, pero cometió el mismo error de sumar numeradores y denominadores. Asegúrate de practicar estas operaciones para mejorar."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi); at=2026-11-16T15:00:52Z",
+      "id" : "E3-09",
+      "ms" : 1114,
+      "ok" : true,
+      "output" : "Querida familia de Sofía:\n\nEspero que se encuentren bien. Hoy, Sofía resolvió bien 2 de 3 ejercicios de fracciones. Sin embargo, cometió un error al sumar numeradores y denominadores en 1/2 + 1/3, respondiendo 2/5."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=satisfied(wifi); at=2026-11-16T15:00:52Z",
+      "id" : "E3-10",
+      "ms" : 1366,
+      "ok" : true,
+      "output" : "Querida familia de Sofía,\n\nQuería compartir con ustedes que hoy Sofía logró resolver bien 2 de 3 ejercicios de fracciones. Sin embargo, su error fue sumar numeradores y denominadores en lugar de encontrar un denominador común. Espero que esto sea una oportunidad para aprender y mejorar.\n\nCon cariño,\n\n\\[Tu Nombre\\]"
+    },
+    {
+      "detail" : "boxes=5; residualPx=5.340; scale=15.302 px/mm; residualMm=0.3489; ticket=TEST0001; seat=17; photo=4032x3024; at=2026-11-16T15:01:08Z",
+      "id" : "E6-synth-up",
+      "ms" : 217,
+      "ok" : true
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:08Z",
+      "id" : "E7-synth-up-B1",
+      "ms" : 183,
+      "ok" : true,
+      "output" : "7"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:08Z",
+      "id" : "E7-synth-up-B2",
+      "ms" : 21,
+      "ok" : true,
+      "output" : "48"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:08Z",
+      "id" : "E7-synth-up-B3",
+      "ms" : 21,
+      "ok" : true,
+      "output" : "1/2"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:08Z",
+      "id" : "E7-synth-up-B4",
+      "ms" : 22,
+      "ok" : true,
+      "output" : ""
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:08Z",
+      "id" : "E7-synth-up-B5",
+      "ms" : 23,
+      "ok" : true,
+      "output" : "gato"
+    },
+    {
+      "detail" : "boxes=5; residualPx=3.536; scale=15.157 px/mm; residualMm=0.2333; ticket=TEST0001; seat=17; photo=4032x3024; at=2026-11-16T15:01:08Z",
+      "id" : "E6-synth-down",
+      "ms" : 37,
+      "ok" : true
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:08Z",
+      "id" : "E7-synth-down-B1",
+      "ms" : 18,
+      "ok" : true,
+      "output" : "7"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:09Z",
+      "id" : "E7-synth-down-B2",
+      "ms" : 20,
+      "ok" : true,
+      "output" : "48"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:09Z",
+      "id" : "E7-synth-down-B3",
+      "ms" : 19,
+      "ok" : true,
+      "output" : "1/2"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:09Z",
+      "id" : "E7-synth-down-B4",
+      "ms" : 16,
+      "ok" : true,
+      "output" : ""
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:09Z",
+      "id" : "E7-synth-down-B5",
+      "ms" : 15,
+      "ok" : true,
+      "output" : "gato"
+    },
+    {
+      "detail" : "boxes=5; residualPx=3.644; scale=15.344 px/mm; residualMm=0.2375; ticket=TEST0001; seat=17; photo=3024x4032; at=2026-11-16T15:01:09Z",
+      "id" : "E6-synth-rot90",
+      "ms" : 42,
+      "ok" : true
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:09Z",
+      "id" : "E7-synth-rot90-B1",
+      "ms" : 20,
+      "ok" : true,
+      "output" : "7"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:09Z",
+      "id" : "E7-synth-rot90-B2",
+      "ms" : 16,
+      "ok" : true,
+      "output" : "48"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:09Z",
+      "id" : "E7-synth-rot90-B3",
+      "ms" : 19,
+      "ok" : true,
+      "output" : "1/2"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:09Z",
+      "id" : "E7-synth-rot90-B4",
+      "ms" : 17,
+      "ok" : true,
+      "output" : ""
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-16T15:01:09Z",
+      "id" : "E7-synth-rot90-B5",
+      "ms" : 20,
+      "ok" : true,
+      "output" : "gato"
+    },
+    {
+      "detail" : "multiple_slips; detections=4 [T1:TEST0001:17:A, T1:TEST0001:17:B, T1:TEST0002:18:B, T1:TEST0002:18:A]; photo=4032x3024; at=2026-11-16T15:01:09Z",
+      "id" : "E6-synth-two",
+      "ms" : 29,
+      "ok" : false
+    },
+    {
+      "detail" : "one_qr; detections=1 [T1:TEST0001:17:A]; photo=3000x3024; at=2026-11-16T15:01:09Z",
+      "id" : "E6-synth-oneqr",
+      "ms" : 21,
+      "ok" : false
+    },
+    {
+      "detail" : "out_of_frame; residualPx=2.327; ticket=TEST0001; seat=17; photo=4032x2150; at=2026-11-16T15:01:09Z",
+      "id" : "E6-synth-cut",
+      "ms" : 23,
+      "ok" : false
+    },
+    {
+      "detail" : "too_small; residualPx=0.000; scale=4.000 px/mm; residualMm=0.0000; ticket=TEST0001; seat=17; photo=4032x3024; at=2026-11-16T15:01:09Z",
+      "id" : "E6-synth-small",
+      "ms" : 25,
+      "ok" : false
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=generativeModelSession(model: .hybridModel(primary: .systemModel(), secondary: .geminiModel(name: \"gemini-3.8-flash\"))); network=unsatisfied; at=2026-11-17T00:27:12Z",
+      "id" : "E4-E1",
+      "ms" : 2829,
+      "ok" : true,
+      "output" : "Una fracción es una manera de representar una parte de un todo, generalmente expresada como un número dividido entre otro."
+    },
+    {
+      "detail" : "modelVersion=apple-foundation-models-system-language-model; local=true; api=FirebaseAI.generativeModelSession(model: .systemModel()); network=unsatisfied; at=2026-11-17T00:27:12Z",
+      "id" : "E4-E2",
+      "ms" : 953,
+      "ok" : true,
+      "output" : "Una fracción es una representación de una parte de un todo, expresada como el cociente de dos números, donde el numerador indica cuántas partes se tienen y el denominador indica el número total de partes en el todo."
+    },
+    {
+      "detail" : "boxes=5; residualPx=4.936; scale=18.214 px/mm; residualMm=0.2710; ticket=TEST0001; seat=1; photo=4032x3024; at=2026-11-17T00:34:34Z",
+      "id" : "E6-photo-up",
+      "ms" : 445,
+      "ok" : true
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T00:34:34Z",
+      "id" : "E7-photo-up-B1",
+      "ms" : 165,
+      "ok" : true,
+      "output" : "7"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T00:34:34Z",
+      "id" : "E7-photo-up-B2",
+      "ms" : 19,
+      "ok" : true,
+      "output" : "3/4"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T00:34:34Z",
+      "id" : "E7-photo-up-B3",
+      "ms" : 17,
+      "ok" : true,
+      "output" : "0,5"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T00:34:34Z",
+      "id" : "E7-photo-up-B4",
+      "ms" : 18,
+      "ok" : true,
+      "output" : "25%"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T00:34:34Z",
+      "id" : "E7-photo-up-B5",
+      "ms" : 16,
+      "ok" : true,
+      "output" : "A"
+    },
+    {
+      "detail" : "boxes=5; residualPx=10.204; scale=17.783 px/mm; residualMm=0.5738; ticket=TEST0001; seat=1; photo=4032x3024; at=2026-11-17T00:34:34Z",
+      "id" : "E6-photo-down",
+      "ms" : 44,
+      "ok" : true
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T00:34:34Z",
+      "id" : "E7-photo-down-B1",
+      "ms" : 18,
+      "ok" : true,
+      "output" : "7"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T00:34:35Z",
+      "id" : "E7-photo-down-B2",
+      "ms" : 18,
+      "ok" : true,
+      "output" : "3/4"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T00:34:35Z",
+      "id" : "E7-photo-down-B3",
+      "ms" : 17,
+      "ok" : true,
+      "output" : "0,5"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T00:34:35Z",
+      "id" : "E7-photo-down-B4",
+      "ms" : 18,
+      "ok" : true,
+      "output" : "25%"
+    },
+    {
+      "detail" : "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T00:34:35Z",
+      "id" : "E7-photo-down-B5",
+      "ms" : 15,
+      "ok" : true,
+      "output" : ""
+    },
+    {
+      "detail" : "error=internalError(underlying: Error Domain=NSURLErrorDomain Code=-1001 \"The request timed out.\" UserInfo={_kCFStreamErrorCodeKey=-2102, NSUnderlyingError=0x11cbdfc30 {Error Domain=kCFErrorDomainCFNetwork Code=-1001 \"(null)\" UserInfo={_kCFStreamErrorCodeKey=-2102, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <82F9ADB4-D25B-4706-B503-E425A16ABD6A>.<1>, _NSURLErrorRelatedURLSessionTaskErrorKey=(     \"LocalDataTask <82F9ADB4-D25B-4706-B503-E425A16ABD6A>.<1>\" ), NSLocalizedDescription=The request timed out., NSErrorFailingURLStringKey=https://firebasevertexai.goo…; requested=gemini-3.8-flash; network=satisfied(wifi); at=2026-11-17T12:23:33Z",
+      "id" : "E5a",
+      "ms" : 62056,
+      "ok" : false
+    },
+    {
+      "detail" : "error=internalError(underlying: Error Domain=NSURLErrorDomain Code=-1001 \"The request timed out.\" UserInfo={_kCFStreamErrorCodeKey=-2102, NSUnderlyingError=0x11cae28e0 {Error Domain=kCFErrorDomainCFNetwork Code=-1001 \"(null)\" UserInfo={_kCFStreamErrorCodeKey=-2102, _kCFStreamErrorDomainKey=4}}, _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <9551DC86-4390-4068-8295-C12CB7A256E7>.<2>, _NSURLErrorRelatedURLSessionTaskErrorKey=(     \"LocalDataTask <9551DC86-4390-4068-8295-C12CB7A256E7>.<2>\" ), NSLocalizedDescription=The request timed out., NSErrorFailingURLStringKey=https://firebasevertexai.goo…; requested=gemini-3.8-flash; network=satisfied(wifi); input=source=sample image with the number 48; size=290x190; bytes=12938; at=2026-11-17T12:24:34Z",
+      "id" : "E5b",
+      "ms" : 60919,
+      "ok" : false
+    },
+    {
+      "detail" : "debug token exchanged; App Check token expires 2026-11-17T13:22:31Z; network=satisfied(wifi); at=2026-11-17T12:24:58Z",
+      "id" : "E5-appcheck",
+      "ms" : 4,
+      "ok" : true
+    }
+  ]
+}
