@@ -1,0 +1,3661 @@
+{
+  "kind": "slip-batch-ios",
+  "layoutId": "T1",
+  "boxCount": 5,
+  "createdAt": "2026-11-17T16:13:34.019Z",
+  "device": {
+    "device": "iPhone17,3",
+    "os": "iOS 26.6.1",
+    "app": "app.tiza.lab",
+    "exportedAt": "2026-11-17T16:08:55Z"
+  },
+  "maxEdgeOffsetLimitMm": 1,
+  "method": {
+    "rectify": "TizaLab E6 on the iPhone: Vision QR (VNDetectBarcodesRequest, orientation .up, EXIF ignored), TizaCore matchSlip, crops at 10 px/mm with cropInset 1.5 mm",
+    "edges": "on the Mac: the same Vision call (visionqr.swift), matchSlip from @tiza/shared, then measureBoxEdges from web/src/imaging/boxEdges.ts on the photo decoded by ImageIO. The summary counts only photos whose Mac fit gives the residual, scale and seat E6 reported (sameFitAsDevice); any other photo keeps the numbers of the Mac fit in its record",
+    "intrusion": "cropBorderIntrusion from web/src/imaging/boxEdges.ts on the PNG crops E6 saved on the iPhone",
+    "refined": "not implemented on iOS"
+  },
+  "summary": {
+    "photos": 24,
+    "rectified": 24,
+    "seatMatchesName": 24,
+    "sameFitAsDevice": 23,
+    "notSameFitAsDevice": [
+      "motog32-buena-4.jpg"
+    ],
+    "photosWithinEdgeLimit": 1,
+    "photosWithMeasuredEdgesWithinLimit": 2,
+    "photosWithMissingEdges": 11,
+    "missingEdges": 24,
+    "worstEdgeOffsetMm": 2.7381091514689055,
+    "photosWithIntrusion": 10,
+    "cropsWithIntrusion": 17
+  },
+  "photos": [
+    {
+      "photo": "iphone16-buena-1.jpg",
+      "width": 3686,
+      "height": 1743,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=6.428; scale=17.249 px/mm; residualMm=0.3727; ticket=TEST0001; seat=1; photo=3686x1743; at=2026-11-17T16:08:51Z",
+        "id": "E6-iphone16-buena-1",
+        "ms": 378,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 1,
+      "nameSeat": 1,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              3220.52490234375,
+              1267.4981689453125
+            ],
+            [
+              3536.8603515625,
+              1273.466552734375
+            ],
+            [
+              3550.49853515625,
+              1585.4671630859375
+            ],
+            [
+              3224.994140625,
+              1579.3258056640625
+            ]
+          ],
+          "text": "T1:TEST0001:1:B"
+        },
+        {
+          "corners": [
+            [
+              133.14840698242188,
+              165.14469909667977
+            ],
+            [
+              445.01458740234375,
+              163.67422485351562
+            ],
+            [
+              445.01458740234375,
+              476.8858032226563
+            ],
+            [
+              133.14840698242188,
+              469.53347778320307
+            ]
+          ],
+          "text": "T1:TEST0001:1:A"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 6.42818703491592,
+        "scalePxPerMm": 17.249402360456052,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          17.222473580403335,
+          -0.007080729554601083,
+          -4.546939347441431,
+          -0.07287690129130336,
+          16.84199946052302,
+          32.387938573290114,
+          -0.00004633866966461389,
+          -0.00012309465416202357,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -2.7381091514689055,
+            "right": -1.7572607189709828,
+            "top": -1.1586161825986352,
+            "bottom": -0.9691895374673578
+          },
+          {
+            "left": -1.745132128649722,
+            "right": -0.8627643862851357,
+            "top": -1.01021755640825,
+            "bottom": -0.8704602836651532
+          },
+          {
+            "left": -0.8081191167754014,
+            "right": -0.203388266769565,
+            "top": -0.8123504449480805,
+            "bottom": -0.5652924087209499
+          },
+          {
+            "left": -0.18230344148244626,
+            "right": 0.21116055032871373,
+            "top": -0.5971305257252624,
+            "bottom": -0.438206389250837
+          },
+          {
+            "left": 0.20709341855820185,
+            "right": 0.16497258187044395,
+            "top": -0.23231934179258928,
+            "bottom": -0.3588810704186898
+          }
+        ],
+        "maxAbsMm": 2.7381091514689055,
+        "maxMeasuredAbsMm": 2.7381091514689055,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 2.7381091514689055,
+      "maxMeasuredEdgeOffsetMm": 2.7381091514689055,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": true,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 1
+    },
+    {
+      "photo": "iphone16-buena-2.jpg",
+      "width": 3971,
+      "height": 1870,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=2.931; scale=18.557 px/mm; residualMm=0.1579; ticket=TEST0001; seat=2; photo=3971x1870; at=2026-11-17T16:08:52Z",
+        "id": "E6-iphone16-buena-2",
+        "ms": 38,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 2,
+      "nameSeat": 2,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              3470.3701171875,
+              1334.3172607421875
+            ],
+            [
+              3800.015380859375,
+              1335.8157958984377
+            ],
+            [
+              3805.87451171875,
+              1663.998046875
+            ],
+            [
+              3476.389892578125,
+              1671.4908447265625
+            ]
+          ],
+          "text": "T1:TEST0001:2:B"
+        },
+        {
+          "corners": [
+            [
+              207.3212890625,
+              143.84616088867188
+            ],
+            [
+              542.2249145507812,
+              143.84616088867188
+            ],
+            [
+              542.2249145507812,
+              479.4871826171875
+            ],
+            [
+              207.3212890625,
+              479.4871826171875
+            ]
+          ],
+          "text": "T1:TEST0001:2:A"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 2.9308478197587227,
+        "scalePxPerMm": 18.557025282927448,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          18.69325727180753,
+          0.006109049787211387,
+          56.95316081965347,
+          -0.027793741327697852,
+          18.55146828411951,
+          -3.423459441128281,
+          0.00007399195790893187,
+          -0.00008364097532882292,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -1.696715723902802,
+            "right": -0.8097203496340413,
+            "top": -0.1608841158752483,
+            "bottom": 0.10377021219566984
+          },
+          {
+            "left": -0.835956639168991,
+            "right": -0.10455688851268974,
+            "top": -0.14911415653128302,
+            "bottom": 0.13537950119048503
+          },
+          {
+            "left": -0.05849209897341723,
+            "right": 0.09930729844754183,
+            "top": -0.2152261372539499,
+            "bottom": -0.056688231872371375
+          },
+          {
+            "left": 0.10979154694057058,
+            "right": 0.19477894658837158,
+            "top": -0.20194188083125653,
+            "bottom": -0.0953463454389123
+          },
+          {
+            "left": 0.1559797350365102,
+            "right": null,
+            "top": -0.010847589323191187,
+            "bottom": 0.09703518932569466
+          }
+        ],
+        "maxAbsMm": null,
+        "maxMeasuredAbsMm": 1.696715723902802,
+        "missing": 1
+      },
+      "maxEdgeOffsetMm": null,
+      "maxMeasuredEdgeOffsetMm": 1.696715723902802,
+      "missingEdges": 1,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "iphone16-buena-3.jpg",
+      "width": 4242,
+      "height": 2028,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=12.366; scale=20.151 px/mm; residualMm=0.6136; ticket=TEST0001; seat=3; photo=4242x2028; at=2026-11-17T16:08:52Z",
+        "id": "E6-iphone16-buena-3",
+        "ms": 42,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 3,
+      "nameSeat": 3,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              252.05671691894528,
+              49.390193939208885
+            ],
+            [
+              616.1285400390625,
+              47.905513763427834
+            ],
+            [
+              599.5867309570312,
+              415.00756835937506
+            ],
+            [
+              226.67938232421875,
+              407.19683837890614
+            ]
+          ],
+          "text": "T1:TEST0001:3:A"
+        },
+        {
+          "corners": [
+            [
+              3691.195068359375,
+              1378.81640625
+            ],
+            [
+              4050.70751953125,
+              1381.7116699218748
+            ],
+            [
+              4063.194091796875,
+              1768.5788574218748
+            ],
+            [
+              3703.082275390625,
+              1747.1140136718752
+            ]
+          ],
+          "text": "T1:TEST0001:3:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 12.36571235739627,
+        "scalePxPerMm": 20.151128753325633,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          19.84675304892583,
+          -1.5126848593212188,
+          109.07218328786522,
+          0.18981160398721014,
+          19.733786289702138,
+          -111.45946581365386,
+          0.00013471319859344769,
+          -0.0005126876489219104,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": null,
+            "right": 0.3998328751950595,
+            "top": 0.10774311684178883,
+            "bottom": 0.285395899369874
+          },
+          {
+            "left": 0.40092759030916625,
+            "right": 0.4502882898560614,
+            "top": -0.7578961281583219,
+            "bottom": -0.7105581490835391
+          },
+          {
+            "left": 0.44397417141456685,
+            "right": -0.052071275838869724,
+            "top": -1.0483629430207486,
+            "bottom": -1.4092550272440008
+          },
+          {
+            "left": -0.08218458466407697,
+            "right": -0.241747088852577,
+            "top": -0.7020616022025763,
+            "bottom": -1.1546974165504338
+          },
+          {
+            "left": -0.2523395679950795,
+            "right": null,
+            "top": -0.2566418663801642,
+            "bottom": -0.5022637090918067
+          }
+        ],
+        "maxAbsMm": null,
+        "maxMeasuredAbsMm": 1.4092550272440008,
+        "missing": 2
+      },
+      "maxEdgeOffsetMm": null,
+      "maxMeasuredEdgeOffsetMm": 1.4092550272440008,
+      "missingEdges": 2,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": true
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 1
+    },
+    {
+      "photo": "iphone16-buena-4.jpg",
+      "width": 3577,
+      "height": 1692,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=6.953; scale=16.174 px/mm; residualMm=0.4299; ticket=TEST0001; seat=4; photo=3577x1692; at=2026-11-17T16:08:52Z",
+        "id": "E6-iphone16-buena-4",
+        "ms": 33,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 4,
+      "nameSeat": 4,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              194.8876495361328,
+              221.66886901855472
+            ],
+            [
+              494.34149169921875,
+              208.1989135742188
+            ],
+            [
+              494.341552734375,
+              503.04116821289057
+            ],
+            [
+              194.8876495361328,
+              507.5311584472657
+            ]
+          ],
+          "text": "T1:TEST0001:4:A"
+        },
+        {
+          "corners": [
+            [
+              3092.655517578125,
+              1201.93798828125
+            ],
+            [
+              3392.167724609375,
+              1197.38818359375
+            ],
+            [
+              3403.84619140625,
+              1477.5616455078125
+            ],
+            [
+              3104.693603515625,
+              1490.732177734375
+            ]
+          ],
+          "text": "T1:TEST0001:4:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 6.95287213590408,
+        "scalePxPerMm": 16.173984519529,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          16.502451827488038,
+          -0.015917175787106337,
+          63.71474997188963,
+          -0.28984643365867924,
+          15.885297330056424,
+          94.40864325208545,
+          0.000060164715715740114,
+          -0.00014625026510585063,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -0.7176581706109104,
+            "right": -0.6188828455436948,
+            "top": -1.108095342005953,
+            "bottom": -1.34543646016958
+          },
+          {
+            "left": null,
+            "right": -0.5415725642016866,
+            "top": -0.8058952793639662,
+            "bottom": -1.1576435052224383
+          },
+          {
+            "left": -0.5093811496323895,
+            "right": -0.30847635584336786,
+            "top": -0.35684658128256785,
+            "bottom": -0.6566500823054895
+          },
+          {
+            "left": -0.30056552334326625,
+            "right": -0.18573394261832732,
+            "top": 0.24873225807718313,
+            "bottom": -0.04687014636300546
+          },
+          {
+            "left": -0.19117944470309567,
+            "right": 0.14647488669589848,
+            "top": 0.3008743474500193,
+            "bottom": 0.09366882267859467
+          }
+        ],
+        "maxAbsMm": null,
+        "maxMeasuredAbsMm": 1.34543646016958,
+        "missing": 1
+      },
+      "maxEdgeOffsetMm": null,
+      "maxMeasuredEdgeOffsetMm": 1.34543646016958,
+      "missingEdges": 1,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": true
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 1
+    },
+    {
+      "photo": "iphone16-buena-5.jpg",
+      "width": 3968,
+      "height": 1979,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=8.609; scale=18.953 px/mm; residualMm=0.4542; ticket=TEST0001; seat=5; photo=3968x1979; at=2026-11-17T16:08:52Z",
+        "id": "E6-iphone16-buena-5",
+        "ms": 35,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 5,
+      "nameSeat": 5,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              144,
+              239.39515686035165
+            ],
+            [
+              480,
+              239.39515686035165
+            ],
+            [
+              480,
+              574.5484008789064
+            ],
+            [
+              144,
+              574.5484008789064
+            ]
+          ],
+          "text": "T1:TEST0001:5:A"
+        },
+        {
+          "corners": [
+            [
+              3469.857421875,
+              1403.30126953125
+            ],
+            [
+              3796.96142578125,
+              1398.0520019531248
+            ],
+            [
+              3838.4853515625,
+              1723.4046630859375
+            ],
+            [
+              3511.9541015625,
+              1733.1414794921875
+            ]
+          ],
+          "text": "T1:TEST0001:5:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 8.609121023016142,
+        "scalePxPerMm": 18.95330554926905,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          18.997030913183174,
+          0.11535502610901038,
+          -14.051162463832398,
+          0.0219362586811137,
+          17.83018050822147,
+          100.51458565420621,
+          0.0002453045366417805,
+          -0.0005527259155839421,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": null,
+            "right": -2.4466477859889935,
+            "top": 0.1826353613625855,
+            "bottom": -0.26432795181501945
+          },
+          {
+            "left": -2.4536407257441653,
+            "right": -2.089771923323937,
+            "top": 0.1905892221989518,
+            "bottom": -0.23613908751109136
+          },
+          {
+            "left": -2.0785206272732637,
+            "right": -1.9435114897111134,
+            "top": 0.2389014719507827,
+            "bottom": -0.30275805901638364
+          },
+          {
+            "left": -1.9396566746773942,
+            "right": -1.5423236222928551,
+            "top": 0.28248148238463955,
+            "bottom": -0.25676287942152953
+          },
+          {
+            "left": -1.5319783970717822,
+            "right": null,
+            "top": 0.293664183635471,
+            "bottom": -0.10318428228082155
+          }
+        ],
+        "maxAbsMm": null,
+        "maxMeasuredAbsMm": 2.4536407257441653,
+        "missing": 2
+      },
+      "maxEdgeOffsetMm": null,
+      "maxMeasuredEdgeOffsetMm": 2.4536407257441653,
+      "missingEdges": 2,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": true,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": true,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": true,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": true,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 4
+    },
+    {
+      "photo": "iphone16-buena-6.jpg",
+      "width": 4112,
+      "height": 1911,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=5.482; scale=17.934 px/mm; residualMm=0.3057; ticket=TEST0001; seat=6; photo=4112x1911; at=2026-11-17T16:08:52Z",
+        "id": "E6-iphone16-buena-6",
+        "ms": 38,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 6,
+      "nameSeat": 6,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              176,
+              143.32499694824222
+            ],
+            [
+              512,
+              143.32499694824222
+            ],
+            [
+              512,
+              477.75
+            ],
+            [
+              176,
+              477.75
+            ]
+          ],
+          "text": "T1:TEST0001:6:A"
+        },
+        {
+          "corners": [
+            [
+              3506.731201171875,
+              1360.0284423828125
+            ],
+            [
+              3854.71240234375,
+              1367.4217529296875
+            ],
+            [
+              3842.969970703125,
+              1684.30322265625
+            ],
+            [
+              3494.678466796875,
+              1685.2855224609375
+            ]
+          ],
+          "text": "T1:TEST0001:6:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 5.482359368606233,
+        "scalePxPerMm": 17.933879302860085,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          18.82541596995869,
+          0.2259773368938516,
+          20.876542931993164,
+          0.05321076408244604,
+          18.50219106694728,
+          -3.625949240370957,
+          -0.00011725176890042572,
+          0.0002699038820892217,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": 1.0459340743681,
+            "right": 0.7420877262189336,
+            "top": 1.2528944145217054,
+            "bottom": 1.3547693155041003
+          },
+          {
+            "left": 0.6639462292877738,
+            "right": 0.3508986015575317,
+            "top": 1.3012255054410105,
+            "bottom": 1.195955388096209
+          },
+          {
+            "left": 0.34845879566607607,
+            "right": 0.252786785123817,
+            "top": 1.1994712346350553,
+            "bottom": 1.055176071209388
+          },
+          {
+            "left": 0.2579013636535592,
+            "right": 0.25728684983334915,
+            "top": 1.1337048892102217,
+            "bottom": 0.7963926818524953
+          },
+          {
+            "left": 0.24198642381031732,
+            "right": 0.043253442858912194,
+            "top": 0.7338149495505775,
+            "bottom": 0.44515676551954186
+          }
+        ],
+        "maxAbsMm": 1.3547693155041003,
+        "maxMeasuredAbsMm": 1.3547693155041003,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 1.3547693155041003,
+      "maxMeasuredEdgeOffsetMm": 1.3547693155041003,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "iphone16-mala-1.jpg",
+      "width": 4284,
+      "height": 1711,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=5.049; scale=16.657 px/mm; residualMm=0.3031; ticket=TEST0001; seat=1; photo=4284x1711; at=2026-11-17T16:08:52Z",
+        "id": "E6-iphone16-mala-1",
+        "ms": 35,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 1,
+      "nameSeat": 1,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              552.2134399414062,
+              201.65553283691412
+            ],
+            [
+              853.4100952148438,
+              195.62953186035165
+            ],
+            [
+              852.1995239257812,
+              495.63366699218756
+            ],
+            [
+              559.649658203125,
+              501.4868469238282
+            ]
+          ],
+          "text": "T1:TEST0001:1:A"
+        },
+        {
+          "corners": [
+            [
+              3502.7294921875,
+              1229.281494140625
+            ],
+            [
+              3796.455322265625,
+              1229.281494140625
+            ],
+            [
+              3802.44970703125,
+              1529.106201171875
+            ],
+            [
+              3508.723876953125,
+              1529.1063232421875
+            ]
+          ],
+          "text": "T1:TEST0001:1:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 5.049194153417532,
+        "scalePxPerMm": 16.656881723773825,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          16.694455924342666,
+          0.25167112902454175,
+          416.3706979340704,
+          -0.2582393286366059,
+          16.59736364790365,
+          70.60403124044406,
+          0.00002555246274534765,
+          -0.00003804569292948506,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -1.7989303906852125,
+            "right": -1.5575949084002403,
+            "top": -1.4262395896725337,
+            "bottom": -1.671724969693443
+          },
+          {
+            "left": -1.5534604469164108,
+            "right": -1.0466195026768048,
+            "top": -1.3137512562757223,
+            "bottom": -1.3398956964483375
+          },
+          {
+            "left": -1.0060829391817094,
+            "right": -0.6089769812585217,
+            "top": -0.9997103909748546,
+            "bottom": -0.7531945737595009
+          },
+          {
+            "left": -0.5916801900231548,
+            "right": -0.18836908672761865,
+            "top": -0.7070829413189585,
+            "bottom": -0.4475651106279912
+          },
+          {
+            "left": -0.15375615586987124,
+            "right": 0.15621387317895596,
+            "top": -0.3571750376097782,
+            "bottom": -0.2667230585875018
+          }
+        ],
+        "maxAbsMm": 1.7989303906852125,
+        "maxMeasuredAbsMm": 1.7989303906852125,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 1.7989303906852125,
+      "maxMeasuredEdgeOffsetMm": 1.7989303906852125,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": true,
+          "top": false,
+          "bottom": true
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 1
+    },
+    {
+      "photo": "iphone16-mala-2.jpg",
+      "width": 4284,
+      "height": 1685,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=2.960; scale=16.850 px/mm; residualMm=0.1757; ticket=TEST0001; seat=2; photo=4284x1685; at=2026-11-17T16:08:53Z",
+        "id": "E6-iphone16-mala-2",
+        "ms": 35,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 2,
+      "nameSeat": 2,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              543.248779296875,
+              178.9009857177734
+            ],
+            [
+              849.2562255859375,
+              171.41339111328116
+            ],
+            [
+              855.4070434570312,
+              478.4045715332031
+            ],
+            [
+              549.2195434570312,
+              476.90698242187506
+            ]
+          ],
+          "text": "T1:TEST0001:2:A"
+        },
+        {
+          "corners": [
+            [
+              3524.708984375,
+              1234.801513671875
+            ],
+            [
+              3824.42919921875,
+              1234.801513671875
+            ],
+            [
+              3836.4179687500005,
+              1540.2576904296875
+            ],
+            [
+              3536.69775390625,
+              1540.2576904296875
+            ]
+          ],
+          "text": "T1:TEST0001:2:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 2.9598309809003713,
+        "scalePxPerMm": 16.84982817258186,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          16.91668814215532,
+          0.2134440172940396,
+          407.42286308381716,
+          -0.13702352165430823,
+          16.756921959726004,
+          43.2883344357393,
+          0.00006422529123212512,
+          -0.000120870353557139,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -2.2554312722727516,
+            "right": -1.198894618187424,
+            "top": -0.10978487948274562,
+            "bottom": 0.1331395355398115
+          },
+          {
+            "left": -1.1970364968060352,
+            "right": -0.6548666420973461,
+            "top": -0.15455149488590791,
+            "bottom": -0.0014954674863787432
+          },
+          {
+            "left": -0.6430381611248208,
+            "right": -0.6093572256280879,
+            "top": -0.2129474263195732,
+            "bottom": -0.15355194582672027
+          },
+          {
+            "left": -0.5992709611755771,
+            "right": -0.49196767369738836,
+            "top": -0.15368450509933496,
+            "bottom": -0.0976291146205881
+          },
+          {
+            "left": -0.5006989550622336,
+            "right": null,
+            "top": 0.0013276243669935184,
+            "bottom": 0.14434566624562706
+          }
+        ],
+        "maxAbsMm": null,
+        "maxMeasuredAbsMm": 2.2554312722727516,
+        "missing": 1
+      },
+      "maxEdgeOffsetMm": null,
+      "maxMeasuredEdgeOffsetMm": 2.2554312722727516,
+      "missingEdges": 1,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "iphone16-mala-3.jpg",
+      "width": 4284,
+      "height": 2027,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=11.729; scale=17.990 px/mm; residualMm=0.6520; ticket=TEST0001; seat=3; photo=4284x2027; at=2026-11-17T16:08:53Z",
+        "id": "E6-iphone16-mala-3",
+        "ms": 41,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 3,
+      "nameSeat": 3,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              506.7189025878906,
+              195.63621520996082
+            ],
+            [
+              833,
+              185.90827941894528
+            ],
+            [
+              821.6967163085939,
+              516.5130615234375
+            ],
+            [
+              491,
+              521.7425537109375
+            ]
+          ],
+          "text": "T1:TEST0001:3:A"
+        },
+        {
+          "corners": [
+            [
+              3604.63427734375,
+              1306.776611328125
+            ],
+            [
+              3928.3320312499995,
+              1318.7470703125
+            ],
+            [
+              3940.32080078125,
+              1653.920166015625
+            ],
+            [
+              3616.623046875,
+              1641.9498291015625
+            ]
+          ],
+          "text": "T1:TEST0001:3:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 11.729061226488685,
+        "scalePxPerMm": 17.99002309195813,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          17.758444793075387,
+          -1.0543053549189187,
+          375.5247718550311,
+          -0.2586216286384372,
+          17.714287255054373,
+          55.36506743494391,
+          0.00008927281543563927,
+          -0.0003926949273305869,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": null,
+            "right": 1.1982167302622457,
+            "top": null,
+            "bottom": null
+          },
+          {
+            "left": 1.2362310390767135,
+            "right": 1.3628029923373788,
+            "top": -0.34193466010395923,
+            "bottom": null
+          },
+          {
+            "left": 1.351416385675435,
+            "right": 0.7073680841212564,
+            "top": -1.2519790596143707,
+            "bottom": -1.2592722678288197
+          },
+          {
+            "left": 0.6980782388888827,
+            "right": 0.055009251994789565,
+            "top": -1.5490851633974785,
+            "bottom": -1.8460198573942534
+          },
+          {
+            "left": -0.0018567889786709202,
+            "right": null,
+            "top": -0.9932975649655589,
+            "bottom": -1.0511745939458166
+          }
+        ],
+        "maxAbsMm": null,
+        "maxMeasuredAbsMm": 1.8460198573942534,
+        "missing": 5
+      },
+      "maxEdgeOffsetMm": null,
+      "maxMeasuredEdgeOffsetMm": 1.8460198573942534,
+      "missingEdges": 5,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": true,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": true
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 2
+    },
+    {
+      "photo": "iphone16-mala-4.jpg",
+      "width": 4211,
+      "height": 1877,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=5.764; scale=17.335 px/mm; residualMm=0.3325; ticket=TEST0001; seat=4; photo=4211x1877; at=2026-11-17T16:08:53Z",
+        "id": "E6-iphone16-mala-4",
+        "ms": 38,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 4,
+      "nameSeat": 4,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              3408.69189453125,
+              1361.615234375
+            ],
+            [
+              3726.377197265625,
+              1351.130859375
+            ],
+            [
+              3732.232177734375,
+              1667.1602783203125
+            ],
+            [
+              3414.7131347656245,
+              1686.63134765625
+            ]
+          ],
+          "text": "T1:TEST0001:4:B"
+        },
+        {
+          "corners": [
+            [
+              286.4934387207031,
+              341.3480834960937
+            ],
+            [
+              593.579345703125,
+              315.7829284667968
+            ],
+            [
+              604.5680541992188,
+              640.99267578125
+            ],
+            [
+              305.7976379394531,
+              657.3834228515626
+            ]
+          ],
+          "text": "T1:TEST0001:4:A"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 5.763958686640704,
+        "scalePxPerMm": 17.335164222989114,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          17.02732443524615,
+          1.0579612126016613,
+          140.38864548977938,
+          -0.9287152181250525,
+          17.946347152422238,
+          200.29799113486837,
+          -0.00016272340801506806,
+          0.00018958263951843852,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -2.3647261944324516,
+            "right": -1.8474823495012629,
+            "top": -0.8196725426828095,
+            "bottom": -1.0169752745974137
+          },
+          {
+            "left": -1.8428607956326104,
+            "right": -1.0599956832281947,
+            "top": -0.8638117456823835,
+            "bottom": -0.8687042733141652
+          },
+          {
+            "left": -1.0356901753508794,
+            "right": -0.4043144373289067,
+            "top": -0.6088509647132838,
+            "bottom": -0.4623986258734476
+          },
+          {
+            "left": -0.38749860276007553,
+            "right": 0.1083827183263395,
+            "top": -0.3920998997557632,
+            "bottom": -0.25029153164142315
+          },
+          {
+            "left": 0.14135918266995873,
+            "right": 0.44056688081928996,
+            "top": -0.10963397724806612,
+            "bottom": -0.15708578702945886
+          }
+        ],
+        "maxAbsMm": 2.3647261944324516,
+        "maxMeasuredAbsMm": 2.3647261944324516,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 2.3647261944324516,
+      "maxMeasuredEdgeOffsetMm": 2.3647261944324516,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": true,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 1
+    },
+    {
+      "photo": "iphone16-mala-5.jpg",
+      "width": 4284,
+      "height": 1839,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=5.583; scale=17.306 px/mm; residualMm=0.3226; ticket=TEST0001; seat=5; photo=4284x1839; at=2026-11-17T16:08:53Z",
+        "id": "E6-iphone16-mala-5",
+        "ms": 37,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 5,
+      "nameSeat": 5,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              340.1966552734375,
+              279.27670288085926
+            ],
+            [
+              644.3983764648438,
+              265.8554382324219
+            ],
+            [
+              664.409912109375,
+              585.2575073242188
+            ],
+            [
+              350.6725769042969,
+              589.6793212890626
+            ]
+          ],
+          "text": "T1:TEST0001:5:A"
+        },
+        {
+          "corners": [
+            [
+              3436.67724609375,
+              1326.2249755859375
+            ],
+            [
+              3761.914306640625,
+              1318.7132568359377
+            ],
+            [
+              3772.470703125,
+              1643.83056640625
+            ],
+            [
+              3456.06884765625,
+              1642.676025390625
+            ]
+          ],
+          "text": "T1:TEST0001:5:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 5.583365566401667,
+        "scalePxPerMm": 17.30647880427866,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          16.915105655368418,
+          0.8143888130486729,
+          197.36056604539579,
+          -0.6203763912271995,
+          17.400648463634205,
+          143.86654657862601,
+          -0.00011862281379748878,
+          0.000015553649599331376,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -1.203527046950379,
+            "right": -0.8519351077522046,
+            "top": -0.409851999385225,
+            "bottom": -0.4343522521394334
+          },
+          {
+            "left": -0.8513951564912858,
+            "right": -0.3534627305307225,
+            "top": -0.36516783700960787,
+            "bottom": -0.30069021878870217
+          },
+          {
+            "left": -0.3428364987154282,
+            "right": -0.25512625653179555,
+            "top": -0.413310876465232,
+            "bottom": -0.36908030483220955
+          },
+          {
+            "left": -0.2837853257285303,
+            "right": -0.2945936694607951,
+            "top": -0.3201381742547085,
+            "bottom": -0.30354319202366753
+          },
+          {
+            "left": -0.3003070476556502,
+            "right": null,
+            "top": -0.10247131760401373,
+            "bottom": -0.05165932543863505
+          }
+        ],
+        "maxAbsMm": null,
+        "maxMeasuredAbsMm": 1.203527046950379,
+        "missing": 1
+      },
+      "maxEdgeOffsetMm": null,
+      "maxMeasuredEdgeOffsetMm": 1.203527046950379,
+      "missingEdges": 1,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "iphone16-mala-6.jpg",
+      "width": 4284,
+      "height": 1904,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=6.697; scale=18.019 px/mm; residualMm=0.3717; ticket=TEST0001; seat=6; photo=4284x1904; at=2026-11-17T16:08:53Z",
+        "id": "E6-iphone16-mala-6",
+        "ms": 39,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 6,
+      "nameSeat": 6,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              3547.20068359375,
+              1367.4871826171875
+            ],
+            [
+              3881.3759765625,
+              1366
+            ],
+            [
+              3907.32470703125,
+              1721.837890625
+            ],
+            [
+              3563.672607421875,
+              1714
+            ]
+          ],
+          "text": "T1:TEST0001:6:B"
+        },
+        {
+          "corners": [
+            [
+              382.12353515625,
+              193.1211547851562
+            ],
+            [
+              693.3824462890625,
+              187.13539123535148
+            ],
+            [
+              697.132568359375,
+              502.0723876953126
+            ],
+            [
+              381.3735046386719,
+              508.1445922851562
+            ]
+          ],
+          "text": "T1:TEST0001:6:A"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 6.696857310375044,
+        "scalePxPerMm": 18.019166317287276,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          16.819533739389684,
+          -0.31425457998654105,
+          252.20437645859937,
+          -0.2142056297730859,
+          17.40404770851869,
+          51.476672016496686,
+          -0.00018424597389343287,
+          -0.00039184869315400976,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": 0.9020832495431392,
+            "right": 0.5045370955067199,
+            "top": -0.7465893568416107,
+            "bottom": -1.3664510087316444
+          },
+          {
+            "left": 0.49373286679700357,
+            "right": 0.16414252023074027,
+            "top": -0.9636981766918353,
+            "bottom": -1.2606789242592527
+          },
+          {
+            "left": null,
+            "right": -0.19891371269193314,
+            "top": -1.2086860597850801,
+            "bottom": -1.06556455926534
+          },
+          {
+            "left": -0.19519503607668298,
+            "right": -0.3860877476034261,
+            "top": -1.2057982286131619,
+            "bottom": -0.7568908363143265
+          },
+          {
+            "left": -0.39490232311501927,
+            "right": -0.1064436371851798,
+            "top": -0.7588480398402453,
+            "bottom": -0.24680930162747927
+          }
+        ],
+        "maxAbsMm": null,
+        "maxMeasuredAbsMm": 1.3664510087316444,
+        "missing": 1
+      },
+      "maxEdgeOffsetMm": null,
+      "maxMeasuredEdgeOffsetMm": 1.3664510087316444,
+      "missingEdges": 1,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": true
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 1
+    },
+    {
+      "photo": "motog32-buena-1.jpg",
+      "width": 2711,
+      "height": 1322,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=4.747; scale=12.889 px/mm; residualMm=0.3683; ticket=TEST0001; seat=1; photo=2711x1322; at=2026-11-17T16:08:53Z",
+        "id": "E6-motog32-buena-1",
+        "ms": 63,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 1,
+      "nameSeat": 1,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              91.57505798339844,
+              139.9019165039063
+            ],
+            [
+              322.49200439453125,
+              136.16699218750006
+            ],
+            [
+              325.5390930175781,
+              370.5262756347656
+            ],
+            [
+              94.56449127197264,
+              369.8253784179688
+            ]
+          ],
+          "text": "T1:TEST0001:1:A"
+        },
+        {
+          "corners": [
+            [
+              2377.390625,
+              932.830810546875
+            ],
+            [
+              2612.794189453125,
+              932.830810546875
+            ],
+            [
+              2623.588623046875,
+              1166.526611328125
+            ],
+            [
+              2378.8310546875,
+              1166.526611328125
+            ]
+          ],
+          "text": "T1:TEST0001:1:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 4.7470983018084,
+        "scalePxPerMm": 12.888894068989957,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          12.673701045835363,
+          0.138369453644779,
+          -9.946945574520592,
+          -0.28483332515141907,
+          12.696594451130197,
+          42.326244815075086,
+          -0.0000868241258918731,
+          -0.00004345905453573353,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -1.396768414038311,
+            "right": -0.6067546407806219,
+            "top": -0.698301145014824,
+            "bottom": -0.5579382223650811
+          },
+          {
+            "left": -0.5992720274081904,
+            "right": -0.1984618381122374,
+            "top": -0.3138831624564915,
+            "bottom": -0.30746937483638703
+          },
+          {
+            "left": -0.19263574494883073,
+            "right": -0.012937078669366997,
+            "top": -0.0924531086101581,
+            "bottom": -0.1467225801934262
+          },
+          {
+            "left": -0.004328206995609207,
+            "right": 0.006081492862222149,
+            "top": 0.08235541808205937,
+            "bottom": -0.015663204008362186
+          },
+          {
+            "left": -0.0012322530479309535,
+            "right": -0.04089641514730147,
+            "top": 0.10231994705982572,
+            "bottom": -0.0061732411258645925
+          }
+        ],
+        "maxAbsMm": 1.396768414038311,
+        "maxMeasuredAbsMm": 1.396768414038311,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 1.396768414038311,
+      "maxMeasuredEdgeOffsetMm": 1.396768414038311,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "motog32-buena-2.jpg",
+      "width": 2787,
+      "height": 1266,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=4.463; scale=12.988 px/mm; residualMm=0.3436; ticket=TEST0001; seat=2; photo=2787x1266; at=2026-11-17T16:08:53Z",
+        "id": "E6-motog32-buena-2",
+        "ms": 26,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 2,
+      "nameSeat": 2,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              112.81293487548828,
+              73.26536560058591
+            ],
+            [
+              349.7594909667969,
+              71.01879882812503
+            ],
+            [
+              355.6614990234375,
+              300.9175720214843
+            ],
+            [
+              118.830322265625,
+              307.65728759765625
+            ]
+          ],
+          "text": "T1:TEST0001:2:A"
+        },
+        {
+          "corners": [
+            [
+              2414.1337890625,
+              891.0922851562499
+            ],
+            [
+              2654.047607421875,
+              891.0922851562499
+            ],
+            [
+              2660.045654296875,
+              1127.718505859375
+            ],
+            [
+              2420.131591796875,
+              1127.718505859375
+            ]
+          ],
+          "text": "T1:TEST0001:2:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 4.46330978999241,
+        "scalePxPerMm": 12.988187902292927,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          12.844784263628123,
+          0.21283270896544476,
+          11.725784296764337,
+          -0.17043107194966228,
+          12.921313898465925,
+          -28.80876595813288,
+          -0.00005108215036603085,
+          -0.000019347546190721804,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": null,
+            "right": -0.5576845795162981,
+            "top": -0.01667288731621852,
+            "bottom": 0.24358531600766753
+          },
+          {
+            "left": -0.5915767264187224,
+            "right": -0.24479310717437386,
+            "top": -0.058331058560014526,
+            "bottom": 0.09783360102180438
+          },
+          {
+            "left": -0.20420716704688857,
+            "right": -0.20603936133575473,
+            "top": -0.10564464493619141,
+            "bottom": -0.003747654847671811
+          },
+          {
+            "left": -0.19650173664668102,
+            "right": -0.1100690440250105,
+            "top": -0.021732108396975036,
+            "bottom": 0.007548619499331721
+          },
+          {
+            "left": -0.1820479248098934,
+            "right": -0.099318404555504,
+            "top": 0.04663963500773605,
+            "bottom": 0.10249332228875119
+          }
+        ],
+        "maxAbsMm": null,
+        "maxMeasuredAbsMm": 0.5915767264187224,
+        "missing": 1
+      },
+      "maxEdgeOffsetMm": null,
+      "maxMeasuredEdgeOffsetMm": 0.5915767264187224,
+      "missingEdges": 1,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "motog32-buena-3.jpg",
+      "width": 2875,
+      "height": 1369,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=9.225; scale=13.586 px/mm; residualMm=0.6790; ticket=TEST0001; seat=3; photo=2875x1369; at=2026-11-17T16:08:54Z",
+        "id": "E6-motog32-buena-3",
+        "ms": 24,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 3,
+      "nameSeat": 3,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              165.05368041992188,
+              83.42676544189457
+            ],
+            [
+              416.2095947265625,
+              71.48899078369135
+            ],
+            [
+              414.05157470703125,
+              316.7796936035156
+            ],
+            [
+              158.28746032714844,
+              328.9366455078125
+            ]
+          ],
+          "text": "T1:TEST0001:3:A"
+        },
+        {
+          "corners": [
+            [
+              2525.826904296875,
+              937.472412109375
+            ],
+            [
+              2777.397216796875,
+              941.9858398437499
+            ],
+            [
+              2783.566162109375,
+              1194.0621337890625
+            ],
+            [
+              2531.781982421875,
+              1180.80615234375
+            ]
+          ],
+          "text": "T1:TEST0001:3:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 9.22480306876839,
+        "scalePxPerMm": 13.58622878784669,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          13.421498532576742,
+          -0.42953892692590145,
+          66.21869983229175,
+          -0.1343820509435366,
+          13.449712818053206,
+          -27.058572889176663,
+          0.000014757667833648896,
+          -0.00018995776622293288,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": null,
+            "right": 0.7958232177587732,
+            "top": null,
+            "bottom": null
+          },
+          {
+            "left": 0.8000190514077374,
+            "right": 0.99444335539485,
+            "top": -0.14759420557361125,
+            "bottom": null
+          },
+          {
+            "left": 0.9956082791941014,
+            "right": 0.5029614464460508,
+            "top": -0.9417875837147847,
+            "bottom": -0.8481680019119295
+          },
+          {
+            "left": 0.49781403515908096,
+            "right": 0.04447465289203478,
+            "top": -1.1363238010998629,
+            "bottom": -1.2471338270254222
+          },
+          {
+            "left": -0.0012527090886464975,
+            "right": null,
+            "top": -0.44289101148225996,
+            "bottom": -0.5954217591993824
+          }
+        ],
+        "maxAbsMm": null,
+        "maxMeasuredAbsMm": 1.2471338270254222,
+        "missing": 5
+      },
+      "maxEdgeOffsetMm": null,
+      "maxMeasuredEdgeOffsetMm": 1.2471338270254222,
+      "missingEdges": 5,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "motog32-buena-4.jpg",
+      "width": 2690,
+      "height": 1200,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=3.206; scale=12.403 px/mm; residualMm=0.2585; ticket=TEST0001; seat=4; photo=2690x1200; at=2026-11-17T16:08:54Z",
+        "id": "E6-motog32-buena-4",
+        "ms": 47,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 4,
+      "nameSeat": 4,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              126.53714752197267,
+              114.126235961914
+            ],
+            [
+              354.3805847167969,
+              113.35592651367192
+            ],
+            [
+              354.38055419921875,
+              345.2203063964844
+            ],
+            [
+              126.53715515136719,
+              341.3687744140625
+            ]
+          ],
+          "text": "T1:TEST0001:4:A"
+        },
+        {
+          "corners": [
+            [
+              2339.1171875,
+              903.3845825195314
+            ],
+            [
+              2567.709716796875,
+              897.3645629882812
+            ],
+            [
+              2569.9580078125,
+              1119.4754638671875
+            ],
+            [
+              2345.862548828125,
+              1125.3770751953125
+            ]
+          ],
+          "text": "T1:TEST0001:4:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 5.086425293588007,
+        "scalePxPerMm": 12.565957056810655,
+        "sameFitAsDevice": false,
+        "slipToImage": [
+          12.718975323532467,
+          0.04577059690216491,
+          23.60143139970104,
+          -0.13229475251720543,
+          12.568924387930922,
+          17.127285952196715,
+          0.00007311814292573922,
+          -0.000041387101020100266,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -1.0154644092019733,
+            "right": -0.9168318743270802,
+            "top": -1.5897279585218058,
+            "bottom": -1.887431522370946
+          },
+          {
+            "left": -0.9816887522527225,
+            "right": -0.9069673585240423,
+            "top": -1.1124662566443106,
+            "bottom": -1.4104844254058975
+          },
+          {
+            "left": -0.9076029369737881,
+            "right": -0.8117817445742759,
+            "top": -0.6849440530459958,
+            "bottom": -0.998717948717939
+          },
+          {
+            "left": -0.8032758075553659,
+            "right": -0.5844669766536015,
+            "top": -0.3041957852538104,
+            "bottom": -0.6052529079780555
+          },
+          {
+            "left": -0.5872148668049135,
+            "right": -0.1926175223992459,
+            "top": -0.0059507776809510915,
+            "bottom": -0.24430052896076404
+          }
+        ],
+        "maxAbsMm": 1.887431522370946,
+        "maxMeasuredAbsMm": 1.887431522370946,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 1.887431522370946,
+      "maxMeasuredEdgeOffsetMm": 1.887431522370946,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "motog32-buena-5.jpg",
+      "width": 2709,
+      "height": 1240,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=4.805; scale=12.730 px/mm; residualMm=0.3775; ticket=TEST0001; seat=5; photo=2709x1240; at=2026-11-17T16:08:54Z",
+        "id": "E6-motog32-buena-5",
+        "ms": 26,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 5,
+      "nameSeat": 5,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              2361.060302734375,
+              953.93701171875
+            ],
+            [
+              2591.84228515625,
+              954.31201171875
+            ],
+            [
+              2612.64697265625,
+              1180.440185546875
+            ],
+            [
+              2382.07177734375,
+              1182.3150634765625
+            ]
+          ],
+          "text": "T1:TEST0001:5:B"
+        },
+        {
+          "corners": [
+            [
+              131.4800567626953,
+              151.9496459960938
+            ],
+            [
+              360.90325927734375,
+              148.38404846191403
+            ],
+            [
+              358.5621337890625,
+              373.9889526367188
+            ],
+            [
+              132.4847412109375,
+              377.5542602539063
+            ]
+          ],
+          "text": "T1:TEST0001:5:A"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 4.80501987683855,
+        "scalePxPerMm": 12.730097616624374,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          12.495001544547257,
+          -0.07978540749698956,
+          33.2930495475414,
+          -0.028903681898138543,
+          12.159204470830272,
+          54.85290348787787,
+          0.00007394312270515338,
+          -0.0004134427032290141,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -0.6482266642465886,
+            "right": -0.5444910541528998,
+            "top": 0.20645532523822396,
+            "bottom": -0.048773050778009974
+          },
+          {
+            "left": -0.5567613584767273,
+            "right": -0.5436180562752781,
+            "top": 0.1959504530527738,
+            "bottom": -0.09179449002857609
+          },
+          {
+            "left": -0.5400689549523889,
+            "right": -0.6045889421689452,
+            "top": 0.14869324698737785,
+            "bottom": -0.11571187233343494
+          },
+          {
+            "left": -0.6036540185760089,
+            "right": -0.5053163409577621,
+            "top": 0.1822623584246088,
+            "bottom": -0.10495826173851697
+          },
+          {
+            "left": -0.5069035544755138,
+            "right": -0.19763009411695975,
+            "top": 0.20545870144449907,
+            "bottom": -0.053219794212225224
+          }
+        ],
+        "maxAbsMm": 0.6482266642465886,
+        "maxMeasuredAbsMm": 0.6482266642465886,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 0.6482266642465886,
+      "maxMeasuredEdgeOffsetMm": 0.6482266642465886,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "motog32-buena-6.jpg",
+      "width": 2925,
+      "height": 1489,
+      "exifOrientation": 1,
+      "device": {
+        "detail": "boxes=5; residualPx=4.699; scale=14.149 px/mm; residualMm=0.3321; ticket=TEST0001; seat=6; photo=2925x1489; at=2026-11-17T16:08:54Z",
+        "id": "E6-motog32-buena-6",
+        "ms": 29,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 6,
+      "nameSeat": 6,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              174.5089111328125,
+              139.46421813964838
+            ],
+            [
+              410.5788879394532,
+              132.73255920410162
+            ],
+            [
+              393.17285156249994,
+              376.1163635253907
+            ],
+            [
+              152.84324645996094,
+              378.23794555664057
+            ]
+          ],
+          "text": "T1:TEST0001:6:A"
+        },
+        {
+          "corners": [
+            [
+              2572.91162109375,
+              1042.64892578125
+            ],
+            [
+              2823.1044921875,
+              1041.1055908203125
+            ],
+            [
+              2855.384521484375,
+              1324.0885009765625
+            ],
+            [
+              2595.338134765625,
+              1315.814208984375
+            ]
+          ],
+          "text": "T1:TEST0001:6:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 4.699441384165792,
+        "scalePxPerMm": 14.149207264467375,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          12.981395166421322,
+          -1.3313238952194568,
+          79.88324316082932,
+          -0.07123763683285657,
+          12.902564291729403,
+          32.906780602513955,
+          -0.00002181095301819368,
+          -0.0010071901395560608,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -0.6438450453578728,
+            "right": -0.5006294126502127,
+            "top": 0.7857370161768102,
+            "bottom": 1.1419266054445387
+          },
+          {
+            "left": -0.5082002242971129,
+            "right": -0.4046386211062867,
+            "top": 0.5101462130981531,
+            "bottom": 1.0501959306411663
+          },
+          {
+            "left": -0.40330277276697757,
+            "right": -0.40535652022629165,
+            "top": 0.2945156909439959,
+            "bottom": 0.8478879834015913
+          },
+          {
+            "left": -0.39620597327757423,
+            "right": -0.2128321390892438,
+            "top": 0.2836698843541541,
+            "bottom": 0.6878403280724683
+          },
+          {
+            "left": -0.25391881017557694,
+            "right": -0.13981602097615564,
+            "top": 0.2830024591604996,
+            "bottom": 0.5504282708852486
+          }
+        ],
+        "maxAbsMm": 1.1419266054445387,
+        "maxMeasuredAbsMm": 1.1419266054445387,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 1.1419266054445387,
+      "maxMeasuredEdgeOffsetMm": 1.1419266054445387,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "motog32-mala-1.jpg",
+      "width": 3072,
+      "height": 1380,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=4.216; scale=12.484 px/mm; residualMm=0.3377; ticket=TEST0001; seat=1; photo=3072x1380; at=2026-11-17T16:08:54Z",
+        "id": "E6-motog32-mala-1",
+        "ms": 25,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 1,
+      "nameSeat": 1,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              311.4798278808594,
+              226.4796447753906
+            ],
+            [
+              534.275390625,
+              225.72462463378912
+            ],
+            [
+              530.4010620117188,
+              451.39648437500006
+            ],
+            [
+              312.2247314453125,
+              447.77526855468756
+            ]
+          ],
+          "text": "T1:TEST0001:1:A"
+        },
+        {
+          "corners": [
+            [
+              2506.5,
+              1014
+            ],
+            [
+              2731.5,
+              1014
+            ],
+            [
+              2731.5,
+              1242
+            ],
+            [
+              2506.5,
+              1242
+            ]
+          ],
+          "text": "T1:TEST0001:1:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 4.216063825165338,
+        "scalePxPerMm": 12.484117752649048,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          12.3068202101436,
+          -0.08063416481870056,
+          213.5691850919162,
+          -0.15504426310177155,
+          12.346475232020774,
+          129.80926557528593,
+          -0.000051011867050248923,
+          -0.00005071182161179052,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -2.049655264362939,
+            "right": -1.1135111062612992,
+            "top": -2.1318899691236624,
+            "bottom": -2.263433681635604
+          },
+          {
+            "left": -1.1051010853323504,
+            "right": -0.5903830576223612,
+            "top": -1.4532639615538017,
+            "bottom": -1.7371177111696738
+          },
+          {
+            "left": -0.5462758397512459,
+            "right": -0.28859883936874553,
+            "top": -0.936109672394565,
+            "bottom": -1.148710322343419
+          },
+          {
+            "left": -0.21219957997102767,
+            "right": -0.09814168037931381,
+            "top": -0.49351150301137636,
+            "bottom": -0.711422722310715
+          },
+          {
+            "left": -0.10722497262986508,
+            "right": -0.05693034785034001,
+            "top": -0.14934996002770617,
+            "bottom": -0.35876411855531387
+          }
+        ],
+        "maxAbsMm": 2.263433681635604,
+        "maxMeasuredAbsMm": 2.263433681635604,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 2.263433681635604,
+      "maxMeasuredEdgeOffsetMm": 2.263433681635604,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": true
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": true
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 2
+    },
+    {
+      "photo": "motog32-mala-2.jpg",
+      "width": 3072,
+      "height": 1242,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=4.335; scale=12.661 px/mm; residualMm=0.3424; ticket=TEST0001; seat=2; photo=3072x1242; at=2026-11-17T16:08:54Z",
+        "id": "E6-motog32-mala-2",
+        "ms": 23,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 2,
+      "nameSeat": 2,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              282,
+              89.5672988891602
+            ],
+            [
+              510,
+              89.5672988891602
+            ],
+            [
+              509.99993896484375,
+              316.47113037109375
+            ],
+            [
+              282,
+              316.47113037109375
+            ]
+          ],
+          "text": "T1:TEST0001:2:A"
+        },
+        {
+          "corners": [
+            [
+              2504.135986328125,
+              916.6469116210939
+            ],
+            [
+              2738.118896484375,
+              915.8980712890626
+            ],
+            [
+              2747.267333984375,
+              1147.287841796875
+            ],
+            [
+              2513.106689453125,
+              1143.543701171875
+            ]
+          ],
+          "text": "T1:TEST0001:2:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 4.33487662349869,
+        "scalePxPerMm": 12.661386506284527,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          12.429457192765454,
+          -0.08789981783561186,
+          184.65649337031255,
+          0.0105476613143349,
+          12.418922510131635,
+          -9.134375369609604,
+          -0.000026595571497045033,
+          -0.00016727826746268818,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -1.7152275638958825,
+            "right": -0.6012574926472567,
+            "top": 0.08581012169331359,
+            "bottom": 0.15136500952544907
+          },
+          {
+            "left": -0.6014436826886964,
+            "right": -0.1578473816664996,
+            "top": 0.09297833995954363,
+            "bottom": 0.08696705314469
+          },
+          {
+            "left": -0.14436353499866073,
+            "right": -0.11027981358897421,
+            "top": 0.08777864164645166,
+            "bottom": -0.044340530944282364
+          },
+          {
+            "left": -0.10342997509874863,
+            "right": -0.182041650359281,
+            "top": 0.10476132485119649,
+            "bottom": -0.011904027975589315
+          },
+          {
+            "left": -0.19833697678191697,
+            "right": -0.291097107888703,
+            "top": 0.20411212747305285,
+            "bottom": 0.04831061478620313
+          }
+        ],
+        "maxAbsMm": 1.7152275638958825,
+        "maxMeasuredAbsMm": 1.7152275638958825,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 1.7152275638958825,
+      "maxMeasuredEdgeOffsetMm": 1.7152275638958825,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "motog32-mala-3.jpg",
+      "width": 3072,
+      "height": 1473,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=11.482; scale=13.468 px/mm; residualMm=0.8525; ticket=TEST0001; seat=3; photo=3072x1473; at=2026-11-17T16:08:54Z",
+        "id": "E6-motog32-mala-3",
+        "ms": 25,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 3,
+      "nameSeat": 3,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              241,
+              84.59798431396484
+            ],
+            [
+              487,
+              78.62635803222665
+            ],
+            [
+              475.00006103515625,
+              317.4912414550781
+            ],
+            [
+              228.99998474121094,
+              323.46282958984375
+            ]
+          ],
+          "text": "T1:TEST0001:3:A"
+        },
+        {
+          "corners": [
+            [
+              2551.482421875,
+              964.9672241210939
+            ],
+            [
+              2796,
+              975.3648681640625
+            ],
+            [
+              2809.974609375,
+              1234.48779296875
+            ],
+            [
+              2556,
+              1214.229736328125
+            ]
+          ],
+          "text": "T1:TEST0001:3:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 11.481799900391927,
+        "scalePxPerMm": 13.468043858543156,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          12.940419832085182,
+          -0.9765869591562087,
+          151.24381062205003,
+          0.05518002647500434,
+          12.974896858187499,
+          -22.808832962523685,
+          -0.000010655294971063465,
+          -0.00047618194873451646,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": null,
+            "right": 1.7401501126001264,
+            "top": null,
+            "bottom": null
+          },
+          {
+            "left": 1.6989834734489904,
+            "right": 1.458258374848569,
+            "top": -0.7015222427194061,
+            "bottom": -1.0461692520258907
+          },
+          {
+            "left": 1.4407649872796924,
+            "right": 0.6563578980322262,
+            "top": -1.112977100959327,
+            "bottom": -1.5111807755208702
+          },
+          {
+            "left": 0.6126599049495383,
+            "right": -0.004064204602144628,
+            "top": -1.152953451087626,
+            "bottom": -1.3951009329099122
+          },
+          {
+            "left": -0.09185356788242416,
+            "right": null,
+            "top": -0.6100382833046751,
+            "bottom": -0.718613698329051
+          }
+        ],
+        "maxAbsMm": null,
+        "maxMeasuredAbsMm": 1.7401501126001264,
+        "missing": 4
+      },
+      "maxEdgeOffsetMm": null,
+      "maxMeasuredEdgeOffsetMm": 1.7401501126001264,
+      "missingEdges": 4,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": true,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": true,
+          "right": false,
+          "top": false,
+          "bottom": true
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": true
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 3
+    },
+    {
+      "photo": "motog32-mala-4.jpg",
+      "width": 3072,
+      "height": 1344,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=2.542; scale=12.416 px/mm; residualMm=0.2048; ticket=TEST0001; seat=4; photo=3072x1344; at=2026-11-17T16:08:55Z",
+        "id": "E6-motog32-mala-4",
+        "ms": 26,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 4,
+      "nameSeat": 4,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              2448.5,
+              956.5000000000001
+            ],
+            [
+              2679.5,
+              944.5
+            ],
+            [
+              2685.5,
+              1169.5
+            ],
+            [
+              2454.5,
+              1181.5
+            ]
+          ],
+          "text": "T1:TEST0001:4:B"
+        },
+        {
+          "corners": [
+            [
+              231.45046997070312,
+              239.80001831054693
+            ],
+            [
+              453.98724365234375,
+              228.48202514648438
+            ],
+            [
+              456.676513671875,
+              449.85836791992193
+            ],
+            [
+              239.80899047851562,
+              460.7393798828125
+            ]
+          ],
+          "text": "T1:TEST0001:4:A"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 2.5423380608421264,
+        "scalePxPerMm": 12.416072145487957,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          12.148020302146644,
+          0.32334310842211017,
+          132.60631453408894,
+          -0.5993818108305301,
+          12.278413067533721,
+          145.58509741893425,
+          -0.00013084518418149415,
+          0.000007788906829750762,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -1.8080580174082366,
+            "right": -0.9155755066356903,
+            "top": -1.1083129398923006,
+            "bottom": -1.1445900204660688
+          },
+          {
+            "left": -0.9049729991136104,
+            "right": -0.35235191220957063,
+            "top": -0.8940437604624947,
+            "bottom": -0.7981652316056369
+          },
+          {
+            "left": -0.3077666992331558,
+            "right": -0.015738682341407184,
+            "top": -0.5346082898124394,
+            "bottom": -0.4987750980775729
+          },
+          {
+            "left": -0.006549340754872901,
+            "right": 0.09847507286249879,
+            "top": -0.2904858084475137,
+            "bottom": -0.25139079491215455
+          },
+          {
+            "left": 0.09122305652581986,
+            "right": 0.0028405788448537805,
+            "top": -0.10545197931678274,
+            "bottom": -0.013586119470403446
+          }
+        ],
+        "maxAbsMm": 1.8080580174082366,
+        "maxMeasuredAbsMm": 1.8080580174082366,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 1.8080580174082366,
+      "maxMeasuredEdgeOffsetMm": 1.8080580174082366,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "motog32-mala-5.jpg",
+      "width": 3072,
+      "height": 1278,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=5.610; scale=12.532 px/mm; residualMm=0.4477; ticket=TEST0001; seat=5; photo=3072x1278; at=2026-11-17T16:08:55Z",
+        "id": "E6-motog32-mala-5",
+        "ms": 28,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 5,
+      "nameSeat": 5,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              2475.066650390625,
+              922.5411987304688
+            ],
+            [
+              2701.861328125,
+              916.8339233398438
+            ],
+            [
+              2726.0478515625,
+              1143.021240234375
+            ],
+            [
+              2491.815185546875,
+              1150.519775390625
+            ]
+          ],
+          "text": "T1:TEST0001:5:B"
+        },
+        {
+          "corners": [
+            [
+              246.2675323486328,
+              171.93478393554685
+            ],
+            [
+              466.8534851074219,
+              165.98229980468756
+            ],
+            [
+              480.1590576171875,
+              393.4770202636718
+            ],
+            [
+              250.8079376220703,
+              399.6659545898437
+            ]
+          ],
+          "text": "T1:TEST0001:5:A"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 5.610149674936236,
+        "scalePxPerMm": 12.531978826619937,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          12.331182189022881,
+          0.4049196158672507,
+          143.01967063348076,
+          -0.3850518006421828,
+          12.34366489257034,
+          78.18659895068794,
+          0.000008253525266106229,
+          -0.0002199653739346444,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -1.1844071961309623,
+            "right": -0.8948128514029037,
+            "top": -0.5011767515682664,
+            "bottom": -0.8103685624981267
+          },
+          {
+            "left": -0.928680255349839,
+            "right": -0.7090255688403033,
+            "top": -0.32036345411233924,
+            "bottom": -0.7010523434524458
+          },
+          {
+            "left": -0.7063194399510451,
+            "right": -0.7434235267695328,
+            "top": -0.2111896372618105,
+            "bottom": -0.605907075899978
+          },
+          {
+            "left": -0.7106984369105902,
+            "right": -0.6452759075528149,
+            "top": -0.06220443299739031,
+            "bottom": -0.4931721575997017
+          },
+          {
+            "left": -0.6537810412760621,
+            "right": -0.3950431422487668,
+            "top": 0.10457955326825186,
+            "bottom": -0.29462177321330785
+          }
+        ],
+        "maxAbsMm": 1.1844071961309623,
+        "maxMeasuredAbsMm": 1.1844071961309623,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 1.1844071961309623,
+      "maxMeasuredEdgeOffsetMm": 1.1844071961309623,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    },
+    {
+      "photo": "motog32-mala-6.jpg",
+      "width": 3072,
+      "height": 1539,
+      "exifOrientation": 3,
+      "device": {
+        "detail": "boxes=5; residualPx=3.165; scale=13.771 px/mm; residualMm=0.2298; ticket=TEST0001; seat=6; photo=3072x1539; at=2026-11-17T16:08:55Z",
+        "id": "E6-motog32-mala-6",
+        "ms": 32,
+        "ok": true
+      },
+      "ok": true,
+      "ticketId": "TEST0001",
+      "seat": 6,
+      "nameSeat": 6,
+      "seatMatchesName": true,
+      "qr": [
+        {
+          "corners": [
+            [
+              252.33712768554688,
+              152.7531280517579
+            ],
+            [
+              485.6681823730469,
+              142.23937988281253
+            ],
+            [
+              477.3711853027344,
+              387.0037231445312
+            ],
+            [
+              239.65538024902344,
+              388.09243774414057
+            ]
+          ],
+          "text": "T1:TEST0001:6:A"
+        },
+        {
+          "corners": [
+            [
+              2616.177734375,
+              999.4995727539062
+            ],
+            [
+              2867.45556640625,
+              993.5206298828124
+            ],
+            [
+              2895.11962890625,
+              1266.267578125
+            ],
+            [
+              2639.446044921875,
+              1272.35107421875
+            ]
+          ],
+          "text": "T1:TEST0001:6:B"
+        }
+      ],
+      "macFit": {
+        "ok": true,
+        "residualPx": 3.1648372836493524,
+        "scalePxPerMm": 13.770586487817285,
+        "sameFitAsDevice": true,
+        "slipToImage": [
+          12.726177441576104,
+          -0.9429565802413902,
+          157.89106246955694,
+          -0.3620688342182219,
+          12.975843386111949,
+          48.21457338551662,
+          -0.00006368927998717484,
+          -0.0008141671131154097,
+          1
+        ]
+      },
+      "boxEdges": {
+        "boxes": [
+          {
+            "left": -1.4931450778919242,
+            "right": -1.2428654211414951,
+            "top": -0.20294203518780307,
+            "bottom": 0.001390075005701874
+          },
+          {
+            "left": -1.25431052337035,
+            "right": -0.9969115127315149,
+            "top": -0.25548065295666333,
+            "bottom": 0.14138168047009003
+          },
+          {
+            "left": -0.9972897358562847,
+            "right": -0.8479661775506884,
+            "top": -0.3074613180796888,
+            "bottom": 0.13986220211836553
+          },
+          {
+            "left": -0.8034767229638646,
+            "right": -0.4993753097339777,
+            "top": -0.19926612009093958,
+            "bottom": 0.156002977908841
+          },
+          {
+            "left": -0.5033718967537482,
+            "right": -0.20674053067952514,
+            "top": -0.015003471470905083,
+            "bottom": 0.20373402419755848
+          }
+        ],
+        "maxAbsMm": 1.4931450778919242,
+        "maxMeasuredAbsMm": 1.4931450778919242,
+        "missing": 0
+      },
+      "maxEdgeOffsetMm": 1.4931450778919242,
+      "maxMeasuredEdgeOffsetMm": 1.4931450778919242,
+      "missingEdges": 0,
+      "cropIntrusion": [
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        },
+        {
+          "left": false,
+          "right": false,
+          "top": false,
+          "bottom": false
+        }
+      ],
+      "cropsWithIntrusion": 0
+    }
+  ]
+}

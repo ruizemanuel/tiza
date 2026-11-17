@@ -1,0 +1,2958 @@
+{
+  "kind": "slip-reading-ios",
+  "createdAt": "2026-11-17T16:13:34.021Z",
+  "device": {
+    "device": "iPhone17,3",
+    "os": "iOS 26.6.1",
+    "app": "app.tiza.lab",
+    "exportedAt": "2026-11-17T16:08:55Z"
+  },
+  "reader": "TizaLab E7 on the iPhone: VNRecognizeTextRequest, accurate, es-ES and en-US, no language correction, on each E6 crop (290x190 px, 10 px/mm)",
+  "scoring": "normalizeAnswer from @tiza/shared on the reading and on expected.json; correct as in summarizeRun (blank only if blank is expected; invalid never), equivalent fractions not accepted",
+  "summary": {
+    "n": 120,
+    "correct": 93,
+    "blank": 18,
+    "invalid": 5,
+    "wrongValue": 4,
+    "avgMs": 17.166666666666668,
+    "byType": {
+      "integer": {
+        "n": 24,
+        "correct": 15,
+        "blank": 9,
+        "invalid": 0,
+        "wrongValue": 0
+      },
+      "fraction": {
+        "n": 24,
+        "correct": 17,
+        "blank": 0,
+        "invalid": 5,
+        "wrongValue": 2
+      },
+      "decimal": {
+        "n": 24,
+        "correct": 24,
+        "blank": 0,
+        "invalid": 0,
+        "wrongValue": 0
+      },
+      "percent": {
+        "n": 24,
+        "correct": 24,
+        "blank": 0,
+        "invalid": 0,
+        "wrongValue": 0
+      },
+      "choice": {
+        "n": 12,
+        "correct": 3,
+        "blank": 9,
+        "invalid": 0,
+        "wrongValue": 0
+      },
+      "word": {
+        "n": 12,
+        "correct": 10,
+        "blank": 0,
+        "invalid": 0,
+        "wrongValue": 2
+      }
+    },
+    "byPhoneAndLight": {
+      "iphone16-buena": {
+        "n": 30,
+        "correct": 24,
+        "blank": 4,
+        "invalid": 1,
+        "wrongValue": 1
+      },
+      "iphone16-mala": {
+        "n": 30,
+        "correct": 24,
+        "blank": 4,
+        "invalid": 1,
+        "wrongValue": 1
+      },
+      "motog32-buena": {
+        "n": 30,
+        "correct": 22,
+        "blank": 5,
+        "invalid": 1,
+        "wrongValue": 2
+      },
+      "motog32-mala": {
+        "n": 30,
+        "correct": 23,
+        "blank": 5,
+        "invalid": 2,
+        "wrongValue": 0
+      }
+    }
+  },
+  "readings": [
+    {
+      "photo": "iphone16-buena-1.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N1-C1",
+      "seat": 1,
+      "n": 1,
+      "type": "integer",
+      "expected": "7",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 173,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-1-B1",
+        "ms": 173,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "iphone16-buena-1.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N1-C2",
+      "seat": 1,
+      "n": 2,
+      "type": "fraction",
+      "expected": "3/4",
+      "raw": "3/4",
+      "normalized": {
+        "kind": "value",
+        "canonical": "3/4"
+      },
+      "correct": true,
+      "ms": 18,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-1-B2",
+        "ms": 18,
+        "ok": true,
+        "output": "3/4"
+      }
+    },
+    {
+      "photo": "iphone16-buena-1.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N1-C3",
+      "seat": 1,
+      "n": 3,
+      "type": "decimal",
+      "expected": "0,5",
+      "raw": "0,5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "0.5"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-1-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "0,5"
+      }
+    },
+    {
+      "photo": "iphone16-buena-1.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N1-C4",
+      "seat": 1,
+      "n": 4,
+      "type": "percent",
+      "expected": "25%",
+      "raw": "25%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "25"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-1-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "25%"
+      }
+    },
+    {
+      "photo": "iphone16-buena-1.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N1-C5",
+      "seat": 1,
+      "n": 5,
+      "type": "choice",
+      "expected": "A",
+      "raw": "A",
+      "normalized": {
+        "kind": "value",
+        "canonical": "A"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-1-B5",
+        "ms": 17,
+        "ok": true,
+        "output": "A"
+      }
+    },
+    {
+      "photo": "iphone16-buena-2.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N2-C1",
+      "seat": 2,
+      "n": 1,
+      "type": "integer",
+      "expected": "48",
+      "raw": "48",
+      "normalized": {
+        "kind": "value",
+        "canonical": "48"
+      },
+      "correct": true,
+      "ms": 14,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-2-B1",
+        "ms": 14,
+        "ok": true,
+        "output": "48"
+      }
+    },
+    {
+      "photo": "iphone16-buena-2.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N2-C2",
+      "seat": 2,
+      "n": 2,
+      "type": "fraction",
+      "expected": "1/2",
+      "raw": "1/z",
+      "normalized": {
+        "kind": "invalid",
+        "raw": "1/z"
+      },
+      "correct": false,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-2-B2",
+        "ms": 15,
+        "ok": true,
+        "output": "1/z"
+      }
+    },
+    {
+      "photo": "iphone16-buena-2.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N2-C3",
+      "seat": 2,
+      "n": 3,
+      "type": "decimal",
+      "expected": "3,25",
+      "raw": "3,25",
+      "normalized": {
+        "kind": "value",
+        "canonical": "3.25"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-2-B3",
+        "ms": 15,
+        "ok": true,
+        "output": "3,25"
+      }
+    },
+    {
+      "photo": "iphone16-buena-2.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N2-C4",
+      "seat": 2,
+      "n": 4,
+      "type": "percent",
+      "expected": "50%",
+      "raw": "50%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "50"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-2-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "50%"
+      }
+    },
+    {
+      "photo": "iphone16-buena-2.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N2-C5",
+      "seat": 2,
+      "n": 5,
+      "type": "choice",
+      "expected": "C",
+      "raw": "C",
+      "normalized": {
+        "kind": "value",
+        "canonical": "C"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-2-B5",
+        "ms": 15,
+        "ok": true,
+        "output": "C"
+      }
+    },
+    {
+      "photo": "iphone16-buena-3.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N3-C1",
+      "seat": 3,
+      "n": 1,
+      "type": "integer",
+      "expected": "105",
+      "raw": "105",
+      "normalized": {
+        "kind": "value",
+        "canonical": "105"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-3-B1",
+        "ms": 15,
+        "ok": true,
+        "output": "105"
+      }
+    },
+    {
+      "photo": "iphone16-buena-3.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N3-C2",
+      "seat": 3,
+      "n": 2,
+      "type": "fraction",
+      "expected": "2/5",
+      "raw": "2/5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "2/5"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-3-B2",
+        "ms": 16,
+        "ok": true,
+        "output": "2/5"
+      }
+    },
+    {
+      "photo": "iphone16-buena-3.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N3-C3",
+      "seat": 3,
+      "n": 3,
+      "type": "decimal",
+      "expected": "12,5",
+      "raw": "12,5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "12.5"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-3-B3",
+        "ms": 17,
+        "ok": true,
+        "output": "12,5"
+      }
+    },
+    {
+      "photo": "iphone16-buena-3.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N3-C4",
+      "seat": 3,
+      "n": 4,
+      "type": "percent",
+      "expected": "8%",
+      "raw": "8%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "8"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-3-B4",
+        "ms": 15,
+        "ok": true,
+        "output": "8%"
+      }
+    },
+    {
+      "photo": "iphone16-buena-3.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N3-C5",
+      "seat": 3,
+      "n": 5,
+      "type": "choice",
+      "expected": "D",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 10,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-3-B5",
+        "ms": 10,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "iphone16-buena-4.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N4-C1",
+      "seat": 4,
+      "n": 1,
+      "type": "integer",
+      "expected": "12",
+      "raw": "12",
+      "normalized": {
+        "kind": "value",
+        "canonical": "12"
+      },
+      "correct": true,
+      "ms": 19,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-4-B1",
+        "ms": 19,
+        "ok": true,
+        "output": "12"
+      }
+    },
+    {
+      "photo": "iphone16-buena-4.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N4-C2",
+      "seat": 4,
+      "n": 2,
+      "type": "fraction",
+      "expected": "10/12",
+      "raw": "10/12",
+      "normalized": {
+        "kind": "value",
+        "canonical": "10/12"
+      },
+      "correct": true,
+      "ms": 20,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-4-B2",
+        "ms": 20,
+        "ok": true,
+        "output": "10/12"
+      }
+    },
+    {
+      "photo": "iphone16-buena-4.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N4-C3",
+      "seat": 4,
+      "n": 3,
+      "type": "decimal",
+      "expected": "0,75",
+      "raw": "0,75",
+      "normalized": {
+        "kind": "value",
+        "canonical": "0.75"
+      },
+      "correct": true,
+      "ms": 18,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-4-B3",
+        "ms": 18,
+        "ok": true,
+        "output": "0,75"
+      }
+    },
+    {
+      "photo": "iphone16-buena-4.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N4-C4",
+      "seat": 4,
+      "n": 4,
+      "type": "percent",
+      "expected": "100%",
+      "raw": "100%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "100"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-4-B4",
+        "ms": 15,
+        "ok": true,
+        "output": "100%"
+      }
+    },
+    {
+      "photo": "iphone16-buena-4.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N4-C5",
+      "seat": 4,
+      "n": 5,
+      "type": "word",
+      "expected": "gato",
+      "raw": "gato",
+      "normalized": {
+        "kind": "value",
+        "canonical": "gato"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-4-B5",
+        "ms": 17,
+        "ok": true,
+        "output": "gato"
+      }
+    },
+    {
+      "photo": "iphone16-buena-5.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N5-C1",
+      "seat": 5,
+      "n": 1,
+      "type": "integer",
+      "expected": "9",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 14,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-5-B1",
+        "ms": 14,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "iphone16-buena-5.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N5-C2",
+      "seat": 5,
+      "n": 2,
+      "type": "fraction",
+      "expected": "1 1/2",
+      "raw": "1 1/2",
+      "normalized": {
+        "kind": "value",
+        "canonical": "1 1/2"
+      },
+      "correct": true,
+      "ms": 19,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=2; confidence=[1.00,1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-5-B2",
+        "ms": 19,
+        "ok": true,
+        "output": "1 1/2"
+      }
+    },
+    {
+      "photo": "iphone16-buena-5.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N5-C3",
+      "seat": 5,
+      "n": 3,
+      "type": "decimal",
+      "expected": "2,05",
+      "raw": "2,05",
+      "normalized": {
+        "kind": "value",
+        "canonical": "2.05"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-5-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "2,05"
+      }
+    },
+    {
+      "photo": "iphone16-buena-5.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N5-C4",
+      "seat": 5,
+      "n": 4,
+      "type": "percent",
+      "expected": "33%",
+      "raw": "33%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "33"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-5-B4",
+        "ms": 17,
+        "ok": true,
+        "output": "33%"
+      }
+    },
+    {
+      "photo": "iphone16-buena-5.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N5-C5",
+      "seat": 5,
+      "n": 5,
+      "type": "word",
+      "expected": "rojo",
+      "raw": "Yojo",
+      "normalized": {
+        "kind": "value",
+        "canonical": "yojo"
+      },
+      "correct": false,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-5-B5",
+        "ms": 17,
+        "ok": true,
+        "output": "Yojo"
+      }
+    },
+    {
+      "photo": "iphone16-buena-6.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N6-C1",
+      "seat": 6,
+      "n": 1,
+      "type": "integer",
+      "expected": "0",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 11,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-6-B1",
+        "ms": 11,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "iphone16-buena-6.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N6-C2",
+      "seat": 6,
+      "n": 2,
+      "type": "fraction",
+      "expected": "5/8",
+      "raw": "5/8",
+      "normalized": {
+        "kind": "value",
+        "canonical": "5/8"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-6-B2",
+        "ms": 16,
+        "ok": true,
+        "output": "5/8"
+      }
+    },
+    {
+      "photo": "iphone16-buena-6.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N6-C3",
+      "seat": 6,
+      "n": 3,
+      "type": "decimal",
+      "expected": "10,1",
+      "raw": "10,1",
+      "normalized": {
+        "kind": "value",
+        "canonical": "10.1"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-6-B3",
+        "ms": 15,
+        "ok": true,
+        "output": "10,1"
+      }
+    },
+    {
+      "photo": "iphone16-buena-6.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N6-C4",
+      "seat": 6,
+      "n": 4,
+      "type": "percent",
+      "expected": "75%",
+      "raw": "75%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "75"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-6-B4",
+        "ms": 17,
+        "ok": true,
+        "output": "75%"
+      }
+    },
+    {
+      "photo": "iphone16-buena-6.jpg",
+      "phone": "iphone16",
+      "light": "buena",
+      "boxId": "N6-C5",
+      "seat": 6,
+      "n": 5,
+      "type": "word",
+      "expected": "sí",
+      "raw": "Si",
+      "normalized": {
+        "kind": "value",
+        "canonical": "si"
+      },
+      "correct": true,
+      "ms": 18,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-buena-6-B5",
+        "ms": 18,
+        "ok": true,
+        "output": "Si"
+      }
+    },
+    {
+      "photo": "iphone16-mala-1.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N1-C1",
+      "seat": 1,
+      "n": 1,
+      "type": "integer",
+      "expected": "7",
+      "raw": "7",
+      "normalized": {
+        "kind": "value",
+        "canonical": "7"
+      },
+      "correct": true,
+      "ms": 19,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-mala-1-B1",
+        "ms": 19,
+        "ok": true,
+        "output": "7"
+      }
+    },
+    {
+      "photo": "iphone16-mala-1.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N1-C2",
+      "seat": 1,
+      "n": 2,
+      "type": "fraction",
+      "expected": "3/4",
+      "raw": "3/4",
+      "normalized": {
+        "kind": "value",
+        "canonical": "3/4"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-mala-1-B2",
+        "ms": 17,
+        "ok": true,
+        "output": "3/4"
+      }
+    },
+    {
+      "photo": "iphone16-mala-1.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N1-C3",
+      "seat": 1,
+      "n": 3,
+      "type": "decimal",
+      "expected": "0,5",
+      "raw": "0,5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "0.5"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-mala-1-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "0,5"
+      }
+    },
+    {
+      "photo": "iphone16-mala-1.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N1-C4",
+      "seat": 1,
+      "n": 4,
+      "type": "percent",
+      "expected": "25%",
+      "raw": "25%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "25"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:52Z",
+        "id": "E7-iphone16-mala-1-B4",
+        "ms": 17,
+        "ok": true,
+        "output": "25%"
+      }
+    },
+    {
+      "photo": "iphone16-mala-1.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N1-C5",
+      "seat": 1,
+      "n": 5,
+      "type": "choice",
+      "expected": "A",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-1-B5",
+        "ms": 15,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "iphone16-mala-2.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N2-C1",
+      "seat": 2,
+      "n": 1,
+      "type": "integer",
+      "expected": "48",
+      "raw": "48",
+      "normalized": {
+        "kind": "value",
+        "canonical": "48"
+      },
+      "correct": true,
+      "ms": 18,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-2-B1",
+        "ms": 18,
+        "ok": true,
+        "output": "48"
+      }
+    },
+    {
+      "photo": "iphone16-mala-2.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N2-C2",
+      "seat": 2,
+      "n": 2,
+      "type": "fraction",
+      "expected": "1/2",
+      "raw": "1/z",
+      "normalized": {
+        "kind": "invalid",
+        "raw": "1/z"
+      },
+      "correct": false,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-2-B2",
+        "ms": 17,
+        "ok": true,
+        "output": "1/z"
+      }
+    },
+    {
+      "photo": "iphone16-mala-2.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N2-C3",
+      "seat": 2,
+      "n": 3,
+      "type": "decimal",
+      "expected": "3,25",
+      "raw": "3,25",
+      "normalized": {
+        "kind": "value",
+        "canonical": "3.25"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-2-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "3,25"
+      }
+    },
+    {
+      "photo": "iphone16-mala-2.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N2-C4",
+      "seat": 2,
+      "n": 4,
+      "type": "percent",
+      "expected": "50%",
+      "raw": "50%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "50"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-2-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "50%"
+      }
+    },
+    {
+      "photo": "iphone16-mala-2.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N2-C5",
+      "seat": 2,
+      "n": 5,
+      "type": "choice",
+      "expected": "C",
+      "raw": "C",
+      "normalized": {
+        "kind": "value",
+        "canonical": "C"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-2-B5",
+        "ms": 15,
+        "ok": true,
+        "output": "C"
+      }
+    },
+    {
+      "photo": "iphone16-mala-3.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N3-C1",
+      "seat": 3,
+      "n": 1,
+      "type": "integer",
+      "expected": "105",
+      "raw": "105",
+      "normalized": {
+        "kind": "value",
+        "canonical": "105"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-3-B1",
+        "ms": 15,
+        "ok": true,
+        "output": "105"
+      }
+    },
+    {
+      "photo": "iphone16-mala-3.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N3-C2",
+      "seat": 3,
+      "n": 2,
+      "type": "fraction",
+      "expected": "2/5",
+      "raw": "2/5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "2/5"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-3-B2",
+        "ms": 15,
+        "ok": true,
+        "output": "2/5"
+      }
+    },
+    {
+      "photo": "iphone16-mala-3.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N3-C3",
+      "seat": 3,
+      "n": 3,
+      "type": "decimal",
+      "expected": "12,5",
+      "raw": "12,5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "12.5"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-3-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "12,5"
+      }
+    },
+    {
+      "photo": "iphone16-mala-3.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N3-C4",
+      "seat": 3,
+      "n": 4,
+      "type": "percent",
+      "expected": "8%",
+      "raw": "8%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "8"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-3-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "8%"
+      }
+    },
+    {
+      "photo": "iphone16-mala-3.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N3-C5",
+      "seat": 3,
+      "n": 5,
+      "type": "choice",
+      "expected": "D",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 11,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-3-B5",
+        "ms": 11,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "iphone16-mala-4.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N4-C1",
+      "seat": 4,
+      "n": 1,
+      "type": "integer",
+      "expected": "12",
+      "raw": "12",
+      "normalized": {
+        "kind": "value",
+        "canonical": "12"
+      },
+      "correct": true,
+      "ms": 19,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-4-B1",
+        "ms": 19,
+        "ok": true,
+        "output": "12"
+      }
+    },
+    {
+      "photo": "iphone16-mala-4.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N4-C2",
+      "seat": 4,
+      "n": 2,
+      "type": "fraction",
+      "expected": "10/12",
+      "raw": "10/12",
+      "normalized": {
+        "kind": "value",
+        "canonical": "10/12"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-4-B2",
+        "ms": 17,
+        "ok": true,
+        "output": "10/12"
+      }
+    },
+    {
+      "photo": "iphone16-mala-4.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N4-C3",
+      "seat": 4,
+      "n": 3,
+      "type": "decimal",
+      "expected": "0,75",
+      "raw": "0,75",
+      "normalized": {
+        "kind": "value",
+        "canonical": "0.75"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-4-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "0,75"
+      }
+    },
+    {
+      "photo": "iphone16-mala-4.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N4-C4",
+      "seat": 4,
+      "n": 4,
+      "type": "percent",
+      "expected": "100%",
+      "raw": "100%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "100"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-4-B4",
+        "ms": 15,
+        "ok": true,
+        "output": "100%"
+      }
+    },
+    {
+      "photo": "iphone16-mala-4.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N4-C5",
+      "seat": 4,
+      "n": 5,
+      "type": "word",
+      "expected": "gato",
+      "raw": "gato",
+      "normalized": {
+        "kind": "value",
+        "canonical": "gato"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-4-B5",
+        "ms": 15,
+        "ok": true,
+        "output": "gato"
+      }
+    },
+    {
+      "photo": "iphone16-mala-5.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N5-C1",
+      "seat": 5,
+      "n": 1,
+      "type": "integer",
+      "expected": "9",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 13,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-5-B1",
+        "ms": 13,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "iphone16-mala-5.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N5-C2",
+      "seat": 5,
+      "n": 2,
+      "type": "fraction",
+      "expected": "1 1/2",
+      "raw": "11/2",
+      "normalized": {
+        "kind": "value",
+        "canonical": "11/2"
+      },
+      "correct": false,
+      "ms": 18,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-5-B2",
+        "ms": 18,
+        "ok": true,
+        "output": "11/2"
+      }
+    },
+    {
+      "photo": "iphone16-mala-5.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N5-C3",
+      "seat": 5,
+      "n": 3,
+      "type": "decimal",
+      "expected": "2,05",
+      "raw": "2,05",
+      "normalized": {
+        "kind": "value",
+        "canonical": "2.05"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-5-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "2,05"
+      }
+    },
+    {
+      "photo": "iphone16-mala-5.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N5-C4",
+      "seat": 5,
+      "n": 4,
+      "type": "percent",
+      "expected": "33%",
+      "raw": "33%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "33"
+      },
+      "correct": true,
+      "ms": 18,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-5-B4",
+        "ms": 18,
+        "ok": true,
+        "output": "33%"
+      }
+    },
+    {
+      "photo": "iphone16-mala-5.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N5-C5",
+      "seat": 5,
+      "n": 5,
+      "type": "word",
+      "expected": "rojo",
+      "raw": "rojo",
+      "normalized": {
+        "kind": "value",
+        "canonical": "rojo"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-5-B5",
+        "ms": 15,
+        "ok": true,
+        "output": "rojo"
+      }
+    },
+    {
+      "photo": "iphone16-mala-6.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N6-C1",
+      "seat": 6,
+      "n": 1,
+      "type": "integer",
+      "expected": "0",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-6-B1",
+        "ms": 15,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "iphone16-mala-6.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N6-C2",
+      "seat": 6,
+      "n": 2,
+      "type": "fraction",
+      "expected": "5/8",
+      "raw": "5/8",
+      "normalized": {
+        "kind": "value",
+        "canonical": "5/8"
+      },
+      "correct": true,
+      "ms": 18,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-6-B2",
+        "ms": 18,
+        "ok": true,
+        "output": "5/8"
+      }
+    },
+    {
+      "photo": "iphone16-mala-6.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N6-C3",
+      "seat": 6,
+      "n": 3,
+      "type": "decimal",
+      "expected": "10,1",
+      "raw": "10,1",
+      "normalized": {
+        "kind": "value",
+        "canonical": "10.1"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-6-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "10,1"
+      }
+    },
+    {
+      "photo": "iphone16-mala-6.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N6-C4",
+      "seat": 6,
+      "n": 4,
+      "type": "percent",
+      "expected": "75%",
+      "raw": "75%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "75"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-6-B4",
+        "ms": 15,
+        "ok": true,
+        "output": "75%"
+      }
+    },
+    {
+      "photo": "iphone16-mala-6.jpg",
+      "phone": "iphone16",
+      "light": "mala",
+      "boxId": "N6-C5",
+      "seat": 6,
+      "n": 5,
+      "type": "word",
+      "expected": "sí",
+      "raw": "Si",
+      "normalized": {
+        "kind": "value",
+        "canonical": "si"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-iphone16-mala-6-B5",
+        "ms": 15,
+        "ok": true,
+        "output": "Si"
+      }
+    },
+    {
+      "photo": "motog32-buena-1.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N1-C1",
+      "seat": 1,
+      "n": 1,
+      "type": "integer",
+      "expected": "7",
+      "raw": "7",
+      "normalized": {
+        "kind": "value",
+        "canonical": "7"
+      },
+      "correct": true,
+      "ms": 23,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-motog32-buena-1-B1",
+        "ms": 23,
+        "ok": true,
+        "output": "7"
+      }
+    },
+    {
+      "photo": "motog32-buena-1.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N1-C2",
+      "seat": 1,
+      "n": 2,
+      "type": "fraction",
+      "expected": "3/4",
+      "raw": "3/4",
+      "normalized": {
+        "kind": "value",
+        "canonical": "3/4"
+      },
+      "correct": true,
+      "ms": 20,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-motog32-buena-1-B2",
+        "ms": 20,
+        "ok": true,
+        "output": "3/4"
+      }
+    },
+    {
+      "photo": "motog32-buena-1.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N1-C3",
+      "seat": 1,
+      "n": 3,
+      "type": "decimal",
+      "expected": "0,5",
+      "raw": "0,5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "0.5"
+      },
+      "correct": true,
+      "ms": 18,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-motog32-buena-1-B3",
+        "ms": 18,
+        "ok": true,
+        "output": "0,5"
+      }
+    },
+    {
+      "photo": "motog32-buena-1.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N1-C4",
+      "seat": 1,
+      "n": 4,
+      "type": "percent",
+      "expected": "25%",
+      "raw": "25%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "25"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-motog32-buena-1-B4",
+        "ms": 17,
+        "ok": true,
+        "output": "25%"
+      }
+    },
+    {
+      "photo": "motog32-buena-1.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N1-C5",
+      "seat": 1,
+      "n": 5,
+      "type": "choice",
+      "expected": "A",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:53Z",
+        "id": "E7-motog32-buena-1-B5",
+        "ms": 15,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "motog32-buena-2.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N2-C1",
+      "seat": 2,
+      "n": 1,
+      "type": "integer",
+      "expected": "48",
+      "raw": "48",
+      "normalized": {
+        "kind": "value",
+        "canonical": "48"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-2-B1",
+        "ms": 16,
+        "ok": true,
+        "output": "48"
+      }
+    },
+    {
+      "photo": "motog32-buena-2.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N2-C2",
+      "seat": 2,
+      "n": 2,
+      "type": "fraction",
+      "expected": "1/2",
+      "raw": "1/z",
+      "normalized": {
+        "kind": "invalid",
+        "raw": "1/z"
+      },
+      "correct": false,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-2-B2",
+        "ms": 17,
+        "ok": true,
+        "output": "1/z"
+      }
+    },
+    {
+      "photo": "motog32-buena-2.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N2-C3",
+      "seat": 2,
+      "n": 3,
+      "type": "decimal",
+      "expected": "3,25",
+      "raw": "3,25",
+      "normalized": {
+        "kind": "value",
+        "canonical": "3.25"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-2-B3",
+        "ms": 15,
+        "ok": true,
+        "output": "3,25"
+      }
+    },
+    {
+      "photo": "motog32-buena-2.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N2-C4",
+      "seat": 2,
+      "n": 4,
+      "type": "percent",
+      "expected": "50%",
+      "raw": "50%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "50"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-2-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "50%"
+      }
+    },
+    {
+      "photo": "motog32-buena-2.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N2-C5",
+      "seat": 2,
+      "n": 5,
+      "type": "choice",
+      "expected": "C",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 11,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-2-B5",
+        "ms": 11,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "motog32-buena-3.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N3-C1",
+      "seat": 3,
+      "n": 1,
+      "type": "integer",
+      "expected": "105",
+      "raw": "105",
+      "normalized": {
+        "kind": "value",
+        "canonical": "105"
+      },
+      "correct": true,
+      "ms": 18,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-3-B1",
+        "ms": 18,
+        "ok": true,
+        "output": "105"
+      }
+    },
+    {
+      "photo": "motog32-buena-3.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N3-C2",
+      "seat": 3,
+      "n": 2,
+      "type": "fraction",
+      "expected": "2/5",
+      "raw": "2/5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "2/5"
+      },
+      "correct": true,
+      "ms": 19,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-3-B2",
+        "ms": 19,
+        "ok": true,
+        "output": "2/5"
+      }
+    },
+    {
+      "photo": "motog32-buena-3.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N3-C3",
+      "seat": 3,
+      "n": 3,
+      "type": "decimal",
+      "expected": "12,5",
+      "raw": "12,5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "12.5"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-3-B3",
+        "ms": 15,
+        "ok": true,
+        "output": "12,5"
+      }
+    },
+    {
+      "photo": "motog32-buena-3.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N3-C4",
+      "seat": 3,
+      "n": 4,
+      "type": "percent",
+      "expected": "8%",
+      "raw": "8%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "8"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-3-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "8%"
+      }
+    },
+    {
+      "photo": "motog32-buena-3.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N3-C5",
+      "seat": 3,
+      "n": 5,
+      "type": "choice",
+      "expected": "D",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 10,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-3-B5",
+        "ms": 10,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "motog32-buena-4.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N4-C1",
+      "seat": 4,
+      "n": 1,
+      "type": "integer",
+      "expected": "12",
+      "raw": "12",
+      "normalized": {
+        "kind": "value",
+        "canonical": "12"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-4-B1",
+        "ms": 17,
+        "ok": true,
+        "output": "12"
+      }
+    },
+    {
+      "photo": "motog32-buena-4.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N4-C2",
+      "seat": 4,
+      "n": 2,
+      "type": "fraction",
+      "expected": "10/12",
+      "raw": "10/12",
+      "normalized": {
+        "kind": "value",
+        "canonical": "10/12"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-4-B2",
+        "ms": 17,
+        "ok": true,
+        "output": "10/12"
+      }
+    },
+    {
+      "photo": "motog32-buena-4.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N4-C3",
+      "seat": 4,
+      "n": 3,
+      "type": "decimal",
+      "expected": "0,75",
+      "raw": "0,75",
+      "normalized": {
+        "kind": "value",
+        "canonical": "0.75"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-4-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "0,75"
+      }
+    },
+    {
+      "photo": "motog32-buena-4.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N4-C4",
+      "seat": 4,
+      "n": 4,
+      "type": "percent",
+      "expected": "100%",
+      "raw": "100%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "100"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-4-B4",
+        "ms": 15,
+        "ok": true,
+        "output": "100%"
+      }
+    },
+    {
+      "photo": "motog32-buena-4.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N4-C5",
+      "seat": 4,
+      "n": 5,
+      "type": "word",
+      "expected": "gato",
+      "raw": "gato",
+      "normalized": {
+        "kind": "value",
+        "canonical": "gato"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-4-B5",
+        "ms": 17,
+        "ok": true,
+        "output": "gato"
+      }
+    },
+    {
+      "photo": "motog32-buena-5.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N5-C1",
+      "seat": 5,
+      "n": 1,
+      "type": "integer",
+      "expected": "9",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 11,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-5-B1",
+        "ms": 11,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "motog32-buena-5.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N5-C2",
+      "seat": 5,
+      "n": 2,
+      "type": "fraction",
+      "expected": "1 1/2",
+      "raw": "11/2",
+      "normalized": {
+        "kind": "value",
+        "canonical": "11/2"
+      },
+      "correct": false,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-5-B2",
+        "ms": 17,
+        "ok": true,
+        "output": "11/2"
+      }
+    },
+    {
+      "photo": "motog32-buena-5.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N5-C3",
+      "seat": 5,
+      "n": 3,
+      "type": "decimal",
+      "expected": "2,05",
+      "raw": "2,05",
+      "normalized": {
+        "kind": "value",
+        "canonical": "2.05"
+      },
+      "correct": true,
+      "ms": 18,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-5-B3",
+        "ms": 18,
+        "ok": true,
+        "output": "2,05"
+      }
+    },
+    {
+      "photo": "motog32-buena-5.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N5-C4",
+      "seat": 5,
+      "n": 4,
+      "type": "percent",
+      "expected": "33%",
+      "raw": "33%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "33"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-5-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "33%"
+      }
+    },
+    {
+      "photo": "motog32-buena-5.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N5-C5",
+      "seat": 5,
+      "n": 5,
+      "type": "word",
+      "expected": "rojo",
+      "raw": "Yojo",
+      "normalized": {
+        "kind": "value",
+        "canonical": "yojo"
+      },
+      "correct": false,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-5-B5",
+        "ms": 17,
+        "ok": true,
+        "output": "Yojo"
+      }
+    },
+    {
+      "photo": "motog32-buena-6.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N6-C1",
+      "seat": 6,
+      "n": 1,
+      "type": "integer",
+      "expected": "0",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 10,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-6-B1",
+        "ms": 10,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "motog32-buena-6.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N6-C2",
+      "seat": 6,
+      "n": 2,
+      "type": "fraction",
+      "expected": "5/8",
+      "raw": "5/8",
+      "normalized": {
+        "kind": "value",
+        "canonical": "5/8"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-6-B2",
+        "ms": 17,
+        "ok": true,
+        "output": "5/8"
+      }
+    },
+    {
+      "photo": "motog32-buena-6.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N6-C3",
+      "seat": 6,
+      "n": 3,
+      "type": "decimal",
+      "expected": "10,1",
+      "raw": "10,1",
+      "normalized": {
+        "kind": "value",
+        "canonical": "10.1"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-6-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "10,1"
+      }
+    },
+    {
+      "photo": "motog32-buena-6.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N6-C4",
+      "seat": 6,
+      "n": 4,
+      "type": "percent",
+      "expected": "75%",
+      "raw": "75%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "75"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-6-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "75%"
+      }
+    },
+    {
+      "photo": "motog32-buena-6.jpg",
+      "phone": "motog32",
+      "light": "buena",
+      "boxId": "N6-C5",
+      "seat": 6,
+      "n": 5,
+      "type": "word",
+      "expected": "sí",
+      "raw": "Si",
+      "normalized": {
+        "kind": "value",
+        "canonical": "si"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-buena-6-B5",
+        "ms": 15,
+        "ok": true,
+        "output": "Si"
+      }
+    },
+    {
+      "photo": "motog32-mala-1.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N1-C1",
+      "seat": 1,
+      "n": 1,
+      "type": "integer",
+      "expected": "7",
+      "raw": "7",
+      "normalized": {
+        "kind": "value",
+        "canonical": "7"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-1-B1",
+        "ms": 17,
+        "ok": true,
+        "output": "7"
+      }
+    },
+    {
+      "photo": "motog32-mala-1.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N1-C2",
+      "seat": 1,
+      "n": 2,
+      "type": "fraction",
+      "expected": "3/4",
+      "raw": "3/4",
+      "normalized": {
+        "kind": "value",
+        "canonical": "3/4"
+      },
+      "correct": true,
+      "ms": 14,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-1-B2",
+        "ms": 14,
+        "ok": true,
+        "output": "3/4"
+      }
+    },
+    {
+      "photo": "motog32-mala-1.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N1-C3",
+      "seat": 1,
+      "n": 3,
+      "type": "decimal",
+      "expected": "0,5",
+      "raw": "0,5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "0.5"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-1-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "0,5"
+      }
+    },
+    {
+      "photo": "motog32-mala-1.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N1-C4",
+      "seat": 1,
+      "n": 4,
+      "type": "percent",
+      "expected": "25%",
+      "raw": "25%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "25"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-1-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "25%"
+      }
+    },
+    {
+      "photo": "motog32-mala-1.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N1-C5",
+      "seat": 1,
+      "n": 5,
+      "type": "choice",
+      "expected": "A",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 10,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-1-B5",
+        "ms": 10,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "motog32-mala-2.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N2-C1",
+      "seat": 2,
+      "n": 1,
+      "type": "integer",
+      "expected": "48",
+      "raw": "48",
+      "normalized": {
+        "kind": "value",
+        "canonical": "48"
+      },
+      "correct": true,
+      "ms": 20,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-2-B1",
+        "ms": 20,
+        "ok": true,
+        "output": "48"
+      }
+    },
+    {
+      "photo": "motog32-mala-2.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N2-C2",
+      "seat": 2,
+      "n": 2,
+      "type": "fraction",
+      "expected": "1/2",
+      "raw": "1/z",
+      "normalized": {
+        "kind": "invalid",
+        "raw": "1/z"
+      },
+      "correct": false,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-2-B2",
+        "ms": 16,
+        "ok": true,
+        "output": "1/z"
+      }
+    },
+    {
+      "photo": "motog32-mala-2.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N2-C3",
+      "seat": 2,
+      "n": 3,
+      "type": "decimal",
+      "expected": "3,25",
+      "raw": "3,25",
+      "normalized": {
+        "kind": "value",
+        "canonical": "3.25"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-2-B3",
+        "ms": 15,
+        "ok": true,
+        "output": "3,25"
+      }
+    },
+    {
+      "photo": "motog32-mala-2.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N2-C4",
+      "seat": 2,
+      "n": 4,
+      "type": "percent",
+      "expected": "50%",
+      "raw": "50%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "50"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-2-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "50%"
+      }
+    },
+    {
+      "photo": "motog32-mala-2.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N2-C5",
+      "seat": 2,
+      "n": 5,
+      "type": "choice",
+      "expected": "C",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 12,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-2-B5",
+        "ms": 12,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "motog32-mala-3.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N3-C1",
+      "seat": 3,
+      "n": 1,
+      "type": "integer",
+      "expected": "105",
+      "raw": "105",
+      "normalized": {
+        "kind": "value",
+        "canonical": "105"
+      },
+      "correct": true,
+      "ms": 19,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-3-B1",
+        "ms": 19,
+        "ok": true,
+        "output": "105"
+      }
+    },
+    {
+      "photo": "motog32-mala-3.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N3-C2",
+      "seat": 3,
+      "n": 2,
+      "type": "fraction",
+      "expected": "2/5",
+      "raw": "2/5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "2/5"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-3-B2",
+        "ms": 17,
+        "ok": true,
+        "output": "2/5"
+      }
+    },
+    {
+      "photo": "motog32-mala-3.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N3-C3",
+      "seat": 3,
+      "n": 3,
+      "type": "decimal",
+      "expected": "12,5",
+      "raw": "12,5",
+      "normalized": {
+        "kind": "value",
+        "canonical": "12.5"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:54Z",
+        "id": "E7-motog32-mala-3-B3",
+        "ms": 15,
+        "ok": true,
+        "output": "12,5"
+      }
+    },
+    {
+      "photo": "motog32-mala-3.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N3-C4",
+      "seat": 3,
+      "n": 4,
+      "type": "percent",
+      "expected": "8%",
+      "raw": "8%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "8"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-3-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "8%"
+      }
+    },
+    {
+      "photo": "motog32-mala-3.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N3-C5",
+      "seat": 3,
+      "n": 5,
+      "type": "choice",
+      "expected": "D",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 11,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-3-B5",
+        "ms": 11,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "motog32-mala-4.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N4-C1",
+      "seat": 4,
+      "n": 1,
+      "type": "integer",
+      "expected": "12",
+      "raw": "12",
+      "normalized": {
+        "kind": "value",
+        "canonical": "12"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-4-B1",
+        "ms": 16,
+        "ok": true,
+        "output": "12"
+      }
+    },
+    {
+      "photo": "motog32-mala-4.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N4-C2",
+      "seat": 4,
+      "n": 2,
+      "type": "fraction",
+      "expected": "10/12",
+      "raw": "10/12",
+      "normalized": {
+        "kind": "value",
+        "canonical": "10/12"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-4-B2",
+        "ms": 16,
+        "ok": true,
+        "output": "10/12"
+      }
+    },
+    {
+      "photo": "motog32-mala-4.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N4-C3",
+      "seat": 4,
+      "n": 3,
+      "type": "decimal",
+      "expected": "0,75",
+      "raw": "0,75",
+      "normalized": {
+        "kind": "value",
+        "canonical": "0.75"
+      },
+      "correct": true,
+      "ms": 14,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-4-B3",
+        "ms": 14,
+        "ok": true,
+        "output": "0,75"
+      }
+    },
+    {
+      "photo": "motog32-mala-4.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N4-C4",
+      "seat": 4,
+      "n": 4,
+      "type": "percent",
+      "expected": "100%",
+      "raw": "100%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "100"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-4-B4",
+        "ms": 15,
+        "ok": true,
+        "output": "100%"
+      }
+    },
+    {
+      "photo": "motog32-mala-4.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N4-C5",
+      "seat": 4,
+      "n": 5,
+      "type": "word",
+      "expected": "gato",
+      "raw": "gato",
+      "normalized": {
+        "kind": "value",
+        "canonical": "gato"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-4-B5",
+        "ms": 17,
+        "ok": true,
+        "output": "gato"
+      }
+    },
+    {
+      "photo": "motog32-mala-5.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N5-C1",
+      "seat": 5,
+      "n": 1,
+      "type": "integer",
+      "expected": "9",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-5-B1",
+        "ms": 17,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "motog32-mala-5.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N5-C2",
+      "seat": 5,
+      "n": 2,
+      "type": "fraction",
+      "expected": "1 1/2",
+      "raw": "1 1/г",
+      "normalized": {
+        "kind": "invalid",
+        "raw": "1 1/г"
+      },
+      "correct": false,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-5-B2",
+        "ms": 15,
+        "ok": true,
+        "output": "1 1/г"
+      }
+    },
+    {
+      "photo": "motog32-mala-5.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N5-C3",
+      "seat": 5,
+      "n": 3,
+      "type": "decimal",
+      "expected": "2,05",
+      "raw": "2,05",
+      "normalized": {
+        "kind": "value",
+        "canonical": "2.05"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-5-B3",
+        "ms": 16,
+        "ok": true,
+        "output": "2,05"
+      }
+    },
+    {
+      "photo": "motog32-mala-5.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N5-C4",
+      "seat": 5,
+      "n": 4,
+      "type": "percent",
+      "expected": "33%",
+      "raw": "33%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "33"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-5-B4",
+        "ms": 16,
+        "ok": true,
+        "output": "33%"
+      }
+    },
+    {
+      "photo": "motog32-mala-5.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N5-C5",
+      "seat": 5,
+      "n": 5,
+      "type": "word",
+      "expected": "rojo",
+      "raw": "rojo",
+      "normalized": {
+        "kind": "value",
+        "canonical": "rojo"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.50]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-5-B5",
+        "ms": 15,
+        "ok": true,
+        "output": "rojo"
+      }
+    },
+    {
+      "photo": "motog32-mala-6.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N6-C1",
+      "seat": 6,
+      "n": 1,
+      "type": "integer",
+      "expected": "0",
+      "raw": "",
+      "normalized": {
+        "kind": "blank"
+      },
+      "correct": false,
+      "ms": 12,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=0; confidence=[]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-6-B1",
+        "ms": 12,
+        "ok": true,
+        "output": ""
+      }
+    },
+    {
+      "photo": "motog32-mala-6.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N6-C2",
+      "seat": 6,
+      "n": 2,
+      "type": "fraction",
+      "expected": "5/8",
+      "raw": "5/8",
+      "normalized": {
+        "kind": "value",
+        "canonical": "5/8"
+      },
+      "correct": true,
+      "ms": 16,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-6-B2",
+        "ms": 16,
+        "ok": true,
+        "output": "5/8"
+      }
+    },
+    {
+      "photo": "motog32-mala-6.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N6-C3",
+      "seat": 6,
+      "n": 3,
+      "type": "decimal",
+      "expected": "10,1",
+      "raw": "10,1",
+      "normalized": {
+        "kind": "value",
+        "canonical": "10.1"
+      },
+      "correct": true,
+      "ms": 17,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-6-B3",
+        "ms": 17,
+        "ok": true,
+        "output": "10,1"
+      }
+    },
+    {
+      "photo": "motog32-mala-6.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N6-C4",
+      "seat": 6,
+      "n": 4,
+      "type": "percent",
+      "expected": "75%",
+      "raw": "75%",
+      "normalized": {
+        "kind": "value",
+        "canonical": "75"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[1.00]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-6-B4",
+        "ms": 15,
+        "ok": true,
+        "output": "75%"
+      }
+    },
+    {
+      "photo": "motog32-mala-6.jpg",
+      "phone": "motog32",
+      "light": "mala",
+      "boxId": "N6-C5",
+      "seat": 6,
+      "n": 5,
+      "type": "word",
+      "expected": "sí",
+      "raw": "Si",
+      "normalized": {
+        "kind": "value",
+        "canonical": "si"
+      },
+      "correct": true,
+      "ms": 15,
+      "device": {
+        "detail": "VNRecognizeTextRequest accurate es-ES+en-US, no language correction; observations=1; confidence=[0.30]; image=290x190; exifOrientation=1; at=2026-11-17T16:08:55Z",
+        "id": "E7-motog32-mala-6-B5",
+        "ms": 15,
+        "ok": true,
+        "output": "Si"
+      }
+    }
+  ]
+}

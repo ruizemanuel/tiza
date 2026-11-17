@@ -34,7 +34,16 @@ Risk: Nano through Firebase AI Logic (image input and structured output) reads a
 Risk: the printed slip with two QR codes is detected, rectified and cropped correctly on web and iOS, with photos from the iPhone and the Moto G32. If it is not: larger QR codes or a third one; another QR library on web.
 
 - **What was measured:** pending (task 11).
+- **What was measured (iOS, task 11):** on 2026-11-17 at 16:08 UTC, on the iPhone 16 (iOS 26.6.1) with `ios/TizaLab` built at `c1a1bc9`. The 24 photos in `eval/sets/R2/photos/` were copied unchanged to the app and run through E6 and E7 from the command line. No model was called.
+  - **Rectification:** E6 matched all 24 photos, and in all 24 the seat in the QR was the N.º in the file name. The fit residual ranged from 2.542 to 12.366 px (0.158 to 0.853 mm). The scale was 16.2 to 20.2 px/mm on the iPhone 16 photos and 12.4 to 14.1 px/mm on the Moto G32 ones. E6 reads the file's pixels without applying the EXIF orientation. The 12 photos in poor light, stored with orientation 3, matched like the rest. The four photos of seat 3 have the four largest residuals, in px and in mm.
+  - **Printed box edges:** measured on the Mac with the iPhone's fit. The same Vision call as E6 gives the QR corners, `matchSlip` from `@tiza/shared` fits them, and the web batch's detector (`measureBoxEdges`) finds the edges. On 23 photos that fit gives the residual, scale and seat E6 reported, to 3 decimals. On `motog32-buena-4` Vision on the Mac found other corners than on the iPhone (residual 5.086 px against 3.206 px), so the counts below leave it out.
+    - 1 photo has all 20 edges within 1.0 mm of the layout: `motog32-buena-5`, worst edge 0.648 mm.
+    - 1 more has every measured edge within 1.0 mm, but one edge with no stroke found: `motog32-buena-2`, 0.592 mm.
+    - 11 photos have at least one edge with no stroke found, 24 edges in all; 16 of them are in the four photos of seat 3.
+    - The worst edge was 2.738 mm, the left edge of box 1 in `iphone16-buena-1`.
+  - **Crops:** `cropBorderIntrusion`, run on the crops E6 saved on the iPhone, found a printed border inside 17 of the 120 crops, in 10 of the 24 photos.
 - **Evidence file:** pending.
+- **Evidence files (iOS):** `eval/results/R2-ios-2026-11-17.json`. For each photo it holds the E6 row as exported, the QR corners, the fit, the edges and the crop check. How it was made: `eval/sets/R2/analysis-ios/README.md`.
 - **Verdict:** pending.
 - **Design change:** pending.
 - **Observation from task 10 (not a verdict):** on two iPhone photos of one printed slip, the crops of boxes 1 to 3 include the printed right border of the box. See "QR corner order" under "Vision (task 10)" in SDK differences.
@@ -134,7 +143,16 @@ Risk: local inference through the SDK works without network with App Check enfor
 Risk: how accurate Apple's local reading is on the printed slip. It does not change the design; it decides which number is published.
 
 - **What was measured:** pending (task 11).
+- **What was measured (iOS, task 11):** E7 on the 120 crops that E6 made from the 24 R2 photos on the iPhone 16, in the same run as R2 iOS. E7 is Vision OCR: `VNRecognizeTextRequest`, accurate, Spanish and English, no language correction. Each reading and each expected value was normalized with `normalizeAnswer` and compared the way `summarizeRun` does, without accepting equivalent fractions.
+  - **Result:** 93 of 120 correct (77.5%). By type: decimal 24/24, percent 24/24, fraction 17/24, integer 15/24, word 10/12, `choice` 3/12. By phone and light: iPhone 16 24/30 in good light and 24/30 in poor light; Moto G32 22/30 in good light and 23/30 in poor light. On average, Vision took 17 ms per crop.
+  - **Empty readings:** 18. All are boxes with a single character: `9` (4 of 4 empty), `0` (4 of 4), `D` (4 of 4), `A` (3 of 4), `C` (2 of 4) and `7` (1 of 4). Of the 24 single-character boxes, 6 were read, all of them correctly.
+  - **Wrong readings with text:** 9.
+    - `1/2` was read `1/z` in all 4 photos, which does not normalize.
+    - `1 1/2` was read `11/2` twice, a different value, and `1 1/г` once (with a Cyrillic letter), which does not normalize.
+    - `rojo` was read `Yojo` twice.
+    - `sí` was read `Si` in all 4 photos. `normalizeAnswer` turns both into `si`, so those count as correct.
 - **Evidence file:** pending.
+- **Evidence file (iOS):** `eval/results/R12-ios-2026-11-17.json`, with each E7 row as exported and its normalized reading.
 - **Verdict:** pending.
 - **Design change:** pending.
 
