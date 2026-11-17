@@ -48,6 +48,8 @@ it('un casillero repetido invalida toda la respuesta de la vista', async () => {
   expect(r.failures).toEqual([
     { readerId: READER_IDS.localView, failure: 'bad_json', detail: expect.stringContaining('repetido'), ms: expect.any(Number), at: expect.any(Number) },
   ]);
+  expect(r.failures[0].detail).toContain('"7"');
+  expect(r.failures[0].detail).toContain('"9"');
 });
 it('un casillero fuera de rango invalida toda la respuesta de la vista', async () => {
   const c = scripted((_call, i) => (i < 2 ? '{"text":"7"}' : '{"answers":[{"box":0,"text":"7"},{"box":1,"text":"9"}]}'));
@@ -56,6 +58,19 @@ it('un casillero fuera de rango invalida toda la respuesta de la vista', async (
   expect(r.failures).toEqual([
     { readerId: READER_IDS.localView, failure: 'bad_json', detail: expect.stringContaining('fuera de 1..2'), ms: expect.any(Number), at: expect.any(Number) },
   ]);
+  expect(r.failures[0].detail).toContain('"7"');
+  expect(r.failures[0].detail).toContain('"9"');
+});
+it('un casillero mayor que n invalida toda la respuesta de la vista', async () => {
+  const three = { ...slip, boxes: [...slip.boxes, { n: 3, type: 'integer' as const, image: blob }] };
+  const c = scripted((_call, i) => (i < 3 ? '{"text":"7"}' : '{"answers":[{"box":1,"text":"7"},{"box":4,"text":"9"}]}'));
+  const r = await readSlip(c, 'local', three);
+  expect([...r.byBox.values()].flat().some((x) => x.readerId === READER_IDS.localView)).toBe(false);
+  expect(r.failures).toEqual([
+    { readerId: READER_IDS.localView, failure: 'bad_json', detail: expect.stringContaining('fuera de 1..3'), ms: expect.any(Number), at: expect.any(Number) },
+  ]);
+  expect(r.failures[0].detail).toContain('"7"');
+  expect(r.failures[0].detail).toContain('"9"');
 });
 it('una vista que responde solo algunos casilleros deja sin lectura a los demás y no es una falla', async () => {
   const three = { ...slip, boxes: [...slip.boxes, { n: 3, type: 'integer' as const, image: blob }] };

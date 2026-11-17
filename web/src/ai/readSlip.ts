@@ -81,13 +81,16 @@ function readerFailure(readerId: string, result: Failed, at: number, box?: numbe
   return failure;
 }
 
-/** Por qué la numeración de una respuesta de vista no sirve, o null si cada `box` está en 1..n y ninguno se repite. */
+/**
+ * Por qué la numeración de una respuesta de vista no sirve, o null si cada `box` está en 1..n y ninguno se repite.
+ * El motivo lleva la respuesta entera, para que una vista rechazada deje en la corrida lo que leyó.
+ */
 function numberingProblem(answers: ReadBoxesViewOutput['answers'], n: number): string | null {
-  const numbered = JSON.stringify(answers.map((entry) => entry.box));
+  const raw = JSON.stringify(answers);
   const seen = new Set<number>();
   for (const { box } of answers) {
-    if (box < 1 || box > n) return `casillero ${box} fuera de 1..${n}; la vista numeró ${numbered}`;
-    if (seen.has(box)) return `casillero ${box} repetido; la vista numeró ${numbered}`;
+    if (box < 1 || box > n) return `casillero ${box} fuera de 1..${n}: ${raw}`;
+    if (seen.has(box)) return `casillero ${box} repetido: ${raw}`;
     seen.add(box);
   }
   return null;
