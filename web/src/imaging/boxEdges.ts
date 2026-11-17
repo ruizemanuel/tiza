@@ -385,3 +385,92 @@ export function measureBoxEdges(photo: PixelBuffer, slipToImage: Mat3, boxCount:
   const maxMeasuredAbsMm = measured.length === 0 ? null : Math.max(...measured);
   return { boxes: out, maxAbsMm: missing > 0 ? null : maxMeasuredAbsMm, maxMeasuredAbsMm, missing };
 }
+
+/** Por lado del recorte: true si hay un borde impreso en su franja interior (ver cropBorderIntrusion). */
+export interface CropIntrusion { left: boolean; right: boolean; top: boolean; bottom: boolean }
+
+/** Ancho, en mm, de la franja interior de cada lado del recorte donde se busca un borde impreso. */
+const INTRUSION_BAND_MM = 1.5;
+/** Un borde es una línea oscura en al menos esta fracción del largo del lado: el trazo impreso cruza el recorte entero. */
+const INTRUSION_MIN_FRACTION = 0.7;
+/** Un punto de la línea es oscuro si supera en esto (oscuridad de 0 a 255) al papel de cada lado. */
+const INTRUSION_CONTRAST = 20;
+/** El papel de cada lado de la línea se toma entre estas distancias, en mm: pasado el medio trazo y el desenfoque. */
+const INTRUSION_PAPER_MM = [0.6, 1.5] as const;
+/** Hueco que la línea puede tener sin cortarse, en mm (ruido, tinta despareja). */
+const INTRUSION_MAX_GAP_MM = 0.5;
+/**
+ * Inclinación máxima de la línea respecto del lado, en grados (en pasos de 1°): con la homografía torcida, el borde
+ * entra inclinado (hasta ~6° en el recorte del casillero 1 con el QR A detectado girado 6°).
+ */
+const INTRUSION_MAX_TILT_DEG = 6;
+
+/** Un lado del recorte: `at(n, t)`, la oscuridad a `n` píxeles del lado hacia adentro y a `t` a lo largo del lado. */
+interface CropSide { length: number; depth: number; at: (n: number, t: number) => number }
+
+function minAlong(side: CropSide, t: number, from: number, to: number): number | null {
+  let min: number | null = null;
+  for (let n = Math.max(0, from); n <= Math.min(side.depth - 1, to); n++) {
+    const v = side.at(n, t);
+    if (min === null || v < min) min = v;
+  }
+  return min;
+}
+
+/**
+ * Si el lado tiene una línea casi paralela (hasta INTRUSION_MAX_TILT_DEG) dentro de su franja de INTRUSION_BAND_MM,
+ * oscura de forma continua (huecos de hasta INTRUSION_MAX_GAP_MM) en al menos INTRUSION_MIN_FRACTION del largo. Solo
+ * cuentan los puntos de la línea que caen en la franja. Un punto es oscuro si supera en INTRUSION_CONTRAST al papel de
+ * los dos lados (el más oscuro de los mínimos de cada lado, entre INTRUSION_PAPER_MM): una sombra suave sube los dos
+ * a la vez. Pegado al lado, donde no hay papel hacia afuera, se compara solo con el de adentro.
+ */
+function sideHasBorder(side: CropSide): boolean {
+  const band = Math.min(side.depth, Math.round(INTRUSION_BAND_MM * PX_PER_MM));
+  const [near, far] = INTRUSION_PAPER_MM.map((mm) => Math.round(mm * PX_PER_MM));
+  const dark = Array.from({ length: band }, (_, n) => {
+    const row = new Uint8Array(side.length);
+    for (let t = 0; t < side.length; t++) {
+      const inner = minAlong(side, t, n + near, n + far);
+      const outer = n - near >= 0 ? minAlong(side, t, n - far, n - near) : null;
+      const paper = Math.max(inner ?? -Infinity, outer ?? -Infinity);
+      row[t] = Number.isFinite(paper) && side.at(n, t) - paper >= INTRUSION_CONTRAST ? 1 : 0;
+    }
+    return row;
+  });
+  const isDark = (n: number, t: number) => n >= 0 && n < band && dark[n][t] === 1;
+  const need = Math.ceil(INTRUSION_MIN_FRACTION * side.length);
+  const maxGap = Math.round(INTRUSION_MAX_GAP_MM * PX_PER_MM);
+  const mid = (side.length - 1) / 2;
+  for (let deg = -INTRUSION_MAX_TILT_DEG; deg <= INTRUSION_MAX_TILT_DEG; deg++) {
+    const slope = Math.tan((deg * Math.PI) / 180);
+    for (let n0 = 0; n0 < band; n0++) {
+      let start = -1;
+      let last = -1;
+      for (let t = 0; t < side.length; t++) {
+        const n = n0 + (t - mid) * slope;
+        if (!isDark(Math.floor(n), t) && !isDark(Math.ceil(n), t)) continue;
+        if (start < 0 || t - last - 1 > maxGap) start = t;
+        last = t;
+        if (last - start + 1 >= need) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Testigo independiente de la homografía: qué lados de un recorte de casillero (a PX_PER_MM) tienen un borde impreso
+ * adentro, en sus INTRUSION_BAND_MM interiores. Un borde es una línea que cruza al menos el 70 % del largo del lado
+ * (ver sideHasBorder); la escritura que toca el lado, no. Mira solo los píxeles del recorte: sirve para comprobar el
+ * refinado sin depender de él.
+ */
+export function cropBorderIntrusion(crop: PixelBuffer): CropIntrusion {
+  const dark = darkness(crop);
+  const { width: w, height: h } = crop;
+  return {
+    left: sideHasBorder({ length: h, depth: w, at: (n, t) => dark[t * w + n] }),
+    right: sideHasBorder({ length: h, depth: w, at: (n, t) => dark[t * w + (w - 1 - n)] }),
+    top: sideHasBorder({ length: w, depth: h, at: (n, t) => dark[n * w + t] }),
+    bottom: sideHasBorder({ length: w, depth: h, at: (n, t) => dark[(h - 1 - n) * w + t] }),
+  };
+}

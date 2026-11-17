@@ -1,6 +1,7 @@
 import { normalizeAnswer, type AnswerType, type Mat3, type QrDetection } from '@tiza/shared';
-import type { BoxEdges } from '../imaging/boxEdges';
+import type { BoxEdges, CropIntrusion } from '../imaging/boxEdges';
 import type { RectifyFailure, RectifyResult } from '../imaging/rectifySlip';
+import type { RefineFailure, Refinement } from '../imaging/refine';
 import type { BenchSlip } from './runBench';
 
 /**
@@ -20,14 +21,33 @@ export const RECTIFY_REASONS: Record<RectifyFailure, string> = {
   too_small: 'la foto está tomada de muy lejos (menos de 5 px por mm)',
 };
 
-/** El paso en que falló una foto: decodificarla, detectar los QR, enderezarla, medir los bordes o armar las imágenes. */
-export type BatchStep = 'decode' | 'detect' | 'rectify' | 'edges' | 'images';
+/** Por qué no se refinó una tira, para mostrar. */
+export const REFINE_REASONS: Record<RefineFailure, string> = {
+  too_few_vertices: 'menos de 8 vértices de casillero con sus dos bordes medidos',
+  too_few_boxes: 'vértices en menos de 3 casilleros',
+  no_first_boxes: 'ningún vértice en los dos primeros casilleros',
+  no_last_boxes: 'ningún vértice en los dos últimos casilleros',
+  degenerate: 'el ajuste no tiene solución',
+};
+
+/**
+ * Las dos versiones de cada tira enderezada: `raw`, con la homografía de los QR; `refined`, con la refinada con los
+ * bordes impresos (si no se pudo refinar, la de los QR). La corrida de lectura usa una de las dos.
+ */
+export type Rectification = 'raw' | 'refined';
+
+/**
+ * El paso en que falló una foto: decodificarla, detectar los QR, enderezarla, medir los bordes y los recortes con la
+ * homografía de los QR, refinar y volver a medir, o armar las imágenes.
+ */
+export type BatchStep = 'decode' | 'detect' | 'rectify' | 'edges' | 'refine' | 'images';
 
 const STEP_LABELS: Record<BatchStep, string> = {
   decode: 'decodificar la foto',
   detect: 'detectar los QR',
   rectify: 'enderezar la tira',
   edges: 'medir los bordes',
+  refine: 'refinar con los bordes impresos',
   images: 'armar las imágenes',
 };
 
@@ -41,6 +61,26 @@ export const READER_IMAGES = {
 
 const ANSWER_TYPES: AnswerType[] = ['integer', 'decimal', 'fraction', 'percent', 'choice', 'word'];
 const NAME_SEAT = /-([1-9][0-9]?)\.[A-Za-z0-9]+$/;
+
+/**
+ * Lo medido sobre una versión de la tira: la matriz de la que salen sus recortes, los bordes impresos medidos con ella
+ * (`measureBoxEdges`) y, por recorte, los lados con un borde impreso adentro (`cropBorderIntrusion`).
+ * `maxEdgeOffsetMm`: `boxEdges.maxAbsMm`, la regla de R2 por foto (null si algún borde quedó sin trazo).
+ * `maxMeasuredEdgeOffsetMm`: `boxEdges.maxMeasuredAbsMm`, el peor de los bordes medidos. `missingEdges`:
+ * `boxEdges.missing`. `cropsWithIntrusion`: recortes con algún lado marcado. null: no se pudo medir.
+ */
+export interface VersionRecord {
+  slipToImage: Mat3;
+  boxEdges: BoxEdges | null;
+  maxEdgeOffsetMm: number | null;
+  maxMeasuredEdgeOffsetMm: number | null;
+  missingEdges: number | null;
+  cropIntrusion: CropIntrusion[] | null;
+  cropsWithIntrusion: number | null;
+}
+
+/** La versión refinada, con lo que dio `refineFromBoxEdges`. */
+export interface RefinedRecord extends VersionRecord { refinement: Refinement }
 
 /** Lo que el modo lote guarda de cada foto, sin imágenes. */
 export interface BatchPhoto {
@@ -59,11 +99,8 @@ export interface BatchPhoto {
   seatMatchesName: boolean | null; // null si no se enderezó o el nombre no trae N.º
   scalePxPerMm: number | null;
   residualPx: number | null;
-  slipToImage: Mat3 | null;
-  boxEdges: BoxEdges | null;
-  maxEdgeOffsetMm: number | null; // `boxEdges.maxAbsMm`, la regla de R2 por foto: null si algún borde quedó sin trazo
-  maxMeasuredEdgeOffsetMm: number | null; // `boxEdges.maxMeasuredAbsMm`: el peor de los bordes medidos
-  missingEdges: number | null; // `boxEdges.missing`; null si no se midieron los bordes
+  raw: VersionRecord | null; // homografía de los QR; null si no se enderezó
+  refined: RefinedRecord | null; // homografía refinada; null si no se enderezó o falló el paso `refine`
 }
 
 /** El N.º del final del nombre (`-<1..99>.<ext>`), o null. */
@@ -77,12 +114,29 @@ function emptyRecord(photo: string): BatchPhoto {
   const nameSeat = seatFromName(photo);
   return {
     photo, width: null, height: null, detectMs: null, qr: [], ok: false, reason: null, error: null, errorStep: null,
-    ticketId: null, seat: null, nameSeat, seatMatchesName: null, scalePxPerMm: null, residualPx: null, slipToImage: null,
-    boxEdges: null, maxEdgeOffsetMm: null, maxMeasuredEdgeOffsetMm: null, missingEdges: null,
+    ticketId: null, seat: null, nameSeat, seatMatchesName: null, scalePxPerMm: null, residualPx: null, raw: null, refined: null,
   };
 }
 
-/** El registro de una foto leída. `boxEdges` es el de `measureBoxEdges` si la tira se enderezó y se midió. */
+/** Lo medido sobre una versión: `boxEdges` de `measureBoxEdges` y `cropIntrusion` de `cropBorderIntrusion`, o null. */
+export function versionRecord(slipToImage: Mat3, boxEdges: BoxEdges | null, cropIntrusion: CropIntrusion[] | null): VersionRecord {
+  return {
+    slipToImage,
+    boxEdges,
+    maxEdgeOffsetMm: boxEdges === null ? null : boxEdges.maxAbsMm,
+    maxMeasuredEdgeOffsetMm: boxEdges === null ? null : boxEdges.maxMeasuredAbsMm,
+    missingEdges: boxEdges === null ? null : boxEdges.missing,
+    cropIntrusion,
+    cropsWithIntrusion: cropIntrusion === null ? null : cropIntrusion.filter((c) => c.left || c.right || c.top || c.bottom).length,
+  };
+}
+
+/** La versión refinada: el resultado del refinado primero, y lo medido con su matriz. */
+export function refinedRecord(refinement: Refinement, version: VersionRecord): RefinedRecord {
+  return { refinement, ...version };
+}
+
+/** El registro de una foto leída. Si la tira se enderezó, `raw` y `refined` son sus dos versiones medidas. */
 export function photoRecord(input: {
   photo: string;
   width: number;
@@ -90,12 +144,13 @@ export function photoRecord(input: {
   detectMs: number;
   detections: QrDetection[];
   result: RectifyResult;
-  boxEdges: BoxEdges | null;
+  raw: VersionRecord | null;
+  refined: RefinedRecord | null;
 }): BatchPhoto {
-  const { photo, width, height, detectMs, detections, result, boxEdges } = input;
+  const { photo, width, height, detectMs, detections, result, raw, refined } = input;
   const read = { ...emptyRecord(photo), width, height, detectMs, qr: detections };
   if (!result.ok) return { ...read, reason: result.reason };
-  const { ticketId, seat, scalePxPerMm, residualPx, slipToImage } = result.slip;
+  const { ticketId, seat, scalePxPerMm, residualPx } = result.slip;
   return {
     ...read,
     ok: true,
@@ -104,11 +159,8 @@ export function photoRecord(input: {
     seatMatchesName: read.nameSeat === null ? null : read.nameSeat === seat,
     scalePxPerMm,
     residualPx,
-    slipToImage,
-    boxEdges,
-    maxEdgeOffsetMm: boxEdges === null ? null : boxEdges.maxAbsMm,
-    maxMeasuredEdgeOffsetMm: boxEdges === null ? null : boxEdges.maxMeasuredAbsMm,
-    missingEdges: boxEdges === null ? null : boxEdges.missing,
+    raw,
+    refined,
   };
 }
 
@@ -122,20 +174,46 @@ export function errorRecord(
   return { ...emptyRecord(photo), ...known, error: message, errorStep: step };
 }
 
-/** El registro con la falla de un paso posterior (`edges` o `images`): conserva ticket, N.º, escala y lo demás. */
+/**
+ * El registro con la falla de un paso posterior (`edges`, `refine` o `images`): conserva ticket, N.º, escala y lo
+ * demás. Queda la última falla: `images` va último, y sin imágenes la tira no se lee.
+ */
 export function withFailure(record: BatchPhoto, step: BatchStep, message: string): BatchPhoto {
   return { ...record, error: message, errorStep: step };
 }
 
+/** Cumple el tope de R2: todos los bordes medidos y a no más de R2_MAX_EDGE_OFFSET_MM (un borde sin trazo no cumple). */
+function withinEdgeLimit(v: VersionRecord | null): v is VersionRecord {
+  return v !== null && v.maxEdgeOffsetMm !== null && v.maxEdgeOffsetMm <= R2_MAX_EDGE_OFFSET_MM;
+}
+
 /**
- * El JSON del lote. `summary`, sobre las fotos enderezadas: con el N.º del nombre; que cumplen el tope de R2 (todos
- * los bordes medidos y a no más de R2_MAX_EDGE_OFFSET_MM: un borde sin trazo no cumple); con algún borde sin trazo;
- * sin medición de bordes (falló el paso); el total de bordes sin trazo; y el peor borde medido de todas (null si no
- * se midió ninguno).
+ * El resumen de una versión sobre las fotos enderezadas (`null`: la foto no tiene esa versión): que cumplen el tope de
+ * R2; con algún borde sin trazo; sin medición de bordes; el total de bordes sin trazo; el peor borde medido de todas
+ * (null si no se midió ninguno); con algún recorte con borde impreso adentro; el total de esos recortes; sin el control
+ * de los recortes; y que cumplen el tope sin ningún recorte con borde.
+ */
+function versionSummary(versions: (VersionRecord | null)[]) {
+  const measured = versions.map((v) => v?.maxMeasuredEdgeOffsetMm ?? null).filter((v) => v !== null);
+  return {
+    photosWithinEdgeLimit: versions.filter(withinEdgeLimit).length,
+    photosWithMissingEdges: versions.filter((v) => (v?.missingEdges ?? 0) > 0).length,
+    photosWithoutEdges: versions.filter((v) => v === null || v.boxEdges === null).length,
+    missingEdges: versions.reduce((sum, v) => sum + (v?.missingEdges ?? 0), 0),
+    worstEdgeOffsetMm: measured.length === 0 ? null : Math.max(...measured),
+    photosWithIntrusion: versions.filter((v) => (v?.cropsWithIntrusion ?? 0) > 0).length,
+    cropsWithIntrusion: versions.reduce((sum, v) => sum + (v?.cropsWithIntrusion ?? 0), 0),
+    photosWithoutIntrusionCheck: versions.filter((v) => v === null || v.cropIntrusion === null).length,
+    photosWithinLimitWithoutIntrusion: versions.filter(withinEdgeLimit).filter((v) => v.cropsWithIntrusion === 0).length,
+  };
+}
+
+/**
+ * El JSON del lote. `summary`, sobre las fotos enderezadas: con el N.º del nombre, y el resumen de cada versión (ver
+ * versionSummary); el de la refinada dice además cuántas se pudieron refinar.
  */
 export function batchFile(photos: BatchPhoto[], boxCount: number, createdAt: string) {
   const ok = photos.filter((p) => p.ok);
-  const measured = ok.map((p) => p.maxMeasuredEdgeOffsetMm).filter((v) => v !== null);
   return {
     kind: 'slip-batch' as const,
     layoutId: 'T1' as const,
@@ -146,11 +224,11 @@ export function batchFile(photos: BatchPhoto[], boxCount: number, createdAt: str
       photos: photos.length,
       rectified: ok.length,
       seatMatchesName: ok.filter((p) => p.seatMatchesName === true).length,
-      photosWithinEdgeLimit: ok.filter((p) => p.maxEdgeOffsetMm !== null && p.maxEdgeOffsetMm <= R2_MAX_EDGE_OFFSET_MM).length,
-      photosWithMissingEdges: ok.filter((p) => (p.missingEdges ?? 0) > 0).length,
-      photosWithoutEdges: ok.filter((p) => p.boxEdges === null).length,
-      missingEdges: ok.reduce((sum, p) => sum + (p.missingEdges ?? 0), 0),
-      worstEdgeOffsetMm: measured.length === 0 ? null : Math.max(...measured),
+      raw: versionSummary(ok.map((p) => p.raw)),
+      refined: {
+        refinedPhotos: ok.filter((p) => p.refined?.refinement.refined === true).length,
+        ...versionSummary(ok.map((p) => p.refined)),
+      },
     },
     photos,
   };
@@ -185,7 +263,8 @@ export function expectedBoxes(file: ExpectedFile, ticketId: string, seat: number
   return { ok: true, boxes: boxes.map((b) => ({ id: b.id, expected: b.expected, type: b.type as AnswerType })) };
 }
 
-export interface PlannedSlip { photo: string; seat: number; boxes: ExpectedBox[] }
+/** `refined`: los recortes que se leen salen de la homografía refinada (si no, de la de los QR). */
+export interface PlannedSlip { photo: string; seat: number; boxes: ExpectedBox[]; refined: boolean }
 
 /** Para mostrar: «falló <paso>: <mensaje>». */
 export function failureText(p: BatchPhoto): string | null {
@@ -193,11 +272,12 @@ export function failureText(p: BatchPhoto): string | null {
 }
 
 /**
- * Las tiras a leer: las fotos enderezadas, con sus imágenes, cuyo ticket y N.º están en el archivo, en el orden del
- * lote. Una falla al medir los bordes no impide leer. Las demás van a `skipped` con su motivo: ninguna foto se saltea
- * en silencio.
+ * Las tiras a leer con la versión `version`: las fotos enderezadas, con sus imágenes y esa versión, cuyo ticket y N.º
+ * están en el archivo, en el orden del lote. Una falla al medir los bordes no impide leer; sin la versión refinada
+ * (falló el paso `refine`), la foto se lee solo con `raw`. Las demás van a `skipped` con su motivo: ninguna foto se
+ * saltea en silencio.
  */
-export function planRun(photos: BatchPhoto[], file: ExpectedFile, boxCount: number):
+export function planRun(photos: BatchPhoto[], file: ExpectedFile, boxCount: number, version: Rectification):
   { slips: PlannedSlip[]; skipped: { photo: string; reason: string }[] } {
   const slips: PlannedSlip[] = [];
   const skipped: { photo: string; reason: string }[] = [];
@@ -205,9 +285,11 @@ export function planRun(photos: BatchPhoto[], file: ExpectedFile, boxCount: numb
     const failure = failureText(p);
     if (failure !== null && (!p.ok || p.errorStep === 'images')) skipped.push({ photo: p.photo, reason: failure });
     else if (!p.ok || p.ticketId === null || p.seat === null) skipped.push({ photo: p.photo, reason: `no se enderezó: ${p.reason}` });
+    else if (version === 'refined' && p.refined === null) skipped.push({ photo: p.photo, reason: failure ?? 'sin la versión refinada' });
     else {
       const match = expectedBoxes(file, p.ticketId, p.seat, boxCount);
-      if (match.ok) slips.push({ photo: p.photo, seat: p.seat, boxes: match.boxes });
+      const refined = version === 'refined' && p.refined?.refinement.refined === true;
+      if (match.ok) slips.push({ photo: p.photo, seat: p.seat, boxes: match.boxes, refined });
       else skipped.push({ photo: p.photo, reason: match.reason });
     }
   }

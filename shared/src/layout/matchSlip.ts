@@ -4,20 +4,24 @@ import { decodeQr, type QrPayload } from './qrPayload';
 
 export interface QrDetection { text: string; corners: Point[] }   // esquinas en píxeles de la foto, TL, TR, BR, BL del símbolo
 export type MatchFailure = 'no_qr' | 'bad_payload' | 'one_qr' | 'multiple_slips' | 'bad_geometry';
-/** `residualPx`: mayor distancia, en píxeles de la foto, entre una esquina detectada y su esquina del diseño proyectada. */
-export interface SlipMatch { ticketId: string; seat: number; slipToImage: Mat3; residualPx: number }
+/** Un par del ajuste: un punto de la tira en mm y dónde está en la foto, en píxeles. */
+export type Correspondence = { from: Point; to: Point };
+/**
+ * `residualPx`: mayor distancia, en píxeles de la foto, entre una esquina detectada y su esquina del diseño proyectada.
+ * `correspondences`: los 8 pares que se ajustaron, las 4 esquinas de A y después las de B (TL, TR, BR, BL); el refinado
+ * con los bordes impresos los vuelve a usar.
+ */
+export interface SlipMatch { ticketId: string; seat: number; slipToImage: Mat3; residualPx: number; correspondences: Correspondence[] }
 
 /** Tope grueso de `residualPx / escala`, en mm de la tira: igual a `cropInset`; con más, el recorte pisa el borde impreso. */
 export const MAX_RESIDUAL_MM = 1.5;
-
-type Pair = { from: Point; to: Point };
 
 function isFinitePoint(p: unknown): boolean {
   return typeof p === 'object' && p !== null && Number.isFinite((p as Point).x) && Number.isFinite((p as Point).y);
 }
 
 /** Pares mm → píxeles de las cuatro esquinas de un QR; null si no son 4 esquinas finitas. */
-function cornerPairs(layout: SlipLayout, d: QrDetection, corner: 'A' | 'B'): Pair[] | null {
+function cornerPairs(layout: SlipLayout, d: QrDetection, corner: 'A' | 'B'): Correspondence[] | null {
   const corners: unknown = d.corners;
   if (!Array.isArray(corners) || corners.length !== 4 || !corners.every(isFinitePoint)) return null;
   return qrCorners(layout, corner).map((from, i) => ({ from, to: d.corners[i] }));
@@ -30,7 +34,7 @@ function perimeter(c: Point[]): number {
   return s;
 }
 
-function solve(pairs: Pair[]): Mat3 | null {
+function solve(pairs: Correspondence[]): Mat3 | null {
   try {
     return solveHomography(pairs);
   } catch {
@@ -77,5 +81,5 @@ export function matchSlip(layout: SlipLayout, detections: QrDetection[]):
   }
   // Tope grueso: esquinas en otro orden o colapsadas, no ruido.
   if (!Number.isFinite(residualPx) || residualPx / scale > MAX_RESIDUAL_MM) return { ok: false, reason: 'bad_geometry' };
-  return { ok: true, slip: { ticketId, seat, slipToImage, residualPx } };
+  return { ok: true, slip: { ticketId, seat, slipToImage, residualPx, correspondences: pairs } };
 }

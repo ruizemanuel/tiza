@@ -27,6 +27,11 @@ it('devuelve la matriz de matchSlip', () => {
   const m = matchSlip(LAYOUT_T1, detections);
   expect(r.ok && m.ok && r.slip.slipToImage).toEqual(m.ok && m.slip.slipToImage);
   expect(r.ok && r.slip.slipToImage.map((v, i) => Math.abs(v - h[i]) < 1e-6)).toEqual(Array(9).fill(true));
+  // Sin { refine: true } no se refina: es lo que usa el producto hasta la tarea 12.
+  expect(r.ok && r.slip.refinement).toBeNull();
+  const same = rectifyFromDetections(paintSlip(h), detections, 5, { refine: false });
+  expect(same.ok && same.slip.slipToImage).toEqual(m.ok && m.slip.slipToImage);
+  expect(same.ok && same.slip.refinement).toBeNull();
 });
 it('rechaza una foto tomada de muy lejos', () => {
   const h: Mat3 = [3, 0, 50, 0, 3, 70, 0, 0, 1];

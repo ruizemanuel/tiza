@@ -62,3 +62,12 @@ it('endereza la foto cabeza abajo a la misma tira', () => {
   expect(r.ok && [r.slip.ticketId, r.slip.seat]).toEqual(['TEST0001', 17]);
   expect(r.ok && applyHomography(r.slip.slipToImage, { x: 8, y: 69 })).toEqual({ x: expect.closeTo(2948, 6), y: expect.closeTo(534, 6) });
 });
+it('devuelve los 8 pares que ajustó: las esquinas del diseño de A y de B contra las detectadas', () => {
+  const noisyA = noisy(a17, 0);
+  const noisyB = noisy(b17, 4);
+  const r = matchSlip(LAYOUT_T1, [noisyB, det('https://example.com', 'A'), noisyA]);
+  expect(r.ok && r.slip.correspondences).toEqual([
+    ...qrCorners(LAYOUT_T1, 'A').map((from, i) => ({ from, to: noisyA.corners[i] })),
+    ...qrCorners(LAYOUT_T1, 'B').map((from, i) => ({ from, to: noisyB.corners[i] })),
+  ]);
+});

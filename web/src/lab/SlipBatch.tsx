@@ -3,11 +3,12 @@ import { LAYOUT_T1, summarizeRun, type EquivalenceOptions, type QrDetection } fr
 import r2Expected from '../../../eval/sets/R2/expected.json';
 import type { ModelClient } from '../ai/modelClient';
 import { CLOUD_MODELS } from '../ai/runTask';
-import { measureBoxEdges, type BoxEdgeOffsets } from '../imaging/boxEdges';
+import { cropBorderIntrusion, measureBoxEdges, type BoxEdgeOffsets, type CropIntrusion } from '../imaging/boxEdges';
 import { detectQrs } from '../imaging/detectQr';
 import { composeMontage } from '../imaging/montage';
 import { fileToPixelBuffer, toJpegBlob, type PixelBuffer } from '../imaging/pixelBuffer';
-import { rectifyFromDetections, type RectifyResult } from '../imaging/rectifySlip';
+import { rectifyFromDetections, type RectifiedSlip, type RectifyResult } from '../imaging/rectifySlip';
+import type { Refinement } from '../imaging/refine';
 import { BlobImage, RunRows, RunSettings, RunSummary } from './BenchView';
 import {
   DEFAULT_PAUSE_S,
@@ -22,6 +23,7 @@ import { runBench, type BenchProgress } from './runBench';
 import {
   READER_IMAGES,
   RECTIFY_REASONS,
+  REFINE_REASONS,
   R2_MAX_EDGE_OFFSET_MM,
   batchFile,
   errorRecord,
@@ -29,10 +31,16 @@ import {
   failureText,
   photoRecord,
   planRun,
+  refinedRecord,
   toBenchSlip,
+  versionRecord,
   withFailure,
   type BatchPhoto,
+  type BatchStep,
+  type Rectification,
+  type RefinedRecord,
   type SlipImages,
+  type VersionRecord,
 } from './photoBatch';
 
 // Los mismos valores que /lab/print: de 3 a maxBoxes casilleros.
@@ -42,15 +50,20 @@ const COUNTS = Array.from({ length: LAYOUT_T1.maxBoxes - MIN_BOXES + 1 }, (_, i)
 const EQUIVALENCE: EquivalenceOptions = { acceptEquivalentFractions: false };
 const PROBLEMS = expectedProblems(r2Expected);
 const EDGES = ['left', 'right', 'top', 'bottom'] as const;
+const SIDE_NAMES: Record<keyof CropIntrusion, string> = { left: 'izq.', right: 'der.', top: 'sup.', bottom: 'inf.' };
+const RED: CSSProperties = { color: '#c62828', fontWeight: 'bold' };
 
-/** Una foto del lote: su registro y, si se enderezó, sus imágenes en JPEG. La foto entera no se guarda. */
-interface BatchItem { record: BatchPhoto; images: SlipImages | null }
+/** Las imágenes de una foto enderezada, de cada versión, en JPEG. La foto entera no se guarda. */
+interface VersionImages { raw: SlipImages; refined: SlipImages | null }
+interface BatchItem { record: BatchPhoto; images: VersionImages | null }
 
 interface RunRecord extends BenchRunRecord {
   set: 'R2';
   boxCount: number;
   images: typeof READER_IMAGES;
+  rectification: Rectification; // la versión de los recortes y la vista que se leyeron
   photos: string[];
+  readWithQrHomography: string[]; // fotos cuyos recortes salieron de la homografía de los QR: todas con raw; con refined, las que no se refinaron
   skipped: { photo: string; reason: string }[];
 }
 
@@ -60,10 +73,27 @@ type Prep =
   | { state: 'done'; ms: number }
   | { state: 'error'; message: string };
 
+/** Lo medido sobre una versión: los bordes impresos con su matriz y los lados con borde de cada recorte. Puede lanzar. */
+function measureVersion(photo: PixelBuffer, slip: RectifiedSlip, boxCount: number): VersionRecord {
+  return versionRecord(slip.slipToImage, measureBoxEdges(photo, slip.slipToImage, boxCount), slip.boxes.map(cropBorderIntrusion));
+}
+
+/** Los recortes, la vista y el montaje invertido de una versión, en JPEG. */
+async function slipImages({ boxes, boxesView }: RectifiedSlip): Promise<SlipImages> {
+  const reversedOrder = boxes.map((_, k) => boxes.length - 1 - k);
+  const [crops, view, reversed] = await Promise.all([
+    Promise.all(boxes.map((b) => toJpegBlob(b))),
+    toJpegBlob(boxesView),
+    toJpegBlob(composeMontage(boxes, reversedOrder)),
+  ]);
+  return { boxes: crops, view, reversed };
+}
+
 /**
- * Lee una foto: QR, enderezado, bordes impresos y las imágenes que van al modelo (ver READER_IMAGES). Nunca lanza: la
- * excepción de un paso queda en el registro con el paso. Antes de enderezar, el registro guarda lo que se sabía; después,
- * guarda ticket, N.º y escala, y una falla al medir los bordes no impide armar las imágenes.
+ * Lee una foto: QR, enderezado con la homografía de los QR (`raw`) y con la refinada con los bordes impresos
+ * (`refined`), lo medido sobre cada una (ver measureVersion) y las imágenes que van al modelo (ver READER_IMAGES).
+ * Nunca lanza: la excepción de un paso queda en el registro con el paso. Antes de enderezar, el registro guarda lo que
+ * se sabía; después, guarda ticket, N.º y escala, y una falla al medir o al refinar no impide armar las imágenes.
  */
 async function processPhoto(file: File, boxCount: number): Promise<BatchItem> {
   const name = file.name;
@@ -89,24 +119,42 @@ async function processPhoto(file: File, boxCount: number): Promise<BatchItem> {
   } catch (e) {
     return { record: errorRecord(name, 'rectify', describe(e), { ...size, detectMs, qr: detections }), images: null };
   }
-  if (!result.ok) return { record: photoRecord({ photo: name, ...size, detectMs, detections, result, boxEdges: null }), images: null };
+  const read = { photo: name, ...size, detectMs, detections, result };
+  if (!result.ok) return { record: photoRecord({ ...read, raw: null, refined: null }), images: null };
 
-  let record: BatchPhoto;
+  const rawSlip = result.slip;
+  let failure: [BatchStep, string] | null = null;
+  let raw: VersionRecord;
   try {
-    const boxEdges = measureBoxEdges(photo, result.slip.slipToImage, boxCount);
-    record = photoRecord({ photo: name, ...size, detectMs, detections, result, boxEdges });
+    raw = measureVersion(photo, rawSlip, boxCount);
   } catch (e) {
-    record = withFailure(photoRecord({ photo: name, ...size, detectMs, detections, result, boxEdges: null }), 'edges', describe(e));
+    raw = versionRecord(rawSlip.slipToImage, null, null);
+    failure = ['edges', describe(e)];
   }
+
+  let refinedRun: { slip: RectifiedSlip; refinement: Refinement } | null = null;
   try {
-    const { boxes, boxesView } = result.slip;
-    const reversedOrder = boxes.map((_, k) => boxes.length - 1 - k);
-    const [crops, view, reversed] = await Promise.all([
-      Promise.all(boxes.map((b) => toJpegBlob(b))),
-      toJpegBlob(boxesView),
-      toJpegBlob(composeMontage(boxes, reversedOrder)),
-    ]);
-    return { record, images: { boxes: crops, view, reversed } };
+    const r = rectifyFromDetections(photo, detections, boxCount, { refine: true });
+    if (!r.ok) throw new Error(`con refine no se enderezó: ${r.reason}`);
+    if (r.slip.refinement === null) throw new Error('con refine no hay refinado');
+    refinedRun = { slip: r.slip, refinement: r.slip.refinement };
+  } catch (e) {
+    failure = ['refine', describe(e)];
+  }
+  let refined: RefinedRecord | null = null;
+  if (refinedRun) {
+    try {
+      refined = refinedRecord(refinedRun.refinement, measureVersion(photo, refinedRun.slip, boxCount));
+    } catch (e) {
+      refined = refinedRecord(refinedRun.refinement, versionRecord(refinedRun.slip.slipToImage, null, null));
+      failure = ['refine', describe(e)];
+    }
+  }
+
+  const record = failure ? withFailure(photoRecord({ ...read, raw, refined }), ...failure) : photoRecord({ ...read, raw, refined });
+  try {
+    const [rawImages, refinedImages] = await Promise.all([slipImages(rawSlip), refinedRun ? slipImages(refinedRun.slip) : null]);
+    return { record, images: { raw: rawImages, refined: refinedImages } };
   } catch (e) {
     return { record: withFailure(record, 'images', describe(e)), images: null };
   }
@@ -137,7 +185,22 @@ function mm(v: number | null, digits = 2): string {
 
 /** En rojo lo que no cumple R2: más de R2_MAX_EDGE_OFFSET_MM, o sin medir. */
 function edgeStyle(v: number | null): CSSProperties | undefined {
-  return v === null || Math.abs(v) > R2_MAX_EDGE_OFFSET_MM ? { color: '#c62828', fontWeight: 'bold' } : undefined;
+  return v === null || Math.abs(v) > R2_MAX_EDGE_OFFSET_MM ? RED : undefined;
+}
+
+/** En rojo un recorte con borde impreso adentro, o sin el control. */
+function intrusionStyle(n: number | null): CSSProperties | undefined {
+  return n === null || n > 0 ? RED : undefined;
+}
+
+function sidesText(c: CropIntrusion): string {
+  return EDGES.filter((side) => c[side]).map((side) => SIDE_NAMES[side]).join(' ');
+}
+
+function refinementText(r: Refinement): string {
+  return r.refined
+    ? `sí · ${r.vertices} vértices (${r.rejected} rechazados) en los casilleros ${r.boxesUsed.join(', ')} · RMS ${mm(r.residualMm, 3)} mm`
+    : `no (pasada ${r.pass}): ${REFINE_REASONS[r.reason]} · ${r.vertices} vértices en los casilleros ${r.boxesUsed.join(', ') || '–'}`;
 }
 
 function SeatCheck({ r }: { r: BatchPhoto }) {
@@ -145,11 +208,35 @@ function SeatCheck({ r }: { r: BatchPhoto }) {
   return r.seatMatchesName ? <> (= nombre)</> : <strong style={{ color: '#c62828' }}> (el nombre dice {r.nameSeat})</strong>;
 }
 
+/** Las tres celdas de una versión en la tabla: el peor borde, los bordes sin trazo y los recortes con borde adentro. */
+function VersionCells({ v }: { v: VersionRecord | null }) {
+  if (v === null) return <><td>–</td><td>–</td><td>–</td></>;
+  return (
+    <>
+      <td style={edgeStyle(v.maxEdgeOffsetMm)}>
+        {mm(v.maxEdgeOffsetMm)}
+        {v.maxEdgeOffsetMm === null && v.maxMeasuredEdgeOffsetMm !== null && <> (medidos: {mm(v.maxMeasuredEdgeOffsetMm)})</>}
+      </td>
+      <td>{v.missingEdges ?? '–'}</td>
+      <td style={intrusionStyle(v.cropsWithIntrusion)}>{v.cropsWithIntrusion ?? '–'}</td>
+    </>
+  );
+}
+
 function BatchTable({ items }: { items: BatchItem[] }) {
   return (
     <table>
       <thead>
-        <tr><th>Foto</th><th>Resultado</th><th>N.º</th><th>px/mm</th><th>Residuo (mm)</th><th>Máx. borde (mm)</th><th>Sin trazo</th></tr>
+        <tr>
+          <th colSpan={5} />
+          <th colSpan={3}>raw (QR)</th>
+          <th colSpan={4}>refined (bordes impresos)</th>
+        </tr>
+        <tr>
+          <th>Foto</th><th>Resultado</th><th>N.º</th><th>px/mm</th><th>Residuo QR (mm)</th>
+          <th>Máx. borde (mm)</th><th>Sin trazo</th><th>Recortes con borde</th>
+          <th>Refinada</th><th>Máx. borde (mm)</th><th>Sin trazo</th><th>Recortes con borde</th>
+        </tr>
       </thead>
       <tbody>
         {items.map(({ record: r }) => (
@@ -162,11 +249,15 @@ function BatchTable({ items }: { items: BatchItem[] }) {
             <td>{r.seat ?? '–'}<SeatCheck r={r} /></td>
             <td>{mm(r.scalePxPerMm)}</td>
             <td>{r.residualPx === null || r.scalePxPerMm === null ? '–' : mm(r.residualPx / r.scalePxPerMm, 3)}</td>
-            <td style={r.ok ? edgeStyle(r.maxEdgeOffsetMm) : undefined}>
-              {mm(r.maxEdgeOffsetMm)}
-              {r.maxEdgeOffsetMm === null && r.maxMeasuredEdgeOffsetMm !== null && <> (medidos: {mm(r.maxMeasuredEdgeOffsetMm)})</>}
+            <VersionCells v={r.raw} />
+            <td style={r.refined && !r.refined.refinement.refined ? RED : undefined}>
+              {r.refined === null
+                ? '–'
+                : r.refined.refinement.refined
+                  ? `sí (${r.refined.refinement.vertices} v., ${r.refined.refinement.rejected} rech., RMS ${mm(r.refined.refinement.residualMm, 3)})`
+                  : `no: ${r.refined.refinement.reason}`}
             </td>
-            <td>{r.missingEdges ?? '–'}</td>
+            <VersionCells v={r.refined} />
           </tr>
         ))}
       </tbody>
@@ -190,6 +281,42 @@ function EdgesTable({ boxes }: { boxes: BoxEdgeOffsets[] }) {
   );
 }
 
+/** Una versión de la foto: lo medido, los bordes por casillero, los recortes con sus lados con borde y la vista. */
+function VersionSection(
+  { title, photo, v, refinement, images }:
+  { title: string; photo: string; v: VersionRecord; refinement?: Refinement; images: SlipImages | null },
+) {
+  return (
+    <div style={{ marginTop: '0.5rem' }}>
+      <h4 style={{ margin: '0.5rem 0 0.25rem' }}>{title}</h4>
+      {refinement && <p style={{ margin: 0 }}>Refinado: <span style={refinement.refined ? undefined : RED}>{refinementText(refinement)}</span></p>}
+      <p style={{ margin: 0 }}>
+        Bordes impresos: máx. <span style={edgeStyle(v.maxEdgeOffsetMm)}>{mm(v.maxEdgeOffsetMm)} mm</span> (tope{' '}
+        {R2_MAX_EDGE_OFFSET_MM} mm)
+        {v.missingEdges !== null && v.missingEdges > 0 && <> · {v.missingEdges} borde(s) sin trazo, peor medido {mm(v.maxMeasuredEdgeOffsetMm)} mm</>}
+        {' '}· recortes con borde adentro: <span style={intrusionStyle(v.cropsWithIntrusion)}>{v.cropsWithIntrusion ?? 'sin control'}</span>
+      </p>
+      {v.boxEdges && <EdgesTable boxes={v.boxEdges.boxes} />}
+      {images && (
+        <>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-start', marginTop: '0.5rem' }}>
+            {images.boxes.map((b, i) => {
+              const sides = v.cropIntrusion ? sidesText(v.cropIntrusion[i]) : '';
+              return (
+                <figure key={i} style={{ margin: 0 }}>
+                  <BlobImage blob={b} alt={`${photo} ${title} casillero ${i + 1}`} />
+                  <figcaption>{i + 1}{sides && <strong style={{ color: '#c62828' }}> · borde {sides}</strong>}</figcaption>
+                </figure>
+              );
+            })}
+          </div>
+          <p><BlobImage blob={images.view} alt={`${photo} ${title} vista`} maxHeight={120} /></p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function BatchCard({ item }: { item: BatchItem }) {
   const { record: r, images } = item;
   return (
@@ -200,36 +327,29 @@ function BatchCard({ item }: { item: BatchItem }) {
         <p role="alert">Motivo: <code>{r.reason}</code>, {RECTIFY_REASONS[r.reason]}. {r.qr.length} QR detectado(s).</p>
       )}
       {r.ok && (
-        <>
-          <p>
-            Ticket <code>{r.ticketId}</code>, N.º {r.seat}<SeatCheck r={r} /> · foto {r.width} x {r.height} px · escala{' '}
-            {mm(r.scalePxPerMm)} px/mm · residuo {mm(r.residualPx)} px · bordes impresos: máx.{' '}
-            <span style={edgeStyle(r.maxEdgeOffsetMm)}>{mm(r.maxEdgeOffsetMm)} mm</span> (tope {R2_MAX_EDGE_OFFSET_MM} mm)
-            {r.missingEdges !== null && r.missingEdges > 0 && <> · {r.missingEdges} borde(s) sin trazo, peor medido {mm(r.maxMeasuredEdgeOffsetMm)} mm</>}
-          </p>
-          {r.boxEdges && <EdgesTable boxes={r.boxEdges.boxes} />}
-        </>
+        <p>
+          Ticket <code>{r.ticketId}</code>, N.º {r.seat}<SeatCheck r={r} /> · foto {r.width} x {r.height} px · escala{' '}
+          {mm(r.scalePxPerMm)} px/mm · residuo QR {mm(r.residualPx)} px
+        </p>
       )}
-      {images && (
-        <>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-start', marginTop: '0.5rem' }}>
-            {images.boxes.map((b, i) => (
-              <figure key={i} style={{ margin: 0 }}>
-                <BlobImage blob={b} alt={`${r.photo} casillero ${i + 1}`} />
-                <figcaption>{i + 1}</figcaption>
-              </figure>
-            ))}
-          </div>
-          <p><BlobImage blob={images.view} alt={`${r.photo} vista`} maxHeight={120} /></p>
-        </>
+      {r.raw && <VersionSection title="raw (homografía de los QR)" photo={r.photo} v={r.raw} images={images?.raw ?? null} />}
+      {r.refined && (
+        <VersionSection
+          title="refined (homografía refinada con los bordes impresos)"
+          photo={r.photo}
+          v={r.refined}
+          refinement={r.refined.refinement}
+          images={images?.refined ?? null}
+        />
       )}
     </section>
   );
 }
 
 /**
- * Modo lote de /lab/slip: varias fotos, un JSON con lo que pide R2 por foto, y una corrida de lectura sobre las tiras
- * enderezadas contra `eval/sets/R2/expected.json`, con los mismos controles que /lab/set-a.
+ * Modo lote de /lab/slip: varias fotos, un JSON con lo que pide R2 por foto en las dos versiones (homografía de los QR
+ * y refinada), y una corrida de lectura sobre la versión elegida contra `eval/sets/R2/expected.json`, con los mismos
+ * controles que /lab/set-a.
  */
 export function SlipBatch() {
   const [boxCount, setBoxCount] = useState<number>(LAYOUT_T1.maxBoxes);
@@ -238,6 +358,7 @@ export function SlipBatch() {
   const [notice, setNotice] = useState('');
   const [settings, setSettings] = useState<RunSettingsValue>(
     { recipe: 'local', arbiter: false, models: { ...CLOUD_MODELS }, pauseS: DEFAULT_PAUSE_S.local, device: '' });
+  const [version, setVersion] = useState<Rectification>('refined');
   const [prep, setPrep] = useState<Prep>({ state: 'idle' });
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState('');
@@ -246,8 +367,12 @@ export function SlipBatch() {
   const clientRef = useRef<ModelClient | null>(null);
 
   const records = items.map((i) => i.record);
-  const plan = planRun(records, r2Expected, boxCount);
-  const imagesByPhoto = new Map(items.flatMap((i) => (i.images ? [[i.record.photo, i.images] as const] : [])));
+  const plan = planRun(records, r2Expected, boxCount, version);
+  // Las imágenes de la versión elegida: planRun deja afuera las fotos sin esa versión.
+  const imagesByPhoto = new Map(items.flatMap((i) => {
+    const chosen = i.images && (version === 'raw' ? i.images.raw : i.images.refined);
+    return chosen ? [[i.record.photo, chosen] as const] : [];
+  }));
   const images = new Map<string, Blob>();
   for (const s of plan.slips) s.boxes.forEach((b, k) => images.set(`${s.photo}/${b.id}`, imagesByPhoto.get(s.photo)!.boxes[k]));
 
@@ -305,7 +430,9 @@ export function SlipBatch() {
       startedAt: nowIso(),
       boxCount,
       images: READER_IMAGES,
+      rectification: version,
       photos: plan.slips.map((s) => s.photo),
+      readWithQrHomography: plan.slips.filter((s) => !s.refined).map((s) => s.photo),
       skipped: plan.skipped,
     };
     // Lo último que terminó: si la corrida se corta, el JSON guarda las tiras completas y el error.
@@ -347,13 +474,15 @@ export function SlipBatch() {
   }
 
   const busy = running || prep.state === 'running' || processing !== '';
+  const unrefined = plan.slips.filter((s) => !s.refined).map((s) => s.photo);
 
   return (
     <>
       <p>
-        Por foto: QR, enderezado, N.º (contra el del nombre <code>&lt;telefono&gt;-&lt;luz&gt;-&lt;numero&gt;.jpg</code>),
-        escala y dónde caen los bordes impresos de los casilleros (tope de R2: {R2_MAX_EDGE_OFFSET_MM} mm). Las fotos no se
-        guardan: solo los recortes y la vista en JPEG.
+        Por foto: QR, enderezado, N.º (contra el del nombre <code>&lt;telefono&gt;-&lt;luz&gt;-&lt;numero&gt;.jpg</code>) y
+        escala; y en las dos versiones, <code>raw</code> (homografía de los QR) y <code>refined</code> (refinada con los
+        vértices de los casilleros impresos), dónde caen los bordes impresos (tope de R2: {R2_MAX_EDGE_OFFSET_MM} mm) y qué
+        recortes tienen un borde impreso adentro. Las fotos no se guardan: solo los recortes y la vista en JPEG.
       </p>
       <p>
         <label>
@@ -402,12 +531,22 @@ export function SlipBatch() {
       <h2>Lectura contra expected.json</h2>
       <p>
         <code>eval/sets/R2/expected.json</code>: ticket <code>{r2Expected.ticketId}</code>, {r2Expected.boxes.length} casilleros.{' '}
-        {plan.slips.length} tira(s) para leer.
+        {plan.slips.length} tira(s) para leer con <code>{version}</code>.
+        {version === 'refined' && unrefined.length > 0 && <> Sin refinar (se leen con la homografía de los QR): {unrefined.join(' · ')}.</>}
         {plan.skipped.length > 0 && <> Quedan afuera: {plan.skipped.map((s) => `${s.photo} (${s.reason})`).join(' · ')}.</>}
       </p>
       {PROBLEMS.length > 0 && <p role="alert">expected.json: {PROBLEMS.join(' · ')}</p>}
       <fieldset disabled={running}>
         <legend>Corrida</legend>
+        <p>
+          <label>
+            Recortes y vista que se leen{' '}
+            <select value={version} onChange={(e) => setVersion(e.target.value as Rectification)}>
+              <option value="refined">refined (homografía refinada con los bordes impresos)</option>
+              <option value="raw">raw (homografía de los QR)</option>
+            </select>
+          </label>
+        </p>
         <RunSettings value={settings} onChange={setSettings} />
       </fieldset>
       <p>
@@ -425,6 +564,7 @@ export function SlipBatch() {
         </button>{' '}
         {progress}
       </p>
+      {record && <p>Corrida con los recortes <code>{record.rectification}</code>.</p>}
       {record && <RunSummary record={record} />}
       {record && <RunRows record={record} images={images} />}
 
