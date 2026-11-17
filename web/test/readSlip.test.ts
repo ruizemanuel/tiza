@@ -41,11 +41,21 @@ it('una llamada fallida no deja lecturas, ni siquiera en blanco', async () => {
   expect(r.byBox.get(1)!.map((x) => x.readerId)).toEqual([READER_IDS.localPerBox]);
   expect(r.failures).toEqual([{ readerId: READER_IDS.localView, failure: 'model_error', detail: 'boom', ms: expect.any(Number), at: expect.any(Number) }]);
 });
-it('ignora casilleros inventados o repetidos y no rellena los que faltan', async () => {
-  const c = scripted((_call, i) => (i < 2 ? '{"text":"7"}' : '{"answers":[{"box":1,"text":"7"},{"box":1,"text":"9"},{"box":5,"text":"3"}]}'));
+it('un casillero repetido invalida toda la respuesta de la vista', async () => {
+  const c = scripted((_call, i) => (i < 2 ? '{"text":"7"}' : '{"answers":[{"box":1,"text":"7"},{"box":1,"text":"9"}]}'));
   const r = await readSlip(c, 'local', slip);
-  expect(r.byBox.get(1)!.filter((x) => x.readerId === READER_IDS.localView).map((x) => x.raw)).toEqual(['7']);
-  expect(r.byBox.get(2)!.some((x) => x.readerId === READER_IDS.localView)).toBe(false);
+  expect([...r.byBox.values()].flat().some((x) => x.readerId === READER_IDS.localView)).toBe(false);
+  expect(r.failures).toEqual([
+    { readerId: READER_IDS.localView, failure: 'bad_json', detail: expect.stringContaining('repetido'), ms: expect.any(Number), at: expect.any(Number) },
+  ]);
+});
+it('un casillero fuera de rango invalida toda la respuesta de la vista', async () => {
+  const c = scripted((_call, i) => (i < 2 ? '{"text":"7"}' : '{"answers":[{"box":0,"text":"7"},{"box":1,"text":"9"}]}'));
+  const r = await readSlip(c, 'local', slip);
+  expect([...r.byBox.values()].flat().some((x) => x.readerId === READER_IDS.localView)).toBe(false);
+  expect(r.failures).toEqual([
+    { readerId: READER_IDS.localView, failure: 'bad_json', detail: expect.stringContaining('fuera de 1..2'), ms: expect.any(Number), at: expect.any(Number) },
+  ]);
 });
 it('una entrada mal formada invalida toda la respuesta de la vista', async () => {
   const c = scripted((_call, i) => (i < 2 ? '{"text":"7"}' : '{"answers":[{"box":1,"text":"7"},{"box":2,"text":8}]}'));

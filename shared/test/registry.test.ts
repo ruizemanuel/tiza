@@ -10,8 +10,13 @@ it('la pista de tipo aparece y no quedan marcadores sin reemplazar', () => {
 it('la vista de casilleros numera de izquierda a derecha', () => {
   const t = TASKS.read_boxes_view.userText({ language: 'es', boxes: [{ n: 1, type: 'integer' }, { n: 2, type: 'choice' }] });
   expect(t).toContain('2 answer boxes');
+  expect(t).toContain('Box 1 is the leftmost. Number the boxes from 1 to 2.');
   expect(t).toContain('Box 1: The box contains a whole number');
   expect(t).toContain('Box 2: The box contains one capital letter');
+});
+it('el esquema de la vista solo admite los casilleros 1..n', () => {
+  const boxes = [{ n: 1, type: 'integer' as const }, { n: 2, type: 'integer' as const }, { n: 3, type: 'word' as const }];
+  expect(JSON.stringify(TASKS.read_boxes_view.schema({ language: 'es', boxes }))).toContain('"enum":[1,2,3]');
 });
 it('choice restringe el esquema', () => {
   expect(JSON.stringify(TASKS.read_box.schema({ type: 'choice', language: 'es' }))).toContain('"enum":["A","B","C","D",""]');

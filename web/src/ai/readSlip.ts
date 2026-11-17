@@ -81,10 +81,24 @@ function readerFailure(readerId: string, result: Failed, at: number, box?: numbe
   return failure;
 }
 
+/** Por qué la numeración de una respuesta de vista no sirve, o null si cada `box` está en 1..n y ninguno se repite. */
+function numberingProblem(answers: ReadBoxesViewOutput['answers'], n: number): string | null {
+  const numbered = JSON.stringify(answers.map((entry) => entry.box));
+  const seen = new Set<number>();
+  for (const { box } of answers) {
+    if (box < 1 || box > n) return `casillero ${box} fuera de 1..${n}; la vista numeró ${numbered}`;
+    if (seen.has(box)) return `casillero ${box} repetido; la vista numeró ${numbered}`;
+    seen.add(box);
+  }
+  return null;
+}
+
 /**
  * Una lectura de vista. `ordered` son los casilleros en el orden de la imagen, de izquierda a derecha:
- * la entrada `box: k` de la respuesta es `ordered[k - 1]`. La forma ya la validó runTask; acá solo se
- * ignoran las entradas fuera de 1..n y, de una repetida, se conserva la primera.
+ * la entrada `box: k` de la respuesta es `ordered[k - 1]`. La forma ya la validó runTask. Si una entrada
+ * trae `box` fuera de 1..n o repetido, toda la respuesta es una falla `bad_json` y este lector no deja
+ * ninguna lectura de la llamada: una numeración corrida invalida todas las entradas, no solo la que sobra.
+ * Un casillero sin entrada queda sin lectura de este lector.
  */
 async function readView(
   client: ModelClient,
@@ -104,10 +118,12 @@ async function readView(
     return;
   }
   const at = now();
-  const seen = new Set<number>();
+  const problem = numberingProblem(r.json.answers, view.ordered.length);
+  if (problem !== null) {
+    out.failures.push(readerFailure(view.readerId, { failure: 'bad_json', detail: problem, ms: r.ms }, at));
+    return;
+  }
   for (const entry of r.json.answers) {
-    if (entry.box < 1 || entry.box > view.ordered.length || seen.has(entry.box)) continue;
-    seen.add(entry.box);
     out.byBox.get(view.ordered[entry.box - 1].n)!.push(reading(view.readerId, 'boxes_view', r, entry.text, at));
   }
 }

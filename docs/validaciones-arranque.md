@@ -6,10 +6,19 @@ These are the startup risks of plan 1. Each one decides whether the design stays
 
 Risk: Nano through Firebase AI Logic (image input and structured output) reads as well as it did through the direct Prompt API in the spike, also with the boxes view. If it does not: adjust instructions and schemas, then measure again.
 
-- **What was measured:** pending (task 8).
-- **Evidence file:** pending.
-- **Verdict:** pending.
-- **Design change:** pending.
+- **What was measured:** run 1 on 2026-11-16, the `local` recipe without the arbiter, in `/lab/set-a` on Emanuel's Chrome on the PC. Both sheets of set A: 42 boxes in scope, in 10 virtual slips of up to 5 boxes. 52 on-device calls (42 `read_box` and 10 `read_boxes_view`) in 4 min 12 s, with no reader failure. All 82 readings came back with `source: 'ON_DEVICE'`.
+  - **Result:** 28 boxes auto-accepted, 12 disputed and 2 pending.
+  - **Silent errors:** 2, both word boxes on which the two readers agreed on the same wrong word. Sheet 1 B17 "gato" was read "Sato" by both readers and accepted as `sato`. Sheet 2 B18 "rojo" was read "Roo" and "ROO" and accepted as `roo`. They are also the run's 2 `sharedWrongValues`.
+  - **Per reader:** `nano:per_box` read 35 of 42 boxes correctly (83%). `nano:boxes_view` read 29 of its 40 readings correctly (72.5%). Average latency: 4.5 s per `read_box` call and 6.4 s per view call.
+  - **`choice`:** 2 of the 11 `choice` readings did not match the expected letter (sheet 1 B12 and B13, both from the view and both caused by the shift below). No two readers agreed on a wrong letter.
+  - **Run 1 failed R1.** R1 needs 0 silent errors, every reading on the device and at least 80% correct for each local reader. Every reading was on the device and `nano:per_box` reached 83%, but there were 2 silent errors and the view reader stayed at 72.5%.
+  - **The shift.** In two slips of sheet 1, B01–B05 and B10–B14 (B10, B12, B13 and B14; B11 is out of scope), `nano:boxes_view` numbered the boxes from 0. Under the rule then in place, entry 0 was ignored as out of range, so each box got its right neighbour's value: B01 got B02's 3, B02 got 12, B03 got 48 and B04 got 105, and B10, B12 and B13 got A, C and D. The last box of each slip, B05 and B14, got no view reading; they are the 2 pending boxes. The shift accounts for 7 of the view's 11 wrong readings. This time it ended in disputes, but two neighbouring boxes with the same value would have given a silent error.
+- **Evidence file:** `eval/results/A-local-2026-11-16-pc.json` (run 1).
+- **Verdict:** pending (run 2).
+- **Design change:** adjustment 1, after run 1 (commit `fix: reject misnumbered box views`). It is the first step of section 10 of the spec: adjust instructions and schemas.
+  - **Schema.** In `read_boxes_view`, `box` is `{ type: 'integer', enum: [1, …, n] }`, with `n` the number of boxes. These are the positions from left to right, also in the reversed view. The on-device model cache keys on the schema, so there is one cached view model per box count.
+  - **Text.** The view prompt now says "Box 1 is the leftmost. Number the boxes from 1 to {n}."
+  - **Rule in `readSlip`.** If a view response has a well-formed entry whose `box` is outside `1..n` or repeated, the whole response is a `bad_json` failure, with a `detail` that says which, and that reader leaves no reading from that call. A shifted numbering invalidates every entry, not only the extra one. A box with no entry still gets no reading from that reader. This replaces the rule of task 7, which ignored out-of-range entries and kept the first of a repeated one.
 
 ## R2: Printed slip detection
 

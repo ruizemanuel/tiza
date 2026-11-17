@@ -63,7 +63,9 @@ function readBoxSchema(input: ReadBoxInput): JsonSchema {
   return { type: 'object', properties: { text }, required: ['text'] };
 }
 
-function readBoxesViewSchema(): JsonSchema {
+/** `box` solo admite las posiciones 1..n de la imagen, de izquierda a derecha (también en la vista invertida). */
+function readBoxesViewSchema(input: ReadBoxesViewInput): JsonSchema {
+  const positions = Array.from({ length: input.boxes.length }, (_, i) => i + 1);
   return {
     type: 'object',
     properties: {
@@ -71,7 +73,7 @@ function readBoxesViewSchema(): JsonSchema {
         type: 'array',
         items: {
           type: 'object',
-          properties: { box: { type: 'integer' }, text: { type: 'string' } },
+          properties: { box: { type: 'integer', enum: positions }, text: { type: 'string' } },
           required: ['box', 'text'],
         },
       },
@@ -119,7 +121,7 @@ export const TASKS: {
     system: SYSTEM,
     userText: (input) =>
       [
-        `This image shows ${input.boxes.length} answer boxes in a row. Box 1 is the leftmost.`,
+        `This image shows ${input.boxes.length} answer boxes in a row. Box 1 is the leftmost. Number the boxes from 1 to ${input.boxes.length}.`,
         ...input.boxes.map((b) => `Box ${b.n}: ${typeHint(b.type, input.language)}`),
         'Return one entry per box.',
       ].join(' '),
