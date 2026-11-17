@@ -57,6 +57,14 @@ it('un casillero fuera de rango invalida toda la respuesta de la vista', async (
     { readerId: READER_IDS.localView, failure: 'bad_json', detail: expect.stringContaining('fuera de 1..2'), ms: expect.any(Number), at: expect.any(Number) },
   ]);
 });
+it('una vista que responde solo algunos casilleros deja sin lectura a los demás y no es una falla', async () => {
+  const three = { ...slip, boxes: [...slip.boxes, { n: 3, type: 'integer' as const, image: blob }] };
+  const c = scripted((_call, i) => (i < 3 ? '{"text":"7"}' : '{"answers":[{"box":1,"text":"7"}]}'));
+  const r = await readSlip(c, 'local', three);
+  const view = (n: number) => r.byBox.get(n)!.filter((x) => x.readerId === READER_IDS.localView).map((x) => x.raw);
+  expect([view(1), view(2), view(3)]).toEqual([['7'], [], []]);
+  expect(r.failures.some((f) => f.readerId === READER_IDS.localView)).toBe(false);
+});
 it('una entrada mal formada invalida toda la respuesta de la vista', async () => {
   const c = scripted((_call, i) => (i < 2 ? '{"text":"7"}' : '{"answers":[{"box":1,"text":"7"},{"box":2,"text":8}]}'));
   const r = await readSlip(c, 'local', slip);
