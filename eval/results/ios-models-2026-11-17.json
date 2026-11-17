@@ -1,7 +1,7 @@
 {
   "app" : "app.tiza.lab",
   "device" : "iPhone17,3",
-  "exportedAt" : "2026-11-17T12:43:37Z",
+  "exportedAt" : "2026-11-17T14:19:07Z",
   "firebaseSDK" : "12.19.3",
   "os" : "iOS 26.6.1",
   "results" : [
@@ -354,6 +354,30 @@
       "detail" : "debug token exchanged; App Check token expires 2026-11-17T13:22:31Z; network=satisfied(wifi); at=2026-11-17T12:24:58Z",
       "id" : "E5-appcheck",
       "ms" : 4,
+      "ok" : true
+    },
+    {
+      "detail" : "debug token exchanged; App Check token expires 2026-11-17T15:18:10Z; network=satisfied(wifi); at=2026-11-17T14:18:11Z",
+      "id" : "E5-appcheck",
+      "ms" : 624,
+      "ok" : true
+    },
+    {
+      "detail" : "debug token exchanged; App Check token expires 2026-11-17T15:18:11Z; network=satisfied(wifi); at=2026-11-17T14:18:12Z",
+      "id" : "E5-appcheck",
+      "ms" : 538,
+      "ok" : true
+    },
+    {
+      "detail" : "debug token exchanged; App Check token expires 2026-11-17T15:18:11Z; network=satisfied(wifi); at=2026-11-17T14:18:26Z",
+      "id" : "E5-appcheck",
+      "ms" : 7,
+      "ok" : true
+    },
+    {
+      "detail" : "debug token exchanged; App Check token expires 2026-11-17T15:18:26Z; network=satisfied(wifi); at=2026-11-17T14:18:26Z",
+      "id" : "E5-appcheck",
+      "ms" : 514,
       "ok" : true
     }
   ]
