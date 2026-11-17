@@ -13,10 +13,16 @@ const STYLES = ['imprenta', 'cursiva', 'apurada', 'mano_no_dominante'];
 const PER_SLIP = ['integer', 'fraction', 'decimal'];
 const POOL = { integer: 20, percent: 20, choice: 20, word: 20 };
 const MIXED_FRACTIONS = 10; // fracciones con parte entera (se piden al menos 8)
-// Opciones con algo que no es una letra de A a D: números, palabras y una marca. Ninguna normaliza como `choice`.
-const NO_LETTER = ['3', '12', 'sol', 'no', 'X'];
-// Casilleros en blanco (el alumno no respondió), por tipo: 8 (se piden al menos 6).
-const BLANKS = { integer: 2, fraction: 1, decimal: 2, percent: 1, choice: 1, word: 1 };
+// Los casilleros especiales se reparten por parte (`split`), la mayoría en la parte de medir (27 tiras de 40):
+// - opciones con algo que no es una letra de A a D (números, palabras y una marca; ninguna normaliza como `choice`),
+//   6 de las 20 opciones: 4 en medir y 2 en ajuste;
+// - casilleros en blanco (el alumno no respondió), 8: 5 en medir y 3 en ajuste; por tipo, 2 enteros, 1 fracción,
+//   2 decimales, 1 porcentaje, 1 opción y 1 palabra.
+const NO_LETTER = { medir: ['3', 'sol', 'X', '12'], ajuste: ['no', '7'] };
+const BLANKS = {
+  medir: { integer: 1, fraction: 1, decimal: 1, percent: 1, word: 1 },
+  ajuste: { integer: 1, decimal: 1, choice: 1 },
+};
 const WORDS = ['gato', 'perro', 'casa', 'sol', 'luna', 'agua', 'rojo', 'azul', 'verde', 'mesa', 'libro',
   'árbol', 'niño', 'flor', 'tren', 'pez', 'sí', 'no', 'mano', 'leche', 'pan', 'mar'];
 
@@ -25,7 +31,8 @@ const NOTE = 'Set B protocol (plan 4): 40 slips of 5 boxes (200), ticket SETB000
   + "seed 20261116: do not edit by hand. 'split' is 'ajuste' when seat % 3 === 0 (the part prompts may be tuned on) "
   + "and 'medir' otherwise (the part that is measured). An empty 'expected' means the student did not answer. "
   + "note 'no_letter': a choice box holding something that is not a letter A-D; any automatically accepted value "
-  + 'there, blank included, is a silent error.';
+  + 'there, blank included, is a silent error. 6 of the 20 choice boxes are no_letter (4 in medir) and 8 boxes are '
+  + 'blank (5 in medir).';
 
 /** mulberry32: números pseudoaleatorios en [0, 1) a partir de una semilla de 32 bits. */
 function mulberry32(seed) {
@@ -39,7 +46,9 @@ function mulberry32(seed) {
   };
 }
 
-/** El protocolo del conjunto B para una semilla. Misma semilla, mismo protocolo. */
+const splitOf = (seat) => (seat % 3 === 0 ? 'ajuste' : 'medir');
+
+/** El protocolo del conjunto B para una semilla. Misma semilla, mismo protocolo. Lanza si una parte no tiene casilleros para sus especiales. */
 export function makeSetB(seed) {
   const rng = mulberry32(seed);
   const int = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
@@ -57,12 +66,20 @@ export function makeSetB(seed) {
   const cells = Array.from({ length: SLIPS }, (_, i) => shuffle([...PER_SLIP, pool[2 * i], pool[2 * i + 1]]))
     .flatMap((types, i) => types.map((type, k) => ({ seat: i + 1, n: k + 1, type })));
   const ofType = (type) => cells.filter((c) => c.type === type);
+  const take = (from, n, what) => {
+    if (from.length < n) throw new Error(`no alcanzan los casilleros para ${what}: ${from.length} de ${n}`);
+    return shuffle(from).slice(0, n);
+  };
 
-  // Casilleros especiales, elegidos al azar entre los de su tipo.
-  const mixed = new Set(shuffle(ofType('fraction')).slice(0, MIXED_FRACTIONS));
-  const noLetter = shuffle(ofType('choice')).slice(0, NO_LETTER.length);
-  const blank = new Set(Object.entries(BLANKS).flatMap(([type, n]) =>
-    shuffle(ofType(type).filter((c) => !mixed.has(c) && !noLetter.includes(c))).slice(0, n)));
+  // Casilleros especiales, elegidos al azar entre los de su tipo, por parte.
+  const mixed = new Set(take(ofType('fraction'), MIXED_FRACTIONS, 'fracciones con parte entera'));
+  const noLetterText = new Map();
+  for (const [split, texts] of Object.entries(NO_LETTER)) {
+    const chosen = take(ofType('choice').filter((c) => splitOf(c.seat) === split), texts.length, `opciones sin letra (${split})`);
+    chosen.forEach((c, i) => noLetterText.set(c, texts[i]));
+  }
+  const blank = new Set(Object.entries(BLANKS).flatMap(([split, byType]) => Object.entries(byType).flatMap(([type, n]) =>
+    take(ofType(type).filter((c) => splitOf(c.seat) === split && !mixed.has(c) && !noLetterText.has(c)), n, `blancos ${type} (${split})`))));
   const words = shuffle(WORDS);
   let nextWord = 0;
 
@@ -86,7 +103,7 @@ export function makeSetB(seed) {
       case 'percent':
         return `${int(1, 100)}%`;
       case 'choice':
-        return noLetter.includes(c) ? NO_LETTER[noLetter.indexOf(c)] : 'ABCD'[int(0, 3)];
+        return noLetterText.get(c) ?? 'ABCD'[int(0, 3)];
       case 'word':
         return words[nextWord++];
       default:
@@ -100,13 +117,13 @@ export function makeSetB(seed) {
       seat,
       instrument: INSTRUMENTS[i % INSTRUMENTS.length],
       style: STYLES[i % STYLES.length],
-      split: seat % 3 === 0 ? 'ajuste' : 'medir',
+      split: splitOf(seat),
       boxes: cells.filter((c) => c.seat === seat).map((c) => ({
         id: `N${seat}-C${c.n}`,
         n: c.n,
         type: c.type,
         expected: expected(c),
-        ...(noLetter.includes(c) ? { note: 'no_letter' } : {}),
+        ...(noLetterText.has(c) ? { note: 'no_letter' } : {}),
       })),
     };
   });

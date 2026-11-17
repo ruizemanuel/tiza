@@ -3,7 +3,7 @@ import { normalizeAnswer, resolveBox, summarizeRun, type AnswerType, type EvalRo
 import protocol from '../../eval/sets/B/protocol.json';
 
 const SEED = 20261116;
-const boxes = protocol.slips.flatMap((s) => s.boxes.map((b) => ({ ...b, seat: s.seat })));
+const boxes = protocol.slips.flatMap((s) => s.boxes.map((b) => ({ ...b, seat: s.seat, split: s.split })));
 const count = (pred: (b: (typeof boxes)[number]) => boolean) => boxes.filter(pred).length;
 const isNoLetter = (b: object) => 'note' in b && b.note === 'no_letter';
 
@@ -45,6 +45,17 @@ it('al menos 8 fracciones con parte entera, 6 casilleros en blanco y 4 opciones 
   expect(count((b) => b.type === 'choice' && isNoLetter(b))).toBeGreaterThanOrEqual(4);
   // La nota es solo de las opciones sin letra.
   expect(count((b) => 'note' in b)).toBe(count((b) => b.type === 'choice' && isNoLetter(b)));
+});
+
+it('los casilleros especiales caen sobre todo en la parte de medir: 6 opciones sin letra (4 o más en medir), 8 o más blancos (5 o más en medir)', () => {
+  const noLetter = boxes.filter((b) => b.type === 'choice' && isNoLetter(b));
+  const blanks = boxes.filter((b) => b.expected === '');
+  expect(noLetter).toHaveLength(6);
+  expect(noLetter.filter((b) => b.split === 'medir').length).toBeGreaterThanOrEqual(4);
+  expect(blanks.length).toBeGreaterThanOrEqual(8);
+  expect(blanks.filter((b) => b.split === 'medir').length).toBeGreaterThanOrEqual(5);
+  // Las opciones sin letra salen de las 20 opciones: los totales por tipo no cambian.
+  expect(count((b) => b.type === 'choice')).toBe(20);
 });
 
 it('cada respuesta esperada normaliza: valor de su tipo, blanco, o inválida si es una opción sin letra', () => {
