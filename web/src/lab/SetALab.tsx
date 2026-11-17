@@ -1,26 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  normalizeAnswer,
-  summarizeRun,
-  type AnswerType,
-  type EquivalenceOptions,
-  type EvalRow,
-  type EvalSummary,
-} from '@tiza/shared';
+import { useEffect, useRef, useState } from 'react';
+import { normalizeAnswer, summarizeRun, type AnswerType, type EquivalenceOptions } from '@tiza/shared';
 import expectedJson from '../../../eval/sets/A/expected.json';
 import type { ModelClient } from '../ai/modelClient';
-import type { CloudModels, RecipeId } from '../ai/readSlip';
 import { CLOUD_MODELS } from '../ai/runTask';
 import { composeMontage } from '../imaging/montage';
 import { fileToPixelBuffer, toJpegBlob } from '../imaging/pixelBuffer';
-import { balancedGroups, runBench, type BenchFailure, type BenchProgress, type BenchSlip } from './runBench';
+import { BlobImage, RunRows, RunSettings, RunSummary } from './BenchView';
+import { DEFAULT_PAUSE_S, describe, downloadJson, runFileName, type BenchRunRecord, type RunSettingsValue } from './benchRecord';
+import { balancedGroups, runBench, type BenchProgress, type BenchSlip } from './runBench';
 
 const LANGUAGE = 'es';
 const SLIP_SIZE = 5;
 /** Se mide la transcripción: una fracción equivalente a la esperada no cuenta como acierto. */
 const EQUIVALENCE: EquivalenceOptions = { acceptEquivalentFractions: false };
-const MODEL_CHOICES = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
-const DEFAULT_PAUSE_S: Record<RecipeId, number> = { local: 0, cloud: 13 };
 const ANSWER_TYPES: AnswerType[] = ['integer', 'decimal', 'fraction', 'percent', 'choice', 'word'];
 const CROP_NAME = /(sheet\d+)_(B\d+)\.png$/;
 /** Índice de `eval/private/`. Solo lo sirve el servidor de desarrollo (web/vite.config.ts). */
@@ -41,21 +33,8 @@ type Sheet = SheetSource & (
   | { state: 'ready'; slips: BenchSlip[] }
 );
 
-interface RunRecord {
+interface RunRecord extends BenchRunRecord {
   set: 'A';
-  recipe: RecipeId;
-  arbiter: boolean;
-  models: CloudModels;
-  equivalence: EquivalenceOptions;
-  device: string;
-  startedAt: string;
-  finishedAt: string | null;
-  error: string | null; // el mensaje si la corrida se cortó por una excepción
-  pauseS: number;
-  calls: number;
-  rows: EvalRow[];
-  summary: EvalSummary;
-  failures: BenchFailure[];
 }
 
 /** Los casilleros en alcance, en orden de identificador, y los problemas de `expected.json` si los hay. */
@@ -140,54 +119,6 @@ async function buildSlips(source: SheetSource): Promise<BenchSlip[]> {
   return slips;
 }
 
-function describe(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
-}
-
-function pad(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-/** `A-<receta>[-arbiter]-<fecha local>-<equipo>.json`. */
-function fileName(r: RunRecord): string {
-  const d = new Date(r.startedAt);
-  const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const device = r.device.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'sin-equipo';
-  return `A-${r.recipe}${r.arbiter ? '-arbiter' : ''}-${date}-${device}.json`;
-}
-
-function downloadJson(r: RunRecord): void {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName(r);
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function canonical(type: AnswerType, raw: string): string {
-  const n = normalizeAnswer(type, raw);
-  return n.kind === 'value' ? n.canonical : n.kind === 'blank' ? '(en blanco)' : '(inválido)';
-}
-
-function percent(part: number, whole: number): string {
-  return whole === 0 ? '–' : `${((100 * part) / whole).toFixed(1)}%`;
-}
-
-/** La imagen tal como va al modelo. La URL del blob vive lo que vive el elemento. */
-function BlobImage({ blob, alt, maxHeight }: { blob: Blob; alt: string; maxHeight?: number }) {
-  const attach = useCallback(
-    (img: HTMLImageElement | null) => {
-      if (!img) return;
-      const url = URL.createObjectURL(blob);
-      img.src = url;
-      return () => URL.revokeObjectURL(url);
-    },
-    [blob],
-  );
-  return <img ref={attach} alt={alt} title={alt} style={{ maxWidth: '100%', maxHeight, border: '1px solid #999' }} />;
-}
-
 function SheetSlips({ sheet }: { sheet: Sheet }) {
   return (
     <section style={{ borderTop: '1px solid #999', marginTop: '1rem' }}>
@@ -207,101 +138,6 @@ function SheetSlips({ sheet }: { sheet: Sheet }) {
   );
 }
 
-function Summary({ record }: { record: RunRecord }) {
-  const s = record.summary;
-  return (
-    <section>
-      <h2>Resumen</h2>
-      <p>
-        Receta <code>{record.recipe}</code> · desempate {record.arbiter ? 'sí' : 'no'} · modelos A{' '}
-        <code>{record.models.readerA}</code>, B <code>{record.models.readerB}</code>, árbitro{' '}
-        <code>{record.models.arbiter}</code> · equipo «{record.device}» · inicio {record.startedAt}
-        {record.finishedAt && <> · fin {record.finishedAt}</>} · pausa {record.pauseS} s · {record.calls} llamadas ·
-        fracciones equivalentes {record.equivalence.acceptEquivalentFractions ? 'aceptadas' : 'no aceptadas'}
-      </p>
-      {record.error && <p role="alert">La corrida se cortó: {record.error}</p>}
-      <ul>
-        <li>Casilleros: {s.n}</li>
-        <li>Aceptados sin docente (accepted + blank + arbitrated): {s.autoAccepted} ({percent(s.autoAccepted, s.n)})</li>
-        <li>Por estado: {Object.entries(s.byStatus).map(([k, v]) => `${k} ${v}`).join(' · ')}</li>
-        <li>
-          <strong>Errores silenciosos: {s.silentErrors.length}</strong>
-          {s.silentErrors.map((e) => ` · ${e.sheet} ${e.boxId}: esperado «${e.expected}», aceptado ${e.got === null ? '(en blanco)' : `«${e.got}»`}`).join('')}
-        </li>
-        <li>Casilleros con las dos lecturas primarias iguales e incorrectas (sharedWrongValues): {s.sharedWrongValues}</li>
-        <li>Fallas de lector: {record.failures.length}</li>
-      </ul>
-      <table>
-        <thead><tr><th>Lector</th><th>Lecturas</th><th>Correctas</th><th>%</th><th>ms promedio</th></tr></thead>
-        <tbody>
-          {Object.entries(s.perReader).map(([id, r]) => (
-            <tr key={id}><td><code>{id}</code></td><td>{r.n}</td><td>{r.correct}</td><td>{percent(r.correct, r.n)}</td><td>{Math.round(r.avgMs)}</td></tr>
-          ))}
-        </tbody>
-      </table>
-      {record.failures.length > 0 && (
-        <>
-          <h3>Fallas</h3>
-          <table>
-            <thead><tr><th>Hoja</th><th>Tira</th><th>Casillero</th><th>Lector</th><th>Falla</th><th>ms</th><th>Detalle</th></tr></thead>
-            <tbody>
-              {record.failures.map((f, i) => (
-                <tr key={i}>
-                  <td>{f.sheet}</td><td>{f.slip}</td><td>{f.boxId ?? f.slipBoxIds.join(' ')}</td>
-                  <td><code>{f.readerId}</code></td><td>{f.failure}</td><td>{Math.round(f.ms)}</td><td><code>{f.detail}</code></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-    </section>
-  );
-}
-
-function Rows({ record, images }: { record: RunRecord; images: Map<string, Blob> }) {
-  const silent = new Set(record.summary.silentErrors.map((e) => `${e.sheet}/${e.boxId}`));
-  return (
-    <section>
-      <h2>Casilleros</h2>
-      <table>
-        <thead><tr><th>Casillero</th><th>Recorte</th><th>Tipo</th><th>Esperado</th><th>Lecturas</th><th>Estado</th></tr></thead>
-        <tbody>
-          {record.rows.map((row) => {
-            const key = `${row.sheet}/${row.boxId}`;
-            const image = images.get(key);
-            const { state } = row;
-            return (
-              <tr key={key} style={{ verticalAlign: 'top', background: silent.has(key) ? '#ffcdd2' : undefined }}>
-                <td>{row.sheet} {row.boxId}</td>
-                <td>{image && <BlobImage blob={image} alt={key} maxHeight={50} />}</td>
-                <td>{row.type}</td>
-                <td>«{row.expected}» → {canonical(row.type, row.expected)}</td>
-                <td>
-                  {row.readings.length === 0 && 'sin lecturas'}
-                  {row.readings.map((r, i) => (
-                    <div key={i}>
-                      <code>{r.readerId}</code>: <code>{JSON.stringify(r.raw)}</code> → {canonical(row.type, r.raw)} · {r.source} ·{' '}
-                      {r.ms === undefined ? '–' : Math.round(r.ms)} ms
-                    </div>
-                  ))}
-                </td>
-                <td>
-                  <strong>{state.status}</strong>
-                  {state.value !== null && <> · «{state.value}»</>}
-                  {state.blank && ' · en blanco'}
-                  {state.candidates.length > 0 && <> · candidatos {state.candidates.map((c) => `«${c}»`).join(' ')}</>}
-                  {silent.has(key) && <div><strong>error silencioso</strong></div>}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
 type Prep =
   | { state: 'idle' }
   | { state: 'running'; fraction: number }
@@ -312,11 +148,8 @@ type Prep =
 export function SetALab() {
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
-  const [recipe, setRecipe] = useState<RecipeId>('local');
-  const [arbiter, setArbiter] = useState(false);
-  const [models, setModels] = useState<CloudModels>({ ...CLOUD_MODELS });
-  const [pauseS, setPauseS] = useState(DEFAULT_PAUSE_S.local);
-  const [device, setDevice] = useState('');
+  const [settings, setSettings] = useState<RunSettingsValue>(
+    { recipe: 'local', arbiter: false, models: { ...CLOUD_MODELS }, pauseS: DEFAULT_PAUSE_S.local, device: '' });
   const [prep, setPrep] = useState<Prep>({ state: 'idle' });
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState('');
@@ -379,6 +212,7 @@ export function SetALab() {
   }
 
   async function onRun() {
+    const { recipe, arbiter, models, pauseS, device } = settings;
     const base = {
       set: 'A' as const,
       recipe,
@@ -453,52 +287,7 @@ export function SetALab() {
             </label>
           ))}
         </p>
-        <p>
-          <label>
-            Receta{' '}
-            <select
-              value={recipe}
-              onChange={(e) => {
-                const next = e.target.value as RecipeId;
-                setRecipe(next);
-                setPauseS(DEFAULT_PAUSE_S[next]);
-              }}
-            >
-              <option value="local">local (Nano por casillero + Nano con la vista)</option>
-              <option value="cloud">cloud (lector A con la vista + lector B con la vista invertida)</option>
-            </select>
-          </label>{' '}
-          <label>
-            <input type="checkbox" checked={arbiter} onChange={(e) => setArbiter(e.target.checked)} /> desempatar
-          </label>
-        </p>
-        <p>
-          Modelos de nube:{' '}
-          {(['readerA', 'readerB', 'arbiter'] as const).map((role) => (
-            <label key={role} style={{ marginRight: '1rem' }}>
-              {role === 'readerA' ? 'lector A' : role === 'readerB' ? 'lector B' : 'árbitro'}{' '}
-              <select value={models[role]} onChange={(e) => setModels((m) => ({ ...m, [role]: e.target.value }))}>
-                {MODEL_CHOICES.map((id) => <option key={id} value={id}>{id}</option>)}
-              </select>
-            </label>
-          ))}
-        </p>
-        <p>
-          <label>
-            Pausa entre tiras (s){' '}
-            <input
-              type="number"
-              min={0}
-              step={1}
-              value={pauseS}
-              onChange={(e) => setPauseS(Math.max(0, Number(e.target.value) || 0))}
-              style={{ width: '5rem' }}
-            />
-          </label>{' '}
-          <label>
-            Equipo <input type="text" value={device} onChange={(e) => setDevice(e.target.value)} placeholder="pc" />
-          </label>
-        </p>
+        <RunSettings value={settings} onChange={setSettings} />
       </fieldset>
 
       <p>
@@ -515,14 +304,14 @@ export function SetALab() {
         >
           Correr
         </button>{' '}
-        <button type="button" onClick={() => record && downloadJson(record)} disabled={running || !record}>
+        <button type="button" onClick={() => record && downloadJson(runFileName(record), record)} disabled={running || !record}>
           Descargar JSON
         </button>{' '}
         {progress}
       </p>
 
-      {record && <Summary record={record} />}
-      {record && <Rows record={record} images={images} />}
+      {record && <RunSummary record={record} />}
+      {record && <RunRows record={record} images={images} />}
 
       <h2>Tiras virtuales</h2>
       {sheets.map((s) => <SheetSlips key={s.sheet} sheet={s} />)}

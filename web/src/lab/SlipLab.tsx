@@ -2,23 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { LAYOUT_T1, MAX_RESIDUAL_MM, type QrDetection } from '@tiza/shared';
 import { detectQrs } from '../imaging/detectQr';
 import { fileToPixelBuffer, toImageData, toJpegBlob, type PixelBuffer } from '../imaging/pixelBuffer';
-import { rectifyFromDetections, type RectifiedSlip, type RectifyFailure } from '../imaging/rectifySlip';
+import { rectifyFromDetections, type RectifiedSlip } from '../imaging/rectifySlip';
+import { SlipBatch } from './SlipBatch';
+import { RECTIFY_REASONS } from './photoBatch';
 
 // Los mismos valores que /lab/print: de 3 a maxBoxes casilleros.
 const MIN_BOXES = 3;
 const COUNTS = Array.from({ length: LAYOUT_T1.maxBoxes - MIN_BOXES + 1 }, (_, i) => MIN_BOXES + i);
 const PHOTO_DISPLAY_WIDTH = 900;
 const CORNER_NAMES = ['TL', 'TR', 'BR', 'BL'];
-
-const REASONS: Record<RectifyFailure, string> = {
-  no_qr: 'no se detectó ningún QR',
-  bad_payload: 'ningún QR es de una tira de Tiza',
-  one_qr: 'se ve un solo QR de la tira',
-  multiple_slips: 'hay más de una tira, o una esquina repetida',
-  bad_geometry: 'las esquinas detectadas no encajan con el diseño de la tira',
-  out_of_frame: 'la zona de casilleros se sale de la foto',
-  too_small: 'la foto está tomada de muy lejos (menos de 5 px por mm)',
-};
 
 type Item =
   | { id: number; name: string; state: 'loading' }
@@ -87,7 +79,7 @@ async function downloadView(slip: RectifiedSlip): Promise<void> {
 function SlipResult({ photo, detections, boxCount }: { photo: PixelBuffer; detections: QrDetection[]; boxCount: number }) {
   const result = useMemo(() => rectifyFromDetections(photo, detections, boxCount), [photo, detections, boxCount]);
   if (!result.ok) {
-    return <p role="alert">Motivo: <code>{result.reason}</code>, {REASONS[result.reason]}.</p>;
+    return <p role="alert">Motivo: <code>{result.reason}</code>, {RECTIFY_REASONS[result.reason]}.</p>;
   }
   const { slip } = result;
   const residualMm = slip.residualPx / slip.scalePxPerMm;
@@ -144,8 +136,8 @@ function ItemCard({ item, boxCount }: { item: Item; boxCount: number }) {
   );
 }
 
-/** Sube fotos de tiras: detecta los QR, endereza la tira y muestra los recortes. */
-export function SlipLab() {
+/** Modo detalle: detecta los QR, endereza la tira y muestra las esquinas, los recortes y la vista. */
+function SlipDetail() {
   const [boxCount, setBoxCount] = useState<number>(LAYOUT_T1.maxBoxes);
   const [items, setItems] = useState<Item[]>([]);
   const nextId = useRef(0);
@@ -169,8 +161,7 @@ export function SlipLab() {
   }
 
   return (
-    <main>
-      <h1>Enderezar tiras</h1>
+    <>
       <p>
         Por cada foto: las esquinas de cada QR (rojo, TL del símbolo), el motivo si falla, los recortes de los
         casilleros y la vista de casilleros.
@@ -200,6 +191,30 @@ export function SlipLab() {
         <button type="button" onClick={() => setItems([])} disabled={items.length === 0}>Quitar todas</button>
       </p>
       {items.map((item) => <ItemCard key={item.id} item={item} boxCount={boxCount} />)}
+    </>
+  );
+}
+
+type Mode = 'detail' | 'batch';
+
+/** Sube fotos de tiras. Detalle: una por una, con las esquinas. Lote: el JSON de R2 y la corrida de lectura. */
+export function SlipLab() {
+  const [mode, setMode] = useState<Mode>('detail');
+  return (
+    <main>
+      <h1>Enderezar tiras</h1>
+      <p>
+        Modo:{' '}
+        {(['detail', 'batch'] as const).map((m) => (
+          <label key={m} style={{ marginRight: '1rem' }}>
+            <input type="radio" name="slip-mode" checked={mode === m} onChange={() => setMode(m)} />{' '}
+            {m === 'detail' ? 'detalle' : 'lote'}
+          </label>
+        ))}
+      </p>
+      {/* Los dos modos quedan montados: cambiar de modo no pierde las fotos subidas. */}
+      <div hidden={mode !== 'detail'}><SlipDetail /></div>
+      <div hidden={mode !== 'batch'}><SlipBatch /></div>
     </main>
   );
 }
