@@ -1,0 +1,1316 @@
+{
+  "set": "A",
+  "recipe": "cloud",
+  "arbiter": false,
+  "models": {
+    "readerA": "gemini-3.5-flash-lite",
+    "readerB": "gemini-3.1-flash-lite",
+    "arbiter": "gemini-3.8-flash"
+  },
+  "equivalence": {
+    "acceptEquivalentFractions": false
+  },
+  "device": "pc-lite35-lite31",
+  "startedAt": "2026-11-17T15:40:02.684Z",
+  "finishedAt": "2026-11-17T15:47:44.186Z",
+  "error": null,
+  "pauseS": 5,
+  "calls": 20,
+  "rows": [
+    {
+      "sheet": "sheet1",
+      "boxId": "B01",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "7",
+          "ms": 4456.300000071526,
+          "at": 1794930067223
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B02",
+      "type": "integer",
+      "expected": "3",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "3",
+          "ms": 4456.300000071526,
+          "at": 1794930067223
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B03",
+      "type": "integer",
+      "expected": "12",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "12",
+          "ms": 4456.300000071526,
+          "at": 1794930067223
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B04",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "48",
+          "ms": 4456.300000071526,
+          "at": 1794930067223
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B05",
+      "type": "integer",
+      "expected": "105",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "105",
+          "ms": 4456.300000071526,
+          "at": 1794930067223
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B06",
+      "type": "fraction",
+      "expected": "3/4",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "3/4",
+          "ms": 33094.39999997616,
+          "at": 1794930105320
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "3/4",
+          "ms": 3496,
+          "at": 1794930108816
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3/4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B07",
+      "type": "fraction",
+      "expected": "1/2",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "1/2",
+          "ms": 33094.39999997616,
+          "at": 1794930105320
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "1/2",
+          "ms": 3496,
+          "at": 1794930108816
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B08",
+      "type": "fraction",
+      "expected": "2/5",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "2/5",
+          "ms": 33094.39999997616,
+          "at": 1794930105320
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "2/5",
+          "ms": 3496,
+          "at": 1794930108816
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2/5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B09",
+      "type": "decimal",
+      "expected": "0,5",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "0,5",
+          "ms": 33094.39999997616,
+          "at": 1794930105320
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "0,5",
+          "ms": 3496,
+          "at": 1794930108816
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B10",
+      "type": "decimal",
+      "expected": "3,25",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "3,25",
+          "ms": 18032.600000023842,
+          "at": 1794930131850
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "3,25",
+          "ms": 6674,
+          "at": 1794930138524
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3.25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B12",
+      "type": "choice",
+      "expected": "A",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "A",
+          "ms": 18032.600000023842,
+          "at": 1794930131850
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "A",
+          "ms": 6674,
+          "at": 1794930138524
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "A",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B13",
+      "type": "choice",
+      "expected": "C",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "C",
+          "ms": 18032.600000023842,
+          "at": 1794930131850
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "C",
+          "ms": 6674,
+          "at": 1794930138524
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "C",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B14",
+      "type": "choice",
+      "expected": "D",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "D",
+          "ms": 18032.600000023842,
+          "at": 1794930131850
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "D",
+          "ms": 6674,
+          "at": 1794930138524
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "D",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B15",
+      "type": "word",
+      "expected": "sí",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "Si",
+          "ms": 9016.899999976158,
+          "at": 1794930152543
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "si",
+          "ms": 23918.200000047684,
+          "at": 1794930176461
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "si",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B16",
+      "type": "word",
+      "expected": "no",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "no",
+          "ms": 9016.899999976158,
+          "at": 1794930152543
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "no",
+          "ms": 23918.200000047684,
+          "at": 1794930176461
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "no",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B17",
+      "type": "word",
+      "expected": "gato",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "gato",
+          "ms": 9016.899999976158,
+          "at": 1794930152543
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "poto",
+          "ms": 23918.200000047684,
+          "at": 1794930176461
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "gato",
+          "poto"
+        ],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B18",
+      "type": "word",
+      "expected": "rojo",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "rojo",
+          "ms": 9016.899999976158,
+          "at": 1794930152543
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "rojo",
+          "ms": 23918.200000047684,
+          "at": 1794930176461
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "rojo",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B20",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "9",
+          "ms": 7729.799999952316,
+          "at": 1794930189193
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "9",
+          "ms": 10500.200000047684,
+          "at": 1794930199694
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B21",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "6",
+          "ms": 7729.799999952316,
+          "at": 1794930189193
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "6",
+          "ms": 10500.200000047684,
+          "at": 1794930199694
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B22",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "0",
+          "ms": 7729.799999952316,
+          "at": 1794930189193
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "0",
+          "ms": 10500.200000047684,
+          "at": 1794930199694
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet1",
+      "boxId": "B23",
+      "type": "percent",
+      "expected": "25%",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "25%",
+          "ms": 7729.799999952316,
+          "at": 1794930189193
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "25%",
+          "ms": 10500.200000047684,
+          "at": 1794930199694
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B01",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "7",
+          "ms": 3476.8000000715256,
+          "at": 1794930208173
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B02",
+      "type": "integer",
+      "expected": "3",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "3",
+          "ms": 3476.8000000715256,
+          "at": 1794930208173
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B03",
+      "type": "integer",
+      "expected": "12",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "12",
+          "ms": 3476.8000000715256,
+          "at": 1794930208173
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B04",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "48",
+          "ms": 3476.8000000715256,
+          "at": 1794930208173
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B05",
+      "type": "integer",
+      "expected": "105",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "105",
+          "ms": 3476.8000000715256,
+          "at": 1794930208173
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B06",
+      "type": "fraction",
+      "expected": "3/4",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "3/4",
+          "ms": 4277.200000047684,
+          "at": 1794930234814
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B07",
+      "type": "fraction",
+      "expected": "1/2",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "1/2",
+          "ms": 4277.200000047684,
+          "at": 1794930234814
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B08",
+      "type": "fraction",
+      "expected": "2/5",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "2/5",
+          "ms": 4277.200000047684,
+          "at": 1794930234814
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B09",
+      "type": "decimal",
+      "expected": "0,5",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "0,5",
+          "ms": 4277.200000047684,
+          "at": 1794930234814
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B10",
+      "type": "decimal",
+      "expected": "3,25",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "3,25",
+          "ms": 12432.5,
+          "at": 1794930312258
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B12",
+      "type": "choice",
+      "expected": "A",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "A",
+          "ms": 12432.5,
+          "at": 1794930312258
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B13",
+      "type": "choice",
+      "expected": "C",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "C",
+          "ms": 12432.5,
+          "at": 1794930312258
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B14",
+      "type": "choice",
+      "expected": "D",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "D",
+          "ms": 12432.5,
+          "at": 1794930312258
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B15",
+      "type": "word",
+      "expected": "sí",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "SI",
+          "ms": 12387.300000071526,
+          "at": 1794930389653
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "SI",
+          "ms": 36191.300000071526,
+          "at": 1794930425844
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "si",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B16",
+      "type": "word",
+      "expected": "no",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "NO",
+          "ms": 12387.300000071526,
+          "at": 1794930389653
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "NO",
+          "ms": 36191.300000071526,
+          "at": 1794930425844
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "no",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B17",
+      "type": "word",
+      "expected": "gato",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "GATO",
+          "ms": 12387.300000071526,
+          "at": 1794930389653
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "GATO",
+          "ms": 36191.300000071526,
+          "at": 1794930425844
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "gato",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B18",
+      "type": "word",
+      "expected": "rojo",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "ROJO",
+          "ms": 12387.300000071526,
+          "at": 1794930389653
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "ROJO",
+          "ms": 36191.300000071526,
+          "at": 1794930425844
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "rojo",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B20",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "9",
+          "ms": 31323.800000071526,
+          "at": 1794930462170
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "9",
+          "ms": 2015.8000000715256,
+          "at": 1794930464185
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B21",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "6",
+          "ms": 31323.800000071526,
+          "at": 1794930462170
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "6",
+          "ms": 2015.8000000715256,
+          "at": 1794930464185
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B22",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "0",
+          "ms": 31323.800000071526,
+          "at": 1794930462170
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "0",
+          "ms": 2015.8000000715256,
+          "at": 1794930464185
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    },
+    {
+      "sheet": "sheet2",
+      "boxId": "B23",
+      "type": "percent",
+      "expected": "25%",
+      "readings": [
+        {
+          "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "25%",
+          "ms": 31323.800000071526,
+          "at": 1794930462170
+        },
+        {
+          "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "raw": "25%",
+          "ms": 2015.8000000715256,
+          "at": 1794930464185
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus"
+      }
+    }
+  ],
+  "summary": {
+    "n": 42,
+    "autoAccepted": 23,
+    "silentErrors": [],
+    "byStatus": {
+      "pending": 18,
+      "accepted": 23,
+      "blank": 0,
+      "disputed": 1,
+      "arbitrated": 0,
+      "needs_review": 0,
+      "reviewed": 0
+    },
+    "autoAcceptRate": 0.5476190476190477,
+    "perReader": {
+      "cloud:gemini-3.1-flash-lite:boxes_view_reversed": {
+        "n": 29,
+        "correct": 28,
+        "avgMs": 12188.396551769356
+      },
+      "cloud:gemini-3.5-flash-lite:boxes_view": {
+        "n": 37,
+        "correct": 37,
+        "avgMs": 14339.513513536067
+      }
+    },
+    "sharedWrongValues": 0
+  },
+  "failures": [
+    {
+      "sheet": "sheet1",
+      "slip": 1,
+      "slipBoxIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05"
+      ],
+      "readerId": "cloud:gemini-3.5-flash-lite:boxes_view",
+      "failure": "model_error",
+      "detail": "Timeout has expired.",
+      "ms": 60023.10000002384,
+      "at": 1794930062766
+    },
+    {
+      "sheet": "sheet2",
+      "slip": 1,
+      "slipBoxIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05"
+      ],
+      "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+      "failure": "model_error",
+      "detail": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/tiza-e1a49/models/gemini-3.1-flash-lite:generateContent: [500 ] This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. (AI/fetch-error)",
+      "ms": 17361.699999928474,
+      "at": 1794930225535
+    },
+    {
+      "sheet": "sheet2",
+      "slip": 2,
+      "slipBoxIds": [
+        "B06",
+        "B07",
+        "B08",
+        "B09"
+      ],
+      "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+      "failure": "model_error",
+      "detail": "Timeout has expired.",
+      "ms": 60009,
+      "at": 1794930294823
+    },
+    {
+      "sheet": "sheet2",
+      "slip": 3,
+      "slipBoxIds": [
+        "B10",
+        "B12",
+        "B13",
+        "B14"
+      ],
+      "readerId": "cloud:gemini-3.1-flash-lite:boxes_view_reversed",
+      "failure": "model_error",
+      "detail": "Timeout has expired.",
+      "ms": 60005.299999952316,
+      "at": 1794930372264
+    }
+  ]
+}
