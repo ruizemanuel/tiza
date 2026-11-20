@@ -948,6 +948,10 @@ body:has(.tz-app) {
   overflow-wrap: anywhere;
 }
 
+.tz-recovery-again {
+  margin-top: 16px;
+}
+
 .tz-code-input {
   min-height: 5rem;
   font-family: var(--tz-mono);

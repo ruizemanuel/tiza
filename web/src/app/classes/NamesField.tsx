@@ -5,7 +5,8 @@ import { extraLine, parseNamesText } from './roster';
 /**
  * Los nombres de la lista, uno por línea, con los problemas a la vista mientras se escribe (las líneas que pasan de
  * `seatCount`; sin una cantidad válida, ninguno). Sin corrector ortográfico: el de Chrome, en su modo mejorado, manda
- * el texto a Google, y los nombres no salen del equipo sin cifrar.
+ * el texto a Google, y los nombres no salen del equipo sin cifrar. Por lo mismo, `translate="no"`: que la traducción
+ * de la página no los mande.
  */
 export function NamesField({
   id: textareaId,
@@ -44,6 +45,7 @@ export function NamesField({
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="words"
+        translate="no"
         aria-invalid={invalid || problems.length > 0}
         aria-describedby={`${id}-hint ${id}-problems`}
       />

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClassKeysContext, classKeys } from '../src/app/classes/roster';
@@ -114,6 +114,8 @@ describe('crear un curso', () => {
     type('Grade', '5');
     type('Number of students', '3');
     type('Names (optional)', 'Ava M.\n\nBruno T.');
+    // Los nombres no van a la traducción de la página.
+    expect(screen.getByLabelText('Names (optional)').getAttribute('translate')).toBe('no');
     await act(async () => click('Create class'));
     await screen.findByRole('heading', { name: 'Recovery code of 5.º B' });
 
@@ -147,6 +149,32 @@ describe('crear un curso', () => {
     expect(doc.roster).toBeInstanceOf(Uint8Array);
     const key = await store.load('NEWID1');
     expect(await openRoster(key!, 'NEWID1', doc.roster!)).toEqual({ names: {} });
+  });
+
+  it('el idioma del curso sigue al de la interfaz (los ajustes llegan después de cargar) hasta que el docente elige uno', () => {
+    const keys = classKeys(recordingStore());
+    function Page({ lang }: { lang: Lang }) {
+      return (
+        <I18nProvider lang={lang} onLangChange={() => {}}>
+          <ClassKeysContext value={keys}>
+            <MemoryRouter initialEntries={['/class/new']}>
+              <NewClass />
+            </MemoryRouter>
+          </ClassKeysContext>
+        </I18nProvider>
+      );
+    }
+    const radio = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+    const { rerender } = render(<Page lang="en" />);
+    expect(radio('English').checked).toBe(true);
+    rerender(<Page lang="es" />);
+    expect(radio('Español').checked).toBe(true);
+
+    fireEvent.click(radio('English'));
+    rerender(<Page lang="en" />);
+    rerender(<Page lang="es" />);
+    expect(radio('English').checked).toBe(true);
+    expect(radio('Español').checked).toBe(false);
   });
 
   it('si la clave no se puede guardar en este equipo: un error y no se crea nada', async () => {
@@ -268,11 +296,51 @@ describe('la página del curso', () => {
     await store.save('C1', KEY);
     start('/class/C1', store);
     expect(await screen.findByText('No. 1 · Ava M.')).toBeTruthy();
+    // La lista con los nombres en claro no va a la traducción de la página.
+    expect(screen.getByText('No. 1 · Ava M.').closest('ol')?.getAttribute('translate')).toBe('no');
     expect(screen.queryByRole('img', { name: 'Link code of this class' })).toBeNull();
     click('Show the link code');
     expect(screen.getByRole('img', { name: 'Link code of this class' })).toBeTruthy();
     click('Hide the code');
     expect(screen.queryByRole('img', { name: 'Link code of this class' })).toBeNull();
+  });
+
+  it('con la clave: "Mostrar el código de recuperación" muestra el código de la clave guardada y lo imprime', async () => {
+    const print = vi.fn();
+    vi.stubGlobal('print', print);
+    h.classes = [{ id: 'C1', doc: await classDoc() }];
+    const store = recordingStore();
+    await store.save('C1', KEY);
+    start('/class/C1', store);
+    await screen.findByText('No. 1 · Ava M.');
+    expect(document.querySelector('.tz-code')).toBeNull();
+    expect(document.body.querySelector(':scope > .tz-recovery-sheet')).toBeNull();
+    click('Show the recovery code');
+    const code = await encodeRecoveryCode(KEY);
+    await waitFor(() => expect(document.querySelector('.tz-recovery-again')?.textContent).toBe(code));
+    click('Print');
+    expect(print).toHaveBeenCalledTimes(1);
+    const sheet = document.body.querySelector(':scope > .tz-recovery-sheet');
+    expect(sheet?.textContent).toContain(code);
+    expect(sheet?.textContent).toContain('Class: 5.º B');
+    expect(sheet?.textContent).not.toContain('Ava');
+    click('Hide the recovery code');
+    expect(document.querySelector('.tz-recovery-again')).toBeNull();
+    expect(document.body.querySelector(':scope > .tz-recovery-sheet')).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it('sin clave, o con una que no abre la lista: no se ofrece el código de recuperación', async () => {
+    h.classes = [{ id: 'C1', doc: await classDoc() }];
+    start('/class/C1', recordingStore());
+    await screen.findByText('The names are encrypted: link this device to see them.');
+    expect(screen.queryByRole('button', { name: 'Show the recovery code' })).toBeNull();
+    cleanup();
+    const store = recordingStore();
+    await store.save('C1', generateClassKey());
+    start('/class/C1', store);
+    await screen.findByText(/The key on this device does not open the names of this class/);
+    expect(screen.queryByRole('button', { name: 'Show the recovery code' })).toBeNull();
   });
 
   it('editar los nombres: el texto nuevo se sella otra vez con la clave del curso', async () => {
@@ -289,6 +357,7 @@ describe('la página del curso', () => {
     click('Edit names');
     const field = screen.getByLabelText('Names') as HTMLTextAreaElement;
     expect(field.value).toBe('Ava M.\n\nBruno T.');
+    expect(field.getAttribute('translate')).toBe('no');
     fireEvent.change(field, { target: { value: 'Cami' } });
     await act(async () => click('Save names'));
     expect(await screen.findByText('No. 1 · Cami')).toBeTruthy();

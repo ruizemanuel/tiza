@@ -1,12 +1,14 @@
 import { useEffect, useId, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { sealRoster } from '../../crypto/envelope';
+import { encodeRecoveryCode } from '../../crypto/recoveryCode';
 import { subscribeClasses, subscribeTickets, updateClassRoster } from '../../data/repo';
 import type { Entry } from '../../data/repo';
 import type { ClassDoc, TicketDoc } from '../../data/schema';
 import { useLang, useT } from '../../i18n/i18n';
 import { LANGUAGE_NAMES } from '../../i18n/strings';
 import { NamesField } from '../classes/NamesField';
+import { RecoverySheet } from '../classes/RecoverySheet';
 import { displayName, namesText, parseNamesText, useClassKey, useRoster } from '../classes/roster';
 import type { RosterView } from '../classes/roster';
 import { Banner, Button, ButtonLink, PageHeader } from '../components/ui';
@@ -22,8 +24,8 @@ function classSummary(t: ReturnType<typeof useT>, c: ClassDoc): string {
 }
 
 /**
- * La página del curso: los tickets y "Nuevo ticket", los números de lista con sus nombres (abiertos en este equipo) y
- * el vínculo de dispositivos. Sin la clave, los números y un aviso.
+ * La página del curso: los tickets y "Nuevo ticket", los números de lista con sus nombres (abiertos en este equipo),
+ * el vínculo de dispositivos y, con una clave que sirve, el código de recuperación. Sin la clave, los números y un aviso.
  */
 export function ClassPage() {
   const t = useT();
@@ -63,7 +65,62 @@ function ClassView({ uid, classId, c }: { uid: string; classId: string; c: Class
       <Tickets uid={uid} classId={classId} />
       <Students uid={uid} classId={classId} c={c} roster={roster} />
       <LinkDevice classId={classId} envelope={c.roster} state={roster.state} />
+      <RecoveryCode classId={classId} c={c} roster={roster} />
     </>
+  );
+}
+
+/**
+ * El código de recuperación otra vez, con una clave que sirve (abre la lista, o el curso no tiene nombres): así el
+ * docente que salió de la página de creación sin guardarlo lo puede ver e imprimir. Queda oculto hasta que se pide,
+ * como el QR de vínculo, porque la pantalla puede estar proyectada. La hoja impresa lleva la fecha de creación del curso.
+ */
+function RecoveryCode({ classId, c, roster }: { classId: string; c: ClassDoc; roster: RosterView }) {
+  const t = useT();
+  const id = useId();
+  const key = useClassKey(classId);
+  const [shown, setShown] = useState(false);
+  const [encoded, setEncoded] = useState<{ key: Uint8Array; code: string } | null>(null);
+
+  useEffect(() => {
+    if (!shown || !key) return undefined;
+    let live = true;
+    void encodeRecoveryCode(key).then((code) => {
+      if (live) setEncoded({ key, code });
+    });
+    return () => {
+      live = false;
+    };
+  }, [shown, key]);
+
+  const working = !!key && (roster.state === 'ok' || roster.state === 'empty');
+  if (!working) return null;
+  const code = shown && encoded?.key === key ? encoded.code : null;
+  return (
+    <section className="tz-section" aria-labelledby={`${id}-title`}>
+      <h2 className="tz-section-title" id={`${id}-title`}>
+        {t('recovery.codeLabel')}
+      </h2>
+      <p className="tz-muted">{t('recovery.section.hint')}</p>
+      <div className="tz-actions">
+        <Button variant="secondary" aria-expanded={shown} onClick={() => setShown((v) => !v)}>
+          {shown ? t('recovery.hide') : t('recovery.show')}
+        </Button>
+        {code && (
+          <Button variant="secondary" onClick={() => window.print()}>
+            {t('recovery.print')}
+          </Button>
+        )}
+      </div>
+      {code && (
+        <>
+          <p className="tz-code tz-recovery-again" translate="no">
+            {code}
+          </p>
+          <RecoverySheet name={c.name} grade={c.grade} code={code} createdAt={c.createdAt} />
+        </>
+      )}
+    </section>
   );
 }
 
@@ -174,7 +231,7 @@ function Students({ uid, classId, c, roster }: { uid: string; classId: string; c
       ) : (
         <>
           {roster.state === 'empty' && <p className="tz-muted">{t('class.students.noNames')}</p>}
-          <ol className="tz-seats">
+          <ol className="tz-seats" translate="no">
             {seats.map((seat) => (
               <li key={seat}>{displayName(seat, roster.names, lang)}</li>
             ))}

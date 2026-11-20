@@ -65,7 +65,10 @@ export function NewClass() {
   const id = useId();
   const [name, setName] = useState('');
   const [grade, setGrade] = useState('');
-  const [language, setLanguage] = useState<Lang>(uiLang);
+  // El idioma del curso sigue al de la interfaz hasta que el docente elige uno: al cargar la página directo, los
+  // ajustes guardados llegan después del primer render.
+  const [chosenLanguage, setChosenLanguage] = useState<Lang | null>(null);
+  const language = chosenLanguage ?? uiLang;
   const [seats, setSeats] = useState('');
   const [names, setNames] = useState('');
   const [showErrors, setShowErrors] = useState(false);
@@ -164,7 +167,7 @@ export function NewClass() {
           <div className="tz-choices tz-choices--inline">
             {LANGS.map((lang) => (
               <label key={lang} className="tz-choice tz-choice--compact">
-                <input type="radio" name="classLanguage" value={lang} checked={language === lang} onChange={() => setLanguage(lang)} />
+                <input type="radio" name="classLanguage" value={lang} checked={language === lang} onChange={() => setChosenLanguage(lang)} />
                 <span className="tz-choice__title" lang={lang}>
                   {LANGUAGE_NAMES[lang]}
                 </span>

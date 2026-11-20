@@ -95,6 +95,9 @@ export const EN = {
   'recovery.print': 'Print',
   'recovery.saved': 'I saved it',
   'recovery.continue': 'Go to the class',
+  'recovery.section.hint': 'It opens the names of this class on a new device. Show it only where the students cannot see it.',
+  'recovery.show': 'Show the recovery code',
+  'recovery.hide': 'Hide the recovery code',
   'recovery.sheet.class': 'Class: {name}',
   'recovery.sheet.date': 'Date: {date}',
   'recovery.sheet.use':
@@ -268,6 +271,9 @@ export const ES: Record<StringKey, string> = {
   'recovery.print': 'Imprimir',
   'recovery.saved': 'Lo guardé',
   'recovery.continue': 'Ir al curso',
+  'recovery.section.hint': 'Abre los nombres de este curso en un dispositivo nuevo. Mostralo solo donde los alumnos no lo vean.',
+  'recovery.show': 'Mostrar el código de recuperación',
+  'recovery.hide': 'Ocultar el código de recuperación',
   'recovery.sheet.class': 'Curso: {name}',
   'recovery.sheet.date': 'Fecha: {date}',
   'recovery.sheet.use':
