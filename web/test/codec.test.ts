@@ -18,11 +18,20 @@ import {
   withNewMisconception,
   type CaptureImages,
   type CaptureSlip,
-} from '../src/data/repo';
+} from '../src/data/codec';
+import * as codec from '../src/data/codec';
+import * as repo from '../src/data/repo';
 import type { ClassDoc, NoteDoc, SlipImagesDoc } from '../src/data/schema';
 
-// Solo las funciones puras: Firestore, Auth y Remote Config se comprueban en el navegador (tarea 6).
+// Las funciones puras de codec.ts. Firestore, Auth y Remote Config se comprueban en el navegador (tarea 6).
 vi.mock('../src/firebase', () => ({}));
+
+describe('repo.ts vuelve a exportar codec.ts', () => {
+  it('cada export de codec.ts sale igual de data/repo', () => {
+    const fromRepo = repo as unknown as Record<string, unknown>;
+    for (const [name, value] of Object.entries(codec)) expect(fromRepo[name], name).toBe(value);
+  });
+});
 
 const bytes = (...values: number[]) => new Uint8Array(values);
 

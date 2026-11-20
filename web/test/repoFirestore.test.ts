@@ -92,11 +92,21 @@ describe('claimSlip: la caché antes de la transacción', () => {
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('la tira tiene escrituras pendientes en este equipo: offline, sin transacción', async () => {
+  it('con escrituras pendientes (un saveAttempts sin confirmar) y la misma captura en el servidor: claimed', async () => {
     cacheHas(slip('c2'), true);
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    const tx = serverHas(slip('c2'));
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('claimed');
     expect(sdk.getDocFromCache).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }));
-    expect(sdk.runTransaction).not.toHaveBeenCalled();
+    expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), {
+      claim: { deviceId: 'me', until: NOW + LEASE },
+    });
+  });
+
+  it('con escrituras pendientes y la captura nueva que el servidor todavía no tiene: offline', async () => {
+    cacheHas(slip('c2'), true);
+    const tx = serverHas(slip('c1'));
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    expect(tx.update).not.toHaveBeenCalled();
   });
 
   it('la caché ya muestra la captura y el servidor no tiene la tira: offline, no stale', async () => {
@@ -166,6 +176,15 @@ describe('claimSlip: la caché antes de la transacción', () => {
     cacheHas(slip('c2'));
     serverHas(slip('c2', { deviceId: 'me', until: NOW + 10 }));
     expect(await renewClaim('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('claimed');
+  });
+
+  it('renewClaim con un saveAttempts sin confirmar renueva igual el plazo propio', async () => {
+    cacheHas(slip('c2', { deviceId: 'me', until: NOW + 10 }), true);
+    const tx = serverHas(slip('c2', { deviceId: 'me', until: NOW + 10 }));
+    expect(await renewClaim('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('claimed');
+    expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), {
+      claim: { deviceId: 'me', until: NOW + LEASE },
+    });
   });
 });
 
