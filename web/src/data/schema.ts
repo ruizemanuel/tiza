@@ -83,6 +83,7 @@ export interface DeviceDoc {
   lastActiveAt: number;
 }
 
+/** Se guarda con merge (`saveSettings`): el documento puede tener solo los campos que el docente cambió. */
 export interface SettingsDoc {
   imagePreference: ImagePreference;
   uiLanguage: 'en' | 'es';

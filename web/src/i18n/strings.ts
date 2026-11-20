@@ -20,7 +20,7 @@ export const EN = {
 
   'shell.offline': 'Offline: changes stay on this device until you reconnect.',
   'shell.cloudImagesOff': "Cloud images are off for the whole project: the app works as 'Only my devices'",
-  'shell.writeError': 'A change could not be saved. Check your connection or sign in again.',
+  'shell.writeError': 'A change could not be saved. Sign in again or reload the page.',
 
   'signin.title': 'Exit tickets on paper',
   'signin.lead': 'Print a short ticket, photograph the answers and review what your class wrote.',
@@ -109,7 +109,7 @@ export const ES: Record<StringKey, string> = {
 
   'shell.offline': 'Sin conexión: los cambios quedan en este equipo hasta que vuelvas a conectarte.',
   'shell.cloudImagesOff': "Las imágenes en la nube están apagadas para todo el proyecto: la app funciona como 'Solo mis dispositivos'",
-  'shell.writeError': 'Un cambio no se pudo guardar. Revisá la conexión o volvé a ingresar.',
+  'shell.writeError': 'No se pudo guardar un cambio. Volvé a ingresar o recargá la página.',
 
   'signin.title': 'Tickets de salida en papel',
   'signin.lead': 'Imprimí un ticket corto, fotografiá las respuestas y revisá qué escribió tu curso.',

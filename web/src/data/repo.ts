@@ -348,14 +348,21 @@ export function subscribeDevices(uid: string, cb: (devices: Entry<DeviceDoc>[]) 
   );
 }
 
-/** Los ajustes; null si el docente todavía no guardó ninguno. */
-export function subscribeSettings(uid: string, cb: (settings: SettingsDoc | null) => void, onError?: OnError): () => void {
-  return subscribeDoc(userDoc(uid, 'meta', 'settings'), asIs<SettingsDoc>, cb, 'subscribeSettings', onError);
+/**
+ * Los ajustes; null si el docente todavía no guardó ninguno. Puede faltar un campo: `saveSettings` guarda solo los que
+ * el docente cambió. Quien los usa completa los que faltan con sus valores por defecto.
+ */
+export function subscribeSettings(uid: string, cb: (settings: Partial<SettingsDoc> | null) => void, onError?: OnError): () => void {
+  return subscribeDoc(userDoc(uid, 'meta', 'settings'), asIs<Partial<SettingsDoc>>, cb, 'subscribeSettings', onError);
 }
 
-export async function saveSettings(uid: string, settings: SettingsDoc): Promise<void> {
+/**
+ * Guarda solo los campos de `patch`, con merge: los demás quedan como estén en el servidor, aunque este equipo todavía
+ * no los haya leído.
+ */
+export async function saveSettings(uid: string, patch: Partial<SettingsDoc>): Promise<void> {
   const ref = userDoc(uid, 'meta', 'settings');
-  await writtenLocally(setDoc(ref, settings), ref, 'saveSettings');
+  await writtenLocally(setDoc(ref, patch, { merge: true }), ref, 'saveSettings');
 }
 
 // ---------------------------------------------------------------------------------------------------------------

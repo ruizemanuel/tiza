@@ -1,0 +1,279 @@
+// @vitest-environment happy-dom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TizaUser } from '../src/data/auth';
+import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
+import type { SettingsDoc } from '../src/data/schema';
+
+/*
+ * La app entera (sesión, rutas y marco) con la capa de datos simulada: Auth, Remote Config, los ajustes y el ticket
+ * los entrega la prueba cuando quiere. La conexión real se comprueba en el navegador.
+ */
+const h = vi.hoisted(() => ({
+  firstUser: null as TizaUser | null,
+  userCb: null as null | ((u: TizaUser | null) => void),
+  configCb: null as null | ((c: unknown) => void),
+  settingsCbs: new Map<string, (s: Partial<SettingsDoc> | null) => void>(),
+  stored: new Map<string, Partial<SettingsDoc>>(),
+  writes: [] as [string, Partial<SettingsDoc>][],
+  writeErrCb: null as null | ((e: unknown) => void),
+  ticketCb: null as null | ((t: unknown) => void),
+  ticketIds: [] as string[],
+  heartbeats: [] as string[],
+  nextGoogleUser: null as TizaUser | null,
+}));
+
+vi.mock('../src/firebase', () => ({ getTizaApp: () => ({}) }));
+vi.mock('../src/data/auth', () => ({
+  subscribeUser: (cb: (u: TizaUser | null) => void) => {
+    h.userCb = cb;
+    cb(h.firstUser);
+    return () => {};
+  },
+  signInWithGoogle: async () => h.userCb?.(h.nextGoogleUser),
+  signInForDemo: async () => h.userCb?.({ uid: 'anon', isAnonymous: true, displayName: null }),
+  signOutUser: async () => h.userCb?.(null),
+}));
+vi.mock('../src/data/remoteConfig', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/data/remoteConfig')>()),
+  subscribeConfig: (cb: (c: unknown) => void) => {
+    h.configCb = cb;
+    return () => {};
+  },
+}));
+vi.mock('../src/data/device', () => ({
+  getDeviceId: () => 'dev-1',
+  startHeartbeat: (uid: string, canReadLocal: () => boolean) => {
+    h.heartbeats.push(`${uid}:${canReadLocal()}`);
+    return () => {};
+  },
+}));
+vi.mock('../src/data/repo', () => ({
+  subscribeSettings: (uid: string, cb: (s: Partial<SettingsDoc> | null) => void) => {
+    h.settingsCbs.set(uid, cb);
+    return () => h.settingsCbs.delete(uid);
+  },
+  // Como Firestore con merge: la caché local junta lo que ya tenía con lo escrito y avisa enseguida.
+  saveSettings: async (uid: string, patch: Partial<SettingsDoc>) => {
+    h.writes.push([uid, patch]);
+    const merged = { ...h.stored.get(uid), ...patch };
+    h.stored.set(uid, merged);
+    h.settingsCbs.get(uid)?.(merged);
+  },
+  subscribeWriteErrors: (cb: (e: unknown) => void) => {
+    h.writeErrCb = cb;
+    return () => {};
+  },
+  subscribeTicket: (_uid: string, ticketId: string, cb: (t: unknown) => void) => {
+    h.ticketIds.push(ticketId);
+    h.ticketCb = cb;
+    return () => {};
+  },
+}));
+
+const { App } = await import('../src/app/App');
+
+function Where() {
+  return <output data-testid="where">{useLocation().pathname}</output>;
+}
+
+/** Monta la app como main.tsx: /lab aparte y todo lo demás en App. */
+function start(path: string) {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/lab" element={<p>LAB</p>} />
+        <Route path="*" element={<App />} />
+      </Routes>
+      <Where />
+    </MemoryRouter>,
+  );
+}
+
+const where = () => screen.getByTestId('where').textContent;
+
+/** Llega la primera lectura (o una nueva) de los ajustes guardados del usuario. */
+function deliverSettings(uid: string, doc: Partial<SettingsDoc> | null) {
+  if (doc) h.stored.set(uid, doc);
+  else h.stored.delete(uid);
+  act(() => h.settingsCbs.get(uid)?.(doc));
+}
+
+const radio = (label: RegExp | string) => screen.getByLabelText(label) as HTMLInputElement;
+
+function setNavigator(field: 'language' | 'onLine', value: string | boolean) {
+  Object.defineProperty(navigator, field, { value, configurable: true });
+}
+
+beforeEach(() => {
+  h.firstUser = null;
+  h.nextGoogleUser = null;
+  h.settingsCbs.clear();
+  h.stored.clear();
+  h.writes = [];
+  h.ticketIds = [];
+  h.heartbeats = [];
+  setNavigator('language', 'en-US');
+  setNavigator('onLine', true);
+});
+afterEach(cleanup);
+
+describe('sesión: ajustes', () => {
+  it('sin ajustes guardados: "Automático" y el idioma del navegador, sin escribir nada', () => {
+    setNavigator('language', 'es-AR');
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/settings');
+    deliverSettings('u1', null);
+    expect(radio(/Automático/).checked).toBe(true);
+    expect(radio('Español').checked).toBe(true);
+    expect(document.documentElement.lang).toBe('es');
+    expect(h.writes).toEqual([]);
+  });
+
+  it('la preferencia de imágenes de una cuenta no pasa a la siguiente en la misma pestaña', async () => {
+    start('/signin');
+    await act(async () => fireEvent.click(screen.getByText('Try the demo')));
+    act(() => {
+      fireEvent.click(screen.getByText('Settings'));
+    });
+    deliverSettings('anon', null);
+    await act(async () => fireEvent.click(radio(/^Cloud/)));
+    expect(radio(/^Cloud/).checked).toBe(true);
+
+    await act(async () => fireEvent.click(screen.getByText('Sign out')));
+    expect(where()).toBe('/signin');
+    h.nextGoogleUser = { uid: 'google-2', isAnonymous: false, displayName: 'Otra Persona' };
+    await act(async () => fireEvent.click(screen.getByText('Sign in with Google')));
+    expect(where()).toBe('/settings');
+    deliverSettings('google-2', null);
+
+    expect(radio(/Automatic/).checked).toBe(true);
+    await act(async () => fireEvent.click(radio('Español')));
+    expect(h.writes.filter(([uid]) => uid === 'google-2')).toEqual([['google-2', { uiLanguage: 'es' }]]);
+  });
+
+  it('un cambio antes de la primera lectura de los ajustes escribe solo ese campo', async () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/settings');
+    await act(async () => fireEvent.click(radio('Español')));
+    expect(h.writes).toEqual([['u1', { uiLanguage: 'es' }]]);
+  });
+
+  it('con ajustes guardados, cada cambio escribe solo el campo que cambió', async () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: 'Ema Ruiz' };
+    start('/settings');
+    deliverSettings('u1', { imagePreference: 'devices_only', uiLanguage: 'en' });
+    expect(radio(/Only my devices/).checked).toBe(true);
+    await act(async () => fireEvent.click(radio(/^Cloud/)));
+    expect(screen.getByText('Saved')).toBeTruthy();
+    await act(async () => fireEvent.click(radio('Español')));
+    expect(screen.getByText('Guardado')).toBeTruthy();
+    expect(h.writes).toEqual([
+      ['u1', { imagePreference: 'cloud' }],
+      ['u1', { uiLanguage: 'es' }],
+    ]);
+    expect(radio(/^Nube/).checked).toBe(true);
+  });
+
+  it('un documento con un campo que falta o no corresponde toma el valor por defecto de ese campo', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/settings');
+    deliverSettings('u1', { imagePreference: 'everywhere' as SettingsDoc['imagePreference'] });
+    expect(radio(/Automatic/).checked).toBe(true);
+    expect(radio('English').checked).toBe(true);
+  });
+
+  it('en la pantalla de ingreso, cambiar el idioma no escribe nada', () => {
+    setNavigator('language', 'es-AR');
+    start('/');
+    expect(screen.getByText('Ingresar con Google')).toBeTruthy();
+    fireEvent.click(screen.getByText('English'));
+    expect(screen.getByText('Sign in with Google')).toBeTruthy();
+    expect(h.writes).toEqual([]);
+  });
+});
+
+describe('rutas', () => {
+  it('sin usuario, una ruta del producto va a /signin; /lab y /demo no piden ingreso', () => {
+    start('/settings');
+    expect(where()).toBe('/signin');
+    cleanup();
+    start('/lab');
+    expect(screen.getByText('LAB')).toBeTruthy();
+    cleanup();
+    start('/demo');
+    expect(where()).toBe('/demo');
+    expect(screen.getByRole('heading', { name: 'Demo' })).toBeTruthy();
+  });
+
+  it('"Probar la demo" entra con la cuenta anónima y va a /demo; el latido arranca sin lectura local', async () => {
+    start('/signin');
+    await act(async () => fireEvent.click(screen.getByText('Try the demo')));
+    expect(where()).toBe('/demo');
+    expect(h.heartbeats).toContain('anon:false');
+  });
+
+  it('pestañas del ticket: un borrador muestra solo edit, uno aprobado todas', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/ticket/ABCD1234');
+    act(() => h.ticketCb?.({ topic: 'Fractions', grade: '5', status: 'draft' }));
+    expect(where()).toBe('/ticket/ABCD1234/edit');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Fractions');
+    const tabs = () => [...document.querySelectorAll('.tz-tabs a')];
+    expect(tabs().map((a) => a.textContent)).toEqual(['Edit']);
+    act(() => h.ticketCb?.({ topic: 'Fractions', grade: '5', status: 'approved' }));
+    expect(tabs().map((a) => a.textContent)).toEqual(['Edit', 'Print', 'Capture', 'Read', 'Review', 'Results', 'Act']);
+    fireEvent.click(tabs()[4]);
+    expect(where()).toBe('/ticket/ABCD1234/review');
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Review');
+  });
+
+  it('/ticket/new no es un ticket, y una ruta desconocida vuelve al inicio', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/ticket/new');
+    expect(h.ticketIds).toEqual([]);
+    expect(screen.getByRole('heading', { name: 'New ticket' })).toBeTruthy();
+    cleanup();
+    start('/nope/x');
+    expect(where()).toBe('/');
+  });
+});
+
+describe('marco: avisos', () => {
+  it('imágenes en la nube apagadas para todo el proyecto', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    expect(screen.queryByText(/Cloud images are off/)).toBeNull();
+    act(() => h.configCb?.({ ...CONFIG_DEFAULTS, cloudImagesEnabled: false }));
+    expect(screen.getByText(/Cloud images are off for the whole project/)).toBeTruthy();
+  });
+
+  it('un rechazo del servidor: aviso sin códigos que se puede cerrar, y el detalle en la consola', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    act(() => h.writeErrCb?.({ op: 'saveTicket', path: 'users/u1/tickets/x', code: 'permission-denied', message: 'm' }));
+    expect(screen.getByRole('alert').textContent).toContain('A change could not be saved. Sign in again or reload the page.');
+    expect(screen.getByRole('alert').textContent).not.toContain('permission-denied');
+    expect(String(consoleError.mock.calls[0]?.[0])).toContain('permission-denied');
+    consoleError.mockRestore();
+    fireEvent.click(screen.getByText('Dismiss'));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('sin conexión, y de vuelta', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    setNavigator('onLine', false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(screen.getByText(/Offline: changes stay on this device/)).toBeTruthy();
+    setNavigator('onLine', true);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(screen.queryByText(/Offline: changes stay on this device/)).toBeNull();
+  });
+});

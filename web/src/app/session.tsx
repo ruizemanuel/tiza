@@ -28,11 +28,16 @@ function browserLanguage(): SettingsDoc['uiLanguage'] {
   return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
 }
 
-/** Los ajustes guardados, campo por campo; un campo ausente o con un valor que no corresponde toma el de `fallback`. */
-function withDefaults(saved: SettingsDoc | null, fallback: SettingsDoc): SettingsDoc {
+/**
+ * Los ajustes guardados, campo por campo. Un campo ausente o con un valor que no corresponde toma su valor por
+ * defecto: "Automático" para las imágenes, y para el idioma, `fallbackLang`.
+ */
+function withDefaults(saved: Partial<SettingsDoc> | null, fallbackLang: SettingsDoc['uiLanguage']): SettingsDoc {
+  const imagePreference = saved?.imagePreference;
+  const uiLanguage = saved?.uiLanguage;
   return {
-    imagePreference: saved && IMAGE_PREFERENCES.includes(saved.imagePreference) ? saved.imagePreference : fallback.imagePreference,
-    uiLanguage: saved?.uiLanguage === 'en' || saved?.uiLanguage === 'es' ? saved.uiLanguage : fallback.uiLanguage,
+    imagePreference: imagePreference && IMAGE_PREFERENCES.includes(imagePreference) ? imagePreference : 'auto',
+    uiLanguage: uiLanguage === 'en' || uiLanguage === 'es' ? uiLanguage : fallbackLang,
   };
 }
 
@@ -61,16 +66,20 @@ function startFirebase(): string | null {
 /**
  * Escucha el usuario, la configuración de Remote Config y los ajustes del usuario, y los ofrece con `useSession`.
  * No muestra nada hasta que Auth avisa el primer usuario (o que no hay), así ninguna página ve un "sin usuario" que
- * después cambia. Sin ajustes guardados valen los por defecto: imágenes en "Automático" y el idioma del navegador.
- * Los por defecto no se escriben en Firestore hasta que el docente cambia algo. Sin usuario, `saveSettings` cambia
- * solo los ajustes de esta página (por ejemplo, el idioma de la pantalla de ingreso).
+ * después cambia.
+ *
+ * Ajustes: cada campo que la cuenta no guardó vale su valor por defecto, "Automático" para las imágenes y, para el
+ * idioma, el último que se eligió en esta pestaña (en la pantalla de ingreso o con otra cuenta) o el del navegador.
+ * La preferencia de imágenes nunca pasa de una cuenta a otra. `saveSettings` escribe solo los campos que cambian, con
+ * merge, así nunca pisa un campo guardado que este equipo todavía no leyó, y los por defecto no se escriben hasta que
+ * el docente cambia algo. Sin usuario, solo cambia el idioma de esta pestaña.
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<TizaUser | null | undefined>(undefined);
   const [config, setConfig] = useState<TizaConfig>(CONFIG_DEFAULTS);
   const [startError] = useState(startFirebase);
-  const [saved, setSaved] = useState<{ uid: string; doc: SettingsDoc | null } | null>(null);
-  const [local, setLocal] = useState<SettingsDoc>(() => ({ imagePreference: 'auto', uiLanguage: browserLanguage() }));
+  const [saved, setSaved] = useState<{ uid: string; doc: Partial<SettingsDoc> | null } | null>(null);
+  const [localLang, setLocalLang] = useState(browserLanguage);
   const [deviceId] = useState(getDeviceId);
   const online = useSyncExternalStore(subscribeOnline, isOnline, () => true);
 
@@ -92,15 +101,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // Los ajustes leídos valen solo para el usuario que los leyó: al cambiar de cuenta no se mezclan.
   const savedDoc = saved && saved.uid === uid ? saved.doc : null;
-  const settings = useMemo(() => withDefaults(savedDoc, local), [savedDoc, local]);
+  const settings = useMemo(() => withDefaults(savedDoc, localLang), [savedDoc, localLang]);
 
   const saveSettings = useCallback(
     async (patch: Partial<SettingsDoc>) => {
-      const next = { ...settings, ...patch };
-      setLocal(next);
-      if (uid) await saveSettingsDoc(uid, next);
+      if (patch.uiLanguage) setLocalLang(patch.uiLanguage);
+      if (uid) await saveSettingsDoc(uid, patch);
     },
-    [settings, uid],
+    [uid],
   );
 
   const session = useMemo<Session | null>(

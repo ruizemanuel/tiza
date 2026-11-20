@@ -300,6 +300,15 @@ describe('addMisconception: espera el ticket recién guardado, y sin conexión l
   });
 });
 
+describe('saveSettings', () => {
+  it('escribe solo los campos dados, con merge: no pisa el otro campo guardado', async () => {
+    sdk.setDoc.mockResolvedValue(undefined);
+    cacheHas({ imagePreference: 'devices_only', uiLanguage: 'es' });
+    await saveSettings('u1', { uiLanguage: 'en' });
+    expect(sdk.setDoc).toHaveBeenCalledWith({ path: 'users/u1/meta/settings', id: 'settings' }, { uiLanguage: 'en' }, { merge: true });
+  });
+});
+
 describe('subscribeWriteErrors: los rechazos del servidor', () => {
   const settings = { imagePreference: 'auto', uiLanguage: 'es' } as const;
 
