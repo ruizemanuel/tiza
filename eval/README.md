@@ -26,14 +26,14 @@ The metadata was stripped with ImageIO (`CGImageDestinationCopyImageSource` with
 
 ## Set R2
 
-The 24 photos of task 11 (R2 and R12 in `docs/validaciones-arranque.md`): six printed T1 slips (ticket `TEST0001`, seats 1 to 6, five boxes each), printed without names from `/lab/print` and filled in by Emanuel, seats 1 to 3 in pencil and 4 to 6 in pen. Each slip was photographed four ways. Public, in git.
+The 24 photos of task 11 (R2 and R12 in `docs/validaciones-arranque.md`): six printed T1 slips (ticket `TEST0001`, seats 1 to 6, five boxes each), printed without names from `/lab/print` and filled in by Emanuel, seats 1 to 3 in pencil and 4 to 6 in pen. Each slip was photographed four ways. Set E6 holds two more photos of slip 1. Public, in git.
 
 - `sets/R2/expected.json`: `{ note, ticketId, boxes: [{ id, seat, n, expected, type }] }`, with `id` = `N<seat>-C<n>`. Every type in it is one the reader handles.
-- `sets/R2/photos/<phone>-<light>-<seat>.jpg`: `phone` is `iphone16` or `motog32`, `light` is `buena` (good) or `mala` (poor), and `seat` goes from 1 to 6. Each file holds one slip; several are crops Emanuel made from one wider shot. The poor-light photos are stored upside down (EXIF orientation 3). `iphone16-buena-6` was taken again, because the first crop cut box 1's left border.
+- `sets/R2/photos/<phone>-<light>-<seat>.jpg`: `phone` is `iphone16` or `motog32`, `light` is `buena` (good) or `mala` (poor), and `seat` goes from 1 to 6. Each file holds one slip; 18 of the 24 are crops Emanuel made from 6 wider shots with three slips each (all the Moto G32 files and the iPhone poor-light ones). The poor-light photos carry EXIF orientation 3: decoded with it applied, as the web lab does, the slip is upside down; the stored pixels have it upright. `iphone16-buena-6` was taken again, because the first crop cut box 1's left border.
 - Metadata: before the photos went into git, they were stripped without re-encoding. Only the primary JPEG was kept (the second image of the iPhone's MPO files was dropped), with its ICC profile. Every other metadata segment was removed (EXIF with the GPS, XMP, MPF, comments), and a minimal EXIF holding only the orientation was written back where it is not 1.
 - `sets/R2/analysis-ios/`: the Mac scripts that turned the iPhone's export into the iOS evidence (see its README). The crops TizaLab saved on the iPhone are not in git, so the iOS crop-intrusion count cannot be recomputed from the repository.
 
-The batch mode of `/lab/slip` reads these photos: it rectifies each one, measures where the printed box edges land (with the two-QR fit and with the refined fit) and can run a reading recipe on the crops. Its outputs are the `eval/results/R2-*.json` files.
+The batch mode of `/lab/slip` reads these photos: it rectifies each one, measures where the printed box edges land (with the two-QR fit and with the refined fit) and can run a reading recipe on the crops. Its outputs are `eval/results/R2-web-*.json`; `R2-E6-web-lote-*.json` is the same batch on the two photos of set E6.
 
 ## Set B
 
