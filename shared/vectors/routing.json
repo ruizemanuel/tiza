@@ -1,0 +1,249 @@
+[
+  {
+    "name": "regla 2: forzar la nube con imágenes permitidas gana aunque el equipo lea local",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": true,
+      "localReaderActiveWithin24h": true,
+      "online": true,
+      "forceCloud": true
+    },
+    "expect": {"recipe":"cloud"}
+  },
+  {
+    "name": "regla 2: forzar la nube sin conexión espera la conexión",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": true,
+      "localReaderActiveWithin24h": false,
+      "online": false,
+      "forceCloud": true
+    },
+    "expect": {"recipe":"wait","why":"offline"}
+  },
+  {
+    "name": "regla 2 no aplica: forzar la nube en solo mis dispositivos lee local con Nano",
+    "input": {
+      "preference": "devices_only",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": true,
+      "localReaderActiveWithin24h": false,
+      "online": true,
+      "forceCloud": true
+    },
+    "expect": {"recipe":"local","reading2":"nano","arbiter":false}
+  },
+  {
+    "name": "regla 3: preferencia nube con conexión lee en la nube aunque el equipo lea local",
+    "input": {
+      "preference": "cloud",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": true,
+      "localReaderActiveWithin24h": true,
+      "online": true,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"cloud"}
+  },
+  {
+    "name": "regla 3: preferencia nube sin conexión espera la conexión, aunque el equipo lea local",
+    "input": {
+      "preference": "cloud",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": true,
+      "localReaderActiveWithin24h": false,
+      "online": false,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"wait","why":"offline"}
+  },
+  {
+    "name": "regla 4: automático con Nano y el conmutador en Nano: local con árbitro",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": true,
+      "localReaderActiveWithin24h": false,
+      "online": true,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"local","reading2":"nano","arbiter":true}
+  },
+  {
+    "name": "regla 4: automático con Nano y el conmutador en nube: lectura 2 en la nube",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": true,
+      "localReading2": "cloud",
+      "deviceCanReadLocal": true,
+      "localReaderActiveWithin24h": false,
+      "online": true,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"local","reading2":"cloud","arbiter":true}
+  },
+  {
+    "name": "regla 4: automático con Nano sin conexión sigue local",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": true,
+      "localReading2": "cloud",
+      "deviceCanReadLocal": true,
+      "localReaderActiveWithin24h": false,
+      "online": false,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"local","reading2":"cloud","arbiter":true}
+  },
+  {
+    "name": "regla 4: interruptor apagado, equipo con Nano: local, lectura 2 Nano, sin árbitro",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": false,
+      "localReading2": "cloud",
+      "deviceCanReadLocal": true,
+      "localReaderActiveWithin24h": false,
+      "online": true,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"local","reading2":"nano","arbiter":false}
+  },
+  {
+    "name": "regla 4: solo mis dispositivos con el conmutador en nube: lectura 2 Nano",
+    "input": {
+      "preference": "devices_only",
+      "cloudImagesEnabled": true,
+      "localReading2": "cloud",
+      "deviceCanReadLocal": true,
+      "localReaderActiveWithin24h": false,
+      "online": true,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"local","reading2":"nano","arbiter":false}
+  },
+  {
+    "name": "regla 5: automático sin Nano, con compu activa, espera la compu",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": false,
+      "localReaderActiveWithin24h": true,
+      "online": true,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"wait","why":"waiting_for_computer"}
+  },
+  {
+    "name": "regla 5: automático sin Nano ni compu, con conexión, lee en la nube",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": false,
+      "localReaderActiveWithin24h": false,
+      "online": true,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"cloud"}
+  },
+  {
+    "name": "regla 5: automático sin Nano ni compu, sin conexión, espera la conexión",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": false,
+      "localReaderActiveWithin24h": false,
+      "online": false,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"wait","why":"offline"}
+  },
+  {
+    "name": "regla 2: automático sin Nano, con compu activa y forceCloud, lee en la nube",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": false,
+      "localReaderActiveWithin24h": true,
+      "online": true,
+      "forceCloud": true
+    },
+    "expect": {"recipe":"cloud"}
+  },
+  {
+    "name": "regla 6: solo mis dispositivos sin Nano, con compu activa, espera la compu",
+    "input": {
+      "preference": "devices_only",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": false,
+      "localReaderActiveWithin24h": true,
+      "online": true,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"wait","why":"waiting_for_computer"}
+  },
+  {
+    "name": "regla 6: solo mis dispositivos sin Nano ni compu: sin lector",
+    "input": {
+      "preference": "devices_only",
+      "cloudImagesEnabled": true,
+      "localReading2": "nano",
+      "deviceCanReadLocal": false,
+      "localReaderActiveWithin24h": false,
+      "online": true,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"none","why":"no_reader"}
+  },
+  {
+    "name": "regla 6: interruptor apagado, preferencia nube, sin Nano ni compu: sin lector",
+    "input": {
+      "preference": "cloud",
+      "cloudImagesEnabled": false,
+      "localReading2": "nano",
+      "deviceCanReadLocal": false,
+      "localReaderActiveWithin24h": false,
+      "online": true,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"none","why":"no_reader"}
+  },
+  {
+    "name": "regla 6: interruptor apagado, automático sin Nano, con compu activa, espera la compu",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": false,
+      "localReading2": "nano",
+      "deviceCanReadLocal": false,
+      "localReaderActiveWithin24h": true,
+      "online": true,
+      "forceCloud": false
+    },
+    "expect": {"recipe":"wait","why":"waiting_for_computer"}
+  },
+  {
+    "name": "regla 6: interruptor apagado, forceCloud no manda nada a la nube",
+    "input": {
+      "preference": "auto",
+      "cloudImagesEnabled": false,
+      "localReading2": "nano",
+      "deviceCanReadLocal": false,
+      "localReaderActiveWithin24h": false,
+      "online": true,
+      "forceCloud": true
+    },
+    "expect": {"recipe":"none","why":"no_reader"}
+  }
+]

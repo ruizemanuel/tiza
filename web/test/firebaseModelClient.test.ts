@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { CLOUD_TIMEOUT_MS, createFirebaseModelClient } from '../src/ai/firebaseModelClient';
+import { CLOUD_TIMEOUT_MS } from '@tiza/shared';
+import { createFirebaseModelClient } from '../src/ai/firebaseModelClient';
 import type { ModelCall } from '../src/ai/modelClient';
 
 const sdk = vi.hoisted(() => ({ getGenerativeModel: vi.fn() }));

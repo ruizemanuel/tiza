@@ -1,3 +1,4 @@
+import { CLOUD_TIMEOUT_MS } from '@tiza/shared';
 import { InferenceMode, InferenceSource, getGenerativeModel } from 'firebase/ai';
 import type { GenerativeModel, InlineDataPart, LanguageModelExpected } from 'firebase/ai';
 import { getTizaAI } from '../firebase';
@@ -5,9 +6,6 @@ import { assertOnDeviceAdapter } from './deviceGuard';
 import type { ModelCall, ModelClient, ModelResponse } from './modelClient';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png'];
-
-/** Plazo de cada solicitud a la nube. Al vencer, el SDK lanza un error y runTask lo vuelve model_error. */
-export const CLOUD_TIMEOUT_MS = 60000;
 
 function onDeviceModel(call: ModelCall): GenerativeModel {
   const text: LanguageModelExpected = { type: 'text', languages: call.inputLanguages };

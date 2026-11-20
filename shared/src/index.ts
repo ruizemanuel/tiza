@@ -14,6 +14,29 @@ export type {
 export { ON_DEVICE_MODEL, READER_ROLES, TEACHER_MODEL } from './reading/types';
 export { NO_CONTEXT, primaryReadings, resolveBox } from './reading/consensus';
 export { parseReading } from './reading/parseReading';
+export type { ImagePreference, RecipeDecision, RoutingInput } from './reading/routing';
+export { chooseRecipe, imagesToCloud } from './reading/routing';
+export type {
+  AttemptKey,
+  AttemptLog,
+  BoxPlanInput,
+  ModelLists,
+  PlannedCall,
+  RoleAttempts,
+  SlipPlan,
+} from './reading/retry';
+export {
+  CLOUD_TIMEOUT_MS,
+  MAX_ATTEMPTS,
+  MODEL_MIN_INTERVAL_MS,
+  ON_DEVICE_TIMEOUT_MS,
+  RETRYABLE_FAILURES,
+  RETRY_WAITS_MS,
+  attemptKey,
+  pickModel,
+  planSlip,
+  recordAttempt,
+} from './reading/retry';
 export type { EvalRow, EvalSummary } from './eval/summarize';
 export { summarizeRun } from './eval/summarize';
 export type { Point, Rect, SlipLayout } from './layout/layout';
