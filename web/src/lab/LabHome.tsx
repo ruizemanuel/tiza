@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { ReadBoxInput, ReadBoxOutput } from '@tiza/shared';
-import { runTask } from '../ai/runTask';
+import { CLOUD_MODELS, runTask } from '../ai/runTask';
 import type { TaskResult } from '../ai/runTask';
 import probeBoxUrl from './assets/probe-box.png';
 
@@ -11,7 +11,7 @@ type Probe =
   | { state: 'done'; result: TaskResult<ReadBoxOutput> }
   | { state: 'error'; message: string };
 
-/** Lee el recorte de prueba por la nube. Firebase se carga e inicializa recién al pulsar. */
+/** Lee el recorte de prueba por la nube con el modelo del lector A. Firebase se carga e inicializa recién al pulsar. */
 async function probeCloud(): Promise<TaskResult<ReadBoxOutput>> {
   const { createFirebaseModelClient } = await import('../ai/firebaseModelClient');
   const image = await (await fetch(probeBoxUrl)).blob();
@@ -19,7 +19,7 @@ async function probeCloud(): Promise<TaskResult<ReadBoxOutput>> {
     createFirebaseModelClient(),
     'read_box',
     { type: 'integer', language: 'es' },
-    { route: 'cloud', image },
+    { route: 'cloud', cloudModel: CLOUD_MODELS.readerA, image },
   );
 }
 

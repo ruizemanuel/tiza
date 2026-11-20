@@ -78,7 +78,7 @@ it('un árbitro que falla deja su falla con el casillero, la disputa y la llamad
   const { client } = scripted((call) => (call.route === 'cloud' ? new Error('quota') : localReply(call)));
   const r = await runBench(client, [benchSlip('sheet1', 2, ['B06', 'B07'])], { recipe: 'local', arbiter: true, models: CLOUD_MODELS, pauseS: 0 });
   expect(r.failures).toEqual([
-    { sheet: 'sheet1', slip: 2, slipBoxIds: ['B06', 'B07'], boxId: 'B07', readerId: 'cloud:gemini-3.8-flash:arbiter', failure: 'model_error',
+    { sheet: 'sheet1', slip: 2, slipBoxIds: ['B06', 'B07'], boxId: 'B07', readerId: 'cloud:gemini-3.5-flash-lite:arbiter', failure: 'model_error',
       detail: 'quota', ms: expect.any(Number), at: expect.any(Number), box: 2 },
   ]);
   expect(r.rows.map((x) => x.state.status)).toEqual(['accepted', 'disputed']);
@@ -109,7 +109,8 @@ it('reparte los casilleros en tiras equilibradas, las más grandes primero y en 
   expect(balancedGroups([], 5)).toEqual([]);
 });
 
-it('los selectores de modelos de los bancos ofrecen gemini-3.1-flash-lite; el par del producto no cambia', () => {
+it('los selectores de modelos de los bancos ofrecen el par del producto y los extras opcionales', () => {
   expect(MODEL_CHOICES).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
-  expect(CLOUD_MODELS).toEqual({ readerA: 'gemini-3.8-flash', readerB: 'gemini-3.5-flash-lite', arbiter: 'gemini-3.8-flash' });
+  // El par del 20 nov: lectura A con la vista, lectura B con la vista invertida. El árbitro es provisional (plan 2).
+  expect(CLOUD_MODELS).toEqual({ readerA: 'gemini-3.5-flash-lite', readerB: 'gemini-3.1-flash-lite', arbiter: 'gemini-3.5-flash-lite' });
 });

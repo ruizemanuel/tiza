@@ -25,6 +25,8 @@ function onDeviceModel(call: ModelCall): GenerativeModel {
 }
 
 function cloudModel(call: ModelCall): GenerativeModel {
+  // Sin modelo no hay valor por defecto: runTask ya lo exige, y aquí tampoco se elige uno.
+  if (!call.cloudModel) throw new Error('llamada de nube sin modelo');
   // En modo híbrido el SDK ignora generationConfig y systemInstruction de nivel superior:
   // la configuración de la nube va en inCloudParams.
   return getGenerativeModel(

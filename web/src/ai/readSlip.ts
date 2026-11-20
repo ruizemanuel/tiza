@@ -6,10 +6,9 @@ import type {
   ReadBoxesViewOutput,
   Reading,
   ReadingKind,
-  Route,
 } from '@tiza/shared';
 import type { ModelClient } from './modelClient';
-import { CLOUD_MODELS, runTask } from './runTask';
+import { CLOUD_MODELS, runTask, type RouteOptions } from './runTask';
 
 export type RecipeId = 'local' | 'cloud';
 
@@ -51,9 +50,9 @@ export type ArbiterResult = { ok: true; reading: Reading } | { ok: false; failur
 export const READER_IDS = {
   localPerBox: 'nano:per_box',
   localView: 'nano:boxes_view',
-  cloudA: 'cloud:gemini-3.8-flash:boxes_view',
-  cloudB: 'cloud:gemini-3.5-flash-lite:boxes_view_reversed',
-  arbiter: 'cloud:gemini-3.8-flash:arbiter',
+  cloudA: `cloud:${CLOUD_MODELS.readerA}:boxes_view`,
+  cloudB: `cloud:${CLOUD_MODELS.readerB}:boxes_view_reversed`,
+  arbiter: `cloud:${CLOUD_MODELS.arbiter}:arbiter`,
 } as const;
 
 type Box = SlipToRead['boxes'][number];
@@ -106,16 +105,12 @@ function numberingProblem(answers: ReadBoxesViewOutput['answers'], n: number): s
 async function readView(
   client: ModelClient,
   out: SlipReadings,
-  view: { ordered: Box[]; image: Blob; readerId: string; route: Route; cloudModel?: string },
+  view: { ordered: Box[]; image: Blob; readerId: string; via: RouteOptions },
   language: Language,
   now: () => number,
 ): Promise<void> {
   const input: ReadBoxesViewInput = { boxes: view.ordered.map((b, i) => ({ n: i + 1, type: b.type })), language };
-  const r = await runTask<ReadBoxesViewInput, ReadBoxesViewOutput>(client, 'read_boxes_view', input, {
-    route: view.route,
-    cloudModel: view.cloudModel,
-    image: view.image,
-  });
+  const r = await runTask<ReadBoxesViewInput, ReadBoxesViewOutput>(client, 'read_boxes_view', input, { ...view.via, image: view.image });
   if (!r.ok) {
     out.failures.push(readerFailure(view.readerId, r, now()));
     return;
@@ -151,7 +146,7 @@ export async function readSlip(
       if (r.ok) out.byBox.get(box.n)!.push(reading(READER_IDS.localPerBox, 'per_box', r, r.json.text, now()));
       else out.failures.push(readerFailure(READER_IDS.localPerBox, r, now(), box.n));
     }
-    await readView(client, out, { ordered: slip.boxes, image: slip.boxesView, readerId: READER_IDS.localView, route: 'on_device' }, slip.language, now);
+    await readView(client, out, { ordered: slip.boxes, image: slip.boxesView, readerId: READER_IDS.localView, via: { route: 'on_device' } }, slip.language, now);
     return out;
   }
 
@@ -159,14 +154,19 @@ export async function readSlip(
   await readView(
     client,
     out,
-    { ordered: slip.boxes, image: slip.boxesView, readerId: ids.readerA, route: 'cloud', cloudModel: models.readerA },
+    { ordered: slip.boxes, image: slip.boxesView, readerId: ids.readerA, via: { route: 'cloud', cloudModel: models.readerA } },
     slip.language,
     now,
   );
   await readView(
     client,
     out,
-    { ordered: [...slip.boxes].reverse(), image: slip.boxesViewReversed, readerId: ids.readerB, route: 'cloud', cloudModel: models.readerB },
+    {
+      ordered: [...slip.boxes].reverse(),
+      image: slip.boxesViewReversed,
+      readerId: ids.readerB,
+      via: { route: 'cloud', cloudModel: models.readerB },
+    },
     slip.language,
     now,
   );

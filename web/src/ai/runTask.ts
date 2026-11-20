@@ -2,17 +2,24 @@ import { TASKS, assertRouteAllowed } from '@tiza/shared';
 import type { Route, TaskDef, TaskId } from '@tiza/shared';
 import type { ModelCall, ModelClient, ModelResponse } from './modelClient';
 
-export type TaskFailure = 'route_not_allowed' | 'route_violation' | 'bad_json' | 'model_error';
+export type TaskFailure = 'route_not_allowed' | 'missing_cloud_model' | 'route_violation' | 'bad_json' | 'model_error';
 
 export type TaskResult<O> =
   | { ok: true; json: O; source: 'ON_DEVICE' | 'IN_CLOUD'; model: string; ms: number }
   | { ok: false; failure: TaskFailure; detail: string; ms: number };
 
+/**
+ * El par de nube del producto (spec §6.4, 20 nov): lectura A con la vista, lectura B con la vista invertida.
+ * El árbitro es un valor provisional del laboratorio: plan 2 fija el inicial del producto con Remote Config.
+ */
 export const CLOUD_MODELS = {
-  readerA: 'gemini-3.8-flash',
-  readerB: 'gemini-3.5-flash-lite',
-  arbiter: 'gemini-3.8-flash',
+  readerA: 'gemini-3.5-flash-lite',
+  readerB: 'gemini-3.1-flash-lite',
+  arbiter: 'gemini-3.5-flash-lite',
 } as const;
+
+/** La ruta de una llamada. La de nube nombra su modelo: no hay modelo de nube por defecto. */
+export type RouteOptions = { route: 'on_device' } | { route: 'cloud'; cloudModel: string };
 
 const EXPECTED_SOURCE: Record<Route, ModelResponse['source']> = { on_device: 'ON_DEVICE', cloud: 'IN_CLOUD' };
 
@@ -23,12 +30,13 @@ function describe(e: unknown): string {
 /**
  * Corre una tarea del registro por la ruta pedida. Nunca rechaza la promesa: toda falla vuelve como TaskResult.
  * Nunca acepta una respuesta que vino por otra ruta, ni una cuya forma no sea la del esquema de la tarea.
+ * Una llamada de nube sin modelo (ausente o en blanco) es `missing_cloud_model` y no llega al cliente.
  */
 export async function runTask<I, O>(
   client: ModelClient,
   taskId: TaskId,
   input: I,
-  opts: { route: Route; cloudModel?: string; image?: Blob },
+  opts: RouteOptions & { image?: Blob },
 ): Promise<TaskResult<O>> {
   const task = TASKS[taskId] as unknown as TaskDef<I, O>;
   try {
@@ -36,19 +44,22 @@ export async function runTask<I, O>(
   } catch (e) {
     return { ok: false, failure: 'route_not_allowed', detail: describe(e), ms: 0 };
   }
+  if (opts.route === 'cloud' && !(typeof opts.cloudModel === 'string' && opts.cloudModel.trim() !== '')) {
+    const given = opts.cloudModel === undefined ? 'ausente' : JSON.stringify(opts.cloudModel);
+    return { ok: false, failure: 'missing_cloud_model', detail: `ruta cloud sin modelo (${given})`, ms: 0 };
+  }
 
-  const cloudModel = opts.cloudModel ?? (taskId === 'arbitrate_box' ? CLOUD_MODELS.arbiter : CLOUD_MODELS.readerA);
   let call: ModelCall;
   try {
     call = {
       route: opts.route,
-      cloudModel,
       system: task.system,
       userText: task.userText(input),
       image: opts.image,
       schema: task.schema(input),
       inputLanguages: task.inputLanguages(input),
     };
+    if (opts.route === 'cloud') call.cloudModel = opts.cloudModel;
   } catch (e) {
     return { ok: false, failure: 'model_error', detail: `no se pudo armar la llamada: ${describe(e)}`, ms: 0 };
   }
@@ -88,5 +99,6 @@ export async function runTask<I, O>(
     return { ok: false, failure: 'bad_json', detail: `la forma no es la del esquema de ${taskId}: ${raw}`, ms };
   }
 
-  return { ok: true, json: output, source: response.source, model: response.source === 'ON_DEVICE' ? 'gemini-nano' : cloudModel, ms };
+  // La fuente ya coincide con la ruta: en la nube, `model` es el modelo pedido.
+  return { ok: true, json: output, source: response.source, model: opts.route === 'cloud' ? opts.cloudModel : 'gemini-nano', ms };
 }

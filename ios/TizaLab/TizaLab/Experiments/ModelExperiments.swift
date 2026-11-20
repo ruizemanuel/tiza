@@ -9,9 +9,10 @@ import os
 // el modelo del sistema se nombra solo con los tipos del SDK de Firebase.
 
 enum ModelExperiments {
-    /// Lector A y árbitro de la receta en la nube.
+    /// El modelo que midieron E1 y E5. No es el par del producto: la receta en la nube lee con `gemini-3.5-flash-lite`
+    /// (lectura A) y `gemini-3.1-flash-lite` (lectura B), spec §6.4 (20 nov).
     static let cloudModel = "gemini-3.8-flash"
-    /// Lector B. También es el secundario cuando E3 tiene que correr por la sesión híbrida.
+    /// El secundario cuando E3 tiene que correr por la sesión híbrida.
     static let cloudLiteModel = "gemini-3.5-flash-lite"
     /// Valor de `rawResponse.modelVersion` cuando respondió el modelo del sistema.
     static let systemModelVersion = "apple-foundation-models-system-language-model"

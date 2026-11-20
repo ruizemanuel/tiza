@@ -5,7 +5,8 @@ import type { BenchFailure } from './runBench';
 /**
  * Modelos de nube elegibles para cada lector en los bancos de /lab (/lab/set-a y el modo lote de /lab/slip).
  * `gemini-3.1-flash-lite` se suma el 17 nov: respondió por AI Logic cuando `gemini-3.8-flash` y `gemini-4-hydrogen` no.
- * El par del producto sigue en CLOUD_MODELS.
+ * El par del producto (20 nov) está en CLOUD_MODELS: `gemini-3.5-flash-lite` y `gemini-3.1-flash-lite`.
+ * `gemini-3.8-flash` y `gemini-4-hydrogen` quedan como extras opcionales.
  */
 export const MODEL_CHOICES = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
 /** Pausa por defecto entre tiras, en segundos, según la receta. */

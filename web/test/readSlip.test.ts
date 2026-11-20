@@ -30,10 +30,19 @@ it('receta de nube: dos modelos, y la segunda vista se desinvierte', async () =>
   const c = scripted((call, i) => { calls.push(call);
     return i === 0 ? '{"answers":[{"box":1,"text":"48"},{"box":2,"text":"A"}]}' : '{"answers":[{"box":1,"text":"A"},{"box":2,"text":"48"}]}'; });
   const r = await readSlip(c, 'cloud', slip);
-  expect(calls.map((x) => x.cloudModel)).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+  expect(calls.map((x) => x.cloudModel)).toEqual(['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
   expect(calls[1].userText).toContain('Box 1: The box contains one capital letter');
   expect(r.byBox.get(1)!.map((x) => [x.readerId, x.raw])).toEqual([[READER_IDS.cloudA, '48'], [READER_IDS.cloudB, '48']]);
   expect(r.byBox.get(2)!.map((x) => x.raw)).toEqual(['A', 'A']);
+});
+it('los identificadores de lector de nube son los del par del producto', () => {
+  expect(READER_IDS).toEqual({
+    localPerBox: 'nano:per_box',
+    localView: 'nano:boxes_view',
+    cloudA: 'cloud:gemini-3.5-flash-lite:boxes_view',
+    cloudB: 'cloud:gemini-3.1-flash-lite:boxes_view_reversed',
+    arbiter: 'cloud:gemini-3.5-flash-lite:arbiter',
+  });
 });
 it('una llamada fallida no deja lecturas, ni siquiera en blanco', async () => {
   const c = scripted((_call, i) => (i === 2 ? new Error('boom') : JSON.stringify({ text: '7' })));
@@ -96,7 +105,7 @@ it('una falla de una llamada de un solo casillero lleva su número, su tiempo y 
 it('el árbitro lee por la nube y devuelve su falla con el casillero', async () => {
   const calls: ModelCall[] = [];
   const ok = await arbitrateBox(scripted((call) => { calls.push(call); return '{"text":"48"}'; }), slip.boxes[0], 'es', () => 5);
-  expect(calls.map((x) => [x.route, x.cloudModel])).toEqual([['cloud', 'gemini-3.8-flash']]);
+  expect(calls.map((x) => [x.route, x.cloudModel])).toEqual([['cloud', 'gemini-3.5-flash-lite']]);
   expect(ok).toEqual({ ok: true, reading: expect.objectContaining({ readerId: READER_IDS.arbiter, kind: 'arbiter', source: 'IN_CLOUD', raw: '48', at: 5 }) });
   const bad = await arbitrateBox(scripted(() => '{"text":7}'), slip.boxes[1], 'es');
   expect(bad).toEqual({ ok: false, failure: { readerId: READER_IDS.arbiter, failure: 'bad_json', detail: expect.any(String), ms: expect.any(Number), at: expect.any(Number), box: 2 } });

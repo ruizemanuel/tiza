@@ -130,6 +130,11 @@ it('una llamada de nube no espera a la cola local', async () => {
   expect(device.generateContent).toHaveBeenCalledTimes(2);
 });
 
+it('una llamada de nube sin modelo rechaza sin crear el modelo', async () => {
+  await expect(createFirebaseModelClient().generate(call({ route: 'cloud', cloudModel: undefined }))).rejects.toThrow(/sin modelo/);
+  expect(sdk.getGenerativeModel).not.toHaveBeenCalled();
+});
+
 it('los modelos de nube llevan el tope de tiempo de 60 s', async () => {
   sdk.getGenerativeModel.mockReturnValue(fakeModel({ adapter: true, source: 'in_cloud' }));
   await createFirebaseModelClient().generate(call({ route: 'cloud' }));
