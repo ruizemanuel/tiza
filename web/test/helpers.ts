@@ -63,3 +63,13 @@ export function pixelAt(buf: PixelBuffer, x: number, y: number): number[] {
   const o = (y * buf.width + x) * 4;
   return Array.from(buf.data.subarray(o, o + 4));
 }
+
+/** Bytes de un texto hexadecimal, como los escriben los vectores. */
+export function fromHex(hex: string): Uint8Array {
+  return Uint8Array.from(hex.match(/../g) ?? [], (b) => parseInt(b, 16));
+}
+
+/** Texto hexadecimal en minúsculas; `null` pasa como `null`, para comparar resultados que pueden faltar. */
+export function toHex(bytes: Uint8Array | null): string | null {
+  return bytes && Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
