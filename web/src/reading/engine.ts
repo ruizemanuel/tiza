@@ -47,6 +47,7 @@ export interface EngineDeps {
   recorded: RecordedReadings | null;
   onProgress(p: EngineProgress): void;
   onLocalFailure(): void;
+  onLocalSuccess(): void; // una llamada local que agregó lecturas: la sesión reinicia su cuenta de fallas seguidas
 }
 
 /** El `detail` de una llamada que no salió porque la demo llegó a su tope diario. `isDailyQuotaError` lo reconoce. */
@@ -208,6 +209,15 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     }
   }
 
+  /** Avisa a la sesión cómo salió una llamada local; una falla de quien escucha no corta la tira. */
+  function notify(hook: 'onLocalFailure' | 'onLocalSuccess'): void {
+    try {
+      deps[hook]();
+    } catch (error) {
+      console.error(`motor de lectura: falló ${hook}`, error);
+    }
+  }
+
   /** Renueva el reclamo cada RENEW_MS hasta `stop()`. */
   function keepClaim(id: string): { stop(): void } {
     let on = true;
@@ -316,16 +326,13 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       if (outcome.ok) {
         if (outcome.readings.length > 0) await add({ ticketId, seat, captureId, deviceId: deps.deviceId, readings: outcome.readings });
         note(key, { ok: true }, call.model);
+        if (!cloud && outcome.readings.length > 0) notify('onLocalSuccess');
         continue;
       }
       note(key, { ok: false, failure: outcome.failure }, call.model);
       if (!cloud) {
         // Una llamada local que falla devuelve la tira a la cola: el resto de su plan espera a la próxima vuelta.
-        try {
-          deps.onLocalFailure();
-        } catch (error) {
-          console.error('motor de lectura: falló onLocalFailure', error);
-        }
+        notify('onLocalFailure');
         break;
       }
       if (deps.isDemo && deps.recorded && !recorded && isDailyQuotaError(outcome.detail)) {

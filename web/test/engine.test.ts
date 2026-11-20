@@ -289,6 +289,7 @@ interface Setup {
   recorded?: RecordedReadings | null;
   reply?: ReplyFn;
   prepare?: (store: MemoryStore) => void;
+  onLocal?: (event: 'failure' | 'success', engine: { stop(): void }) => void;
 }
 
 const running: { stop(): void }[] = [];
@@ -302,7 +303,8 @@ function setup(o: Setup = {}) {
   const store = new MemoryStore(DEVICE, events);
   const ids = (o.slips ?? [slipDoc(1)]).map((s, i) => store.add(s, o.images ? o.images[i] : imagesOf(s)));
   o.prepare?.(store);
-  const state = { config: { ...CONFIG_DEFAULTS, ...o.config }, routing: o.routing ?? CLOUD_ROUTING, localFailures: 0 };
+  const state = { config: { ...CONFIG_DEFAULTS, ...o.config }, routing: o.routing ?? CLOUD_ROUTING, localFailures: 0, local: [] as string[] };
+  const holder: { engine?: { stop(): void } } = {};
   const { client, calls } = scriptedClient(clock, events, o.reply ?? (() => VALUES));
   const progress: EngineProgress[] = [];
   const deps: EngineDeps = {
@@ -318,9 +320,16 @@ function setup(o: Setup = {}) {
     onProgress: (p) => progress.push(p),
     onLocalFailure: () => {
       state.localFailures++;
+      state.local.push('failure');
+      o.onLocal?.('failure', holder.engine!);
+    },
+    onLocalSuccess: () => {
+      state.local.push('success');
+      o.onLocal?.('success', holder.engine!);
     },
   };
   const engine = startEngine(deps);
+  holder.engine = engine;
   running.push(engine);
   const states = (id = ids[0]) => {
     const q = store.slip(id);
@@ -595,6 +604,31 @@ describe('startEngine', () => {
     expect(h.store.saves[0].log['nano:per_box#1']).toMatchObject({ count: 1, exhausted: true, lastFailure: 'route_violation' });
     expect(h.calls.filter((c) => c.role === 'nano:per_box' && c.box === 1)).toHaveLength(1);
     expect(allReadings(h.store).some((r) => r.box === 1 && r.readerId === 'nano:per_box')).toBe(false);
+  });
+
+  it('falla, éxito, falla: onLocalFailure dos veces y onLocalSuccess una, en ese orden', async () => {
+    const h = setup({
+      routing: LOCAL_ROUTING,
+      reply: (c) => (c.role === 'nano:per_box' && (c.box === 1 || c.box === 3) ? new Error('session destroyed') : VALUES),
+      // La sesión marcaría el equipo después de la segunda falla: acá se para el motor para mirar solo esas tres.
+      onLocal: (event, engine) => {
+        if (event === 'failure' && h.state.local.filter((e) => e === 'failure').length === 2) engine.stop();
+      },
+    });
+    await h.clock.run();
+    expect(h.calls.map((c) => [c.role, c.box])).toEqual([
+      ['nano:per_box', 1],
+      ['nano:per_box', 2],
+      ['nano:per_box', 3],
+    ]);
+    expect(h.state.local).toEqual(['failure', 'success', 'failure']);
+  });
+
+  it('onLocalSuccess solo con una llamada local que agrega lecturas, nunca con una de nube', async () => {
+    const h = setup({ routing: { ...LOCAL_ROUTING, localReading2: 'cloud' } });
+    await h.clock.run();
+    expect(roles(h.calls)).toEqual([...[1, 2, 3, 4, 5].map(() => ['nano:per_box', ON_DEVICE_MODEL]), ['cloud:boxes_view', M35]]);
+    expect(h.state.local).toEqual(['success', 'success', 'success', 'success', 'success']);
   });
 
   it.each([
