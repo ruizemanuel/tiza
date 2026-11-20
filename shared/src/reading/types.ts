@@ -23,7 +23,7 @@ export type BoxStatus =
 
 export interface BoxState {
   status: BoxStatus;
-  value: string | null; // canónico; null si en blanco, ilegible o sin resolver
+  value: string | null; // canónico, salvo el texto de un docente que no se normaliza: va tal cual lo escribió; null si en blanco, ilegible o sin resolver
   blank: boolean;
   illegible: boolean;
   candidates: string[]; // canónicos distintos para mostrar al docente
