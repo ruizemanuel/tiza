@@ -1,0 +1,452 @@
+import { attemptKey, chooseRecipe, imagesToCloud, recordAttempt } from '@tiza/shared';
+import type { AttemptLog, PlannedCall, RecipeDecision, Reading, RoutingInput } from '@tiza/shared';
+import type { ModelClient } from '../ai/modelClient';
+import { arbitrateBox, readPerBox, readView } from '../ai/readSlip';
+import type { RoleRun, SlipToRead } from '../ai/readSlip';
+import type { TizaConfig } from '../data/remoteConfig';
+import type { ReadingBatchDoc } from '../data/schema';
+import { slipStates, storedAttempts } from './boxStates';
+import { createPacer } from './pacer';
+import { recordedBatch } from './recorded';
+import type { RecordedReadings } from './recorded';
+import { slipToRead } from './slipToRead';
+import { LEASE_MS, RENEW_MS } from './store';
+import type { QueueSlip } from './store';
+import type { ReadingStore } from './store';
+
+/*
+ * El motor de lectura de un equipo (spec §6.4): una tira a la vez, de la cola de tiras de los tickets aprobados.
+ *
+ * Cada vuelta mira la última foto de la cola, planea cada tira (chooseRecipe y planSlip) y lee la de captura más
+ * temprana que tiene llamadas por hacer y no está salteada: la reclama (con conexión), carga sus imágenes y hace las
+ * llamadas del plan en orden. Cada éxito deja un lote de lecturas; cada intento, bien o mal, queda en el registro, que
+ * se guarda al terminar la tira. Sin nada que hacer, duerme hasta el próximo reintento o el fin de un salteo, un
+ * `poke()` o una foto nueva de la cola.
+ *
+ * La cola puede tardar en mostrar lo que este equipo acaba de escribir. Por eso el motor recuerda las lecturas y el
+ * registro que escribió de cada captura y los suma a la foto de la cola: así nunca vuelve a planear una llamada que ya
+ * hizo.
+ */
+
+export interface EngineProgress {
+  slipId: string | null; // la tira recién leída; null cuando el motor queda sin nada que hacer
+  done: number; // tiras de la cola a las que este equipo ya no les puede agregar nada
+  total: number; // tiras de la cola
+  recipe: RecipeDecision['recipe'] | null; // la receta con que se leyó `slipId`
+}
+
+export interface EngineDeps {
+  store: ReadingStore;
+  client: ModelClient;
+  clock: { now(): number; sleep(ms: number): Promise<void> };
+  config(): TizaConfig;
+  routing(): Omit<RoutingInput, 'forceCloud'>;
+  forceCloud(slipId: string): boolean;
+  deviceId: string;
+  isDemo: boolean;
+  recorded: RecordedReadings | null;
+  onProgress(p: EngineProgress): void;
+  onLocalFailure(): void;
+}
+
+/** El `detail` de una llamada que no salió porque la demo llegó a su tope diario. `isDailyQuotaError` lo reconoce. */
+export const DEMO_LIMIT_DETAIL = 'tiza demo daily limit (429 PerDay)';
+
+/** Si una falla es la cuota diaria: el error de la nube (o DEMO_LIMIT_DETAIL) contiene "429" y "PerDay". */
+export function isDailyQuotaError(detail: string): boolean {
+  return detail.includes('429') && detail.includes('PerDay');
+}
+
+type BoxReading = Reading & { box: number };
+type Outcome = { ok: true; readings: BoxReading[] } | { ok: false; failure: string; detail: string };
+
+/** Lo que este equipo escribió de una captura: la cola puede todavía no mostrarlo. */
+interface Written {
+  captureId: string;
+  readings: BoxReading[];
+  log: AttemptLog;
+}
+
+/** Una tira de la última foto, planeada. */
+interface Slot {
+  source: QueueSlip; // el objeto de la cola
+  q: QueueSlip; // con lo que este equipo escribió y la cola todavía no muestra
+  decision: RecipeDecision;
+  calls: PlannedCall[]; // sin las de nube si la tira ya tiene la lectura grabada
+  wakeAt: number | null;
+  done: boolean;
+}
+
+/** Un salteo: hasta una hora, o mientras la tira no cambie (sin contar su reclamo, que cambia este mismo equipo). */
+type Skip = { until: number } | { unchanged: string };
+
+const isCloud = (role: PlannedCall['role']) => role.startsWith('cloud:');
+
+/** Lo que cuenta como un cambio de la tira para un salteo: todo menos el reclamo. */
+function changeKey(q: QueueSlip): string {
+  return JSON.stringify([{ ...q.slip, claim: null }, q.readings.length]);
+}
+
+function readingKey(r: BoxReading): string {
+  return JSON.stringify([r.box, r.readerId, r.model, r.source, r.at, r.raw, r.mark ?? null]);
+}
+
+/** Por clave, el intento con más llamadas (empatados, el de este equipo). */
+function mergeLogs(stored: AttemptLog, mine: AttemptLog): AttemptLog {
+  const out: AttemptLog = { ...stored };
+  for (const [key, entry] of Object.entries(mine)) if (!out[key] || entry.count >= out[key].count) out[key] = entry;
+  return out;
+}
+
+/** La tira con otras lecturas y otro registro de su captura vigente. */
+function withState(q: QueueSlip, readings: BoxReading[], log: AttemptLog): QueueSlip {
+  const { exhaustedBoxes } = storedAttempts(q.slip);
+  return { ...q, readings, slip: { ...q.slip, attempts: { captureId: q.slip.captureId, log, exhaustedBoxes } } };
+}
+
+/** Las llamadas que hace el motor: `nano:per_box` de a un casillero. */
+function units(calls: PlannedCall[]): PlannedCall[] {
+  return calls.flatMap((c) => (c.role === 'nano:per_box' ? c.boxes.map((n) => ({ ...c, boxes: [n] })) : [c]));
+}
+
+function byCapture(a: Slot, b: Slot): number {
+  return a.source.slip.capturedAt - b.source.slip.capturedAt || (a.source.id < b.source.id ? -1 : a.source.id > b.source.id ? 1 : 0);
+}
+
+function sameProgress(a: EngineProgress, b: EngineProgress): boolean {
+  return a.slipId === b.slipId && a.done === b.done && a.total === b.total && a.recipe === b.recipe;
+}
+
+export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
+  const { store, clock } = deps;
+  const pace = createPacer(clock);
+  const skips = new Map<string, Skip>();
+  const written = new Map<string, Written>();
+  const images = new Map<string, { captureId: string; toRead: SlipToRead }>();
+  let latest: QueueSlip[] = [];
+  let stopped = false;
+  let version = 0; // sube con cada foto de la cola y cada poke
+  let waiting: (() => void) | null = null;
+  let lastProgress: EngineProgress | null = null;
+
+  function wake(): void {
+    version++;
+    const resolve = waiting;
+    waiting = null;
+    resolve?.();
+  }
+
+  const current = (id: string) => latest.find((s) => s.id === id);
+
+  /** La receta y el plan miran lo mismo: el interruptor del proyecto también apaga la nube de `routing()`. */
+  function routingNow(): Omit<RoutingInput, 'forceCloud'> {
+    const r = deps.routing();
+    return { ...r, cloudImagesEnabled: r.cloudImagesEnabled && deps.config().cloudImagesEnabled };
+  }
+
+  /** Si ahora puede salir una imagen a la nube: con conexión, la preferencia y la configuración del momento. */
+  function cloudAllowed(): boolean {
+    const r = routingNow();
+    return r.online && imagesToCloud(r);
+  }
+
+  function withWritten(q: QueueSlip): QueueSlip {
+    const mine = written.get(q.id);
+    if (!mine || mine.captureId !== q.slip.captureId) return q;
+    const seen = new Set(q.readings.map(readingKey));
+    const readings = [...q.readings, ...mine.readings.filter((r) => !seen.has(readingKey(r)))];
+    return withState(q, readings, mergeLogs(storedAttempts(q.slip).log, mine.log));
+  }
+
+  function survey(now: number): Slot[] {
+    const cfg = deps.config();
+    const routing = routingNow();
+    const policy = { arbiterAutoAccept: cfg.arbiterAutoAccept };
+    const slots: Slot[] = [];
+    for (const source of latest) {
+      try {
+        const q = withWritten(source);
+        const decision = chooseRecipe({ ...routing, forceCloud: deps.forceCloud(source.id) });
+        const { states, plan } = slipStates(q, decision, cfg.models, policy, routing.online, now);
+        // Demo: con la lectura grabada ya agregada, la tira no vuelve a la nube.
+        const recorded = q.readings.some((r) => r.source === 'RECORDED');
+        const calls = recorded ? plan.calls.filter((c) => !isCloud(c.role)) : plan.calls;
+        const done = calls.length === 0 && plan.wakeAt === null && !states.some((s) => s.status === 'pending');
+        slots.push({ source, q, decision, calls, wakeAt: plan.wakeAt, done });
+      } catch (error) {
+        console.error(`motor de lectura: no se pudo planear la tira ${source.id}`, error);
+      }
+    }
+    // Se olvida lo de las tiras que ya no están en la cola o que tienen otra captura; las imágenes, también al terminar.
+    const live = new Map(slots.map((s) => [s.source.id, s]));
+    for (const [id, w] of written) if (live.get(id)?.source.slip.captureId !== w.captureId) written.delete(id);
+    for (const [id, img] of images) {
+      const slot = live.get(id);
+      if (!slot || slot.done || slot.source.slip.captureId !== img.captureId) images.delete(id);
+    }
+    for (const id of skips.keys()) if (!live.has(id)) skips.delete(id);
+    return slots;
+  }
+
+  function skipped(slot: Slot, now: number): boolean {
+    const skip = skips.get(slot.source.id);
+    if (!skip) return false;
+    const holds = 'until' in skip ? skip.until > now : skip.unchanged === changeKey(slot.source);
+    if (!holds) skips.delete(slot.source.id);
+    return holds;
+  }
+
+  function report(slipId: string | null, recipe: EngineProgress['recipe'], always: boolean): void {
+    const slots = survey(clock.now());
+    const p: EngineProgress = { slipId, done: slots.filter((s) => s.done).length, total: slots.length, recipe };
+    if (!always && lastProgress && sameProgress(lastProgress, p)) return;
+    lastProgress = p;
+    try {
+      deps.onProgress(p);
+    } catch (error) {
+      console.error('motor de lectura: falló onProgress', error);
+    }
+  }
+
+  /** Renueva el reclamo cada RENEW_MS hasta `stop()`. */
+  function keepClaim(id: string): { stop(): void } {
+    let on = true;
+    void (async () => {
+      for (;;) {
+        await clock.sleep(RENEW_MS);
+        if (!on || stopped) return;
+        try {
+          await store.renew(id, clock.now());
+        } catch (error) {
+          console.error(`motor de lectura: no se pudo renovar el reclamo de ${id}`, error);
+        }
+      }
+    })();
+    return {
+      stop: () => {
+        on = false;
+      },
+    };
+  }
+
+  /** Las imágenes de la captura, con caché por captura; null si no cargan. */
+  async function imagesFor(q: QueueSlip): Promise<SlipToRead | null> {
+    const { captureId } = q.slip;
+    const cached = images.get(q.id);
+    if (cached?.captureId === captureId) return cached.toRead;
+    const doc = await store.loadImages(q.id, captureId);
+    if (!doc || doc.captureId !== captureId) return null;
+    const toRead = slipToRead(doc, q.types, q.language);
+    images.set(q.id, { captureId, toRead });
+    return toRead;
+  }
+
+  async function invoke(call: PlannedCall, toRead: SlipToRead): Promise<Outcome> {
+    const now = () => clock.now();
+    let run: RoleRun;
+    if (call.role === 'nano:per_box') {
+      run = await readPerBox(deps.client, toRead, call.boxes, now);
+    } else if (call.role === 'cloud:arbiter') {
+      const box = toRead.boxes.find((b) => b.n === call.boxes[0]);
+      if (!box) throw new Error(`la tira no tiene la imagen del casillero ${call.boxes[0]}`);
+      const r = await arbitrateBox(deps.client, box, toRead.language, call.model, now);
+      run = r.ok ? { readings: new Map([[box.n, r.reading]]), failures: [] } : { readings: new Map(), failures: [r.failure] };
+    } else {
+      run = await readView(deps.client, call.role, toRead, call.role === 'nano:boxes_view' ? null : call.model, now);
+    }
+    const failure = run.failures[0];
+    if (failure) return { ok: false, failure: failure.failure, detail: failure.detail };
+    return { ok: true, readings: [...run.readings].map(([box, reading]) => ({ ...reading, box })) };
+  }
+
+  /**
+   * null si la llamada de nube puede salir. Si no, su falla: pasado el tope de la demo, `model_error` con
+   * DEMO_LIMIT_DETAIL; si no se pudo contar (la cuenta necesita conexión), un `model_error` que se reintenta.
+   */
+  async function cloudBudget(): Promise<Outcome | null> {
+    try {
+      return (await store.countCloudCall()) ? null : { ok: false, failure: 'model_error', detail: DEMO_LIMIT_DETAIL };
+    } catch (error) {
+      return { ok: false, failure: 'model_error', detail: `no se pudo contar la llamada: ${error instanceof Error ? error.message : String(error)}` };
+    }
+  }
+
+  /** Hace las llamadas del plan de la tira y guarda el registro. Con otra captura en la cola, abandona sin escribir. */
+  async function readNow(slot: Slot, toRead: SlipToRead): Promise<void> {
+    const { q, decision } = slot;
+    const { id } = q;
+    const { ticketId, seat, captureId } = q.slip;
+    const isCurrent = () => current(id)?.slip.captureId === captureId;
+    let mine = written.get(id);
+    if (!mine || mine.captureId !== captureId) {
+      mine = { captureId, readings: [], log: {} };
+      written.set(id, mine);
+    }
+    const remembered = mine;
+    let log = storedAttempts(q.slip).log;
+    let readings = q.readings;
+    let recorded = readings.some((r) => r.source === 'RECORDED');
+
+    const add = async (batch: ReadingBatchDoc) => {
+      await store.append(batch);
+      remembered.readings.push(...batch.readings);
+      readings = [...readings, ...batch.readings];
+    };
+    const note = (key: string, outcome: Parameters<typeof recordAttempt>[2], model: string) => {
+      log = recordAttempt(log, key, outcome, model, clock.now());
+      remembered.log = log;
+    };
+
+    for (const call of units(slot.calls)) {
+      const cloud = isCloud(call.role);
+      if (cloud && recorded) continue;
+      if (stopped) break;
+      if (!isCurrent()) return;
+      if (cloud) {
+        // El docente pudo pasar a "Solo mis dispositivos", o el interruptor se apagó: se deja la tira sin registrar.
+        if (!cloudAllowed()) break;
+        await pace(call.model);
+        if (!isCurrent()) return;
+        if (!cloudAllowed() || stopped) break;
+      }
+      const outcome = (cloud ? await cloudBudget() : null) ?? (await invoke(call, toRead));
+      if (!isCurrent()) return;
+
+      const key = attemptKey(call.role, call.boxes[0]);
+      if (outcome.ok) {
+        if (outcome.readings.length > 0) await add({ ticketId, seat, captureId, deviceId: deps.deviceId, readings: outcome.readings });
+        note(key, { ok: true }, call.model);
+        continue;
+      }
+      note(key, { ok: false, failure: outcome.failure }, call.model);
+      if (!cloud) {
+        // Una llamada local que falla devuelve la tira a la cola: el resto de su plan espera a la próxima vuelta.
+        try {
+          deps.onLocalFailure();
+        } catch (error) {
+          console.error('motor de lectura: falló onLocalFailure', error);
+        }
+        break;
+      }
+      if (deps.isDemo && deps.recorded && !recorded && isDailyQuotaError(outcome.detail)) {
+        const batch = recordedBatch(deps.recorded, q.slip, deps.deviceId, clock.now());
+        if (batch) {
+          await add(batch);
+          recorded = true;
+        }
+      }
+    }
+
+    if (!isCurrent()) return;
+    const cfg = deps.config();
+    const routing = routingNow();
+    const last = slipStates(withState(q, readings, log), decision, cfg.models, { arbiterAutoAccept: cfg.arbiterAutoAccept }, routing.online, clock.now());
+    await store.saveAttempts(id, captureId, log, last.plan.exhaustedBoxes);
+  }
+
+  /** Reclama, carga y lee la tira. false si se salteó (reclamo ajeno, captura vieja, imágenes que no cargan, error). */
+  async function attempt(slot: Slot): Promise<boolean> {
+    const { id } = slot.source;
+    const { captureId } = slot.source.slip;
+    let claimed = false;
+    let lease: { stop(): void } | null = null;
+    try {
+      if (deps.routing().online) {
+        const result = await store.claim(id, captureId, clock.now());
+        if (result === 'taken') {
+          const claim = current(id)?.slip.claim;
+          const now = clock.now();
+          const until = claim && claim.deviceId !== deps.deviceId && claim.until > now ? claim.until : now + LEASE_MS;
+          skips.set(id, { until });
+          return false;
+        }
+        if (result === 'stale') {
+          skips.set(id, { unchanged: changeKey(slot.source) });
+          return false;
+        }
+        claimed = result === 'claimed';
+        if (claimed) lease = keepClaim(id);
+      }
+      const toRead = await imagesFor(slot.q);
+      if (!toRead) {
+        skips.set(id, { unchanged: changeKey(slot.source) });
+        return false;
+      }
+      await readNow(slot, toRead);
+      return true;
+    } catch (error) {
+      console.error(`motor de lectura: falló la tira ${id}`, error);
+      skips.set(id, { unchanged: changeKey(slot.source) });
+      return false;
+    } finally {
+      lease?.stop();
+      if (claimed) await store.release(id).catch((error: unknown) => console.error(`motor de lectura: no se pudo soltar ${id}`, error));
+    }
+  }
+
+  function nextDeadline(slots: Slot[]): number | null {
+    const now = clock.now();
+    const times: number[] = [];
+    for (const s of slots) if (s.wakeAt !== null && s.wakeAt > now) times.push(s.wakeAt);
+    for (const s of skips.values()) if ('until' in s && s.until > now) times.push(s.until);
+    return times.length > 0 ? Math.min(...times) - now : null;
+  }
+
+  function idle(ms: number | null): Promise<void> {
+    return new Promise((resolve) => {
+      waiting = resolve;
+      if (ms !== null) void clock.sleep(ms).then(resolve);
+    });
+  }
+
+  async function loop(): Promise<void> {
+    while (!stopped) {
+      try {
+        const seen = version;
+        const slots = survey(clock.now());
+        const ready = slots.filter((s) => s.calls.length > 0 && !skipped(s, clock.now())).sort(byCapture);
+        let read: Slot | null = null;
+        for (const slot of ready) {
+          if (stopped) break;
+          if (await attempt(slot)) {
+            read = slot;
+            break;
+          }
+        }
+        if (stopped) break;
+        if (read) {
+          report(read.source.id, read.decision.recipe, true);
+          continue;
+        }
+        report(null, null, false);
+        if (version !== seen) continue;
+        await idle(nextDeadline(slots));
+        waiting = null;
+      } catch (error) {
+        console.error('motor de lectura: falló una vuelta', error);
+        await idle(RENEW_MS);
+        waiting = null;
+      }
+    }
+  }
+
+  const unsubscribe = store.subscribeQueue((slips) => {
+    latest = slips;
+    wake();
+  });
+  void loop();
+
+  return {
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      unsubscribe();
+      wake();
+    },
+    /** Vuelve a mirar la cola. Algo de afuera cambió (conexión, ajustes): las tiras salteadas por imágenes o captura se reintentan. */
+    poke() {
+      for (const [id, skip] of skips) if ('unchanged' in skip) skips.delete(id);
+      wake();
+    },
+  };
+}

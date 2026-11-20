@@ -1,4 +1,4 @@
-import { CLOUD_TIMEOUT_MS } from '@tiza/shared';
+import { CLOUD_TIMEOUT_MS, ON_DEVICE_TIMEOUT_MS } from '@tiza/shared';
 import { InferenceMode, InferenceSource, getGenerativeModel } from 'firebase/ai';
 import type { GenerativeModel, InlineDataPart, LanguageModelExpected } from 'firebase/ai';
 import { getTizaAI } from '../firebase';
@@ -50,6 +50,26 @@ async function imagePart(image: Blob): Promise<InlineDataPart> {
   return { type: 'inlineData', inlineData: { mimeType: image.type, data: btoa(binary) } };
 }
 
+/**
+ * La promesa de `work`, o un rechazo con `on-device call timed out after 120 s` si no termina en `ms`. La promesa del
+ * SDK puede no terminar nunca (una sesión de Chrome colgada): el plazo no la cancela, solo deja de esperarla.
+ */
+function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`on-device call timed out after ${ms / 1000} s`)), ms);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 /** Traduce la fuente del SDK. Una fuente ausente o desconocida pasa tal cual: runTask la rechaza. */
 function toSource(source: InferenceSource | undefined): ModelResponse['source'] {
   if (source === InferenceSource.ON_DEVICE) return 'ON_DEVICE';
@@ -75,10 +95,11 @@ export function createFirebaseModelClient(): ModelClient {
 
   // Una sola llamada local a la vez, para todas las claves: el SDK destruye la sesión anterior del modelo
   // al abrir la siguiente, y dos sesiones a la vez competirían por la GPU. Cada llamada espera a que la
-  // anterior termine, bien o mal.
+  // anterior termine, bien o mal. Cada turno tiene ON_DEVICE_TIMEOUT_MS: al vencer, rechaza y la cola sigue con
+  // el próximo, aunque la promesa del SDK no termine nunca.
   let deviceQueue: Promise<unknown> = Promise.resolve();
   function onDeviceTurn<T>(run: () => Promise<T>): Promise<T> {
-    const turn = deviceQueue.then(run);
+    const turn = deviceQueue.then(() => withDeadline(run(), ON_DEVICE_TIMEOUT_MS));
     deviceQueue = turn.then(
       () => undefined,
       () => undefined,

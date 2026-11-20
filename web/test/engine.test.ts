@@ -1,0 +1,740 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ON_DEVICE_MODEL } from '@tiza/shared';
+import type { AnswerType, AttemptLog, Question, Reading, RoutingInput } from '@tiza/shared';
+import type { ModelClient, ModelResponse } from '../src/ai/modelClient';
+import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
+import type { TizaConfig } from '../src/data/remoteConfig';
+import { claimDecision } from '../src/data/schema';
+import type { ReadingBatchDoc, SlipDoc, SlipImagesDoc } from '../src/data/schema';
+import { displayStates, slipStates } from '../src/reading/boxStates';
+import { DEMO_LIMIT_DETAIL, isDailyQuotaError, startEngine } from '../src/reading/engine';
+import type { EngineDeps, EngineProgress } from '../src/reading/engine';
+import { recordedBatch } from '../src/reading/recorded';
+import type { RecordedReadings } from '../src/reading/recorded';
+import { LEASE_MS, RENEW_MS, queueSlip } from '../src/reading/store';
+import type { QueueSlip, ReadingStore } from '../src/reading/store';
+
+// remoteConfig.ts importa el módulo de Firebase; acá solo hacen falta sus valores por defecto.
+vi.mock('../src/firebase', () => ({}));
+
+const T0 = 1_800_000_000_000;
+const DEVICE = 'dev-a';
+const TICKET = 'TCKT0001';
+const TYPES: AnswerType[] = ['integer', 'integer', 'choice', 'fraction', 'integer'];
+const VALUES = ['48', '7', 'B', '3/4', '12'];
+const M35 = 'gemini-3.5-flash-lite';
+const M31 = 'gemini-3.1-flash-lite';
+const QUOTA_429 =
+  '[429 Too Many Requests] Quota exceeded for metric: generate_content_free_tier_requests, limit: 20, ' +
+  'quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier';
+const policy = { arbiterAutoAccept: false };
+
+type BoxReading = Reading & { box: number };
+type ClaimResult = Awaited<ReturnType<ReadingStore['claim']>>;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Reloj falso: `sleep` espera a que la prueba adelante el reloj con `run`.
+
+function fakeClock(start: number) {
+  let t = start;
+  let sleepers: { at: number; resolve: () => void }[] = [];
+  const flush = async () => {
+    for (let i = 0; i < 3; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  return {
+    now: () => t,
+    sleep: (ms: number) => new Promise<void>((resolve) => sleepers.push({ at: t + Math.max(0, ms), resolve })),
+    /** Corre el motor hasta que no le queda nada que hacer antes de `ms` ms desde ahora, y deja el reloj ahí. */
+    async run(ms = 0) {
+      const end = t + ms;
+      for (;;) {
+        await flush();
+        sleepers.sort((a, b) => a.at - b.at);
+        const next = sleepers[0];
+        if (!next || next.at > end) break;
+        t = Math.max(t, next.at);
+        const due = sleepers.filter((s) => s.at <= t);
+        sleepers = sleepers.filter((s) => s.at > t);
+        for (const s of due) s.resolve();
+      }
+      t = end;
+      await flush();
+    },
+  };
+}
+type FakeClock = ReturnType<typeof fakeClock>;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tiras e imágenes. Cada imagen lleva su tira, su captura y qué es: así el cliente guionado sabe qué rol lee.
+
+const encode = (text: string) => new TextEncoder().encode(text);
+
+function slipDoc(seat: number, over: Partial<SlipDoc> = {}): SlipDoc {
+  const captureId = over.captureId ?? `cap-${seat}`;
+  return {
+    ticketId: TICKET,
+    seat,
+    captureId,
+    capturedAt: T0 - 10_000 + seat,
+    capturedBy: DEVICE,
+    boxCount: TYPES.length,
+    refined: true,
+    cropFlags: TYPES.map(() => false),
+    boxFit: TYPES.map(() => 'box' as const),
+    sample: false,
+    claim: null,
+    attempts: { captureId, log: {}, exhaustedBoxes: [] },
+    ...over,
+  };
+}
+
+function imagesOf(slip: SlipDoc): SlipImagesDoc {
+  const tag = (kind: string) => encode(`${slip.seat}:${slip.captureId}:${kind}`);
+  return {
+    ticketId: slip.ticketId,
+    seat: slip.seat,
+    captureId: slip.captureId,
+    boxesView: tag('view'),
+    boxesViewReversed: tag('reversed'),
+    boxes: TYPES.map((_, i) => tag(`box${i + 1}`)),
+    deleteAfter: null,
+  };
+}
+
+const QUESTIONS: Question[] = TYPES.map((type, i) => ({ n: i + 1, prompt: `p${i + 1}`, type, key: '1', acceptEquivalentFractions: false }));
+const TICKET_DOC = { questions: QUESTIONS, language: 'es' as const };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Almacén en memoria. Avisa la cola en cada escritura, como la caché local de Firestore.
+
+interface Saved {
+  slipId: string;
+  captureId: string;
+  log: AttemptLog;
+  exhaustedBoxes: number[];
+}
+
+class MemoryStore implements ReadingStore {
+  slips = new Map<string, SlipDoc>();
+  images = new Map<string, SlipImagesDoc | null>();
+  batches: ReadingBatchDoc[] = [];
+  claims: { slipId: string; captureId: string; result: ClaimResult; at: number }[] = [];
+  saves: Saved[] = [];
+  cloudCalls = 0;
+  cloudLimit = Number.POSITIVE_INFINITY;
+  countFails = false;
+  forcedClaim: ((slipId: string) => ClaimResult | undefined) | null = null;
+  onAppend: ((batch: ReadingBatchDoc) => void) | null = null;
+  private listeners = new Set<(slips: QueueSlip[]) => void>();
+  private readonly deviceId: string;
+  readonly events: string[];
+
+  constructor(deviceId: string, events: string[]) {
+    this.deviceId = deviceId;
+    this.events = events;
+  }
+
+  add(slip: SlipDoc, images: SlipImagesDoc | null = imagesOf(slip)): string {
+    const id = `${slip.ticketId}-${slip.seat}`;
+    this.slips.set(id, slip);
+    this.images.set(id, images);
+    this.emit();
+    return id;
+  }
+
+  /** Una captura nueva, como putCapture: sin reclamo y con un registro vacío. */
+  recapture(id: string, captureId: string): void {
+    const slip = { ...this.slips.get(id)!, captureId, claim: null, attempts: { captureId, log: {}, exhaustedBoxes: [] } };
+    this.slips.set(id, slip);
+    this.images.set(id, imagesOf(slip));
+    this.emit();
+  }
+
+  update(id: string, over: Partial<SlipDoc>): void {
+    this.slips.set(id, { ...this.slips.get(id)!, ...over });
+    this.emit();
+  }
+
+  queue(): QueueSlip[] {
+    return [...this.slips].map(([id, slip]) => queueSlip(id, slip, TICKET_DOC, this.batches));
+  }
+
+  slip(id: string): QueueSlip {
+    return this.queue().find((q) => q.id === id)!;
+  }
+
+  private emit(): void {
+    for (const cb of [...this.listeners]) cb(this.queue());
+  }
+
+  subscribeQueue(cb: (slips: QueueSlip[]) => void): () => void {
+    this.listeners.add(cb);
+    cb(this.queue());
+    return () => {
+      this.listeners.delete(cb);
+    };
+  }
+
+  async loadImages(slipId: string, captureId: string): Promise<SlipImagesDoc | null> {
+    const images = this.images.get(slipId) ?? null;
+    return images && images.captureId === captureId ? images : null;
+  }
+
+  async claim(slipId: string, captureId: string, now: number): Promise<ClaimResult> {
+    this.events.push(`claim ${slipId}`);
+    const slip = this.slips.get(slipId);
+    let result = this.forcedClaim?.(slipId);
+    if (result === undefined) {
+      const decision = slip ? claimDecision(slip, captureId, this.deviceId, now) : 'stale';
+      result = decision === 'claim' ? 'claimed' : decision;
+    }
+    this.claims.push({ slipId, captureId, result, at: now });
+    if (result === 'claimed') this.update(slipId, { claim: { deviceId: this.deviceId, until: now + LEASE_MS } });
+    return result;
+  }
+
+  async renew(slipId: string, now: number): Promise<void> {
+    this.events.push(`renew ${slipId}`);
+    if (this.slips.get(slipId)?.claim?.deviceId === this.deviceId) this.update(slipId, { claim: { deviceId: this.deviceId, until: now + LEASE_MS } });
+  }
+
+  async release(slipId: string): Promise<void> {
+    this.events.push(`release ${slipId}`);
+    if (this.slips.get(slipId)?.claim?.deviceId === this.deviceId) this.update(slipId, { claim: null });
+  }
+
+  async append(batch: ReadingBatchDoc): Promise<void> {
+    this.events.push(`append ${batch.seat} ${[...new Set(batch.readings.map((r) => r.readerId))].join(',')}`);
+    this.batches.push(structuredClone(batch));
+    this.emit();
+    this.onAppend?.(batch);
+  }
+
+  async saveAttempts(slipId: string, captureId: string, log: AttemptLog, exhaustedBoxes: number[]): Promise<void> {
+    this.events.push(`save ${slipId}`);
+    this.saves.push(structuredClone({ slipId, captureId, log, exhaustedBoxes }));
+    this.update(slipId, { attempts: { captureId, log, exhaustedBoxes } });
+  }
+
+  async countCloudCall(): Promise<boolean> {
+    if (this.countFails) throw new Error('unavailable');
+    this.cloudCalls++;
+    return this.cloudCalls <= this.cloudLimit;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Cliente guionado: cada llamada se reconoce por la imagen que lleva (tira, captura, vista o casillero).
+
+interface Seen {
+  role: string;
+  seat: number;
+  captureId: string;
+  box?: number;
+  model: string;
+  at: number;
+}
+/** Valores por casillero (1..n), un error que lanza el cliente o una respuesta tal cual. */
+type Reply = string[] | Error | ModelResponse;
+
+type ReplyFn = (c: Seen, ctx: { calls: Seen[]; clock: FakeClock }) => Reply | Promise<Reply>;
+
+function scriptedClient(clock: FakeClock, events: string[], reply: ReplyFn): { client: ModelClient; calls: Seen[] } {
+  const calls: Seen[] = [];
+  const client: ModelClient = {
+    initDeviceModel: async () => {},
+    generate: async (call) => {
+      if (!call.image || call.image.type !== 'image/jpeg') throw new Error('se esperaba una imagen image/jpeg');
+      const [seat, captureId, kind] = (await call.image.text()).split(':');
+      const local = call.route === 'on_device';
+      const box = kind.startsWith('box') ? Number(kind.slice(3)) : undefined;
+      const role = local
+        ? box === undefined ? 'nano:boxes_view' : 'nano:per_box'
+        : kind === 'view' ? 'cloud:boxes_view' : kind === 'reversed' ? 'cloud:boxes_view_reversed' : 'cloud:arbiter';
+      const seen: Seen = { role, seat: Number(seat), captureId, model: local ? ON_DEVICE_MODEL : call.cloudModel!, at: clock.now() };
+      if (box !== undefined) seen.box = box;
+      calls.push(seen);
+      events.push(`call ${role}${box === undefined ? '' : `#${box}`} ${seen.model}`);
+      const r = await reply(seen, { calls, clock });
+      if (r instanceof Error) throw r;
+      if (!Array.isArray(r)) return r;
+      const source = local ? 'ON_DEVICE' : 'IN_CLOUD';
+      if (box !== undefined) return { text: JSON.stringify({ text: r[box - 1] }), source };
+      const order = role === 'cloud:boxes_view_reversed' ? [...r.keys()].reverse() : [...r.keys()];
+      return { text: JSON.stringify({ answers: order.map((i, k) => ({ box: k + 1, text: r[i] })) }), source };
+    },
+  };
+  return { client, calls };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Armado de una prueba
+
+const CLOUD_ROUTING: Omit<RoutingInput, 'forceCloud'> = {
+  preference: 'cloud',
+  cloudImagesEnabled: true,
+  localReading2: 'nano',
+  deviceCanReadLocal: false,
+  localReaderActiveWithin24h: false,
+  online: true,
+};
+const LOCAL_ROUTING: Omit<RoutingInput, 'forceCloud'> = { ...CLOUD_ROUTING, preference: 'auto', deviceCanReadLocal: true };
+
+interface Setup {
+  slips?: SlipDoc[];
+  images?: (SlipImagesDoc | null)[];
+  routing?: Omit<RoutingInput, 'forceCloud'>;
+  config?: Partial<TizaConfig>;
+  isDemo?: boolean;
+  recorded?: RecordedReadings | null;
+  reply?: ReplyFn;
+  prepare?: (store: MemoryStore) => void;
+}
+
+const running: { stop(): void }[] = [];
+afterEach(() => {
+  for (const engine of running.splice(0)) engine.stop();
+});
+
+function setup(o: Setup = {}) {
+  const clock = fakeClock(T0);
+  const events: string[] = [];
+  const store = new MemoryStore(DEVICE, events);
+  const ids = (o.slips ?? [slipDoc(1)]).map((s, i) => store.add(s, o.images ? o.images[i] : imagesOf(s)));
+  o.prepare?.(store);
+  const state = { config: { ...CONFIG_DEFAULTS, ...o.config }, routing: o.routing ?? CLOUD_ROUTING, localFailures: 0 };
+  const { client, calls } = scriptedClient(clock, events, o.reply ?? (() => VALUES));
+  const progress: EngineProgress[] = [];
+  const deps: EngineDeps = {
+    store,
+    client,
+    clock,
+    config: () => state.config,
+    routing: () => state.routing,
+    forceCloud: () => false,
+    deviceId: DEVICE,
+    isDemo: o.isDemo ?? false,
+    recorded: o.recorded ?? null,
+    onProgress: (p) => progress.push(p),
+    onLocalFailure: () => {
+      state.localFailures++;
+    },
+  };
+  const engine = startEngine(deps);
+  running.push(engine);
+  const states = (id = ids[0]) => {
+    const q = store.slip(id);
+    return displayStates(q.slip, q.readings, q.types, { arbiterAutoAccept: state.config.arbiterAutoAccept });
+  };
+  return { clock, store, calls, events, progress, engine, state, ids, id: ids[0], states };
+}
+
+const roles = (calls: Seen[]) => calls.map((c) => [c.role, c.model]);
+const allReadings = (store: MemoryStore) => store.batches.flatMap((b) => b.readings);
+const statuses = (states: { status: string; reason: string | null }[]) => states.map((s) => [s.status, s.reason]);
+const accepted = TYPES.map(() => ['accepted', null]);
+
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('startEngine', () => {
+  it('1. receta de nube, camino feliz: 3.5-lite y después 3.1-lite, dos lotes, todo aceptado y los intentos guardados', async () => {
+    const h = setup();
+    await h.clock.run();
+    expect(roles(h.calls)).toEqual([
+      ['cloud:boxes_view', M35],
+      ['cloud:boxes_view_reversed', M31],
+    ]);
+    expect(h.store.batches).toHaveLength(2);
+    expect(h.store.batches.map((b) => [b.captureId, b.deviceId, b.readings.length])).toEqual([
+      ['cap-1', DEVICE, 5],
+      ['cap-1', DEVICE, 5],
+    ]);
+    expect(statuses(h.states())).toEqual(accepted);
+    expect(h.store.saves).toHaveLength(1);
+    const saved = h.store.saves[0];
+    expect(saved).toMatchObject({ slipId: h.id, captureId: 'cap-1', exhaustedBoxes: [] });
+    expect(saved.log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 0, models: [M35] });
+    expect(saved.log['cloud:boxes_view_reversed']).toMatchObject({ count: 1, failures: 0, models: [M31] });
+    expect(h.events.at(-1)).toBe(`release ${h.id}`);
+    expect(h.progress[0]).toEqual({ slipId: h.id, done: 1, total: 1, recipe: 'cloud' });
+  });
+
+  it('2. la lectura 2 falla una vez con model_error: sin lectura de ese rol, nextAt + 60 s, y se reintenta con 3.1-lite', async () => {
+    const h = setup({ reply: (c, { calls }) => (c.role === 'cloud:boxes_view_reversed' && calls.filter((x) => x.role === c.role).length === 1 ? new Error('model overloaded') : VALUES) });
+    await h.clock.run();
+    expect(roles(h.calls)).toEqual([
+      ['cloud:boxes_view', M35],
+      ['cloud:boxes_view_reversed', M31],
+    ]);
+    expect(allReadings(h.store).some((r) => r.readerId === 'cloud:boxes_view_reversed')).toBe(false);
+    expect(h.store.saves[0].log['cloud:boxes_view_reversed']).toMatchObject({ count: 1, failures: 1, nextAt: T0 + 60_000, lastFailure: 'model_error' });
+    expect(statuses(h.states())).toEqual(TYPES.map(() => ['pending', null]));
+
+    await h.clock.run(59_999);
+    expect(h.calls).toHaveLength(2);
+    await h.clock.run(1);
+    expect(roles(h.calls).slice(2)).toEqual([['cloud:boxes_view_reversed', M31]]);
+    expect(h.calls[2].at).toBe(T0 + 60_000);
+    expect(statuses(h.states())).toEqual(accepted);
+  });
+
+  it('3. 3.5-lite no responde en tres intentos de la lectura 1, que sale con 3.1-lite; el par del mismo modelo se relee con 3.5-lite', async () => {
+    const seenPending: unknown[] = [];
+    const h = setup({
+      reply: (c) => {
+        if (c.role === 'cloud:boxes_view' && c.model === M35) return new Error('deadline exceeded');
+        if (c.role === 'cloud:boxes_view_reversed' && c.model === M35) seenPending.push(statuses(h.states()));
+        return VALUES;
+      },
+    });
+    await h.clock.run(1_200_000);
+    expect(roles(h.calls)).toEqual([
+      ['cloud:boxes_view', M35],
+      ['cloud:boxes_view_reversed', M31],
+      ['cloud:boxes_view', M35],
+      ['cloud:boxes_view', M35],
+      ['cloud:boxes_view', M31],
+      ['cloud:boxes_view_reversed', M35],
+    ]);
+    expect(h.calls.map((c) => c.at - T0)).toEqual([0, 0, 60_000, 300_000, 1_200_000, 1_200_000]);
+    // Antes de la relectura: las dos lecturas con 3.1-lite coinciden y quedan pendientes por ser del mismo modelo.
+    expect(seenPending).toEqual([TYPES.map(() => ['pending', 'same_model'])]);
+    expect(statuses(h.states())).toEqual(accepted);
+  });
+
+  it('4. cuatro fallas de la lectura 2 la agotan: a revisión con retries_exhausted y los 5 casilleros en exhaustedBoxes', async () => {
+    const h = setup({ reply: (c) => (c.role === 'cloud:boxes_view_reversed' ? new Error('internal') : VALUES) });
+    await h.clock.run(1_200_000);
+    expect(h.calls.filter((c) => c.role === 'cloud:boxes_view_reversed').map((c) => c.at - T0)).toEqual([0, 60_000, 300_000, 1_200_000]);
+    const last = h.store.saves.at(-1)!;
+    expect(last.exhaustedBoxes).toEqual([1, 2, 3, 4, 5]);
+    expect(last.log['cloud:boxes_view_reversed']).toMatchObject({ count: 4, failures: 4, exhausted: true });
+    expect(statuses(h.states())).toEqual(TYPES.map(() => ['needs_review', 'retries_exhausted']));
+    await h.clock.run(10_000_000);
+    expect(h.calls).toHaveLength(5);
+  });
+
+  it('5. reclamo taken hasta t + 120 s: ninguna llamada para esa tira y un solo intento de reclamo hasta que vence', async () => {
+    const h = setup({ slips: [slipDoc(1, { claim: { deviceId: 'dev-b', until: T0 + 120_000 } })] });
+    await h.clock.run(119_999);
+    expect(h.store.claims.map((c) => c.result)).toEqual(['taken']);
+    expect(h.calls).toHaveLength(0);
+    await h.clock.run(1);
+    expect(h.store.claims.map((c) => [c.result, c.at - T0])).toEqual([
+      ['taken', 0],
+      ['claimed', 120_000],
+    ]);
+    expect(roles(h.calls)).toEqual([
+      ['cloud:boxes_view', M35],
+      ['cloud:boxes_view_reversed', M31],
+    ]);
+  });
+
+  it('6. sin conexión: sin reclamo, la receta local corre y no se planea ninguna llamada de nube', async () => {
+    const routing = { ...LOCAL_ROUTING, localReading2: 'cloud' as const, online: false };
+    const h = setup({ routing });
+    const q = h.store.slip(h.id);
+    const offlinePlan = slipStates(q, { recipe: 'local', reading2: 'cloud', arbiter: true }, CONFIG_DEFAULTS.models, policy, false, T0).plan;
+    expect(offlinePlan.calls.map((c) => c.role)).toEqual(['nano:per_box']);
+
+    await h.clock.run();
+    expect(h.store.claims).toHaveLength(0);
+    expect(roles(h.calls)).toEqual([1, 2, 3, 4, 5].map(() => ['nano:per_box', ON_DEVICE_MODEL]));
+    expect(h.calls.map((c) => c.box)).toEqual([1, 2, 3, 4, 5]);
+    expect(h.store.batches.map((b) => b.readings.map((r) => [r.box, r.readerId]))).toEqual([1, 2, 3, 4, 5].map((n) => [[n, 'nano:per_box']]));
+    expect(h.store.saves.at(-1)!.exhaustedBoxes).toEqual([]);
+
+    // Con conexión otra vez (la sesión avisa con poke), la lectura 2 sale por la nube.
+    h.state.routing = { ...routing, online: true };
+    h.engine.poke();
+    await h.clock.run();
+    expect(roles(h.calls).slice(5)).toEqual([['cloud:boxes_view', M35]]);
+    expect(h.store.claims.map((c) => c.result)).toEqual(['claimed']);
+  });
+
+  it('7. otra captura en medio de la lectura: la segunda llamada no se hace y no queda ningún lote nuevo con la captura vieja', async () => {
+    const h = setup({
+      prepare: (store) => {
+        store.onAppend = (batch) => {
+          if (batch.captureId === 'cap-1') store.recapture('TCKT0001-1', 'cap-1b');
+        };
+      },
+    });
+    await h.clock.run(10_000);
+    // La captura nueva se lee después: su primera llamada espera los 4 s del mismo modelo.
+    expect(h.calls.map((c) => [c.role, c.captureId, c.at - T0])).toEqual([
+      ['cloud:boxes_view', 'cap-1', 0],
+      ['cloud:boxes_view', 'cap-1b', 4000],
+      ['cloud:boxes_view_reversed', 'cap-1b', 4000],
+    ]);
+    expect(h.store.batches.filter((b) => b.captureId === 'cap-1')).toHaveLength(1);
+    expect(h.store.saves.map((s) => s.captureId)).toEqual(['cap-1b']);
+    expect(statuses(h.states())).toEqual(accepted);
+  });
+
+  it('8. una llamada fallida no agrega lecturas', async () => {
+    const h = setup({ reply: (c) => (c.role === 'cloud:boxes_view' ? { text: 'no es JSON', source: 'IN_CLOUD' } : VALUES) });
+    await h.clock.run();
+    expect(h.calls).toHaveLength(2);
+    expect(h.store.batches).toHaveLength(1);
+    expect(allReadings(h.store).map((r) => r.readerId)).toEqual(TYPES.map(() => 'cloud:boxes_view_reversed'));
+    expect(h.store.saves[0].log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 1, lastFailure: 'bad_json' });
+  });
+
+  describe('9. cuota diaria en la demo', () => {
+    const recorded: RecordedReadings = {
+      ticketId: TICKET,
+      slips: {
+        '1': [
+          ...VALUES.map((raw, i): BoxReading => ({ box: i + 1, readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: M35, raw, ms: 900, at: 50 })),
+          ...VALUES.map((raw, i): BoxReading => ({ box: i + 1, readerId: 'cloud:boxes_view_reversed', kind: 'boxes_view', source: 'IN_CLOUD', model: M31, raw, ms: 800, at: 70 })),
+        ],
+      },
+    };
+    const quota = (c: Seen): Reply => (c.role === 'cloud:boxes_view' ? new Error(QUOTA_429) : VALUES);
+
+    it('con una tira de ejemplo: un lote RECORDED y ninguna llamada de nube más para esa tira', async () => {
+      const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, reply: quota });
+      await h.clock.run();
+      expect(roles(h.calls)).toEqual([['cloud:boxes_view', M35]]);
+      const recordedBatches = h.store.batches.filter((b) => b.readings.every((r) => r.source === 'RECORDED'));
+      expect(recordedBatches).toHaveLength(1);
+      expect(h.store.batches).toHaveLength(1);
+      expect(statuses(h.states())).toEqual(accepted);
+      await h.clock.run(2_000_000);
+      expect(h.calls).toHaveLength(1);
+      expect(h.store.batches).toHaveLength(1);
+    });
+
+    it('el tope diario de la demo cuenta como esa misma falla, sin llamar al modelo', async () => {
+      expect(isDailyQuotaError(DEMO_LIMIT_DETAIL)).toBe(true);
+      const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, prepare: (s) => (s.cloudLimit = 0) });
+      await h.clock.run();
+      expect(h.calls).toHaveLength(0);
+      expect(h.store.batches.map((b) => b.readings.every((r) => r.source === 'RECORDED'))).toEqual([true]);
+      expect(h.store.saves[0].log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 1, lastFailure: 'model_error' });
+    });
+
+    it('si no se puede contar la llamada, cuenta como un model_error que se reintenta, sin lote grabado', async () => {
+      const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, prepare: (s) => (s.countFails = true) });
+      await h.clock.run();
+      expect(h.calls).toHaveLength(0);
+      expect(h.store.batches).toHaveLength(0);
+      for (const role of ['cloud:boxes_view', 'cloud:boxes_view_reversed']) {
+        expect(h.store.saves[0].log[role]).toMatchObject({ count: 1, failures: 1, lastFailure: 'model_error', nextAt: T0 + 60_000 });
+      }
+      h.store.countFails = false;
+      await h.clock.run(60_000);
+      // Las dos fallaron una vez: cada lectura pasa al modelo de respaldo de su lista.
+      expect(roles(h.calls)).toEqual([
+        ['cloud:boxes_view', M31],
+        ['cloud:boxes_view_reversed', M35],
+      ]);
+      expect(statuses(h.states())).toEqual(accepted);
+    });
+
+    it('con una tira propia (sample: false): sin lote grabado', async () => {
+      const h = setup({ isDemo: true, recorded, reply: quota });
+      await h.clock.run(60_000);
+      expect(allReadings(h.store).some((r) => r.source === 'RECORDED')).toBe(false);
+      expect(roles(h.calls)).toEqual([
+        ['cloud:boxes_view', M35],
+        ['cloud:boxes_view_reversed', M31],
+        ['cloud:boxes_view', M35],
+      ]);
+    });
+
+    it('fuera de la demo, el mismo error se reintenta normalmente', async () => {
+      const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: false, recorded, reply: quota });
+      await h.clock.run(60_000);
+      expect(allReadings(h.store).some((r) => r.source === 'RECORDED')).toBe(false);
+      expect(h.calls.filter((c) => c.role === 'cloud:boxes_view').map((c) => c.at - T0)).toEqual([0, 60_000]);
+    });
+  });
+
+  it('10. dos llamadas al mismo modelo empiezan con 4000 ms o más de diferencia', async () => {
+    const h = setup({ slips: [slipDoc(1), slipDoc(2)] });
+    await h.clock.run(10_000);
+    expect(h.calls.map((c) => [c.seat, c.role, c.at - T0])).toEqual([
+      [1, 'cloud:boxes_view', 0],
+      [1, 'cloud:boxes_view_reversed', 0],
+      [2, 'cloud:boxes_view', 4000],
+      [2, 'cloud:boxes_view_reversed', 4000],
+    ]);
+    for (const model of [M35, M31]) {
+      const starts = h.calls.filter((c) => c.model === model).map((c) => c.at);
+      for (let i = 1; i < starts.length; i++) expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(4000);
+    }
+  });
+
+  it('11. receta local con árbitro: el casillero en disputa recibe un árbitro después de las dos primarias y, sin desempate, va a revisión', async () => {
+    const h = setup({
+      routing: LOCAL_ROUTING,
+      reply: (c) => {
+        if (c.role === 'nano:boxes_view') return VALUES.map((v, i) => (i === 1 ? '1' : v));
+        return VALUES;
+      },
+    });
+    await h.clock.run();
+    expect(h.calls.map((c) => [c.role, c.box ?? null, c.model])).toEqual([
+      ...[1, 2, 3, 4, 5].map((n) => ['nano:per_box', n, ON_DEVICE_MODEL]),
+      ['nano:boxes_view', null, ON_DEVICE_MODEL],
+      ['cloud:arbiter', 2, M35],
+    ]);
+    expect(statuses(h.states())).toEqual(accepted.map((s, i) => (i === 1 ? ['needs_review', 'arbiter_unconfirmed'] : s)));
+  });
+
+  it('12. route_violation en una llamada local: clave agotada, onLocalFailure y ninguna otra llamada de esa tira en esa vuelta', async () => {
+    const h = setup({ routing: LOCAL_ROUTING, reply: (c) => (c.role === 'nano:per_box' && c.box === 1 ? { text: '{"text":"48"}', source: 'IN_CLOUD' } : VALUES) });
+    await h.clock.run();
+    const failed = h.events.indexOf(`call nano:per_box#1 ${ON_DEVICE_MODEL}`);
+    expect(failed).toBeGreaterThanOrEqual(0);
+    const after = h.events.slice(failed + 1);
+    expect(after.slice(0, 2)).toEqual([`save ${h.id}`, `release ${h.id}`]);
+    expect(h.state.localFailures).toBeGreaterThanOrEqual(1);
+    expect(h.store.saves[0].log['nano:per_box#1']).toMatchObject({ count: 1, exhausted: true, lastFailure: 'route_violation' });
+    expect(h.calls.filter((c) => c.role === 'nano:per_box' && c.box === 1)).toHaveLength(1);
+    expect(allReadings(h.store).some((r) => r.box === 1 && r.readerId === 'nano:per_box')).toBe(false);
+  });
+
+  it.each([
+    ['el interruptor de Remote Config se apaga', (h: ReturnType<typeof setup>) => (h.state.config = { ...h.state.config, cloudImagesEnabled: false })],
+    ['el docente pasa a "Solo mis dispositivos"', (h: ReturnType<typeof setup>) => (h.state.routing = { ...h.state.routing, preference: 'devices_only' })],
+  ])('13. %s entre la primera y la segunda llamada de nube: la segunda no se hace y no se registra su intento', async (_what, flip) => {
+    const ref: { h?: ReturnType<typeof setup> } = {};
+    const h = setup({
+      reply: (c) => {
+        if (c.role === 'cloud:boxes_view') flip(ref.h!);
+        return VALUES;
+      },
+    });
+    ref.h = h;
+    await h.clock.run(2_000_000);
+    expect(roles(h.calls)).toEqual([['cloud:boxes_view', M35]]);
+    expect(Object.keys(h.store.saves[0].log)).toEqual(['cloud:boxes_view']);
+    expect(h.store.batches).toHaveLength(1);
+  });
+
+  it('imágenes que no cargan: ninguna llamada y un solo reclamo hasta que la tira cambia', async () => {
+    const h = setup({ images: [null] });
+    await h.clock.run(1_000_000);
+    expect(h.store.claims).toHaveLength(1);
+    expect(h.calls).toHaveLength(0);
+    h.store.recapture(h.id, 'cap-1b');
+    await h.clock.run();
+    expect(h.calls.map((c) => c.captureId)).toEqual(['cap-1b', 'cap-1b']);
+  });
+
+  it('imágenes que no cargan: un poke vuelve a intentar', async () => {
+    const h = setup({ images: [null] });
+    await h.clock.run();
+    expect(h.calls).toHaveLength(0);
+    h.store.images.set(h.id, imagesOf(h.store.slips.get(h.id)!));
+    h.engine.poke();
+    await h.clock.run();
+    expect(h.calls).toHaveLength(2);
+  });
+
+  it('reclamo stale: se saltea la tira hasta que cambia, y la misma vuelta sigue con la siguiente', async () => {
+    const h = setup({ slips: [slipDoc(1), slipDoc(2)], prepare: (s) => (s.forcedClaim = (id) => (id === 'TCKT0001-1' ? 'stale' : undefined)) });
+    await h.clock.run(10_000);
+    expect(h.store.claims.map((c) => [c.slipId, c.result])).toEqual([
+      ['TCKT0001-1', 'stale'],
+      ['TCKT0001-2', 'claimed'],
+    ]);
+    expect(h.calls.every((c) => c.seat === 2)).toBe(true);
+    h.store.forcedClaim = null;
+    h.store.recapture('TCKT0001-1', 'cap-1b');
+    await h.clock.run(10_000);
+    expect(h.calls.filter((c) => c.seat === 1).map((c) => c.captureId)).toEqual(['cap-1b', 'cap-1b']);
+  });
+
+  it('renueva el reclamo cada 30 s mientras dura la tira y lo suelta al final', async () => {
+    // La primera llamada tarda 70 s: el motor renueva a los 30 s y a los 60 s.
+    const h = setup({ reply: async (c, ctx) => (c.role === 'cloud:boxes_view' ? ctx.clock.sleep(70_000).then(() => VALUES) : VALUES) });
+    await h.clock.run(70_000);
+    expect(h.events.filter((e) => /^(claim|renew|save|release)/.test(e))).toEqual([
+      `claim ${h.id}`,
+      `renew ${h.id}`,
+      `renew ${h.id}`,
+      `save ${h.id}`,
+      `release ${h.id}`,
+    ]);
+    await h.clock.run(200_000);
+    expect(h.events.filter((e) => e.startsWith('renew'))).toHaveLength(2);
+    expect([RENEW_MS, LEASE_MS]).toEqual([30_000, 120_000]);
+  });
+
+  it('stop: no hace más llamadas', async () => {
+    const h = setup({ slips: [slipDoc(1), slipDoc(2)] });
+    h.engine.stop();
+    await h.clock.run(10_000);
+    expect(h.calls).toHaveLength(0);
+  });
+});
+
+describe('queueSlip', () => {
+  it('lleva solo las lecturas de la captura vigente, con su casillero, y los tipos en el orden de las preguntas', () => {
+    const slip = slipDoc(1);
+    const reading = (box: number, raw: string): BoxReading => ({ box, readerId: 'nano:per_box', kind: 'per_box', source: 'ON_DEVICE', model: ON_DEVICE_MODEL, raw, at: 1 });
+    const batches: ReadingBatchDoc[] = [
+      { ticketId: TICKET, seat: 1, captureId: 'cap-1', deviceId: 'd', readings: [reading(1, '48'), reading(2, '7')] },
+      { ticketId: TICKET, seat: 1, captureId: 'cap-old', deviceId: 'd', readings: [reading(1, '99')] },
+      { ticketId: TICKET, seat: 2, captureId: 'cap-1', deviceId: 'd', readings: [reading(1, '98')] },
+      { ticketId: 'OTRO0001', seat: 1, captureId: 'cap-1', deviceId: 'd', readings: [reading(1, '97')] },
+    ];
+    const shuffled = { questions: [QUESTIONS[2], QUESTIONS[0], QUESTIONS[4], QUESTIONS[1], QUESTIONS[3]], language: 'en' as const };
+    expect(queueSlip('TCKT0001-1', slip, shuffled, batches)).toEqual({
+      id: 'TCKT0001-1',
+      slip,
+      types: TYPES,
+      language: 'en',
+      readings: [reading(1, '48'), reading(2, '7')],
+    });
+  });
+});
+
+describe('recordedBatch', () => {
+  const r = (box: number, at: number, readerId: 'cloud:boxes_view' | 'cloud:boxes_view_reversed', model: string): BoxReading => ({
+    box,
+    readerId,
+    kind: 'boxes_view',
+    source: 'IN_CLOUD',
+    model,
+    raw: `v${box}`,
+    ms: 500,
+    at,
+  });
+  const rec: RecordedReadings = { ticketId: TICKET, slips: { '1': [r(1, 900, 'cloud:boxes_view_reversed', M31), r(1, 100, 'cloud:boxes_view', M35), r(2, 100, 'cloud:boxes_view', M35)] } };
+
+  it('null con otro ticket, con una tira que no es de ejemplo o sin lecturas para ese número de lista', () => {
+    expect(recordedBatch(rec, slipDoc(1, { sample: true, ticketId: 'OTRO0001' }), DEVICE, T0)).toBeNull();
+    expect(recordedBatch(rec, slipDoc(1, { sample: false }), DEVICE, T0)).toBeNull();
+    expect(recordedBatch(rec, slipDoc(2, { sample: true }), DEVICE, T0)).toBeNull();
+    expect(recordedBatch({ ...rec, slips: { '1': [] } }, slipDoc(1, { sample: true }), DEVICE, T0)).toBeNull();
+  });
+
+  it('las lecturas grabadas como RECORDED, con la captura vigente, `at` desde now en el mismo orden, y el mismo rol, modelo y raw', () => {
+    const batch = recordedBatch(rec, slipDoc(1, { sample: true, captureId: 'cap-9' }), DEVICE, T0);
+    expect(batch).toEqual({
+      ticketId: TICKET,
+      seat: 1,
+      captureId: 'cap-9',
+      deviceId: DEVICE,
+      readings: [
+        { ...r(1, 900, 'cloud:boxes_view_reversed', M31), source: 'RECORDED', at: T0 + 1 },
+        { ...r(1, 100, 'cloud:boxes_view', M35), source: 'RECORDED', at: T0 },
+        { ...r(2, 100, 'cloud:boxes_view', M35), source: 'RECORDED', at: T0 },
+      ],
+    });
+  });
+});
+
+describe('isDailyQuotaError', () => {
+  it('reconoce la cuota diaria: contiene "429" y "PerDay"', () => {
+    expect(isDailyQuotaError(QUOTA_429)).toBe(true);
+    expect(isDailyQuotaError('[429 Too Many Requests] GenerateRequestsPerMinutePerProjectPerModel')).toBe(false);
+    expect(isDailyQuotaError('[500] PerDay')).toBe(false);
+    expect(DEMO_LIMIT_DETAIL).toBe('tiza demo daily limit (429 PerDay)');
+  });
+});

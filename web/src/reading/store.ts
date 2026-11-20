@@ -1,0 +1,54 @@
+import type { AnswerType, AttemptLog, Reading } from '@tiza/shared';
+import type { ReadingBatchDoc, SlipDoc, SlipImagesDoc, TicketDoc } from '../data/schema';
+
+/** Una tira de la cola de lectura: el documento, los tipos de sus casilleros (1..n) y las lecturas de su captura vigente. */
+export interface QueueSlip {
+  id: string;
+  slip: SlipDoc;
+  types: AnswerType[];
+  language: 'es' | 'en';
+  readings: (Reading & { box: number })[]; // solo la captura vigente
+}
+
+/**
+ * Lo que el motor necesita de los datos. `firestoreStore` lo implementa sobre el repositorio; las pruebas, en memoria.
+ *
+ * - `subscribeQueue` avisa enseguida y en cada cambio las tiras de los tickets aprobados del usuario, también los
+ *   cambios que hace este equipo (la caché local de Firestore los muestra antes del acuse del servidor).
+ * - Las escrituras (`append`, `saveAttempts`) se cumplen al quedar en la caché local: sin conexión no esperan al
+ *   servidor.
+ * - `claim` devuelve lo mismo que `claimSlip`; `renew` extiende el reclamo tomado con `claim` y `release` lo suelta.
+ */
+export interface ReadingStore {
+  subscribeQueue(cb: (slips: QueueSlip[]) => void): () => void; // tiras de los tickets aprobados del usuario
+  loadImages(slipId: string, captureId: string): Promise<SlipImagesDoc | null>;
+  claim(slipId: string, captureId: string, now: number): Promise<'claimed' | 'taken' | 'stale' | 'offline'>;
+  renew(slipId: string, now: number): Promise<void>;
+  release(slipId: string): Promise<void>;
+  append(batch: ReadingBatchDoc): Promise<void>;
+  saveAttempts(slipId: string, captureId: string, log: AttemptLog, exhaustedBoxes: number[]): Promise<void>;
+  countCloudCall(): Promise<boolean>; // false: se pasó el límite diario de la demo; fuera de la demo, siempre true
+}
+
+/** Cuánto dura un reclamo. */
+export const LEASE_MS = 120_000;
+/** Cada cuánto el motor renueva el reclamo de la tira que está leyendo. */
+export const RENEW_MS = 30_000;
+
+/**
+ * La tira tal como la ve la cola: los tipos en el orden de las preguntas del ticket, el idioma del ticket y las
+ * lecturas de los lotes de su captura vigente (mismo ticket, número de lista y captura), con su casillero, en el
+ * orden de los lotes.
+ */
+export function queueSlip(
+  id: string,
+  slip: SlipDoc,
+  ticket: Pick<TicketDoc, 'questions' | 'language'>,
+  batches: readonly ReadingBatchDoc[],
+): QueueSlip {
+  const types = [...ticket.questions].sort((a, b) => a.n - b.n).map((q) => q.type);
+  const readings = batches
+    .filter((b) => b.ticketId === slip.ticketId && b.seat === slip.seat && b.captureId === slip.captureId)
+    .flatMap((b) => b.readings);
+  return { id, slip, types, language: ticket.language, readings };
+}

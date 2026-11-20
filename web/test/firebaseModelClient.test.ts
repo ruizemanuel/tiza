@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { CLOUD_TIMEOUT_MS } from '@tiza/shared';
+import { CLOUD_TIMEOUT_MS, ON_DEVICE_TIMEOUT_MS } from '@tiza/shared';
 import { createFirebaseModelClient } from '../src/ai/firebaseModelClient';
 import type { ModelCall } from '../src/ai/modelClient';
 
@@ -129,6 +129,35 @@ it('una llamada de nube no espera a la cola local', async () => {
   void client.generate(call({ route: 'cloud' }));
   await flush();
   expect(device.generateContent).toHaveBeenCalledTimes(2);
+});
+
+it('una llamada local que nunca termina rechaza a los 120 s, y la siguiente corre', async () => {
+  vi.useFakeTimers();
+  try {
+    const device = manualDevice();
+    const client = createFirebaseModelClient();
+    let outcome = 'pending';
+    client.generate(call()).then(
+      () => (outcome = 'resolved'),
+      (e: Error) => (outcome = e.message),
+    );
+    const second = client.generate(call());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(device.generateContent).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(ON_DEVICE_TIMEOUT_MS - 1);
+    expect(outcome).toBe('pending');
+    expect(device.generateContent).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(ON_DEVICE_TIMEOUT_MS).toBe(120_000);
+    expect(outcome).toBe('on-device call timed out after 120 s');
+    expect(device.generateContent).toHaveBeenCalledTimes(2);
+    device.pending[1].resolve(answer);
+    await expect(second).resolves.toMatchObject({ source: 'ON_DEVICE' });
+    // La llamada que terminó a tiempo no deja el plazo andando.
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('una llamada de nube sin modelo rechaza sin crear el modelo', async () => {
