@@ -1,5 +1,6 @@
-// Los tipos de zxing-wasm usan el global `EmscriptenModule` de @types/emscripten (su dependencia par),
-// que `types` de tsconfig.app.json deja afuera.
+// Los tipos de zxing-wasm usan el global `EmscriptenModule` de @types/emscripten (su dependencia par), que `types` de
+// tsconfig.app.json deja afuera. web/package.json lo declara en devDependencies: `tsc -b` no depende de que npm lo
+// haya instalado de rebote con zxing-wasm.
 /// <reference types="emscripten" />
 import type { Point, QrDetection } from '@tiza/shared';
 import { prepareZXingModule, readBarcodes, type ReaderOptions } from 'zxing-wasm/reader';

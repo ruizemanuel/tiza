@@ -1,6 +1,16 @@
 // shared/test/matchSlip.test.ts
 import { expect, it } from 'vitest';
-import { LAYOUT_T1, applyHomography, matchSlip, qrCorners, type Mat3 } from '../src/index';
+import {
+  LAYOUT_T1,
+  MAX_RESIDUAL_MM,
+  applyHomography,
+  matchSlip,
+  qrCorners,
+  solveHomography,
+  type Mat3,
+  type Point,
+  type QrDetection,
+} from '../src/index';
 
 const truth: Mat3 = [14, 0, 100, 0, 14, 200, 0, 0, 1];
 const det = (text: string, corner: 'A' | 'B') =>
@@ -70,6 +80,73 @@ it('endereza la foto cabeza abajo a la misma tira', () => {
   expect(r.ok && [r.slip.ticketId, r.slip.seat]).toEqual(['TEST0001', 17]);
   expect(r.ok && applyHomography(r.slip.slipToImage, { x: 8, y: 69 })).toEqual({ x: expect.closeTo(2948, 6), y: expect.closeTo(534, 6) });
 });
+it('el tope del residuo es cropInset: con más, el recorte pisa el borde impreso', () => {
+  expect(MAX_RESIDUAL_MM).toBe(LAYOUT_T1.cropInset);
+});
+
+/** La escala de la foto como la mide matchSlip, en píxeles por mm: los 8 lados detectados de los dos QR. */
+function scaleOf(a: QrDetection, b: QrDetection): number {
+  const perimeter = (c: Point[]) => {
+    let s = 0;
+    for (let i = 0; i < 4; i++) s += Math.hypot(c[(i + 1) % 4].x - c[i].x, c[(i + 1) % 4].y - c[i].y);
+    return s;
+  };
+  return (perimeter(a.corners) + perimeter(b.corners)) / (8 * LAYOUT_T1.qrSize);
+}
+
+/** Lo que compara matchSlip con el tope: el mayor residuo de las 8 esquinas, en píxeles, dividido por la escala. */
+function residualMm(a: QrDetection, b: QrDetection): number {
+  const pairs = [
+    ...qrCorners(LAYOUT_T1, 'A').map((from, i) => ({ from, to: a.corners[i] })),
+    ...qrCorners(LAYOUT_T1, 'B').map((from, i) => ({ from, to: b.corners[i] })),
+  ];
+  const h = solveHomography(pairs);
+  let residualPx = 0;
+  for (const { from, to } of pairs) {
+    const p = applyHomography(h, from);
+    residualPx = Math.max(residualPx, Math.hypot(p.x - to.x, p.y - to.y));
+  }
+  return residualPx / scaleOf(a, b);
+}
+
+/** El QR B con su esquina BR corrida `d` píxeles hacia afuera, en diagonal. */
+const pushedB = (d: number): QrDetection =>
+  ({ ...b17, corners: b17.corners.map((p, i) => (i === 2 ? { x: p.x + d / Math.SQRT2, y: p.y + d / Math.SQRT2 } : p)) });
+
+/** Bisección sobre el corrimiento de la esquina BR de B hasta que el residuo quede a 0,01 mm de `target`. */
+function bisectB(target: number): QrDetection {
+  let lo = 0;
+  let hi = 14 * 10; // 10 mm a la escala de la foto
+  expect(residualMm(a17, pushedB(hi))).toBeGreaterThan(target);
+  for (;;) {
+    const mid = (lo + hi) / 2;
+    const r = residualMm(a17, pushedB(mid));
+    if (Math.abs(r - target) <= 0.01) return pushedB(mid);
+    if (r < target) lo = mid;
+    else hi = mid;
+  }
+}
+
+it.each([
+  [1.49, 'se acepta', true],
+  [1.51, 'se rechaza con bad_geometry', false],
+])('con el residuo a %s mm de la tira, %s', (target, _, accepted) => {
+  const b = bisectB(target);
+  const r = residualMm(a17, b);
+  expect(Math.abs(r - target)).toBeLessThanOrEqual(0.01);
+  // Del lado del tope que corresponde, aunque la bisección pare a 0,01 mm del objetivo.
+  if (accepted) expect(r).toBeLessThanOrEqual(MAX_RESIDUAL_MM);
+  else expect(r).toBeGreaterThan(MAX_RESIDUAL_MM);
+  const m = matchSlip(LAYOUT_T1, [a17, b]);
+  if (accepted) {
+    expect(m.ok).toBe(true);
+    // residualMm mide lo mismo que matchSlip: su residuo, dividido por la escala.
+    expect(m.ok && m.slip.residualPx / scaleOf(a17, b)).toBeCloseTo(r, 9);
+  } else {
+    expect(m).toEqual({ ok: false, reason: 'bad_geometry' });
+  }
+});
+
 it('devuelve los 8 pares que ajustó: las esquinas del diseño de A y de B contra las detectadas', () => {
   const noisyA = noisy(a17, 0);
   const noisyB = noisy(b17, 4);

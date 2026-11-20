@@ -49,15 +49,24 @@ function qrFit(detections: QrDetection[]) {
   return m.slip;
 }
 
-/** Diferencia absoluta media, en niveles de 0 a 255, entre los recortes de dos tiras enderezadas (RGB). */
+/**
+ * Diferencia absoluta media, en niveles de 0 a 255, entre los recortes de dos tiras enderezadas (RGB), sobre la parte
+ * común desde la esquina superior izquierda. Un recorte por casillero mide lo que el casillero medido (ver
+ * perBoxCropRect): con la homografía refinada, hasta un píxel más o menos que el del diseño.
+ */
 function meanAbsDiff(a: PixelBuffer[], b: PixelBuffer[]): number {
   let sum = 0;
   let n = 0;
   a.forEach((crop, k) => {
-    expect([crop.width, crop.height]).toEqual([b[k].width, b[k].height]);
-    for (let o = 0; o < crop.data.length; o += 4) {
-      for (let c = 0; c < 3; c++) sum += Math.abs(crop.data[o + c] - b[k].data[o + c]);
-      n += 3;
+    const other = b[k];
+    expect(Math.abs(crop.width - other.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(crop.height - other.height)).toBeLessThanOrEqual(1);
+    for (let y = 0; y < Math.min(crop.height, other.height); y++) {
+      for (let x = 0; x < Math.min(crop.width, other.width); x++) {
+        const [o, p] = [(y * crop.width + x) * 4, (y * other.width + x) * 4];
+        for (let c = 0; c < 3; c++) sum += Math.abs(crop.data[o + c] - other.data[p + c]);
+        n += 3;
+      }
     }
   });
   return sum / n;
@@ -100,6 +109,9 @@ describe('con el QR A detectado girado', () => {
     expect(again.missing).toBe(0);
     expect(again.maxAbsMm!).toBeLessThanOrEqual(0.3);
     slip.boxes.forEach((crop, k) => expect(intruded(crop), `casillero ${k + 1}`).toEqual([]));
+    // Cada casillero se recorta por sus bordes, y ninguno va a revisión.
+    expect(slip.boxFit).toEqual(Array(5).fill('box'));
+    expect(slip.cropFlags).toEqual(Array(5).fill(false));
     // Unas 10 veces menos que la de los recortes por QR (de 4,9 a 7,6 niveles en estas pruebas).
     const mad = meanAbsDiff(slip.boxes, truthCrops);
     expect(mad).toBeLessThan(1);
@@ -177,8 +189,11 @@ describe('out_of_frame, too_small y la escala usan la homografía de la que sale
 });
 
 describe('si no hay vértices suficientes, no refina y deja la homografía de los QR', () => {
-  /** El refinado no se hace, con su motivo, y los recortes salen de la homografía de matchSlip. */
-  function expectNotRefined(photo: PixelBuffer, reason: string, vertices: number, boxesUsed: number[]) {
+  /**
+   * El refinado no se hace, con su motivo, y los recortes salen de la homografía de matchSlip: por sus bordes los
+   * casilleros que dice `boxFit`, y los demás, iguales a los de `{ refine: false }`. Todos van a revisión.
+   */
+  function expectNotRefined(photo: PixelBuffer, reason: string, vertices: number, boxesUsed: number[], boxFit: string[]) {
     const detections = tiltedDetections(TRUTH, -3);
     const qr = qrFit(detections);
     const direct = refineFromBoxEdges(photo, qr.slipToImage, 5, qr.correspondences);
@@ -186,28 +201,37 @@ describe('si no hay vértices suficientes, no refina y deja la homografía de lo
     const slip = rectified(photo, detections, true);
     expect(slip.refinement).toEqual(direct);
     expect(slip.slipToImage).toEqual(qr.slipToImage);
-    expect(slip.boxes).toEqual(rectified(photo, detections, false).boxes);
+    expect(slip.boxFit).toEqual(boxFit);
+    const raw = rectified(photo, detections, false).boxes;
+    slip.boxes.forEach((crop, k) => {
+      if (boxFit[k] === 'slip') expect(crop, `casillero ${k + 1}`).toEqual(raw[k]);
+      else expect(crop, `casillero ${k + 1}`).not.toEqual(raw[k]);
+    });
+    expect(slip.cropFlags).toEqual(Array(5).fill(true));
   }
 
   it('6 vértices (solo el superior de los casilleros 1, 3 y 5, sin inferiores): menos de 8', () => {
     const photo = slipPhoto((k, side) => side === 'bottom' || (side === 'top' && k % 2 === 1));
-    expectNotRefined(photo, 'too_few_vertices', 6, [1, 3, 5]);
+    // Ningún casillero tiene sus cuatro bordes.
+    expectNotRefined(photo, 'too_few_vertices', 6, [1, 3, 5], Array(5).fill('slip'));
   });
 
   // Los bordes verticales van en todos los casilleros: con dos huecos solos, measureBoxEdges no confirma la recta.
   const horizontalOnly = (boxes: number[]) => (k: number, side: Side) => (side === 'top' || side === 'bottom') && !boxes.includes(k);
+  // Con la homografía del QR A girado -3°, los casilleros 1, 2 y 3 se ven 1,09, 0,85 y 0,63 mm más anchos: más que
+  // BOX_SIZE_TOL_MM, no se recortan por sus bordes. El 4 y el 5 (0,40 y 0,19 mm), sí, si tienen los cuatro.
 
   it('sin vértices en los casilleros 1 y 2 (superior e inferior solo en el 3, el 4 y el 5)', () => {
-    expectNotRefined(slipPhoto(horizontalOnly([2, 3, 4])), 'no_first_boxes', 12, [3, 4, 5]);
+    expectNotRefined(slipPhoto(horizontalOnly([2, 3, 4])), 'no_first_boxes', 12, [3, 4, 5], ['slip', 'slip', 'slip', 'box', 'box']);
   });
 
   it('sin vértices en los casilleros 4 y 5 (superior e inferior solo en el 1, el 2 y el 3)', () => {
-    expectNotRefined(slipPhoto(horizontalOnly([0, 1, 2])), 'no_last_boxes', 12, [1, 2, 3]);
+    expectNotRefined(slipPhoto(horizontalOnly([0, 1, 2])), 'no_last_boxes', 12, [1, 2, 3], Array(5).fill('slip'));
   });
 
   it('8 vértices en 2 casilleros (superior e inferior solo en el 1 y el 5): menos de 3 casilleros', () => {
     const photo = slipPhoto(horizontalOnly([0, 4]));
-    expectNotRefined(photo, 'too_few_boxes', 8, [1, 5]);
+    expectNotRefined(photo, 'too_few_boxes', 8, [1, 5], ['slip', 'slip', 'slip', 'slip', 'box']);
   });
 });
 

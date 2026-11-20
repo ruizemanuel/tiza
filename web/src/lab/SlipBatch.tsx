@@ -5,7 +5,6 @@ import type { ModelClient } from '../ai/modelClient';
 import { CLOUD_MODELS } from '../ai/runTask';
 import { cropBorderIntrusion, measureBoxEdges, type BoxEdgeOffsets, type CropIntrusion } from '../imaging/boxEdges';
 import { detectQrs } from '../imaging/detectQr';
-import { composeMontage } from '../imaging/montage';
 import { fileToPixelBuffer, toJpegBlob, type PixelBuffer } from '../imaging/pixelBuffer';
 import { rectifyFromDetections, type RectifiedSlip, type RectifyResult } from '../imaging/rectifySlip';
 import type { Refinement } from '../imaging/refine';
@@ -79,12 +78,11 @@ function measureVersion(photo: PixelBuffer, slip: RectifiedSlip, boxCount: numbe
 }
 
 /** Los recortes, la vista y el montaje invertido de una versión, en JPEG. */
-async function slipImages({ boxes, boxesView }: RectifiedSlip): Promise<SlipImages> {
-  const reversedOrder = boxes.map((_, k) => boxes.length - 1 - k);
+async function slipImages({ boxes, boxesView, boxesViewReversed }: RectifiedSlip): Promise<SlipImages> {
   const [crops, view, reversed] = await Promise.all([
     Promise.all(boxes.map((b) => toJpegBlob(b))),
     toJpegBlob(boxesView),
-    toJpegBlob(composeMontage(boxes, reversedOrder)),
+    toJpegBlob(boxesViewReversed),
   ]);
   return { boxes: crops, view, reversed };
 }
@@ -144,9 +142,9 @@ async function processPhoto(file: File, boxCount: number): Promise<BatchItem> {
   let refined: RefinedRecord | null = null;
   if (refinedRun) {
     try {
-      refined = refinedRecord(refinedRun.refinement, measureVersion(photo, refinedRun.slip, boxCount));
+      refined = refinedRecord(refinedRun.refinement, measureVersion(photo, refinedRun.slip, boxCount), refinedRun.slip);
     } catch (e) {
-      refined = refinedRecord(refinedRun.refinement, versionRecord(refinedRun.slip.slipToImage, null, null));
+      refined = refinedRecord(refinedRun.refinement, versionRecord(refinedRun.slip.slipToImage, null, null), refinedRun.slip);
       failure = ['refine', describe(e)];
     }
   }
@@ -193,6 +191,10 @@ function intrusionStyle(n: number | null): CSSProperties | undefined {
   return n === null || n > 0 ? RED : undefined;
 }
 
+function count<T>(xs: T[], value: T): number {
+  return xs.filter((x) => x === value).length;
+}
+
 function sidesText(c: CropIntrusion): string {
   return EDGES.filter((side) => c[side]).map((side) => SIDE_NAMES[side]).join(' ');
 }
@@ -230,12 +232,13 @@ function BatchTable({ items }: { items: BatchItem[] }) {
         <tr>
           <th colSpan={5} />
           <th colSpan={3}>raw (QR)</th>
-          <th colSpan={4}>refined (bordes impresos)</th>
+          <th colSpan={6}>refined (bordes impresos)</th>
         </tr>
         <tr>
           <th>Foto</th><th>Resultado</th><th>N.º</th><th>px/mm</th><th>Residuo QR (mm)</th>
           <th>Máx. borde (mm)</th><th>Sin trazo</th><th>Recortes con borde</th>
           <th>Refinada</th><th>Máx. borde (mm)</th><th>Sin trazo</th><th>Recortes con borde</th>
+          <th>Por sus bordes</th><th>A revisión</th>
         </tr>
       </thead>
       <tbody>
@@ -258,6 +261,10 @@ function BatchTable({ items }: { items: BatchItem[] }) {
                   : `no: ${r.refined.refinement.reason}`}
             </td>
             <VersionCells v={r.refined} />
+            <td>{r.refined ? `${count(r.refined.boxFit, 'box')}/${r.refined.boxFit.length}` : '–'}</td>
+            <td style={r.refined && count(r.refined.cropFlags, true) > 0 ? RED : undefined}>
+              {r.refined ? count(r.refined.cropFlags, true) : '–'}
+            </td>
           </tr>
         ))}
       </tbody>
@@ -281,11 +288,15 @@ function EdgesTable({ boxes }: { boxes: BoxEdgeOffsets[] }) {
   );
 }
 
-/** Una versión de la foto: lo medido, los bordes por casillero, los recortes con sus lados con borde y la vista. */
+/**
+ * Una versión de la foto: lo medido, los bordes por casillero, los recortes con sus lados con borde (y en la refinada,
+ * de dónde salió cada uno y si va a revisión) y la vista.
+ */
 function VersionSection(
-  { title, photo, v, refinement, images }:
-  { title: string; photo: string; v: VersionRecord; refinement?: Refinement; images: SlipImages | null },
+  { title, photo, v, refined, images }:
+  { title: string; photo: string; v: VersionRecord; refined?: RefinedRecord; images: SlipImages | null },
 ) {
+  const refinement = refined?.refinement;
   return (
     <div style={{ marginTop: '0.5rem' }}>
       <h4 style={{ margin: '0.5rem 0 0.25rem' }}>{title}</h4>
@@ -305,7 +316,12 @@ function VersionSection(
               return (
                 <figure key={i} style={{ margin: 0 }}>
                   <BlobImage blob={b} alt={`${photo} ${title} casillero ${i + 1}`} />
-                  <figcaption>{i + 1}{sides && <strong style={{ color: '#c62828' }}> · borde {sides}</strong>}</figcaption>
+                  <figcaption>
+                    {i + 1}
+                    {refined && <> · {refined.boxFit[i] === 'box' ? 'por sus bordes' : 'por la tira'}</>}
+                    {refined?.cropFlags[i] && <strong style={{ color: '#c62828' }}> · a revisión</strong>}
+                    {sides && <strong style={{ color: '#c62828' }}> · borde {sides}</strong>}
+                  </figcaption>
                 </figure>
               );
             })}
@@ -338,7 +354,7 @@ function BatchCard({ item }: { item: BatchItem }) {
           title="refined (homografía refinada con los bordes impresos)"
           photo={r.photo}
           v={r.refined}
-          refinement={r.refined.refinement}
+          refined={r.refined}
           images={images?.refined ?? null}
         />
       )}
@@ -482,7 +498,9 @@ export function SlipBatch() {
         Por foto: QR, enderezado, N.º (contra el del nombre <code>&lt;telefono&gt;-&lt;luz&gt;-&lt;numero&gt;.jpg</code>) y
         escala; y en las dos versiones, <code>raw</code> (homografía de los QR) y <code>refined</code> (refinada con los
         vértices de los casilleros impresos), dónde caen los bordes impresos (tope de R2: {R2_MAX_EDGE_OFFSET_MM} mm) y qué
-        recortes tienen un borde impreso adentro. Las fotos no se guardan: solo los recortes y la vista en JPEG.
+        recortes tienen un borde impreso adentro. En <code>refined</code>, además, qué casilleros se recortaron por sus
+        bordes medidos y cuáles van a revisión (<code>cropFlags</code>). Las fotos no se guardan: solo los recortes y la
+        vista en JPEG.
       </p>
       <p>
         <label>

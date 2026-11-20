@@ -323,6 +323,28 @@ it('un trazo largo a 2 mm adentro de un borde hace dos pares con un trazo en com
   expectNear(others, 0);
 });
 
+it('una sombra sobre la mitad de abajo de la fila: los bordes verticales se siguen midiendo, a no más de 0,15 mm', () => {
+  // Desde el medio del alto de los casilleros hacia abajo, la foto queda al 40 % de su brillo. En la sombra el trazo
+  // sobresale del papel unos 38 niveles, y fuera de ella unos 94: medido en niveles, las franjas de abajo no llegan al
+  // 60 % del promedio; medido en proporción al papel, sobresale lo mismo en las dos.
+  const photo = blankPhoto();
+  drawBoxes(photo);
+  const b = boxRects(LAYOUT_T1, 5)[0];
+  for (let y = Math.round((b.y + b.h / 2) * PX); y < photo.height; y++) {
+    for (let x = 0; x < photo.width; x++) {
+      const o = (y * photo.width + x) * 4;
+      for (let c = 0; c < 3; c++) photo.data[o + c] = Math.round(photo.data[o + c] * 0.4);
+    }
+  }
+  const e = measureBoxEdges(photo, H, 5);
+  for (const edge of ['left', 'right'] as const) {
+    for (const v of offsets(e, edge)) {
+      expect(v).not.toBeNull();
+      expect(Math.abs(v!)).toBeLessThanOrEqual(0.15);
+    }
+  }
+});
+
 // --- cropBorderIntrusion: recortes sintéticos de 29 x 19 mm (un casillero de T1 menos cropInset por lado), 10 px por mm. ---
 
 const CROP_W = LAYOUT_T1.box.w - 2 * LAYOUT_T1.cropInset;

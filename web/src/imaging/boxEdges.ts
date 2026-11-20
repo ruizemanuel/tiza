@@ -23,9 +23,10 @@ const PEAK_HALF_MM = 0.4;
 const PEAK_REACH_MM = 1.5;
 /**
  * Continuidad: el tramo promediado se parte en CONTINUITY_BANDS franjas, y un trazo cuenta como candidato a borde solo
- * si en cada franja sobresale al menos CONTINUITY_RATIO de lo que sobresale en el promedio, a no más de
+ * si en cada franja su contraste llega al menos a CONTINUITY_RATIO del contraste en el promedio, a no más de
  * CONTINUITY_REACH_MM de su lugar (el borde puede estar inclinado). El borde impreso cruza todo el tramo; la escritura,
- * casi nunca.
+ * casi nunca. El contraste es relativo al papel (ver `contrastAt`): una sombra sobre parte del tramo baja lo que el
+ * trazo sobresale en niveles, pero no en proporción al papel que oscurece.
  */
 const CONTINUITY_BANDS = 4;
 const CONTINUITY_RATIO = 0.6;
@@ -140,9 +141,18 @@ function centroid(p: Float64Array, i: number, base: number): number {
 }
 
 /**
+ * Contraste del perfil en el índice i, relativo al papel: lo que sobresale sobre su fondo (`baseAt`) dividido por lo
+ * que le queda al fondo hasta el negro, con la oscuridad de 0 a 255.
+ */
+function contrastAt(p: Float64Array, i: number, base: number = baseAt(p, i)): number {
+  return (p[i] - base) / Math.max(1, 255 - base);
+}
+
+/**
  * Posiciones (mm) de los trazos del perfil, de menor a mayor: máximos locales (el primero de una meseta) que
- * sobresalen MIN_PROMINENCE sobre el mínimo de cada lado y que siguen en cada una de las franjas `bandProfiles` (ver
- * CONTINUITY_RATIO). Una mancha ancha no sobresale de sus lados; un trazo corto no sigue en todas las franjas.
+ * sobresalen MIN_PROMINENCE (en niveles) sobre el mínimo de cada lado y que siguen en cada una de las franjas
+ * `bandProfiles`, medido por contraste relativo al papel (ver CONTINUITY_RATIO). Una mancha ancha no sobresale de sus
+ * lados; un trazo corto no sigue en todas las franjas.
  */
 function findPeaks(p: Float64Array, bandProfiles: Float64Array[], toMm: (index: number) => number): number[] {
   const half = Math.round(PEAK_HALF_MM * PX_PER_MM);
@@ -155,12 +165,12 @@ function findPeaks(p: Float64Array, bandProfiles: Float64Array[], toMm: (index: 
     }
     if (!isMax) continue;
     const base = baseAt(p, i);
-    const prominence = p[i] - base;
-    if (prominence < MIN_PROMINENCE) continue;
+    if (p[i] - base < MIN_PROMINENCE) continue;
+    const contrast = contrastAt(p, i, base);
     const continuous = bandProfiles.every((band) => {
       let best = -Infinity;
-      for (let k = Math.max(0, i - reach); k <= Math.min(band.length - 1, i + reach); k++) best = Math.max(best, band[k] - baseAt(band, k));
-      return best >= CONTINUITY_RATIO * prominence;
+      for (let k = Math.max(0, i - reach); k <= Math.min(band.length - 1, i + reach); k++) best = Math.max(best, contrastAt(band, k));
+      return best >= CONTINUITY_RATIO * contrast;
     });
     if (continuous) peaks.push(toMm(centroid(p, i, base)));
   }

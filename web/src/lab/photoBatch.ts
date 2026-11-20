@@ -1,6 +1,7 @@
 import { normalizeAnswer, type AnswerType, type Mat3, type QrDetection } from '@tiza/shared';
 import type { BoxEdges, CropIntrusion } from '../imaging/boxEdges';
-import type { RectifyFailure, RectifyResult } from '../imaging/rectifySlip';
+import type { BoxFit } from '../imaging/boxFit';
+import type { RectifiedSlip, RectifyFailure, RectifyResult } from '../imaging/rectifySlip';
 import type { RefineFailure, Refinement } from '../imaging/refine';
 import type { BenchSlip } from './runBench';
 
@@ -79,8 +80,11 @@ export interface VersionRecord {
   cropsWithIntrusion: number | null;
 }
 
-/** La versión refinada, con lo que dio `refineFromBoxEdges`. */
-export interface RefinedRecord extends VersionRecord { refinement: Refinement }
+/**
+ * La versión refinada, con lo que dio `refineFromBoxEdges` y, por casillero, lo que da `rectifyFromDetections`: de dónde
+ * salió el recorte (`boxFit`: por sus bordes o por la tira) y si va a revisión (`cropFlags`).
+ */
+export interface RefinedRecord extends VersionRecord { refinement: Refinement; boxFit: BoxFit[]; cropFlags: boolean[] }
 
 /** Lo que el modo lote guarda de cada foto, sin imágenes. */
 export interface BatchPhoto {
@@ -131,9 +135,13 @@ export function versionRecord(slipToImage: Mat3, boxEdges: BoxEdges | null, crop
   };
 }
 
-/** La versión refinada: el resultado del refinado primero, y lo medido con su matriz. */
-export function refinedRecord(refinement: Refinement, version: VersionRecord): RefinedRecord {
-  return { refinement, ...version };
+/** La versión refinada: el resultado del refinado primero, después `boxFit` y `cropFlags` de la tira, y lo medido con su matriz. */
+export function refinedRecord(
+  refinement: Refinement,
+  version: VersionRecord,
+  { boxFit, cropFlags }: Pick<RectifiedSlip, 'boxFit' | 'cropFlags'>,
+): RefinedRecord {
+  return { refinement, boxFit, cropFlags, ...version };
 }
 
 /** El registro de una foto leída. Si la tira se enderezó, `raw` y `refined` son sus dos versiones medidas. */
@@ -210,7 +218,8 @@ function versionSummary(versions: (VersionRecord | null)[]) {
 
 /**
  * El JSON del lote. `summary`, sobre las fotos enderezadas: con el N.º del nombre, y el resumen de cada versión (ver
- * versionSummary); el de la refinada dice además cuántas se pudieron refinar.
+ * versionSummary); el de la refinada dice además cuántas se pudieron refinar, cuántos recortes salieron por sus bordes
+ * (`boxFit` `'box'`) y cuántos van a revisión (`cropFlags`).
  */
 export function batchFile(photos: BatchPhoto[], boxCount: number, createdAt: string) {
   const ok = photos.filter((p) => p.ok);
@@ -227,6 +236,8 @@ export function batchFile(photos: BatchPhoto[], boxCount: number, createdAt: str
       raw: versionSummary(ok.map((p) => p.raw)),
       refined: {
         refinedPhotos: ok.filter((p) => p.refined?.refinement.refined === true).length,
+        boxesWithBoxFit: ok.reduce((sum, p) => sum + (p.refined?.boxFit.filter((f) => f === 'box').length ?? 0), 0),
+        boxesWithCropFlags: ok.reduce((sum, p) => sum + (p.refined?.cropFlags.filter((f) => f).length ?? 0), 0),
         ...versionSummary(ok.map((p) => p.refined)),
       },
     },

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { Mat3, QrDetection } from '@tiza/shared';
 import r2Expected from '../../eval/sets/R2/expected.json';
 import type { BoxEdges, CropIntrusion } from '../src/imaging/boxEdges';
+import type { BoxFit } from '../src/imaging/boxFit';
 import type { RectifyResult } from '../src/imaging/rectifySlip';
 import type { Refinement } from '../src/imaging/refine';
 import { runFileName } from '../src/lab/benchRecord';
@@ -48,12 +49,19 @@ const CLEAN5 = Array.from({ length: 5 }, () => CLEAN);
 const INTRUDED = [{ ...CLEAN, right: true }, CLEAN, CLEAN, CLEAN, CLEAN];
 const REFINED: Refinement = { refined: true, slipToImage: H2, residualMm: 0.08, boxesUsed: [1, 2, 3, 4, 5], vertices: 20, rejected: 0 };
 const NOT_REFINED: Refinement = { refined: false, reason: 'too_few_vertices', pass: 1, vertices: 6, boxesUsed: [1, 3, 5] };
+// De dónde salió cada recorte y si va a revisión, como los da rectifyFromDetections.
+const PER_BOX = { boxFit: Array<BoxFit>(5).fill('box'), cropFlags: Array<boolean>(5).fill(false) };
+const ALL_SLIP = { boxFit: Array<BoxFit>(5).fill('slip'), cropFlags: Array<boolean>(5).fill(true) };
+const MIXED = { boxFit: ['box', 'box', 'slip', 'box', 'box'] as BoxFit[], cropFlags: [false, false, true, false, true] };
 const RAW = versionRecord(H, EDGES, INTRUDED);
-const REF = refinedRecord(REFINED, versionRecord(H2, EDGES2, CLEAN5));
+const REF = refinedRecord(REFINED, versionRecord(H2, EDGES2, CLEAN5), PER_BOX);
 const buf = { width: 1, height: 1, data: new Uint8ClampedArray(4) };
 const rectified = (seat: number, ticketId = 'TEST0001'): RectifyResult => ({
   ok: true,
-  slip: { ticketId, seat, boxes: [buf, buf], boxesView: buf, residualPx: 1.25, scalePxPerMm: 6.5, slipToImage: H, refinement: null },
+  slip: {
+    ticketId, seat, boxes: [buf, buf], boxesView: buf, boxesViewReversed: buf, residualPx: 1.25, scalePxPerMm: 6.5, slipToImage: H,
+    refinement: null, boxFit: ['box', 'slip'], cropFlags: [false, true],
+  },
 });
 const record = (
   photo: string,
@@ -101,6 +109,8 @@ it('una foto enderezada guarda identidad, escala, el chequeo del N.º y las dos 
     },
     refined: {
       refinement: REFINED,
+      boxFit: ['box', 'box', 'box', 'box', 'box'],
+      cropFlags: [false, false, false, false, false],
       slipToImage: H2,
       boxEdges: EDGES2,
       maxEdgeOffsetMm: 0.1,
@@ -159,7 +169,7 @@ it('una falla después de enderezar guarda ticket, N.º y escala, y dice en qué
 it('con la versión refinada, cada tira dice si sus recortes salen de la homografía refinada o de la de los QR', () => {
   const photos = [
     record('iphone-buena-1.jpg', rectified(1)),
-    record('iphone-buena-2.jpg', rectified(2), RAW, refinedRecord(NOT_REFINED, versionRecord(H, EDGES, INTRUDED))),
+    record('iphone-buena-2.jpg', rectified(2), RAW, refinedRecord(NOT_REFINED, versionRecord(H, EDGES, INTRUDED), ALL_SLIP)),
   ];
   expect(planRun(photos, r2Expected, 5, 'refined').slips.map((s) => [s.photo, s.refined])).toEqual(
     [['iphone-buena-1.jpg', true], ['iphone-buena-2.jpg', false]]);
@@ -174,13 +184,13 @@ it('el archivo del lote resume lo que pide R2 en cada versión: tope de bordes, 
     record('iphone-buena-1.jpg', rectified(1)),
     record('iphone-buena-2.jpg', rectified(1)),
     // No se pudo refinar: la versión refinada repite la de los QR.
-    record('iphone-mala-3.jpg', rectified(3), versionRecord(H, at14, CLEAN5), refinedRecord(NOT_REFINED, versionRecord(H, at14, CLEAN5))),
+    record('iphone-mala-3.jpg', rectified(3), versionRecord(H, at14, CLEAN5), refinedRecord(NOT_REFINED, versionRecord(H, at14, CLEAN5), ALL_SLIP)),
     // Una foto con bordes sin trazo: no cumple, y su peor borde medido (2,6) igual cuenta para el peor del lote.
     record(
       'iphone-mala-4.jpg',
       rectified(4),
       versionRecord(H, { ...EDGES, maxAbsMm: null, maxMeasuredAbsMm: 2.6, missing: 2 }, CLEAN5),
-      refinedRecord(REFINED, versionRecord(H2, { ...EDGES2, maxAbsMm: null, maxMeasuredAbsMm: 0.3, missing: 1 }, CLEAN5)),
+      refinedRecord(REFINED, versionRecord(H2, { ...EDGES2, maxAbsMm: null, maxMeasuredAbsMm: 0.3, missing: 1 }, CLEAN5), MIXED),
     ),
     record('moto-buena-5.jpg', { ok: false, reason: 'too_small' }),
     errorRecord('moto-buena-6.jpg', 'decode', 'boom'),
@@ -211,6 +221,9 @@ it('el archivo del lote resume lo que pide R2 en cada versión: tope de bordes, 
       },
       refined: {
         refinedPhotos: 3,
+        // 5 + 5 + 0 + 4 recortes por sus bordes y 0 + 0 + 5 + 2 a revisión.
+        boxesWithBoxFit: 14,
+        boxesWithCropFlags: 7,
         photosWithinEdgeLimit: 2,
         photosWithMissingEdges: 1,
         photosWithoutEdges: 1,

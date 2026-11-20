@@ -95,7 +95,10 @@ function SlipResult({ photo, detections, boxCount }: { photo: PixelBuffer; detec
         {slip.boxes.map((b, i) => (
           <figure key={i} style={{ margin: 0 }}>
             <BufferCanvas buf={b} label={`Casillero ${i + 1}`} />
-            <figcaption>{i + 1} · {b.width} x {b.height}</figcaption>
+            <figcaption>
+              {i + 1} · {b.width} x {b.height} · {slip.boxFit[i] === 'box' ? 'por sus bordes' : 'por la tira'}
+              {slip.cropFlags[i] && <strong style={{ color: '#c62828' }}> · a revisión</strong>}
+            </figcaption>
           </figure>
         ))}
       </div>
