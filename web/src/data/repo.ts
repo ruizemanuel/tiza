@@ -1,6 +1,7 @@
-import { Bytes, FieldPath, FirestoreError, collection, deleteField, doc, getDoc, getDocFromCache, getDocs } from 'firebase/firestore';
-import { onSnapshot, query, runTransaction, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore';
-import type { CollectionReference, DocumentData, DocumentReference, QuerySnapshot } from 'firebase/firestore';
+import { Bytes, FieldPath, collection, deleteField, doc, getDoc, getDocFromCache, getDocs, onSnapshot, query } from 'firebase/firestore';
+import { runTransaction, setDoc, updateDoc, waitForPendingWrites, where, writeBatch } from 'firebase/firestore';
+import type { CollectionReference, DocumentData, DocumentReference, DocumentSnapshot, FirestoreError } from 'firebase/firestore';
+import type { QuerySnapshot } from 'firebase/firestore';
 import type { AttemptLog, GroupKey, Misconception } from '@tiza/shared';
 import { getTizaDb } from '../firebase';
 import { claimDecision, parseReadingBatch, slipId } from './schema';
@@ -13,10 +14,17 @@ import type { SlipImagesDoc, SuggestionDoc, TicketDoc, UsageDoc } from './schema
  * - Bytes: el SDK acepta bytes solo como `Bytes`. Las funciones de abajo convierten Uint8Array ↔ Bytes al escribir y
  *   al leer; el resto de la app solo ve Uint8Array.
  * - Escrituras simples (set, update, lotes): la promesa se cumple cuando la escritura quedó en la caché local, sin
- *   esperar el acuse del servidor, que sin conexión no llega. Una falla posterior del servidor va a console.error, y
- *   Firestore deshace el cambio local; `subscribeSlips` expone `hasPendingWrites` para mostrar lo que falta subir.
- * - Transacciones (reclamos, errores conceptuales, uso de la demo, retención): necesitan conexión. `claimSlip`,
- *   `renewClaim` y `releaseClaim` la toleran; las demás lanzan.
+ *   esperar el acuse del servidor, que sin conexión no llega. Una falla en el equipo se lanza. Una falla posterior del
+ *   servidor (permisos, App Check, un update sobre un documento que no existe) llega a `subscribeWriteErrors`, o a
+ *   console.error si nadie escucha, y Firestore deshace el cambio local. `subscribeSlips` expone `hasPendingWrites`
+ *   para mostrar lo que falta subir.
+ * - Transacciones (reclamos, errores conceptuales, uso de la demo, retención): leen el servidor, no la caché, así que
+ *   no ven lo que este equipo escribió y el servidor todavía no confirmó (una captura recién hecha, un ticket recién
+ *   guardado). Regla: antes de una transacción, mirar la caché local. Los reclamos devuelven `offline` si la caché
+ *   muestra algo que el servidor no tiene. `addMisconception` y `setImagesDeleteAfter` esperan a que lleguen esas
+ *   escrituras, con un tope, y sin conexión fallan enseguida con el resultado que documenta cada una.
+ *   `deleteExpiredImages` saltea las imágenes con escrituras pendientes. `incrementUsage` no lo necesita: `meta/usage`
+ *   solo se escribe por transacción.
  * - Consultas: filtran por un solo campo, sin orderBy (alcanzan los índices automáticos), y se ordenan acá.
  * - Cada subscribe* devuelve la función para cancelar. Sus errores van a console.error y a `onError`, si se pasa.
  */
@@ -46,6 +54,25 @@ export type CaptureSlip = Omit<SlipDoc, 'claim' | 'attempts'>;
 export type CaptureImages = Pick<SlipImagesDoc, 'boxesView' | 'boxesViewReversed' | 'boxes'>;
 
 export type ClaimResult = 'claimed' | 'taken' | 'stale' | 'offline';
+
+/** Una escritura que el servidor rechazó después de que su promesa ya se había cumplido. */
+export interface WriteError {
+  op: string; // la función del repositorio: 'putCapture', 'saveTicket'…
+  path: string; // el documento escrito; en un lote, el primero (en putCapture, la tira)
+  code: string; // el código de FirestoreError ('permission-denied', 'not-found'…), o 'unknown'
+  message: string;
+}
+
+/** Una operación que necesita el servidor y no lo alcanzó: sin conexión, o sin respuesta dentro del tope. */
+export class NeedsConnectionError extends Error {
+  constructor(op: string) {
+    super(`${op} necesita conexión con el servidor; probá de nuevo con conexión`);
+    this.name = 'NeedsConnectionError';
+  }
+}
+
+/** Cuánto espera una transacción a que lleguen al servidor las escrituras pendientes de su documento. */
+export const PENDING_WRITES_TIMEOUT_MS = 30_000;
 
 type OnError = (error: FirestoreError) => void;
 
@@ -161,28 +188,108 @@ function userCollection(uid: string, name: string): CollectionReference {
   return collection(getTizaDb(), 'users', uid, name);
 }
 
+const writeErrorListeners = new Set<(e: WriteError) => void>();
+
+/**
+ * Avisa cada escritura simple (o lote) que el servidor rechazó después de que su promesa se cumplió. Mientras haya
+ * alguien escuchando, esos rechazos ya no van a la consola. Devuelve la función para cancelar.
+ */
+export function subscribeWriteErrors(cb: (e: WriteError) => void): () => void {
+  writeErrorListeners.add(cb);
+  return () => {
+    writeErrorListeners.delete(cb);
+  };
+}
+
+function reportServerRejection(op: string, path: string, error: unknown): void {
+  if (writeErrorListeners.size === 0) {
+    console.error(`${op}: el servidor rechazó la escritura de ${path}`, error);
+    return;
+  }
+  const writeError: WriteError = { op, path, code: errorCode(error), message: error instanceof Error ? error.message : String(error) };
+  for (const listener of [...writeErrorListeners]) {
+    try {
+      listener(writeError);
+    } catch (listenerError) {
+      console.error('subscribeWriteErrors: falló quien escuchaba', listenerError);
+    }
+  }
+}
+
 /**
  * Espera a que `write` quede en la caché local, no el acuse del servidor. Firestore ejecuta sus operaciones locales en
  * orden, así que una lectura de la caché pedida después de la escritura termina cuando la escritura ya se aplicó (o
- * ya falló). Si falló en el equipo, lanza ese error; si falla después en el servidor, lo informa en la consola.
+ * ya falló). Una falla en el equipo llega antes que esa lectura y se lanza, sin más aviso. Una que llega después es
+ * del servidor (su respuesta llega por la red, más tarde) y va a reportServerRejection.
  */
-async function writtenLocally(write: Promise<void>, probe: DocumentReference, what: string): Promise<void> {
-  const outcome: { failed: boolean; error: unknown } = { failed: false, error: undefined };
+async function writtenLocally(write: Promise<void>, probe: DocumentReference, op: string): Promise<void> {
+  const local: { done: boolean; failed: boolean; error: unknown } = { done: false, failed: false, error: undefined };
   write.catch((error: unknown) => {
-    outcome.failed = true;
-    outcome.error = error;
-    console.error(`${what}: no se pudo guardar`, error);
+    if (local.done) {
+      reportServerRejection(op, probe.path, error);
+    } else {
+      local.failed = true;
+      local.error = error;
+    }
   });
   await getDocFromCache(probe).catch(() => undefined);
-  if (outcome.failed) throw outcome.error;
+  local.done = true;
+  if (local.failed) throw local.error;
 }
 
 function isOffline(): boolean {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
+/**
+ * El código de un error de Firestore ('unavailable', 'permission-denied'…), o 'unknown'. Se lee el campo: los errores
+ * del SDK no son `instanceof FirestoreError`, porque el constructor de FirebaseError les fija su propio prototipo.
+ */
+function errorCode(error: unknown): string {
+  const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
+  return typeof code === 'string' ? code : 'unknown';
+}
+
 function isUnavailable(error: unknown): boolean {
-  return error instanceof FirestoreError && error.code === 'unavailable';
+  return errorCode(error) === 'unavailable';
+}
+
+/** El documento tal como lo ve la caché local, o null si no está en ella. */
+function cachedSnapshot(ref: DocumentReference): Promise<DocumentSnapshot | null> {
+  return getDocFromCache(ref).catch(() => null);
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`sin respuesta en ${ms} ms`)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/**
+ * Antes de una transacción sobre `ref`: si la caché muestra escrituras de este equipo que el servidor todavía no
+ * confirmó, espera a que lleguen (waitForPendingWrites), como mucho PENDING_WRITES_TIMEOUT_MS. Devuelve false sin
+ * conexión, si la espera falla o si se cumple el tope; nunca queda esperando para siempre.
+ */
+async function localWritesReachedServer(ref: DocumentReference): Promise<boolean> {
+  if (isOffline()) return false;
+  const cached = await cachedSnapshot(ref);
+  if (!cached?.metadata.hasPendingWrites) return true;
+  try {
+    await withTimeout(waitForPendingWrites(getTizaDb()), PENDING_WRITES_TIMEOUT_MS);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function reportTo(what: string, onError: OnError | undefined): OnError {
@@ -272,18 +379,26 @@ export async function setGroupOverride(uid: string, ticketId: string, seat: numb
 
 /**
  * Agrega un error conceptual al ticket, en una transacción, y devuelve su id (`m<k>`, ver withNewMisconception). Si
- * el ticket ya tiene MAX_MISCONCEPTIONS, lanza y no escribe nada. Necesita conexión.
+ * el ticket ya tiene MAX_MISCONCEPTIONS, lanza y no escribe nada. Primero espera a que lleguen al servidor las
+ * escrituras pendientes del ticket (un saveTicket recién hecho). Sin conexión, o si esas escrituras no llegan a
+ * tiempo, lanza NeedsConnectionError sin escribir nada.
  */
 export async function addMisconception(uid: string, ticketId: string, m: Omit<Misconception, 'id'>): Promise<string> {
   const ref = userDoc(uid, 'tickets', ticketId);
-  return runTransaction(getTizaDb(), async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error(`No existe el ticket ${ticketId}`);
-    const current: unknown = snap.get('misconceptions');
-    const { id, misconceptions } = withNewMisconception(Array.isArray(current) ? current : [], m);
-    tx.update(ref, { misconceptions });
-    return id;
-  });
+  if (!(await localWritesReachedServer(ref))) throw new NeedsConnectionError('addMisconception');
+  try {
+    return await runTransaction(getTizaDb(), async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error(`No existe el ticket ${ticketId}`);
+      const current: unknown = snap.get('misconceptions');
+      const { id, misconceptions } = withNewMisconception(Array.isArray(current) ? current : [], m);
+      tx.update(ref, { misconceptions });
+      return id;
+    });
+  } catch (error) {
+    if (isUnavailable(error)) throw new NeedsConnectionError('addMisconception');
+    throw error;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -373,15 +488,25 @@ export function subscribeReadings(uid: string, ticketId: string, cb: (batches: R
 // ---------------------------------------------------------------------------------------------------------------
 // Cola de lectura
 
-/** Toma o extiende el reclamo en una transacción, con las reglas de claimDecision. */
+/**
+ * Toma o extiende el reclamo en una transacción, con las reglas de claimDecision. La transacción lee el servidor, que
+ * no tiene lo que este equipo escribió sin confirmación (la captura recién guardada con putCapture), así que antes
+ * mira la caché: si la tira tiene escrituras pendientes, o si la caché ya muestra la captura `captureId` y el
+ * servidor muestra otra o ninguna, devuelve `offline` en lugar de un `stale` falso.
+ */
 async function lease(uid: string, slipId: string, captureId: string, deviceId: string, now: number, leaseMs: number): Promise<ClaimResult> {
   if (isOffline()) return 'offline';
   const ref = userDoc(uid, 'slips', slipId);
+  const cached = await cachedSnapshot(ref);
+  if (cached?.metadata.hasPendingWrites) return 'offline';
+  const cachedIsCurrent = cached !== null && cached.exists() && cached.get('captureId') === captureId;
   try {
     return await runTransaction<ClaimResult>(getTizaDb(), async (tx) => {
       const snap = await tx.get(ref);
-      if (!snap.exists()) return 'stale';
-      const decision = claimDecision(snap.data() as SlipDoc, captureId, deviceId, now);
+      const server = snap.exists() ? (snap.data() as SlipDoc) : null;
+      if (cachedIsCurrent && server?.captureId !== captureId) return 'offline';
+      if (!server) return 'stale';
+      const decision = claimDecision(server, captureId, deviceId, now);
       if (decision !== 'claim') return decision;
       tx.update(ref, { claim: { deviceId, until: now + leaseMs } });
       return 'claimed';
@@ -394,8 +519,9 @@ async function lease(uid: string, slipId: string, captureId: string, deviceId: s
 
 /**
  * Reclama la tira por `leaseMs` para no duplicar trabajo con otro equipo. `stale` si la captura ya no es la vigente
- * (o la tira no existe); `taken` si otro equipo la tiene; `offline` sin conexión o si la transacción falla por
- * `unavailable`: el motor lee igual, porque el resultado correcto no depende del reclamo (spec §6.4).
+ * (o la tira no existe); `taken` si otro equipo la tiene; `offline` sin conexión, si la transacción falla por
+ * `unavailable` o si el servidor todavía no tiene lo que la caché de este equipo muestra de la tira (ver lease). Con
+ * `offline` el motor lee igual, porque el resultado correcto no depende del reclamo (spec §6.4).
  */
 export function claimSlip(uid: string, slipId: string, captureId: string, deviceId: string, now: number, leaseMs: number): Promise<ClaimResult> {
   return lease(uid, slipId, captureId, deviceId, now, leaseMs);
@@ -531,20 +657,30 @@ export async function incrementUsage(uid: string, day: string): Promise<number> 
 
 /**
  * Fija (o con null, quita) la fecha desde la que se pueden borrar las imágenes de la tira, solo si son de la captura
- * `captureId`. Devuelve si las cambió. Necesita conexión.
+ * `captureId`. Devuelve true si las cambió. Primero espera a que lleguen al servidor las escrituras pendientes del
+ * documento (la captura recién guardada). Devuelve false, sin escribir, si las imágenes no existen o son de otra
+ * captura, y también sin conexión o si esas escrituras no llegan a tiempo: en ese caso hay que volver a llamarla más
+ * tarde (por ejemplo, la próxima vez que se calcula la retención), porque la fecha quedó sin fijar.
  */
 export async function setImagesDeleteAfter(uid: string, slipId: string, captureId: string, when: number | null): Promise<boolean> {
   const ref = userDoc(uid, 'slipImages', slipId);
-  return runTransaction(getTizaDb(), async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists() || snap.get('captureId') !== captureId) return false;
-    tx.update(ref, { deleteAfter: when });
-    return true;
-  });
+  if (!(await localWritesReachedServer(ref))) return false;
+  try {
+    return await runTransaction(getTizaDb(), async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists() || snap.get('captureId') !== captureId) return false;
+      tx.update(ref, { deleteAfter: when });
+      return true;
+    });
+  } catch (error) {
+    if (isUnavailable(error)) return false;
+    throw error;
+  }
 }
 
 /**
- * Borra las imágenes cuya fecha de borrado ya llegó (`deleteAfter` ≤ `now`) y devuelve cuántas borró. Cada borrado
+ * Borra las imágenes cuya fecha de borrado ya llegó (`deleteAfter` ≤ `now`) y devuelve cuántas borró. Saltea las que
+ * tienen escrituras pendientes en este equipo (una captura nueva que el servidor todavía no tiene), y cada borrado
  * vuelve a mirar la fecha en una transacción, por si una captura nueva reemplazó el documento. Sin conexión no borra.
  */
 export async function deleteExpiredImages(uid: string, now: number): Promise<number> {
@@ -553,6 +689,7 @@ export async function deleteExpiredImages(uid: string, now: number): Promise<num
   const expired = await getDocs(query(userCollection(uid, 'slipImages'), where('deleteAfter', '<=', now)));
   let deleted = 0;
   for (const d of expired.docs) {
+    if ((await cachedSnapshot(d.ref))?.metadata.hasPendingWrites) continue;
     try {
       const done = await runTransaction(db, async (tx) => {
         const snap = await tx.get(d.ref);

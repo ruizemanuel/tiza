@@ -1,0 +1,356 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FirestoreError } from 'firebase/firestore';
+import {
+  NeedsConnectionError,
+  PENDING_WRITES_TIMEOUT_MS,
+  addMisconception,
+  claimSlip,
+  renewClaim,
+  saveSettings,
+  setImagesDeleteAfter,
+  subscribeWriteErrors,
+  type WriteError,
+} from '../src/data/repo';
+
+// Cómo el repositorio usa el SDK, con Firestore simulado: qué lee de la caché antes de una transacción, cómo traduce
+// lo que ve, y adónde van los rechazos del servidor. La conexión real se comprueba en el navegador (tarea 6).
+const sdk = vi.hoisted(() => ({
+  doc: vi.fn(),
+  getDocFromCache: vi.fn(),
+  runTransaction: vi.fn(),
+  waitForPendingWrites: vi.fn(),
+  setDoc: vi.fn(),
+}));
+vi.mock('firebase/firestore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('firebase/firestore')>()),
+  ...sdk,
+}));
+vi.mock('../src/firebase', () => ({ getTizaDb: () => ({ fake: 'db' }) }));
+
+type Data = Record<string, unknown>;
+
+/** Una foto de documento como las que devuelve el SDK: null es "no existe". */
+function snap(data: Data | null, hasPendingWrites = false) {
+  return {
+    exists: () => data !== null,
+    data: () => data ?? undefined,
+    get: (field: string) => data?.[field],
+    metadata: { hasPendingWrites, fromCache: true },
+  };
+}
+
+/** La caché local tiene este documento (o, con `missing`, no lo tiene). */
+function cacheHas(data: Data | 'missing', hasPendingWrites = false) {
+  if (data === 'missing') sdk.getDocFromCache.mockRejectedValue(firestoreError('unavailable'));
+  else sdk.getDocFromCache.mockResolvedValue(snap(data, hasPendingWrites));
+}
+
+/** El servidor tiene este documento; la transacción simulada corre la función de verdad sobre él. */
+function serverHas(data: Data | null) {
+  const tx = { get: vi.fn(async () => snap(data)), update: vi.fn(), set: vi.fn(), delete: vi.fn() };
+  sdk.runTransaction.mockImplementation(async (_db: unknown, update: (t: typeof tx) => Promise<unknown>) => update(tx));
+  return tx;
+}
+
+function firestoreError(code: string): FirestoreError {
+  const Ctor = FirestoreError as unknown as new (code: string, message: string) => FirestoreError;
+  return new Ctor(code, `${code} (prueba)`);
+}
+
+async function flush(): Promise<void> {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+}
+
+const NOW = 1_000_000;
+const LEASE = 120_000;
+const slip = (captureId: string, claim: { deviceId: string; until: number } | null = null): Data => ({
+  ticketId: 'TICKET01',
+  seat: 3,
+  captureId,
+  claim,
+});
+
+let consoleError: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  sdk.doc.mockImplementation((_db: unknown, ...segments: string[]) => ({ path: segments.join('/'), id: segments.at(-1) }));
+  consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  consoleError.mockRestore();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('claimSlip: la caché antes de la transacción', () => {
+  it('sin conexión: offline, sin tocar Firestore', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    expect(sdk.getDocFromCache).not.toHaveBeenCalled();
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('la tira tiene escrituras pendientes en este equipo: offline, sin transacción', async () => {
+    cacheHas(slip('c2'), true);
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    expect(sdk.getDocFromCache).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }));
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('la caché ya muestra la captura y el servidor no tiene la tira: offline, no stale', async () => {
+    cacheHas(slip('c2'));
+    const tx = serverHas(null);
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+
+  it('la caché ya muestra la captura y el servidor tiene la anterior: offline, no stale', async () => {
+    cacheHas(slip('c2'));
+    const tx = serverHas(slip('c1'));
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+
+  it('sin la tira en la caché y el servidor con otra captura: stale', async () => {
+    cacheHas('missing');
+    serverHas(slip('c3'));
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('stale');
+  });
+
+  it('sin la tira en la caché ni en el servidor: stale', async () => {
+    cacheHas('missing');
+    serverHas(null);
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('stale');
+  });
+
+  it('la caché y el servidor con otra captura, sin pendientes: stale', async () => {
+    cacheHas(slip('c3'));
+    serverHas(slip('c3'));
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('stale');
+  });
+
+  it('la caché y el servidor con la captura, sin reclamo: claimed, con el plazo escrito', async () => {
+    cacheHas(slip('c2'));
+    const tx = serverHas(slip('c2'));
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('claimed');
+    expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), {
+      claim: { deviceId: 'me', until: NOW + LEASE },
+    });
+  });
+
+  it('el servidor con un reclamo vigente de otro equipo: taken', async () => {
+    cacheHas(slip('c2'));
+    const tx = serverHas(slip('c2', { deviceId: 'other', until: NOW + 1 }));
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('taken');
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+
+  it('la transacción falla por unavailable: offline', async () => {
+    cacheHas(slip('c2'));
+    sdk.runTransaction.mockRejectedValue(firestoreError('unavailable'));
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+  });
+
+  it('otro error de la transacción se propaga', async () => {
+    cacheHas(slip('c2'));
+    sdk.runTransaction.mockRejectedValue(firestoreError('permission-denied'));
+    await expect(claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('renewClaim sigue las mismas reglas', async () => {
+    cacheHas(slip('c2'));
+    serverHas(slip('c1'));
+    expect(await renewClaim('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    cacheHas(slip('c2'));
+    serverHas(slip('c2', { deviceId: 'me', until: NOW + 10 }));
+    expect(await renewClaim('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('claimed');
+  });
+});
+
+describe('setImagesDeleteAfter: espera las escrituras pendientes, sin colgarse', () => {
+  const images = (captureId: string): Data => ({ ticketId: 'TICKET01', seat: 3, captureId, deleteAfter: null });
+
+  it('sin conexión: false enseguida, sin transacción', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(false);
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('con la captura pendiente en la caché: espera que llegue y después fija la fecha', async () => {
+    cacheHas(images('c2'), true);
+    const order: string[] = [];
+    sdk.waitForPendingWrites.mockImplementation(async () => {
+      order.push('wait');
+    });
+    const tx = serverHas(images('c2'));
+    sdk.runTransaction.mockImplementation(async (_db: unknown, update: (t: typeof tx) => Promise<unknown>) => {
+      order.push('transaction');
+      return update(tx);
+    });
+    expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(true);
+    expect(order).toEqual(['wait', 'transaction']);
+    expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slipImages/TICKET01-3' }), { deleteAfter: 5000 });
+  });
+
+  it('sin escrituras pendientes no espera', async () => {
+    cacheHas(images('c2'));
+    serverHas(images('c2'));
+    expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(true);
+    expect(sdk.waitForPendingWrites).not.toHaveBeenCalled();
+  });
+
+  it('si la espera falla: false, sin transacción', async () => {
+    cacheHas(images('c2'), true);
+    sdk.waitForPendingWrites.mockRejectedValue(new Error('cambió el usuario'));
+    expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(false);
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('si las escrituras no llegan en el tope: false, sin transacción', async () => {
+    vi.useFakeTimers();
+    cacheHas(images('c2'), true);
+    sdk.waitForPendingWrites.mockReturnValue(new Promise(() => {}));
+    const result = setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000);
+    await flush();
+    expect(sdk.waitForPendingWrites).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(PENDING_WRITES_TIMEOUT_MS);
+    expect(await result).toBe(false);
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('las imágenes son de otra captura: false', async () => {
+    cacheHas(images('c3'));
+    const tx = serverHas(images('c3'));
+    expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(false);
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+
+  it('la transacción falla por unavailable: false', async () => {
+    cacheHas(images('c2'));
+    sdk.runTransaction.mockRejectedValue(firestoreError('unavailable'));
+    expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(false);
+  });
+});
+
+describe('addMisconception: espera el ticket recién guardado, y sin conexión lo dice', () => {
+  const fresh = { name: 'Suma los denominadores', explanation: 'Suma arriba y abajo.', hint: 'Mirá el denominador.' };
+  const ticket = (n: number): Data => ({
+    classId: 'class-1',
+    misconceptions: Array.from({ length: n }, (_, i) => ({ id: `m${i + 1}`, name: 'n', explanation: 'e', hint: 'h' })),
+  });
+
+  it('sin conexión: NeedsConnectionError, sin transacción', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    const error = await addMisconception('u1', 'TICKET01', fresh).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NeedsConnectionError);
+    expect((error as Error).message).toMatch(/conexión/);
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('con el ticket pendiente en la caché: espera y agrega m1 al ticket que ya está en el servidor', async () => {
+    cacheHas(ticket(0), true);
+    sdk.waitForPendingWrites.mockResolvedValue(undefined);
+    const tx = serverHas(ticket(0));
+    expect(await addMisconception('u1', 'TICKET01', fresh)).toBe('m1');
+    expect(sdk.waitForPendingWrites).toHaveBeenCalled();
+    expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/tickets/TICKET01' }), {
+      misconceptions: [{ id: 'm1', ...fresh }],
+    });
+  });
+
+  it('si las escrituras pendientes no llegan: NeedsConnectionError', async () => {
+    cacheHas(ticket(0), true);
+    sdk.waitForPendingWrites.mockRejectedValue(new Error('cambió el usuario'));
+    await expect(addMisconception('u1', 'TICKET01', fresh)).rejects.toBeInstanceOf(NeedsConnectionError);
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('la transacción falla por unavailable: NeedsConnectionError', async () => {
+    cacheHas(ticket(0));
+    sdk.runTransaction.mockRejectedValue(firestoreError('unavailable'));
+    await expect(addMisconception('u1', 'TICKET01', fresh)).rejects.toBeInstanceOf(NeedsConnectionError);
+  });
+
+  it('con 8 errores lanza el tope y no escribe', async () => {
+    cacheHas(ticket(8));
+    const tx = serverHas(ticket(8));
+    await expect(addMisconception('u1', 'TICKET01', fresh)).rejects.toThrow(/8/);
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('subscribeWriteErrors: los rechazos del servidor', () => {
+  const settings = { imagePreference: 'auto', uiLanguage: 'es' } as const;
+
+  /** setDoc devuelve una promesa que la prueba rechaza cuando quiere, como el acuse del servidor. */
+  function serverAck() {
+    let reject: (error: unknown) => void = () => {};
+    sdk.setDoc.mockReturnValue(
+      new Promise<void>((_, r) => {
+        reject = r;
+      }),
+    );
+    cacheHas(settings);
+    return { reject: (error: unknown) => reject(error) };
+  }
+
+  it('un rechazo después de cumplirse la promesa llega a quien escucha, y no a la consola', async () => {
+    const ack = serverAck();
+    const received: WriteError[] = [];
+    const stop = subscribeWriteErrors((e) => received.push(e));
+    await saveSettings('u1', settings);
+    ack.reject(firestoreError('permission-denied'));
+    await flush();
+    stop();
+    expect(received).toEqual([
+      { op: 'saveSettings', path: 'users/u1/meta/settings', code: 'permission-denied', message: 'permission-denied (prueba)' },
+    ]);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('sin nadie escuchando, va a console.error una vez', async () => {
+    const ack = serverAck();
+    await saveSettings('u1', settings);
+    ack.reject(firestoreError('not-found'));
+    await flush();
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(String(consoleError.mock.calls[0][0])).toContain('saveSettings');
+  });
+
+  it('después de cancelar, vuelve a la consola', async () => {
+    const ack = serverAck();
+    const listener = vi.fn();
+    subscribeWriteErrors(listener)();
+    await saveSettings('u1', settings);
+    ack.reject(firestoreError('not-found'));
+    await flush();
+    expect(listener).not.toHaveBeenCalled();
+    expect(consoleError).toHaveBeenCalledTimes(1);
+  });
+
+  it('un error que no es de Firestore llega con code unknown', async () => {
+    const ack = serverAck();
+    const received: WriteError[] = [];
+    const stop = subscribeWriteErrors((e) => received.push(e));
+    await saveSettings('u1', settings);
+    ack.reject(new Error('raro'));
+    await flush();
+    stop();
+    expect(received).toEqual([{ op: 'saveSettings', path: 'users/u1/meta/settings', code: 'unknown', message: 'raro' }]);
+  });
+
+  it('una falla en el equipo se lanza, sin aviso al canal ni a la consola', async () => {
+    const local = firestoreError('resource-exhausted');
+    sdk.setDoc.mockReturnValue(Promise.reject(local));
+    cacheHas(settings);
+    const listener = vi.fn();
+    const stop = subscribeWriteErrors(listener);
+    await expect(saveSettings('u1', settings)).rejects.toBe(local);
+    await flush();
+    stop();
+    expect(listener).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+});
