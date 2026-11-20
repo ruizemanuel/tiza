@@ -60,19 +60,42 @@ function textField(value: unknown, path: string, hit: (text: string) => boolean)
   return null;
 }
 
+/** El texto como literal de una expresión regular: un nombre puede traer `(`, `.` o `*`. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
+}
+
 /**
- * El campo de la llamada que contiene alguno de los textos prohibidos, o null: primero un texto de la entrada (con su
- * ruta, como `input.topic`), después el JSON de la entrada entero (`input`) y al final el texto del usuario
- * (`userText`). Nunca devuelve el texto que coincidió: puede ser el nombre de un alumno.
+ * El texto como palabra entera: sin una letra ni una cifra (de cualquier alfabeto) pegada antes o después. Así "Ana"
+ * no coincide dentro de "banana" ni de "explanation", ni "Ava" dentro de "available".
  */
-function forbiddenField(input: unknown, userText: string, forbidden: readonly string[]): string | null {
-  const needles = forbidden.map((text) => fold(text.trim())).filter((text) => Array.from(text).length >= MIN_FORBIDDEN_CHARS);
-  if (needles.length === 0) return null;
-  const hit = (text: string) => {
+function wholeWord(needle: string): RegExp {
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(needle)}(?![\\p{L}\\p{N}])`, 'u');
+}
+
+/**
+ * La ruta del primer texto de la entrada (como `input.topic`) que contiene alguno de los textos prohibidos como palabra
+ * entera, o null. Se miran solo los textos de la entrada, que son lo que escribió el docente: nunca el texto fijo de
+ * las instrucciones, donde un nombre corto aparece dentro de otras palabras. Nunca devuelve el texto que coincidió:
+ * puede ser el nombre de un alumno.
+ */
+function forbiddenField(input: unknown, forbidden: readonly string[]): string | null {
+  const patterns = forbidden
+    .map((text) => fold(text.trim()))
+    .filter((text) => Array.from(text).length >= MIN_FORBIDDEN_CHARS)
+    .map(wholeWord);
+  if (patterns.length === 0) return null;
+  return textField(input, 'input', (text) => {
     const folded = fold(text);
-    return needles.some((needle) => folded.includes(needle));
-  };
-  return textField(input, 'input', hit) ?? (hit(JSON.stringify(input) ?? '') ? 'input' : null) ?? (hit(userText) ? 'userText' : null);
+    return patterns.some((pattern) => pattern.test(folded));
+  });
+}
+
+const PRIVACY_DETAIL = 'texto prohibido en ';
+
+/** El campo de la entrada que nombra el `detail` de una falla `privacy_violation` (como `input.topic`), o null. */
+export function privacyViolationField(detail: string): string | null {
+  return detail.startsWith(PRIVACY_DETAIL) ? detail.slice(PRIVACY_DETAIL.length) : null;
 }
 
 /**
@@ -80,10 +103,10 @@ function forbiddenField(input: unknown, userText: string, forbidden: readonly st
  * Nunca acepta una respuesta que vino por otra ruta, ni una cuya forma no sea la del esquema de la tarea.
  * Una llamada de nube sin modelo (ausente o en blanco) es `missing_cloud_model` y no llega al cliente.
  *
- * `forbiddenTexts` (spec §8): en una ruta que no es `on_device`, si el texto del usuario o el JSON de la entrada
- * contienen alguno de esos textos de 3 o más caracteres, sin distinguir mayúsculas, la llamada no sale y vuelve
- * `privacy_violation`, con el campo que coincidió en `detail`. Las tareas de texto pasan los nombres completos de la
- * lista abierta, tal como están guardados: nunca palabras sueltas, que aparecen dentro de otras.
+ * `forbiddenTexts` (spec §8): en una ruta que no es `on_device`, si algún texto de la entrada contiene uno de esos
+ * textos de 3 o más caracteres como palabra entera, sin distinguir mayúsculas (en NFC), la llamada no sale y vuelve
+ * `privacy_violation`, con el campo de la entrada que coincidió en `detail` (`privacyViolationField` lo lee). Las
+ * tareas de texto pasan los nombres completos de la lista abierta, tal como están guardados.
  */
 export async function runTask<K extends TaskId>(
   client: ModelClient,
@@ -114,11 +137,11 @@ export async function runTask<K extends TaskId>(
       inputLanguages: task.inputLanguages(input),
     };
     if (opts.route === 'cloud') call.cloudModel = opts.cloudModel;
-    if (opts.route !== 'on_device') leak = forbiddenField(input, call.userText, opts.forbiddenTexts ?? []);
+    if (opts.route !== 'on_device') leak = forbiddenField(input, opts.forbiddenTexts ?? []);
   } catch (e) {
     return { ok: false, failure: 'model_error', detail: `no se pudo armar la llamada: ${describe(e)}`, ms: 0 };
   }
-  if (leak !== null) return { ok: false, failure: 'privacy_violation', detail: `texto prohibido en ${leak}`, ms: 0 };
+  if (leak !== null) return { ok: false, failure: 'privacy_violation', detail: `${PRIVACY_DETAIL}${leak}`, ms: 0 };
 
   const start = performance.now();
   let response: ModelResponse;

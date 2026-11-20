@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SourceBadge } from '../src/app/components/SourceBadge';
+import type { SourceTask } from '../src/app/components/SourceBadge';
 import { I18nProvider } from '../src/i18n/i18n';
 import type { Lang } from '../src/i18n/strings';
 
@@ -9,10 +10,10 @@ afterEach(cleanup);
 
 type Source = 'ON_DEVICE' | 'IN_CLOUD' | 'RECORDED';
 
-function renderBadge(lang: Lang, source: Source, model?: string) {
+function renderBadge(lang: Lang, source: Source, model?: string, task: SourceTask = 'read') {
   render(
     <I18nProvider lang={lang} onLangChange={() => {}}>
-      <SourceBadge source={source} task="read" model={model} />
+      <SourceBadge source={source} task={task} model={model} />
     </I18nProvider>,
   );
   return screen.getByRole('button');
@@ -58,6 +59,26 @@ describe('SourceBadge', () => {
   it('en el dispositivo no muestra modelo', () => {
     fireEvent.click(renderBadge('en', 'ON_DEVICE', 'gemini-3.5-flash-lite'));
     expect(screen.queryByText('gemini-3.5-flash-lite')).toBeNull();
+  });
+
+  it('un ticket generado da como motivo que escribir un ticket siempre usa la nube, con lo que se envió y el modelo', () => {
+    fireEvent.click(renderBadge('en', 'IN_CLOUD', 'gemini-3.5-flash-lite', 'generate'));
+    expect(screen.getByText('Writing a ticket always uses a cloud model')).toBeTruthy();
+    expect(screen.queryByText(/There is no local model/)).toBeNull();
+    expect(screen.getByText('the topic, the grade and the language')).toBeTruthy();
+    expect(screen.getByText('gemini-3.5-flash-lite')).toBeTruthy();
+    cleanup();
+    fireEvent.click(renderBadge('es', 'IN_CLOUD', 'gemini-3.5-flash-lite', 'generate'));
+    expect(screen.getByText('Escribir un ticket siempre usa un modelo en la nube')).toBeTruthy();
+    expect(screen.queryByText(/No hay modelo local/)).toBeNull();
+  });
+
+  it('una lectura en la nube conserva su motivo', () => {
+    fireEvent.click(renderBadge('en', 'IN_CLOUD', 'gemini-3.5-flash-lite', 'read'));
+    expect(screen.getByText('There is no local model, or you chose the cloud')).toBeTruthy();
+    cleanup();
+    fireEvent.click(renderBadge('es', 'IN_CLOUD', undefined, 'read'));
+    expect(screen.getByText('No hay modelo local, o elegiste la nube')).toBeTruthy();
   });
 
   it('al tocarla de nuevo se cierra', () => {

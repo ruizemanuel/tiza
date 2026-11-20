@@ -169,6 +169,7 @@ export const EN = {
   'ticketNew.failure.model_error': 'The cloud model did not answer, or answered with an error.',
   'ticketNew.failure.privacy_violation':
     'The topic or the grade contains the name of a student of this class, so nothing was sent. Remove the name and try again.',
+  'ticketNew.failure.privacy_other': 'The request would have carried the name of a student of this class, so nothing was sent.',
 
   'ticketEdit.saving': 'Saving…',
   'ticketEdit.saved': 'Saved',
@@ -274,6 +275,7 @@ export const EN = {
   'source.why.ON_DEVICE': 'Gemini Nano is available in this browser',
   'source.why.IN_CLOUD': 'There is no local model, or you chose the cloud',
   'source.why.RECORDED': "The cloud's daily quota ran out: you are seeing a reading recorded earlier with these same slips",
+  'source.why.generate': 'Writing a ticket always uses a cloud model',
   'source.sent.read': 'only the answer boxes, without questions, QR codes, numbers or names',
   'source.sent.generate': 'the topic, the grade and the language',
   'source.sent.classify': 'wrong answers as text, without numbers or names',
@@ -446,6 +448,7 @@ export const ES: Record<StringKey, string> = {
   'ticketNew.failure.model_error': 'El modelo en la nube no respondió, o respondió con un error.',
   'ticketNew.failure.privacy_violation':
     'El tema o el grado tienen el nombre de un alumno de este curso, así que no se envió nada. Sacá el nombre y probá de nuevo.',
+  'ticketNew.failure.privacy_other': 'El pedido iba a llevar el nombre de un alumno de este curso, así que no se envió nada.',
 
   'ticketEdit.saving': 'Guardando…',
   'ticketEdit.saved': 'Guardado',
@@ -551,6 +554,7 @@ export const ES: Record<StringKey, string> = {
   'source.why.ON_DEVICE': 'Gemini Nano está disponible en este navegador',
   'source.why.IN_CLOUD': 'No hay modelo local, o elegiste la nube',
   'source.why.RECORDED': 'Se agotó la cuota diaria de la nube: ves una lectura grabada antes con estas mismas tiras',
+  'source.why.generate': 'Escribir un ticket siempre usa un modelo en la nube',
   'source.sent.read': 'solo los casilleros, sin enunciados, QR, números ni nombres',
   'source.sent.generate': 'el tema, el grado y el idioma',
   'source.sent.classify': 'respuestas incorrectas como texto, sin números ni nombres',

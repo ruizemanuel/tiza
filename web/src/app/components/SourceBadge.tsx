@@ -15,6 +15,8 @@ export function SourceBadge({ source, task, model }: { source: 'ON_DEVICE' | 'IN
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const showModel = source === 'IN_CLOUD' && Boolean(model);
+  // Escribir un ticket va siempre a la nube: el motivo de las lecturas (no hay modelo local, o se eligió la nube) no vale.
+  const why = source === 'IN_CLOUD' && task === 'generate' ? 'source.why.generate' : (`source.why.${source}` as const);
 
   return (
     <span className={`tz-source tz-source--${source.toLowerCase().replace('_', '-')}`}>
@@ -35,7 +37,7 @@ export function SourceBadge({ source, task, model }: { source: 'ON_DEVICE' | 'IN
         <span id={detailsId} className="tz-source__details">
           <span className="tz-source__row">
             <span className="tz-source__term">{t('source.why')}</span>
-            <span className="tz-source__text">{t(`source.why.${source}`)}</span>
+            <span className="tz-source__text">{t(why)}</span>
           </span>
           <span className="tz-source__row">
             <span className="tz-source__term">{t('source.sent')}</span>

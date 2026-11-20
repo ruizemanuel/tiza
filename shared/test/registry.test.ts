@@ -82,6 +82,9 @@ describe('generate_ticket', () => {
     expect(t).toContain('from 2 to 6 misconceptions');
     expect(t).toContain('most frequent first');
     expect(t).toContain('from 1 to 3 predictable wrong answers');
+    expect(t).toContain('A choice question lists its four options inside its prompt as "A) … B) … C) … D) …", and the whole prompt stays within 80 characters.');
+    expect(t).toContain("Each predictable wrong answer is a valid value of the question's type and different from the correct answer");
+    expect(t).toContain('not equivalent to it either');
     expect(t).toContain('Write all the content in Spanish');
     expect(t).not.toMatch(/[{}]/);
     expect(TASKS.generate_ticket.userText({ ...input, language: 'en', questionCount: 4 })).toContain('Write all the content in English');

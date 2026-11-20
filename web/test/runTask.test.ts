@@ -108,18 +108,49 @@ describe('forbiddenTexts', () => {
     expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.topic' });
     expect(r.ok ? '' : r.detail.toLowerCase()).not.toContain('sofía');
   });
-  it('también mira el texto del usuario', async () => {
+  it('no mira el texto fijo de las instrucciones: un nombre de una palabra con un tema limpio sale', async () => {
+    // "Ana" está dentro de "explanation", "Ron" de "wrong", "Lin" de "line", "Nat" de "natural": todo en el texto fijo.
     const c = client(ticketJson, 'IN_CLOUD');
-    const r = await runTask(c, 'generate_ticket', ticket, { ...cloud, forbiddenTexts: ['Number of questions'] });
-    expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en userText' });
+    const names = ['Ana', 'Ron', 'Lin', 'Nat', 'Number of questions'];
+    const r = await runTask(c, 'generate_ticket', { ...ticket, topic: 'fracciones equivalentes' }, { ...cloud, forbiddenTexts: names });
+    expect(r).toMatchObject({ ok: true });
+    expect(c.generate).toHaveBeenCalledTimes(1);
+  });
+  it('un nombre como palabra entera en el tema se bloquea', async () => {
+    const c = client(ticketJson, 'IN_CLOUD');
+    const r = await runTask(c, 'generate_ticket', { ...ticket, topic: 'Repaso de Ana' }, { ...cloud, forbiddenTexts: ['Ana'] });
+    expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.topic' });
     expect(c.generate).not.toHaveBeenCalled();
   });
-  it('mira el JSON de la entrada, también lo que no es texto', async () => {
+  it('solo palabras enteras: ninguna letra ni cifra pegada antes o después', async () => {
+    const c = client(ticketJson, 'IN_CLOUD');
+    for (const topic of ['banana', 'available', 'Anaís', 'Ana2', '2Ana', 'Avan']) {
+      const r = await runTask(c, 'generate_ticket', { ...ticket, topic }, { ...cloud, forbiddenTexts: ['Ana', 'Ava'] });
+      expect(r, topic).toMatchObject({ ok: true });
+    }
+    for (const topic of ['Ana', '(Ana)', 'ana, Ben y Ava.', 'Ejercicios: ANA']) {
+      const r = await runTask(c, 'generate_ticket', { ...ticket, topic }, { ...cloud, forbiddenTexts: ['Ana', 'Ava'] });
+      expect(r, topic).toMatchObject({ ok: false, failure: 'privacy_violation' });
+    }
+  });
+  it('un nombre con caracteres especiales de expresiones regulares no lanza ni coincide de más', async () => {
+    const c = client(ticketJson, 'IN_CLOUD');
+    const forbiddenTexts = ['Ana (B)', 'A.*', 'a+b', '[x]', 'Ben\\'];
+    const clean = await runTask(c, 'generate_ticket', { ...ticket, topic: 'Análisis de Ana B, aab y x' }, { ...cloud, forbiddenTexts });
+    expect(clean).toMatchObject({ ok: true });
+    const named = await runTask(c, 'generate_ticket', { ...ticket, topic: 'Repaso de ana (b)' }, { ...cloud, forbiddenTexts });
+    expect(named).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.topic' });
+  });
+  it('mira cada texto de la entrada, también anidado, y nombra ese campo', async () => {
     const c = client('{"answers":[]}', 'IN_CLOUD');
-    const view: ReadBoxesViewInput = { language: 'es', boxes: [{ n: 123, type: 'integer' }] };
-    const r = await runTask(c, 'read_boxes_view', view, { ...cloud, forbiddenTexts: ['123'] });
-    expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input' });
+    const view: ReadBoxesViewInput = { language: 'es', boxes: [{ n: 1, type: 'integer' }, { n: 2, type: 'word' }] };
+    const r = await runTask(c, 'read_boxes_view', view, { ...cloud, forbiddenTexts: ['Word'] });
+    expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.boxes[1].type' });
     expect(c.generate).not.toHaveBeenCalled();
+  });
+  it('un nombre en el grado nombra el grado', async () => {
+    const r = await runTask(client(ticketJson, 'IN_CLOUD'), 'generate_ticket', { ...ticket, grade: '5.º de Ava M.' }, { ...cloud, forbiddenTexts: ['Ava M.'] });
+    expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.grade' });
   });
   it('la ruta on_device no se bloquea', async () => {
     const c = client('{"text":"48"}', 'ON_DEVICE');

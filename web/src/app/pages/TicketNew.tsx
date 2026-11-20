@@ -5,6 +5,7 @@ import { newTicketId } from '@tiza/shared';
 import type { GenerateTicketInput } from '@tiza/shared';
 import type { ModelClient } from '../../ai/modelClient';
 import { runTextTask } from '../../ai/textTask';
+import { privacyViolationField } from '../../ai/runTask';
 import type { TaskFailure } from '../../ai/runTask';
 import { saveTicket, subscribeClasses } from '../../data/repo';
 import type { Entry } from '../../data/repo';
@@ -105,7 +106,17 @@ export function TicketNew() {
   );
 }
 
-type Failure = TaskFailure | 'save';
+/** `privacy_other`: un nombre en un campo que el docente no escribió; el texto no culpa al tema ni al grado. */
+type Failure = TaskFailure | 'privacy_other' | 'save';
+
+/** Los campos de la entrada que el docente escribe en esta página. */
+const TYPED_FIELDS: readonly string[] = ['input.topic', 'input.grade'];
+
+/** La falla que se muestra: una privacy_violation fuera del tema y del grado tiene su propio texto. */
+function shownFailure(failure: TaskFailure, detail: string): Failure {
+  if (failure !== 'privacy_violation') return failure;
+  return TYPED_FIELDS.includes(privacyViolationField(detail) ?? '') ? failure : 'privacy_other';
+}
 
 function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: Entry<ClassDoc>[]; initialClassId: string | null }) {
   const t = useT();
@@ -171,7 +182,7 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
       if (!r.ok) {
         // El detalle nunca trae un nombre: en privacy_violation es solo el campo.
         console.warn('No se pudo generar el ticket', { failure: r.failure, detail: r.detail, tried: r.tried });
-        setFailure(r.failure);
+        setFailure(shownFailure(r.failure, r.detail));
         return;
       }
       await create(draftFromOutput(r.json, input), { source: 'IN_CLOUD', model: r.model });

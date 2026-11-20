@@ -219,6 +219,18 @@ describe('nuevo ticket', () => {
     expect(h.saveTicket).not.toHaveBeenCalled();
   });
 
+  it('una privacy_violation en un campo que el docente no escribió no culpa al tema ni al grado', async () => {
+    h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.language', ms: 0, tried: ['model-a'] });
+    start('/ticket/new', await storeWithKey('C1'));
+    type('Topic', 'fracciones');
+    await waitFor(() => expect(button('Generate').disabled).toBe(false));
+    await act(async () => fireEvent.click(button('Generate')));
+    const alert = screen.getByRole('alert').textContent ?? '';
+    expect(alert).toContain('nothing was sent');
+    expect(alert).not.toMatch(/topic|grade/i);
+  });
+
   it('sin tema no genera ni guarda', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
     start('/ticket/new');
