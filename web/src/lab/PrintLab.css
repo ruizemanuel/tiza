@@ -27,9 +27,65 @@
   break-after: auto;
 }
 
-/* Sin el hueco de línea que deja un SVG en línea. */
+/* Sin el hueco de línea que deja un SVG en línea. Solo el SVG de la hoja: los recortes anidados de la tira, no. */
 .print-sheet > svg {
   display: block;
+}
+
+/* Hoja de llenado de la clase demo: HTML en una hoja A4 más, después de las tiras. */
+.print-fill {
+  box-sizing: border-box;
+  padding: 15mm;
+  color: #000;
+  font: 10pt/1.35 Arial, Helvetica, sans-serif;
+}
+
+.print-fill h2 {
+  margin: 0 0 4mm;
+  font-size: 15pt;
+}
+
+.print-fill p,
+.print-fill ul {
+  margin: 0 0 3mm;
+}
+
+.print-fill table {
+  width: 100%;
+  margin: 4mm 0 6mm;
+  border-collapse: collapse;
+}
+
+.print-fill th,
+.print-fill td {
+  border: 0.3mm solid #555;
+  padding: 1.6mm 1.5mm;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.print-fill th {
+  font-size: 9pt;
+}
+
+.print-fill td {
+  white-space: nowrap;
+}
+
+.print-fill th small {
+  display: block;
+  font-weight: normal;
+}
+
+.print-fill .print-fill-value {
+  font-size: 13pt;
+  font-weight: bold;
+}
+
+.print-fill .print-fill-blank {
+  color: #666;
+  font-size: 8.5pt;
+  font-style: italic;
 }
 
 @media screen {

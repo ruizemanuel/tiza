@@ -7,7 +7,7 @@ import { qrMatrix } from '../src/lab/qr';
 it('el conjunto B da 40 tiras del ticket SETB0001 con instrumento y estilo en el encabezado', () => {
   const slips = setBSlips(protocol);
   expect(slips.map((s) => s.seat)).toEqual(protocol.slips.map((s) => s.seat));
-  expect(slips.every((s) => s.ticketId === 'SETB0001' && s.studentLabel === null)).toBe(true);
+  expect(slips.every((s) => s.ticketId === 'SETB0001' && s.studentLabel === null && s.language === 'es')).toBe(true);
   expect(slips[0].className).toBe('Instrumento: lápiz · Estilo: imprenta');
   expect(slips[3].className).toBe('Instrumento: lápiz · Estilo: mano no dominante');
   expect(slips[5].className).toBe('Instrumento: marcador · Estilo: cursiva');

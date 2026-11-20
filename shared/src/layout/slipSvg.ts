@@ -1,3 +1,4 @@
+import { QUESTIONS_PER_TICKET } from '../tickets/types';
 import { boxRects, type Rect, type SlipLayout } from './layout';
 import { encodeQr } from './qrPayload';
 
@@ -5,18 +6,31 @@ export interface SlipContent {
   ticketId: string; seat: number;
   title: string; className: string;
   studentLabel: string | null;     // nombre impreso localmente; null = solo número
-  questions: string[];             // de 3 a 5; cadenas vacías para imprimir sin enunciados
+  questions: string[];             // de QUESTIONS_PER_TICKET.min a maxBoxes; cadenas vacías para imprimir sin enunciados
+  language: 'es' | 'en';           // el de la etiqueta del número: "N.º 17" o "No. 17"
 }
 export interface QrMatrix { size: number; get(row: number, col: number): boolean }
 export type QrMatrixFn = (text: string) => QrMatrix;
 
-const MIN_QUESTIONS = 3;
+const MIN_QUESTIONS = QUESTIONS_PER_TICKET.min;
 const QUIET_ZONE = 3;              // mm de blanco alrededor de cada QR
 const GRAY = '#8a98a8';
 const BOX_STROKE = 0.4;            // mm
 const CUT_STROKE = 0.2;            // mm
 const LABEL_SIZE = 3.5;            // mm; entra en los 4 mm sobre labelY
-const HEADER_SEAT_COLUMN_MM = 70;  // columna derecha del encabezado: N.º y nombre
+
+/*
+ * El encabezado, en mm desde el borde de arriba de `layout.header`. Los presupuestos van en puntos de código: en Arial,
+ * 40 letras de un título común en negrita de 4,5 mm miden menos de 100 mm, y 36 de un nombre de 3,5 mm, menos de 70.
+ */
+const SEAT_COLUMN = 70;            // columna derecha: N.º y nombre; la izquierda es el resto
+const TITLE = { size: 4.5, baselines: [4.8, 9.6], maxChars: 40 } as const;
+const COURSE = { size: 3.2, baseline: 13.4, baselineUnderOneLine: 9.6 } as const;
+const SEAT = { size: 8, baseline: 7.5 } as const;
+const NAME = { size: 3.5, baseline: 12.5, maxChars: 36 } as const;
+const QUESTION_MAX_CHARS = 84;     // con su "1) "; el enunciado de un ticket tiene hasta 80 (PROMPT_MAX_CHARS)
+const ELLIPSIS = '…';
+const SEAT_LABEL: Record<SlipContent['language'], string> = { es: 'N.º', en: 'No.' };
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FONT = 'Arial, Helvetica, sans-serif';
 
@@ -35,13 +49,38 @@ function present(s: string | null): s is string {
   return s !== null && s.trim() !== '';
 }
 
+/** Los espacios seguidos (saltos de línea incluidos) en uno solo, como los dibuja el SVG; sin espacios en las puntas. */
+function oneLine(s: string): string {
+  return s.trim().replace(/\s+/g, ' ');
+}
+
+/** Hasta `max` puntos de código; si pasa, conserva el comienzo y termina en `…`. */
+function clamp(s: string, max: number): string {
+  const cps = Array.from(s);
+  return cps.length <= max ? s : cps.slice(0, max - 1).join('').trimEnd() + ELLIPSIS;
+}
+
+/**
+ * El título en una línea o en dos, cada una de hasta `TITLE.maxChars`. La primera se corta en el último espacio que
+ * entra (una palabra más larga se corta donde llega); si el resto no entra en la segunda, esta termina en `…`.
+ */
+function titleLines(title: string): string[] {
+  const t = oneLine(title);
+  if (t === '') return [];
+  const cps = Array.from(t);
+  if (cps.length <= TITLE.maxChars) return [t];
+  const space = cps.lastIndexOf(' ', TITLE.maxChars);
+  const cut = space > 0 ? space : TITLE.maxChars;
+  return [cps.slice(0, cut).join(''), clamp(cps.slice(cut).join('').trim(), TITLE.maxChars)];
+}
+
 function text(x: number, y: number, size: number, value: string, attrs = ''): string {
   return `<text${attrs} x="${mm(x)}" y="${mm(y)}" font-size="${mm(size)}">${esc(value)}</text>`;
 }
 
 /**
- * `<svg>` anidado sin viewBox: no escala, solo lleva el origen a `r` y recorta lo que se sale.
- * Sin ajuste de línea (plan 2), así un texto largo no pisa otra zona ni la zona de silencio de un QR.
+ * `<svg>` anidado sin viewBox: no escala, solo lleva el origen a `r` y recorta lo que se sale, así un texto más ancho
+ * de lo previsto no pisa otra zona ni la zona de silencio de un QR.
  */
 function clip(r: Rect, body: string): string {
   return `<svg x="${mm(r.x)}" y="${mm(r.y)}" width="${mm(r.w)}" height="${mm(r.h)}" overflow="hidden">${body}</svg>`;
@@ -68,27 +107,38 @@ function qrGroup(layout: SlipLayout, content: SlipContent, corner: 'A' | 'B', qr
     + '</g>';
 }
 
-/** Dos columnas recortadas dentro de `layout.header`: título y curso a la izquierda; N.º grande y nombre a la derecha. */
+/**
+ * Dos columnas recortadas dentro de `layout.header`. A la izquierda, el título en negrita en una o dos líneas y el
+ * curso debajo. A la derecha, alineados al borde, el N.º grande en el idioma de la tira y el nombre.
+ */
 function header(layout: SlipLayout, content: SlipContent): string {
   const { x, y, w, h } = layout.header;
-  const leftW = w - HEADER_SEAT_COLUMN_MM;
+  const leftW = w - SEAT_COLUMN;
   const end = ' text-anchor="end"';
-  let left = '';
-  if (present(content.title)) left += text(0, 5.5, 5, content.title, ' font-weight="bold"');
-  if (present(content.className)) left += text(0, 12.5, 3.5, content.className);
-  let right = text(HEADER_SEAT_COLUMN_MM, 7.5, 8, `N.º ${content.seat}`, `${end} font-weight="bold"`);
-  if (present(content.studentLabel)) right += text(HEADER_SEAT_COLUMN_MM, 12.5, 3.5, content.studentLabel, ` data-zone="student"${end}`);
+  const lines = titleLines(content.title);
+  let left = lines.map((line, i) => text(0, TITLE.baselines[i], TITLE.size, line, ' data-zone="title" font-weight="bold"')).join('');
+  if (present(content.className)) {
+    const baseline = lines.length > 1 ? COURSE.baseline : COURSE.baselineUnderOneLine;
+    left += text(0, baseline, COURSE.size, oneLine(content.className), ' data-zone="class"');
+  }
+  const seat = `${SEAT_LABEL[content.language] ?? SEAT_LABEL.es} ${content.seat}`;
+  let right = text(SEAT_COLUMN, SEAT.baseline, SEAT.size, seat, ` data-zone="seat"${end} font-weight="bold"`);
+  if (present(content.studentLabel)) {
+    right += text(SEAT_COLUMN, NAME.baseline, NAME.size, clamp(oneLine(content.studentLabel), NAME.maxChars), ` data-zone="student"${end}`);
+  }
   return '<g data-zone="header">'
     + clip({ x, y, w: leftW, h }, left)
-    + clip({ x: x + leftW, y, w: HEADER_SEAT_COLUMN_MM, h }, right)
+    + clip({ x: x + leftW, y, w: SEAT_COLUMN, h }, right)
     + '</g>';
 }
 
-/** Un enunciado por línea, sin ajuste; el alto alcanza para `maxBoxes` líneas. */
+/** Un enunciado por línea, sin ajuste y de hasta QUESTION_MAX_CHARS con su número; el alto alcanza para `maxBoxes`. */
 function questions(layout: SlipLayout, content: SlipContent): string {
   const pitch = layout.questions.h / layout.maxBoxes;
   return clip(layout.questions, content.questions
-    .map((q, i) => (present(q) ? text(0, (i + 0.75) * pitch, 0.7 * pitch, `${i + 1}) ${q}`, ' data-zone="question"') : ''))
+    .map((q, i) => (present(q)
+      ? text(0, (i + 0.75) * pitch, 0.7 * pitch, clamp(`${i + 1}) ${oneLine(q)}`, QUESTION_MAX_CHARS), ' data-zone="question"')
+      : ''))
     .join(''));
 }
 

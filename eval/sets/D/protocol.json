@@ -1,0 +1,151 @@
+{
+  "note": "Demo class protocol (task 9a): ticket DEM00001, class 'Grade 5 · Room 12' with 14 students. Emanuel fills seats 1 to 12 by hand, following the fill sheet that /lab/print prints at the end of 'Clase demo' (written from this file), and photographs each slip; seats 13 and 14 do not hand in a slip. An empty 'expected' means the box is left blank. 'expectedGroup' is the group diagnose gives the slip when every box is read as expected. Written for the demo, not generated: do not edit without reprinting and refilling the slips.",
+  "ticketId": "DEM00001",
+  "layoutId": "T1",
+  "slips": [
+    {
+      "seat": 1,
+      "instrument": "lapiz",
+      "expectedGroup": "ready",
+      "boxes": [
+        { "id": "N1-C1", "n": 1, "type": "fraction", "expected": "5/6" },
+        { "id": "N1-C2", "n": 2, "type": "choice", "expected": "A" },
+        { "id": "N1-C3", "n": 3, "type": "fraction", "expected": "1/2" },
+        { "id": "N1-C4", "n": 4, "type": "integer", "expected": "15" },
+        { "id": "N1-C5", "n": 5, "type": "fraction", "expected": "1/2" }
+      ]
+    },
+    {
+      "seat": 2,
+      "instrument": "lapicera",
+      "expectedGroup": "ready",
+      "boxes": [
+        { "id": "N2-C1", "n": 1, "type": "fraction", "expected": "5/6" },
+        { "id": "N2-C2", "n": 2, "type": "choice", "expected": "A" },
+        { "id": "N2-C3", "n": 3, "type": "fraction", "expected": "5/10" },
+        { "id": "N2-C4", "n": 4, "type": "integer", "expected": "15" },
+        { "id": "N2-C5", "n": 5, "type": "fraction", "expected": "3/6" }
+      ]
+    },
+    {
+      "seat": 3,
+      "instrument": "lapicera",
+      "expectedGroup": "ready",
+      "boxes": [
+        { "id": "N3-C1", "n": 1, "type": "fraction", "expected": "5/6" },
+        { "id": "N3-C2", "n": 2, "type": "choice", "expected": "A" },
+        { "id": "N3-C3", "n": 3, "type": "fraction", "expected": "1/2" },
+        { "id": "N3-C4", "n": 4, "type": "integer", "expected": "15" },
+        { "id": "N3-C5", "n": 5, "type": "fraction", "expected": "1/2" }
+      ]
+    },
+    {
+      "seat": 4,
+      "instrument": "marcador",
+      "expectedGroup": "ready",
+      "boxes": [
+        { "id": "N4-C1", "n": 1, "type": "fraction", "expected": "5/6" },
+        { "id": "N4-C2", "n": 2, "type": "choice", "expected": "A" },
+        { "id": "N4-C3", "n": 3, "type": "fraction", "expected": "1/2" },
+        { "id": "N4-C4", "n": 4, "type": "integer", "expected": "15" },
+        { "id": "N4-C5", "n": 5, "type": "fraction", "expected": "1/2" }
+      ]
+    },
+    {
+      "seat": 5,
+      "instrument": "lapiz",
+      "expectedGroup": "m:m1",
+      "boxes": [
+        { "id": "N5-C1", "n": 1, "type": "fraction", "expected": "2/5" },
+        { "id": "N5-C2", "n": 2, "type": "choice", "expected": "A" },
+        { "id": "N5-C3", "n": 3, "type": "fraction", "expected": "1/2" },
+        { "id": "N5-C4", "n": 4, "type": "integer", "expected": "15" },
+        { "id": "N5-C5", "n": 5, "type": "fraction", "expected": "4/3" }
+      ]
+    },
+    {
+      "seat": 6,
+      "instrument": "lapicera",
+      "expectedGroup": "m:m1",
+      "boxes": [
+        { "id": "N6-C1", "n": 1, "type": "fraction", "expected": "2/5" },
+        { "id": "N6-C2", "n": 2, "type": "choice", "expected": "B" },
+        { "id": "N6-C3", "n": 3, "type": "fraction", "expected": "1/2" },
+        { "id": "N6-C4", "n": 4, "type": "integer", "expected": "15" },
+        { "id": "N6-C5", "n": 5, "type": "fraction", "expected": "4/3" }
+      ]
+    },
+    {
+      "seat": 7,
+      "instrument": "lapiz",
+      "expectedGroup": "m:m1",
+      "boxes": [
+        { "id": "N7-C1", "n": 1, "type": "fraction", "expected": "2/5" },
+        { "id": "N7-C2", "n": 2, "type": "choice", "expected": "A" },
+        { "id": "N7-C3", "n": 3, "type": "fraction", "expected": "1/2" },
+        { "id": "N7-C4", "n": 4, "type": "integer", "expected": "15" },
+        { "id": "N7-C5", "n": 5, "type": "fraction", "expected": "1/2" }
+      ]
+    },
+    {
+      "seat": 8,
+      "instrument": "lapicera",
+      "expectedGroup": "m:m1",
+      "boxes": [
+        { "id": "N8-C1", "n": 1, "type": "fraction", "expected": "2/5" },
+        { "id": "N8-C2", "n": 2, "type": "choice", "expected": "A" },
+        { "id": "N8-C3", "n": 3, "type": "fraction", "expected": "1/5" },
+        { "id": "N8-C4", "n": 4, "type": "integer", "expected": "15" },
+        { "id": "N8-C5", "n": 5, "type": "fraction", "expected": "4/3" }
+      ]
+    },
+    {
+      "seat": 9,
+      "instrument": "lapiz",
+      "expectedGroup": "m:m2",
+      "boxes": [
+        { "id": "N9-C1", "n": 1, "type": "fraction", "expected": "5/6" },
+        { "id": "N9-C2", "n": 2, "type": "choice", "expected": "B" },
+        { "id": "N9-C3", "n": 3, "type": "fraction", "expected": "1/2" },
+        { "id": "N9-C4", "n": 4, "type": "integer", "expected": "15" },
+        { "id": "N9-C5", "n": 5, "type": "fraction", "expected": "1/2" }
+      ]
+    },
+    {
+      "seat": 10,
+      "instrument": "lapicera",
+      "expectedGroup": "m:m3",
+      "boxes": [
+        { "id": "N10-C1", "n": 1, "type": "fraction", "expected": "10/12" },
+        { "id": "N10-C2", "n": 2, "type": "choice", "expected": "A" },
+        { "id": "N10-C3", "n": 3, "type": "fraction", "expected": "1/2" },
+        { "id": "N10-C4", "n": 4, "type": "integer", "expected": "15" },
+        { "id": "N10-C5", "n": 5, "type": "fraction", "expected": "1/2" }
+      ]
+    },
+    {
+      "seat": 11,
+      "instrument": "lapiz",
+      "expectedGroup": "m:m5",
+      "boxes": [
+        { "id": "N11-C1", "n": 1, "type": "fraction", "expected": "5/6" },
+        { "id": "N11-C2", "n": 2, "type": "choice", "expected": "A" },
+        { "id": "N11-C3", "n": 3, "type": "fraction", "expected": "1/2" },
+        { "id": "N11-C4", "n": 4, "type": "integer", "expected": "5" },
+        { "id": "N11-C5", "n": 5, "type": "fraction", "expected": "1/2" }
+      ]
+    },
+    {
+      "seat": 12,
+      "instrument": "lapicera",
+      "expectedGroup": "close_look",
+      "boxes": [
+        { "id": "N12-C1", "n": 1, "type": "fraction", "expected": "3/5" },
+        { "id": "N12-C2", "n": 2, "type": "choice", "expected": "A" },
+        { "id": "N12-C3", "n": 3, "type": "fraction", "expected": "" },
+        { "id": "N12-C4", "n": 4, "type": "integer", "expected": "12" },
+        { "id": "N12-C5", "n": 5, "type": "fraction", "expected": "" }
+      ]
+    }
+  ]
+}
