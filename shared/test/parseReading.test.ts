@@ -61,6 +61,16 @@ it('model vacío o ausente, ms negativo o marca distinta de illegible → null',
   expect(parseReading({ ...teacher, mark: null })).toBeNull();
 });
 
+it('un modelo de nube es un id simple: minúsculas, dígitos, punto, guion y guion bajo, sin espacios', () => {
+  expect(parseReading({ ...cloud, model: 'gemini-3.5-flash-lite ' })).toBeNull();
+  expect(parseReading({ ...cloud, model: ' gemini-3.5-flash-lite' })).toBeNull();
+  expect(parseReading({ ...cloud, model: 'Gemini-3.5-flash-lite' })).toBeNull();
+  expect(parseReading({ ...cloud, model: '-gemini' })).toBeNull();
+  expect(parseReading({ ...cloud, model: 'models/gemini-3.5-flash-lite' })).toBeNull();
+  expect(parseReading({ ...cloud, model: 'gemini-3.5-flash-lite' })).toStrictEqual(cloud);
+  expect(parseReading({ ...cloud, model: 'gemini_x.1' })).toStrictEqual({ ...cloud, model: 'gemini_x.1' });
+});
+
 it('modelo que no corresponde al rol → null', () => {
   expect(parseReading({ ...cloud, model: 'gemini-nano' })).toBeNull();
   expect(parseReading({ ...cloud, model: 'teacher' })).toBeNull();

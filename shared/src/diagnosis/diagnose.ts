@@ -141,9 +141,10 @@ function questionDiagnosis(q: Question, classes: readonly { seat: number; c: Ans
 /**
  * El diagnóstico de un ticket. No valida el ticket (lo validó parseTicketContent al aprobarlo) y nunca lanza por un
  * documento raro: una tira con menos casilleros que preguntas tiene los que faltan sin resolver, los de más se ignoran;
- * si llegan dos tiras del mismo alumno vale la primera; una tira de un número que no está en `seats` cuenta como
- * entregada; las entradas del mapa y las clasificaciones con un id que no está en el ticket se ignoran, igual que los
- * traslados inválidos. Todas las listas de números van en orden ascendente.
+ * un casillero null o ausente queda sin resolver; si llegan dos tiras del mismo alumno vale la primera; una tira de un
+ * número que no está en `seats` cuenta como entregada; las entradas del mapa y las clasificaciones con un id que no
+ * está en el ticket se ignoran, igual que los traslados inválidos; `overrides` null o ausente cuenta como `{}`. Todas
+ * las listas de números van en orden ascendente.
  */
 export function diagnose(
   ticket: TicketContent,
@@ -169,17 +170,21 @@ export function diagnose(
     const boxes = slipOf.get(seat)?.boxes ?? [];
     classesOf.set(
       seat,
-      ticket.questions.map((q, i) => (i < boxes.length ? classifyAnswer(q, boxes[i], errorMap, firm, hinted) : UNRESOLVED)),
+      ticket.questions.map((q, i) => {
+        const box = i < boxes.length ? boxes[i] : null;
+        return box == null ? UNRESOLVED : classifyAnswer(q, box, errorMap, firm, hinted); // null o ausente: sin resolver
+      }),
     );
   }
   const questions = ticket.questions.map((q, i) =>
     questionDiagnosis(q, submitted.map((seat) => ({ seat, c: classesOf.get(seat)?.[i] ?? UNRESOLVED })), ids),
   );
 
+  const moves: Readonly<Record<number, GroupKey>> = overrides ?? {}; // un documento sin traslados puede traer null
   const groupOf: Record<number, GroupKey> = {};
   for (const seat of missing) groupOf[seat] = 'not_submitted';
   for (const seat of submitted) {
-    const override = Object.hasOwn(overrides, seat) ? validOverride(overrides[seat], ids) : null;
+    const override = Object.hasOwn(moves, seat) ? validOverride(moves[seat], ids) : null;
     groupOf[seat] = override ?? groupFor(classesOf.get(seat) ?? [], ids);
   }
   const order: GroupKey[] = ['ready', ...ids.map((id): GroupKey => `m:${id}`), 'close_look', 'to_review', 'not_submitted'];

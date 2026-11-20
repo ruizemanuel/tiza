@@ -1,6 +1,6 @@
 import { ON_DEVICE_MODEL, READER_ROLES, TEACHER_MODEL, type InferenceSource, type ReaderRole, type Reading, type ReadingKind } from './types';
 
-/** Lo que admite cada rol. `model` null: un modelo de nube, cualquier texto no vacío salvo los otros dos. */
+/** Lo que admite cada rol. `model` null: un modelo de nube, un id simple (CLOUD_MODEL) salvo los otros dos. */
 const ROLE_RULES: Record<ReaderRole, { kind: ReadingKind; sources: readonly InferenceSource[]; model: string | null }> = {
   'nano:per_box': { kind: 'per_box', sources: ['ON_DEVICE', 'RECORDED'], model: ON_DEVICE_MODEL },
   'nano:boxes_view': { kind: 'boxes_view', sources: ['ON_DEVICE', 'RECORDED'], model: ON_DEVICE_MODEL },
@@ -18,15 +18,21 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
+/**
+ * Un id de modelo de nube tal cual: minúsculas, dígitos, `.`, `_` y `-`, empezando por letra o dígito. Sin espacios
+ * ni mayúsculas, así `allowed()` no cuenta `"gemini-3.5-flash-lite "` como otro modelo.
+ */
+const CLOUD_MODEL = /^[a-z0-9][a-z0-9._-]*$/;
+
 function isCloudModel(model: string): boolean {
-  return model.trim() !== '' && model !== ON_DEVICE_MODEL && model !== TEACHER_MODEL;
+  return CLOUD_MODEL.test(model) && model !== ON_DEVICE_MODEL && model !== TEACHER_MODEL;
 }
 
 /**
  * Una lectura que llega de afuera (Firestore, otro cliente), o null si no cumple el contrato: un rol conocido con su
- * `kind`, una fuente y un modelo que el rol admite, `raw` de texto, `at` finito, `ms` finito y no negativo, y la marca
- * solo `'illegible'`. Así una lectura de nube etiquetada `gemini-nano` no puede formar un par permitido. Devuelve un
- * objeto nuevo con solo los campos de Reading.
+ * `kind`, una fuente y un modelo que el rol admite (en la nube, un id simple), `raw` de texto, `at` finito, `ms`
+ * finito y no negativo, y la marca solo `'illegible'`. Así una lectura de nube etiquetada `gemini-nano` no puede
+ * formar un par permitido. Devuelve un objeto nuevo con solo los campos de Reading.
  */
 export function parseReading(json: unknown): Reading | null {
   if (typeof json !== 'object' || json === null || Array.isArray(json)) return null;

@@ -58,8 +58,9 @@ describe('attemptKey', () => {
     expect(attemptKey('cloud:arbiter', 2)).toBe('cloud:arbiter#2');
   });
   it('un rol por casillero sin número lanza', () => {
-    expect(() => attemptKey('nano:per_box')).toThrow();
-    expect(() => attemptKey('cloud:arbiter')).toThrow();
+    // Con el mensaje: un `attemptKey` indefinido también lanza, pero otro error.
+    expect(() => attemptKey('nano:per_box')).toThrow('la clave de nano:per_box necesita el número de casillero');
+    expect(() => attemptKey('cloud:arbiter')).toThrow('la clave de cloud:arbiter necesita el número de casillero');
   });
 });
 
@@ -90,5 +91,11 @@ describe('planSlip', () => {
   it.each(vectors.planSlip)('$name: sin conexión no planea ninguna llamada de nube', (v) => {
     const { calls } = plan(v, { online: false });
     expect(calls.filter((c) => c.role.startsWith('cloud:'))).toEqual([]);
+  });
+  it('cada vista lleva su propio arreglo de casilleros', () => {
+    const { calls } = plan(vectors.planSlip[0]); // #1: c y d, las dos con los 5
+    expect(calls).toHaveLength(2);
+    expect(calls[0].boxes).toEqual(calls[1].boxes);
+    expect(calls[0].boxes).not.toBe(calls[1].boxes);
   });
 });

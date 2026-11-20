@@ -55,6 +55,7 @@ export type TicketProblemCode =
   | 'misconception_count'
   | 'misconception_id'
   | 'misconception_text'
+  | 'map_invalid'
   | 'map_question'
   | 'map_answer_invalid'
   | 'map_answer_is_key'

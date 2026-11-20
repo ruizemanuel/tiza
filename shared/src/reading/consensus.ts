@@ -11,7 +11,8 @@ import {
   type Reading,
 } from './types';
 
-export const NO_CONTEXT: BoxContext = { cropFlagged: false, retriesExhausted: false };
+/** El contexto por defecto. Congelado: ningún llamador puede cambiarlo para todos. */
+export const NO_CONTEXT: Readonly<BoxContext> = Object.freeze({ cropFlagged: false, retriesExhausted: false });
 
 type ResolvedBy = BoxState['resolvedBy'];
 

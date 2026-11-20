@@ -173,6 +173,23 @@ describe('diagnose fuera de los vectores', () => {
     ]);
     expect(d.questions[0].correct).toEqual([1, 2, 3]);
   });
+  it('nunca lanza con un casillero null o ausente: cuenta como unresolved', () => {
+    const holed: BoxState[] = [];
+    holed[1] = accepted('1/2'); // el casillero 0 no está
+    const slips = [
+      { seat: 1, boxes: [null, accepted('1/2')] },
+      { seat: 2, boxes: [accepted('5/6'), undefined] },
+      { seat: 3, boxes: holed },
+    ] as unknown as SlipResult[];
+    const d = diagnose(ticket, [1, 2, 3], slips, [], [], {});
+    expect(d.questions.map((q) => q.unresolved)).toEqual([[1, 3], [2]]);
+    expect(d.questions.map((q) => q.correct)).toEqual([[2], [1, 3]]);
+    expect(d.groupOf).toEqual({ 1: 'to_review', 2: 'to_review', 3: 'to_review' });
+  });
+  it.each([null, undefined])('nunca lanza con overrides %s: cuenta como {}', (overrides) => {
+    const d = diagnose(ticket, [1, 2], [{ seat: 1, boxes: right }], [], [], overrides as never);
+    expect(d.groupOf).toEqual({ 1: 'ready', 2: 'not_submitted' });
+  });
   it('nunca lanza con una tira sin casilleros: todos unresolved', () => {
     const d = diagnose(ticket, [1], [{ seat: 1, boxes: [] }], [], [], {});
     expect(d.questions.map((q) => q.unresolved)).toEqual([[1], [1]]);

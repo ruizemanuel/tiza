@@ -209,6 +209,19 @@
           "models": ["gemini-3.1-flash-lite","gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-3.5-flash-lite"]
         }
       }
+    },
+    {
+      "name": "una clave agotada sigue agotada: un éxito que llega tarde no la reabre y nextAt es now",
+      "log": {
+        "cloud:boxes_view": {"count":1,"failures":1,"nextAt":1000000,"exhausted":true,"lastFailure":"route_violation","models":["gemini-3.5-flash-lite"]}
+      },
+      "key": "cloud:boxes_view",
+      "outcome": {"ok":true},
+      "model": "gemini-3.5-flash-lite",
+      "now": 1001000,
+      "expect": {
+        "cloud:boxes_view": {"count":2,"failures":1,"nextAt":1001000,"exhausted":true,"lastFailure":null,"models":["gemini-3.5-flash-lite","gemini-3.5-flash-lite"]}
+      }
     }
   ],
   "planSlip": [
@@ -1291,6 +1304,215 @@
         "wakeAt": null,
         "exhaustedBoxes": []
       }
+    },
+    {
+      "name": "#23 nube, c y d con 3.5, coinciden, d con count 3 y nextAt vencido: relectura de d con 3.1 (pickModel con avoid, no reader2[3 % 2])",
+      "decision": {"recipe":"cloud"},
+      "boxes": [
+        {
+          "n": 1,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"12","at":1000000},
+            {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"12","at":1300000}
+          ]
+        },
+        {
+          "n": 2,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":1000000},
+            {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":1300000}
+          ]
+        },
+        {
+          "n": 3,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"7","at":1000000},
+            {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"7","at":1300000}
+          ]
+        },
+        {
+          "n": 4,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"30","at":1000000},
+            {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"30","at":1300000}
+          ]
+        },
+        {
+          "n": 5,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"5","at":1000000},
+            {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"5","at":1300000}
+          ]
+        }
+      ],
+      "log": {
+        "cloud:boxes_view": {"count":1,"failures":0,"nextAt":1060000,"exhausted":false,"lastFailure":null,"models":["gemini-3.5-flash-lite"]},
+        "cloud:boxes_view_reversed": {
+          "count": 3,
+          "failures": 2,
+          "nextAt": 2200000,
+          "exhausted": false,
+          "lastFailure": null,
+          "models": ["gemini-3.1-flash-lite","gemini-3.5-flash-lite","gemini-3.5-flash-lite"]
+        }
+      },
+      "lists": {
+        "reader1": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"],
+        "reader2": ["gemini-3.1-flash-lite","gemini-3.5-flash-lite"],
+        "arbiter": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]
+      },
+      "policy": {"arbiterAutoAccept":false},
+      "online": true,
+      "now": 2200000,
+      "expect": {"calls":[{"role":"cloud:boxes_view_reversed","model":"gemini-3.1-flash-lite","boxes":[1,2,3,4,5]}],"wakeAt":null,"exhaustedBoxes":[]}
+    },
+    {
+      "name": "#24 local con la lectura 2 en la nube, casillero 2 en disputa con c de 3.5, árbitro con count 2 y nextAt vencido: árbitro del 2 con 3.5 (arbiter[2 % 2], sin avoid desde k = 2)",
+      "decision": {"recipe":"local","reading2":"cloud","arbiter":true},
+      "boxes": [
+        {
+          "n": 1,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"12","at":990000},
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"12","at":995000}
+          ]
+        },
+        {
+          "n": 2,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":991000},
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":995000}
+          ]
+        },
+        {
+          "n": 3,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":992000},
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"7","at":995000}
+          ]
+        },
+        {
+          "n": 4,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"30","at":993000},
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"30","at":995000}
+          ]
+        },
+        {
+          "n": 5,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"5","at":994000},
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"5","at":995000}
+          ]
+        }
+      ],
+      "log": {
+        "nano:per_box#1": {"count":1,"failures":0,"nextAt":1050000,"exhausted":false,"lastFailure":null,"models":["gemini-nano"]},
+        "nano:per_box#2": {"count":1,"failures":0,"nextAt":1051000,"exhausted":false,"lastFailure":null,"models":["gemini-nano"]},
+        "nano:per_box#3": {"count":1,"failures":0,"nextAt":1052000,"exhausted":false,"lastFailure":null,"models":["gemini-nano"]},
+        "nano:per_box#4": {"count":1,"failures":0,"nextAt":1053000,"exhausted":false,"lastFailure":null,"models":["gemini-nano"]},
+        "nano:per_box#5": {"count":1,"failures":0,"nextAt":1054000,"exhausted":false,"lastFailure":null,"models":["gemini-nano"]},
+        "cloud:boxes_view": {"count":1,"failures":0,"nextAt":1055000,"exhausted":false,"lastFailure":null,"models":["gemini-3.5-flash-lite"]},
+        "cloud:arbiter#2": {"count":2,"failures":2,"nextAt":1300000,"exhausted":false,"lastFailure":"model_error","models":["gemini-3.1-flash-lite","gemini-3.1-flash-lite"]}
+      },
+      "lists": {
+        "reader1": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"],
+        "reader2": ["gemini-3.1-flash-lite","gemini-3.5-flash-lite"],
+        "arbiter": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]
+      },
+      "policy": {"arbiterAutoAccept":false},
+      "online": true,
+      "now": 1300000,
+      "expect": {"calls":[{"role":"cloud:arbiter","model":"gemini-3.5-flash-lite","boxes":[2]}],"wakeAt":null,"exhaustedBoxes":[]}
+    },
+    {
+      "name": "#25 como el 24 con el árbitro del 2 en count 1 y nextAt now + 5000: sin llamadas, wakeAt de esa clave",
+      "decision": {"recipe":"local","reading2":"cloud","arbiter":true},
+      "boxes": [
+        {
+          "n": 1,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"12","at":990000},
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"12","at":995000}
+          ]
+        },
+        {
+          "n": 2,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":991000},
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":995000}
+          ]
+        },
+        {
+          "n": 3,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":992000},
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"7","at":995000}
+          ]
+        },
+        {
+          "n": 4,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"30","at":993000},
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"30","at":995000}
+          ]
+        },
+        {
+          "n": 5,
+          "type": "integer",
+          "cropFlagged": false,
+          "readings": [
+            {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"5","at":994000},
+            {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"5","at":995000}
+          ]
+        }
+      ],
+      "log": {
+        "nano:per_box#1": {"count":1,"failures":0,"nextAt":1050000,"exhausted":false,"lastFailure":null,"models":["gemini-nano"]},
+        "nano:per_box#2": {"count":1,"failures":0,"nextAt":1051000,"exhausted":false,"lastFailure":null,"models":["gemini-nano"]},
+        "nano:per_box#3": {"count":1,"failures":0,"nextAt":1052000,"exhausted":false,"lastFailure":null,"models":["gemini-nano"]},
+        "nano:per_box#4": {"count":1,"failures":0,"nextAt":1053000,"exhausted":false,"lastFailure":null,"models":["gemini-nano"]},
+        "nano:per_box#5": {"count":1,"failures":0,"nextAt":1054000,"exhausted":false,"lastFailure":null,"models":["gemini-nano"]},
+        "cloud:boxes_view": {"count":1,"failures":0,"nextAt":1055000,"exhausted":false,"lastFailure":null,"models":["gemini-3.5-flash-lite"]},
+        "cloud:arbiter#2": {"count":1,"failures":1,"nextAt":1305000,"exhausted":false,"lastFailure":"model_error","models":["gemini-3.1-flash-lite"]}
+      },
+      "lists": {
+        "reader1": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"],
+        "reader2": ["gemini-3.1-flash-lite","gemini-3.5-flash-lite"],
+        "arbiter": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]
+      },
+      "policy": {"arbiterAutoAccept":false},
+      "online": true,
+      "now": 1300000,
+      "expect": {"calls":[],"wakeAt":1305000,"exhaustedBoxes":[]}
     }
   ]
 }

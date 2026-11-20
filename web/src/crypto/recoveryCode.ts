@@ -2,7 +2,7 @@
 // Los 256 bits de la clave, del más significativo al menos significativo, con 4 bits en cero al final,
 // dan 52 símbolos; les siguen 2 de control, los primeros 10 bits de SHA-256 de la clave.
 // 54 símbolos en 9 grupos de 6 separados por '-'. Los vectores de shared/vectors/crypto.json lo fijan.
-import { KEY_BYTES } from './envelope';
+import { KEY_BYTES, assertClassKey } from './envelope';
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const DATA_SYMBOLS = 52; // ceil(256 / 5): 260 bits, los 4 últimos en cero
@@ -19,7 +19,7 @@ async function checkBits(key: Uint8Array): Promise<number> {
 }
 
 export async function encodeRecoveryCode(key: Uint8Array): Promise<string> {
-  if (key.length !== KEY_BYTES) throw new RangeError(`La clave del curso tiene ${KEY_BYTES} bytes, no ${key.length}`);
+  assertClassKey(key);
   const values: number[] = [];
   let acc = 0;
   let bits = 0;

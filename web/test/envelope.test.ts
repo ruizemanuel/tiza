@@ -6,6 +6,7 @@ import {
   KEY_BYTES,
   NONCE_BYTES,
   TAG_BYTES,
+  assertClassKey,
   generateClassKey,
   noteAad,
   open,
@@ -76,10 +77,16 @@ describe('seal y open', () => {
     await expect(seal(new Uint8Array(16), 'x', 'tiza:test')).rejects.toThrow(RangeError);
     await expect(seal(generateClassKey(), 'x', 'tiza:test', new Uint8Array(11))).rejects.toThrow(RangeError);
     await expect(open(new Uint8Array(16), envelope, rosterVector.aad)).rejects.toThrow(RangeError);
+    expect(() => assertClassKey(new Uint8Array(31))).toThrow(RangeError);
+    expect(() => assertClassKey(generateClassKey())).not.toThrow();
   });
   it('arma los datos asociados de la lista y de las notas', () => {
     expect(rosterAad('abc')).toBe('tiza:roster:v1:abc');
     expect(noteAad('abc', 'TEST0001', 5)).toBe('tiza:note:v1:abc:TEST0001:5');
+    expect(noteAad('abc', 'TEST0001', 3)).toBe('tiza:note:v1:abc:TEST0001:3');
+  });
+  it.each([0, -1, 1.5, NaN, Infinity, 2 ** 53])('noteAad rechaza el número de lista %s', (seat) => {
+    expect(() => noteAad('abc', 'TEST0001', seat)).toThrow(RangeError);
   });
 });
 
@@ -112,5 +119,17 @@ describe('lista', () => {
     await expect(sealRoster(key, CLASS_ID, { names: { '07': 'Ana' } })).rejects.toThrow(RangeError);
     await expect(sealRoster(key, CLASS_ID, { names: { a: 'Ana' } })).rejects.toThrow(RangeError);
     await expect(sealRoster(key, CLASS_ID, { names: { '0': 'Ana' } })).rejects.toThrow(RangeError);
+  });
+  it('el error de sealRoster no repite la clave mala: puede ser un nombre', async () => {
+    const error: unknown = await sealRoster(generateClassKey(), CLASS_ID, { names: { 'Ana María': '1' } }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(RangeError);
+    expect((error as RangeError).message).not.toContain('Ana');
+  });
+  it('openRoster rechaza un sobre que abre pero no trae una lista', async () => {
+    const key = generateClassKey();
+    const sealed = (plaintext: string) => seal(key, plaintext, rosterAad(CLASS_ID));
+    await expect(openRoster(key, CLASS_ID, await sealed('[]'))).rejects.toThrow(TypeError);
+    await expect(openRoster(key, CLASS_ID, await sealed('{"names":{"1":2}}'))).rejects.toThrow(TypeError);
+    await expect(openRoster(key, CLASS_ID, await sealed('{"names":'))).rejects.toThrow(SyntaxError);
   });
 });

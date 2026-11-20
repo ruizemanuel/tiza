@@ -181,6 +181,12 @@ describe('un problema por código', () => {
     expect(problemsAfter((t) => (t.misconceptions[0][field] = ' '))).toEqual([problem(`misconceptions[0].${field}`, 'misconception_text')]);
     expect(problemsAfter((t) => delete t.misconceptions[0][field])).toEqual([problem(`misconceptions[0].${field}`, 'misconception_text')]);
   });
+  it('map_invalid: un mapa ausente o que no es arreglo; un arreglo vacío vale', () => {
+    expect(problemsAfter((t) => ((t as Record<string, unknown>).errorMap = {}))).toEqual([problem('errorMap', 'map_invalid')]);
+    expect(problemsAfter((t) => ((t as Record<string, unknown>).errorMap = null))).toEqual([problem('errorMap', 'map_invalid')]);
+    expect(problemsAfter((t) => delete (t as Record<string, unknown>).errorMap)).toEqual([problem('errorMap', 'map_invalid')]);
+    expect(problemsAfter((t) => (t.errorMap = []))).toBe('ok');
+  });
   it.each([0, 5, 1.5, '1', undefined])('map_question: %s', (question) => {
     expect(problemsAfter((t) => (t.errorMap[0].question = question))).toEqual([problem('errorMap[0].question', 'map_question')]);
   });

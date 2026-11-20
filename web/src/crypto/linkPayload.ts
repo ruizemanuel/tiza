@@ -1,12 +1,13 @@
 // Texto del QR que lleva la clave del curso al teléfono: `TIZAKEY1:<classId>:<clave en base64url sin relleno>`.
 // Los vectores de shared/vectors/crypto.json lo fijan, para que Swift acepte y rechace lo mismo.
-import { KEY_BYTES } from './envelope';
+import { KEY_BYTES, assertClassKey } from './envelope';
 
 const PREFIX = 'TIZAKEY1';
-const CLASS_ID = /^[A-Za-z0-9]{1,64}$/;
+const CLASS_ID_PATTERN = '[A-Za-z0-9]{1,64}';
+const CLASS_ID = new RegExp(`^${CLASS_ID_PATTERN}$`);
 // 43 caracteres = ceil(256 / 6): 258 bits, los 2 últimos en cero.
 // Sin la bandera `m`, `$` es el final del texto: un salto de línea al final no pasa.
-const PAYLOAD = /^TIZAKEY1:([A-Za-z0-9]{1,64}):([A-Za-z0-9_-]{43})$/;
+const PAYLOAD = new RegExp(`^${PREFIX}:(${CLASS_ID_PATTERN}):([A-Za-z0-9_-]{43})$`);
 const BASE64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 function toBase64Url(key: Uint8Array): string {
@@ -46,7 +47,7 @@ function fromBase64Url(text: string): Uint8Array | null {
 
 export function encodeLinkPayload(classId: string, key: Uint8Array): string {
   if (!CLASS_ID.test(classId)) throw new RangeError('classId: de 1 a 64 caracteres alfanuméricos');
-  if (key.length !== KEY_BYTES) throw new RangeError(`La clave del curso tiene ${KEY_BYTES} bytes, no ${key.length}`);
+  assertClassKey(key);
   return `${PREFIX}:${classId}:${toBase64Url(key)}`;
 }
 

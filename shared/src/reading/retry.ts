@@ -64,8 +64,9 @@ export function pickModel(list: readonly string[], avoid: readonly string[], att
 
 /**
  * Anota un intento de `key` y devuelve un registro nuevo. La clave se agota con una falla que no se reintenta o al
- * llegar al tope. Si no se agotó, espera `RETRY_WAITS_MS[count − 1]`; un éxito también espera, porque después puede
- * hacer falta una relectura con otro modelo (D7), y el tope corta ese ciclo.
+ * llegar al tope, y una vez agotada queda agotada: el resultado tardío de una llamada que ya estaba en curso no la
+ * reabre. Agotada, `nextAt` es `now`. Si no, espera `RETRY_WAITS_MS[count − 1]`; un éxito también espera, porque
+ * después puede hacer falta una relectura con otro modelo (D7), y el tope corta ese ciclo.
  */
 export function recordAttempt(
   log: AttemptLog,
@@ -77,7 +78,8 @@ export function recordAttempt(
   const prev = log[key];
   const count = (prev?.count ?? 0) + 1;
   const failure = outcome.ok ? null : outcome.failure;
-  const exhausted = (failure !== null && !RETRYABLE_FAILURES.includes(failure)) || count >= MAX_ATTEMPTS;
+  const exhausted =
+    prev?.exhausted === true || (failure !== null && !RETRYABLE_FAILURES.includes(failure)) || count >= MAX_ATTEMPTS;
   return {
     ...log,
     [key]: {
@@ -188,7 +190,7 @@ export function planSlip(
     if (needed.length === 0) return;
     const s = status(role, role, model);
     for (const b of needed) completers.get(b.n)!.push(s);
-    if (s.kind === 'planned') calls.push({ role, model: s.model, boxes: allBoxes });
+    if (s.kind === 'planned') calls.push({ role, model: s.model, boxes: [...allBoxes] }); // un arreglo por llamada
   }
 
   if (decision.recipe === 'local') {

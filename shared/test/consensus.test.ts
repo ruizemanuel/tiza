@@ -1,7 +1,12 @@
 // shared/test/consensus.test.ts
 import { describe, expect, it } from 'vitest';
 import vectors from '../vectors/consensus.json';
-import { primaryReadings, resolveBox } from '../src/index';
+import { NO_CONTEXT, primaryReadings, resolveBox } from '../src/index';
+
+it('NO_CONTEXT está congelado: nadie cambia el contexto por defecto de todos', () => {
+  expect(Object.isFrozen(NO_CONTEXT)).toBe(true);
+  expect(NO_CONTEXT).toEqual({ cropFlagged: false, retriesExhausted: false });
+});
 
 describe('resolveBox', () => {
   it.each(vectors)('$name', (v) => {

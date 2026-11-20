@@ -159,7 +159,7 @@ function parseMapEntry(
  * El contenido de un ticket que llega de afuera (la nube, el editor, Firestore), validado. Junta todos los problemas,
  * sin parar en el primero, en el orden del documento. En `ok`, las claves y las respuestas del mapa quedan canónicas,
  * los textos y los ids recortados, y el objeto trae solo los campos de TicketContent. `acceptEquivalentFractions` que
- * no es `true` queda en `false`. Un mapa que no es arreglo cuenta como vacío.
+ * no es `true` queda en `false`. Un mapa ausente o que no es arreglo es `map_invalid`; un arreglo vacío vale.
  */
 export function parseTicketContent(json: unknown): { ok: true; ticket: TicketContent } | { ok: false; problems: TicketProblem[] } {
   const root = fields(json);
@@ -185,6 +185,7 @@ export function parseTicketContent(json: unknown): { ok: true; ticket: TicketCon
   const misconceptions = rawMisconceptions.map((value, i) => parseMisconception(value, i, seen, problems));
   seen.delete(''); // un id vacío ya es un problema; el mapa no puede apuntarle
 
+  if (!Array.isArray(root.errorMap)) problems.push({ path: 'errorMap', code: 'map_invalid' });
   const earlier: { question: number; answer: string }[] = [];
   const errorMap = list(root.errorMap).map((value, j) => parseMapEntry(value, j, drafts, seen, earlier, problems));
 

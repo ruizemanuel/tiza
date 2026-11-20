@@ -32,8 +32,13 @@ function ownBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   return new Uint8Array(bytes);
 }
 
-function importKey(key: Uint8Array, usage: 'encrypt' | 'decrypt'): Promise<CryptoKey> {
+/** Lanza `RangeError` si la clave del curso no tiene 32 bytes. La usan el sobre, el código de recuperación y el QR. */
+export function assertClassKey(key: Uint8Array): void {
   if (key.length !== KEY_BYTES) throw new RangeError(`La clave del curso tiene ${KEY_BYTES} bytes, no ${key.length}`);
+}
+
+function importKey(key: Uint8Array, usage: 'encrypt' | 'decrypt'): Promise<CryptoKey> {
+  assertClassKey(key);
   return crypto.subtle.importKey('raw', ownBytes(key), { name: 'AES-GCM' }, false, [usage]);
 }
 
@@ -88,7 +93,9 @@ export function rosterAad(classId: string): string {
   return `tiza:roster:v1:${classId}`;
 }
 
+/** `seat` es un entero seguro positivo: así el `Int` de Swift escribe el mismo texto (sin `1.5`, `NaN` ni `1e+21`). */
 export function noteAad(classId: string, ticketId: string, seat: number): string {
+  if (!(Number.isSafeInteger(seat) && seat > 0)) throw new RangeError('El número de lista es un entero positivo');
   return `tiza:note:v1:${classId}:${ticketId}:${seat}`;
 }
 
@@ -103,7 +110,8 @@ const SEAT_KEY = /^[1-9][0-9]*$/;
 function rosterJson(roster: Roster): string {
   const entries = Object.entries(roster.names);
   for (const [seat] of entries) {
-    if (!SEAT_KEY.test(seat)) throw new RangeError(`"${seat}" no es un número de lista`);
+    // Sin repetir la clave: un llamador que invirtió el mapa pondría el nombre de un alumno en el mensaje.
+    if (!SEAT_KEY.test(seat)) throw new RangeError('Cada clave de la lista es un número de lista: un entero positivo sin ceros a la izquierda');
   }
   entries.sort(([a], [b]) => Number(a) - Number(b));
   const body = entries.map(([seat, name]) => `${JSON.stringify(seat)}:${JSON.stringify(name)}`).join(',');
