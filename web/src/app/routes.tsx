@@ -9,6 +9,7 @@ import { Settings } from './pages/Settings';
 import { SignIn } from './pages/SignIn';
 import { TicketEdit } from './pages/TicketEdit';
 import { TicketNew } from './pages/TicketNew';
+import { TicketPrint } from './pages/TicketPrint';
 import { RequireUser } from './RequireUser';
 import { TicketLayout } from './TicketLayout';
 
@@ -44,7 +45,7 @@ export function AppRoutes() {
         <Route path="/ticket/:ticketId" element={<TicketLayout />}>
           <Route index element={<Navigate to="edit" replace />} />
           <Route path="edit" element={<TicketEdit />} />
-          <Route path="print" element={<TicketPlaceholder title="ticket.page.print" />} />
+          <Route path="print" element={<TicketPrint />} />
           <Route path="capture" element={<TicketPlaceholder title="ticket.page.capture" />} />
           <Route path="read" element={<TicketPlaceholder title="ticket.page.read" />} />
           <Route path="review" element={<TicketPlaceholder title="ticket.page.review" />} />

@@ -1,0 +1,157 @@
+/*
+ * La página de impresión de un ticket (pages/TicketPrint.tsx): las opciones, la vista previa de las hojas y, al
+ * imprimir, solo las hojas. Este archivo queda vigente en toda la aplicación una vez importado: cada selector pasa por
+ * `.print-root`, la raíz de la página, y las reglas de impresión piden además que la página tenga hojas
+ * (`body:has(.print-root .print-root__sheet)`). Así ninguna otra página cambia, ni en pantalla ni al imprimir: ni
+ * /lab/print (PrintLab.css, con sus clases print-sheet y su página print-a4) ni la hoja del código de recuperación
+ * (theme.css, `.tz-recovery-sheet`).
+ */
+
+/* Hoja A4 exacta, sin márgenes: el SVG mide lo mismo que el papel. Es una página con nombre: solo la usan estas hojas. */
+@page tz-print-a4 {
+  size: A4 portrait;
+  margin: 0;
+}
+
+.print-root {
+  display: grid;
+  gap: 32px;
+  align-items: start;
+}
+
+.print-root .print-root__controls {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.print-root .print-root__note {
+  margin-top: 8px;
+}
+
+/* La opción de nombres, apagada mientras la lista no abre en este equipo. */
+.print-root .tz-choice:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.print-root .tz-choice:has(input:disabled):hover {
+  border-color: var(--tz-line-strong);
+}
+
+.print-root .print-root__go {
+  display: grid;
+  gap: 6px;
+  padding-top: 20px;
+  border-top: 1px solid var(--tz-line);
+}
+
+.print-root .print-root__go .tz-actions {
+  margin-top: 10px;
+}
+
+.print-root .print-root__summary {
+  min-height: 1.5em;
+  font-weight: 650;
+}
+
+/* La vista previa: las hojas de papel sobre la mesa, del ancho que haya, hasta 210 mm. */
+.print-root .print-root__preview {
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--tz-radius);
+  background: var(--tz-slate-soft);
+}
+
+.print-root .print-root__sheets {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.print-root .print-root__sheet {
+  width: 100%;
+  max-width: 210mm;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(30 41 51 / 18%), 0 4px 14px rgb(30 41 51 / 10%);
+}
+
+/* Solo el SVG de la hoja, que tiene viewBox: llena la hoja sin el hueco de línea. Los recortes anidados de la tira, no. */
+.print-root .print-root__sheet > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 720px) {
+  .print-root .print-root__preview {
+    padding: 20px;
+  }
+}
+
+@media (min-width: 960px) {
+  .print-root {
+    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+  }
+}
+
+/*
+ * Las opciones e "Imprimir" quedan a la vista mientras se recorren las hojas, solo si la pantalla tiene alto para la
+ * columna entera (unos 900 px con el aviso más largo de los nombres): una columna fija más alta que la ventana
+ * escondería "Imprimir" hasta la última hoja.
+ */
+@media (min-width: 960px) and (min-height: 960px) {
+  .print-root .print-root__controls {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+@media print {
+  /*
+   * Mientras esta página tiene hojas, se imprimen solo ellas: se oculta todo lo que no las contiene ni está dentro de
+   * ellas (la barra, los avisos, el título y las pestañas del ticket, las opciones).
+   */
+  body:has(.print-root .print-root__sheet) :not(:has(.print-root__sheet), .print-root__sheets *) {
+    display: none !important;
+  }
+
+  /*
+   * Lo que contiene las hojas queda sin márgenes, sin fondo y en bloque: así cada hoja empieza en el borde del papel y
+   * puede pedir su página con nombre, que no funciona dentro de una grilla.
+   */
+  body:has(.print-root .print-root__sheet),
+  body:has(.print-root .print-root__sheet) :has(.print-root__sheet) {
+    display: block;
+    position: static;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  .print-root .print-root__sheet {
+    page: tz-print-a4;
+    width: 210mm;
+    max-width: none;
+    height: 297mm;
+    aspect-ratio: auto;
+    box-shadow: none;
+    break-after: page;
+  }
+
+  .print-root .print-root__sheet:last-child {
+    break-after: auto;
+  }
+
+  .print-root .print-root__sheet > svg {
+    width: 210mm;
+    height: 297mm;
+  }
+}
