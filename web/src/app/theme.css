@@ -931,6 +931,134 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
+ * Editor del ticket: una tarjeta por pregunta y por error conceptual, con su mapa de respuestas incorrectas */
+
+.tz-editor {
+  display: grid;
+  gap: 16px;
+  max-width: 46rem;
+}
+
+.tz-editor__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.tz-editor__bar .tz-status {
+  margin-top: 0;
+}
+
+.tz-editor__source {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--tz-slate);
+}
+
+.tz-cards {
+  display: grid;
+  gap: 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tz-card {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--tz-line-strong);
+  border-radius: var(--tz-radius);
+  background: var(--tz-card);
+  overflow-wrap: anywhere;
+}
+
+.tz-card--problems {
+  border-color: var(--tz-error);
+  background: var(--tz-error-soft);
+}
+
+.tz-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.tz-card__title {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.tz-card__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tz-card__tools .tz-button {
+  padding-inline: 12px;
+}
+
+.tz-input--select {
+  width: auto;
+  max-width: 100%;
+}
+
+.tz-check--field {
+  margin-top: 0;
+}
+
+.tz-label--small {
+  font-size: 0.9375rem;
+}
+
+.tz-map-block {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--tz-line);
+}
+
+.tz-map {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tz-map__entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.tz-map__entry > .tz-field__problems {
+  flex-basis: 100%;
+}
+
+.tz-map__answer {
+  min-width: 3rem;
+  font-family: var(--tz-mono);
+  font-weight: 600;
+}
+
+.tz-map__add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
  * Código de recuperación y QR de vínculo */
 
 .tz-code {

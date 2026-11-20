@@ -1,5 +1,6 @@
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TASKS } from '@tiza/shared';
+import type { ReadBoxesViewInput } from '@tiza/shared';
 import { runTask } from '../src/ai/runTask';
 import type { ModelClient } from '../src/ai/modelClient';
 
@@ -78,7 +79,7 @@ it('pasa al cliente la imagen, el texto de sistema, el esquema y los idiomas de 
 });
 it('una entrada que no corresponde a la tarea es model_error, sin llamar al modelo', async () => {
   const c = client('{"answers":[]}', 'IN_CLOUD');
-  const r = await runTask(c, 'read_boxes_view', input, cloud);
+  const r = await runTask(c, 'read_boxes_view', input as never, cloud);
   expect(r).toMatchObject({ ok: false, failure: 'model_error' });
   expect(c.generate).not.toHaveBeenCalled();
 });
@@ -90,4 +91,61 @@ it('un cliente que no devuelve respuesta es model_error', async () => {
   const c: ModelClient = { initDeviceModel: async () => {}, generate: async () => undefined as never };
   const r = await runTask(c, 'read_box', input, cloud);
   expect(r).toMatchObject({ ok: false, failure: 'model_error' });
+});
+
+describe('forbiddenTexts', () => {
+  const ticket = { topic: 'Repaso de Sofía', grade: '5', language: 'es', questionCount: 5 } as const;
+  const ticketJson = '{"questions":[],"misconceptions":[],"errorMap":[]}';
+
+  it('una entrada de nube que contiene el texto, sin distinguir mayúsculas, no llama al cliente', async () => {
+    const c = client(ticketJson, 'IN_CLOUD');
+    const r = await runTask(c, 'generate_ticket', { ...ticket, topic: 'repaso de sofía' }, { ...cloud, forbiddenTexts: ['Sofía'] });
+    expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', ms: 0 });
+    expect(c.generate).not.toHaveBeenCalled();
+  });
+  it('detail nombra el campo que coincidió y nunca el texto', async () => {
+    const r = await runTask(client(ticketJson, 'IN_CLOUD'), 'generate_ticket', ticket, { ...cloud, forbiddenTexts: ['SOFÍA'] });
+    expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.topic' });
+    expect(r.ok ? '' : r.detail.toLowerCase()).not.toContain('sofía');
+  });
+  it('también mira el texto del usuario', async () => {
+    const c = client(ticketJson, 'IN_CLOUD');
+    const r = await runTask(c, 'generate_ticket', ticket, { ...cloud, forbiddenTexts: ['Number of questions'] });
+    expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en userText' });
+    expect(c.generate).not.toHaveBeenCalled();
+  });
+  it('mira el JSON de la entrada, también lo que no es texto', async () => {
+    const c = client('{"answers":[]}', 'IN_CLOUD');
+    const view: ReadBoxesViewInput = { language: 'es', boxes: [{ n: 123, type: 'integer' }] };
+    const r = await runTask(c, 'read_boxes_view', view, { ...cloud, forbiddenTexts: ['123'] });
+    expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input' });
+    expect(c.generate).not.toHaveBeenCalled();
+  });
+  it('la ruta on_device no se bloquea', async () => {
+    const c = client('{"text":"48"}', 'ON_DEVICE');
+    const r = await runTask(c, 'read_box', input, { route: 'on_device', forbiddenTexts: ['integer'] });
+    expect(r).toMatchObject({ ok: true });
+    expect(c.generate).toHaveBeenCalledTimes(1);
+  });
+  it('los textos de menos de 3 caracteres se ignoran, también con espacios alrededor', async () => {
+    const c = client(ticketJson, 'IN_CLOUD');
+    const r = await runTask(c, 'generate_ticket', ticket, { ...cloud, forbiddenTexts: ['So', ' de ', '', '5'] });
+    expect(r).toMatchObject({ ok: true, model: 'gemini-3.5-flash-lite' });
+    expect(c.generate).toHaveBeenCalledTimes(1);
+  });
+  it('un nombre completo no coincide con una palabra que solo contiene su primera parte', async () => {
+    const c = client(ticketJson, 'IN_CLOUD');
+    const r = await runTask(c, 'generate_ticket', { ...ticket, topic: 'available benefit' }, { ...cloud, forbiddenTexts: ['Ava M.', 'Ben T.'] });
+    expect(r).toMatchObject({ ok: true });
+  });
+  it('sin forbiddenTexts la llamada sale', async () => {
+    const r = await runTask(client(ticketJson, 'IN_CLOUD'), 'generate_ticket', ticket, cloud);
+    expect(r).toMatchObject({ ok: true, json: { questions: [], misconceptions: [], errorMap: [] }, source: 'IN_CLOUD' });
+  });
+  it('generate_ticket no va por el dispositivo', async () => {
+    const c = client(ticketJson, 'ON_DEVICE');
+    const r = await runTask(c, 'generate_ticket', ticket, { route: 'on_device' });
+    expect(r).toMatchObject({ ok: false, failure: 'route_not_allowed' });
+    expect(c.generate).not.toHaveBeenCalled();
+  });
 });

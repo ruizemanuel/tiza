@@ -1,8 +1,9 @@
 import type { AnswerType } from '../answers/types';
+import { ANSWER_TYPES, PROMPT_MAX_CHARS } from '../tickets/types';
 
 export type PrivacyClass = 'imagen_anonima' | 'texto_anonimo' | 'individual';
 export type Route = 'on_device' | 'cloud';
-export type TaskId = 'read_box' | 'read_boxes_view' | 'arbitrate_box';
+export type TaskId = 'read_box' | 'read_boxes_view' | 'arbitrate_box' | 'generate_ticket';
 export type JsonSchema = Record<string, unknown>;
 
 export interface ReadBoxInput {
@@ -18,6 +19,28 @@ export interface ReadBoxesViewInput {
 }
 export interface ReadBoxesViewOutput {
   answers: { box: number; text: string }[];
+}
+
+/** Lo que la nube recibe para escribir un ticket: del curso, solo el grado y el idioma; nunca un alumno. */
+export interface GenerateTicketInput {
+  topic: string;
+  grade: string;
+  language: 'es' | 'en';
+  questionCount: 4 | 5;
+}
+/** El ticket tal como lo escribe el modelo. `answer` es la clave; `question`, el número de la pregunta desde 1. */
+export interface GenerateTicketOutput {
+  questions: { prompt: string; type: string; answer: string; acceptEquivalentFractions: boolean }[];
+  misconceptions: { id: string; name: string; explanation: string; hint: string }[];
+  errorMap: { question: number; answer: string; misconceptionId: string }[];
+}
+
+/** La entrada y la salida de cada tarea. */
+export interface TaskIO {
+  read_box: [ReadBoxInput, ReadBoxOutput];
+  read_boxes_view: [ReadBoxesViewInput, ReadBoxesViewOutput];
+  arbitrate_box: [ReadBoxInput, ReadBoxOutput];
+  generate_ticket: [GenerateTicketInput, GenerateTicketOutput];
 }
 
 export interface TaskDef<I, O> {
@@ -99,11 +122,127 @@ function parseReadBoxesView(json: object): ReadBoxesViewOutput | null {
   return wellFormed ? (json as ReadBoxesViewOutput) : null;
 }
 
-export const TASKS: {
-  read_box: TaskDef<ReadBoxInput, ReadBoxOutput>;
-  read_boxes_view: TaskDef<ReadBoxesViewInput, ReadBoxesViewOutput>;
-  arbitrate_box: TaskDef<ReadBoxInput, ReadBoxOutput>;
-} = {
+// ---------------------------------------------------------------------------------------------------------------
+// Escribir un ticket
+
+const TICKET_SYSTEM =
+  'You write short exit tickets for math teachers of grades 4 to 8. An exit ticket has a few quick questions that ' +
+  'students answer on paper at the end of a lesson, so the teacher sees what the class understood and which ' +
+  'misconceptions to reteach. Answer only with JSON that follows the schema.';
+
+/** Una línea por tipo de respuesta; van en el orden de ANSWER_TYPES. */
+const TYPE_LINES: Record<AnswerType, string> = {
+  integer: 'a whole number, such as 12 or -3.',
+  decimal: 'a decimal number, such as 0.75 or 2.5.',
+  fraction:
+    'a fraction or a mixed number, such as 3/4 or 1 1/2. Set acceptEquivalentFractions to true when an equivalent fraction, such as 6/8 for 3/4, also counts as correct; for every other type it is false.',
+  percent: 'a percentage, such as 25%.',
+  choice: 'one letter from A to D; the prompt itself lists the four options.',
+  word: 'one word, with no spaces or digits.',
+};
+
+const LANGUAGE_NAMES: Record<GenerateTicketInput['language'], string> = { es: 'Spanish', en: 'English' };
+
+function generateTicketText(input: GenerateTicketInput): string {
+  const language = LANGUAGE_NAMES[input.language];
+  return [
+    'Write an exit ticket.',
+    `Topic: ${input.topic}`,
+    `Grade: ${input.grade}`,
+    `Language: ${language}`,
+    `Number of questions: ${input.questionCount}`,
+    '',
+    'Each question has one of these answer types:',
+    ...ANSWER_TYPES.map((type) => `- ${type}: ${TYPE_LINES[type]}`),
+    '',
+    'Rules:',
+    `- Each question is answered with a single short value of its type, and its prompt is at most ${PROMPT_MAX_CHARS} characters long. The answer field holds the correct answer.`,
+    '- List from 2 to 6 misconceptions, most frequent first. Each has a short id (such as m1), a short name, a one-line explanation and a hint to reteach it.',
+    '- For each question, give from 1 to 3 predictable wrong answers in errorMap, each linked to one misconception by its id. Questions are numbered from 1, in order. A wrong answer is never the correct answer.',
+    `- Write all the content in ${language}, the language of the class.`,
+  ].join('\n');
+}
+
+const STRING = { type: 'string' } as const;
+
+/**
+ * `questions` lleva exactamente `questionCount` elementos, y `type`, uno de los seis tipos: la nube respeta `enum`,
+ * `minItems` y `maxItems` (docs/validaciones-arranque.md). Los valores los revisa después parseTicketContent.
+ */
+function generateTicketSchema(input: GenerateTicketInput): JsonSchema {
+  const count = input.questionCount;
+  const positions = Array.from({ length: count }, (_, i) => i + 1);
+  return {
+    type: 'object',
+    properties: {
+      questions: {
+        type: 'array',
+        minItems: count,
+        maxItems: count,
+        items: {
+          type: 'object',
+          properties: {
+            prompt: STRING,
+            type: { type: 'string', enum: [...ANSWER_TYPES] },
+            answer: STRING,
+            acceptEquivalentFractions: { type: 'boolean' },
+          },
+          required: ['prompt', 'type', 'answer', 'acceptEquivalentFractions'],
+        },
+      },
+      misconceptions: {
+        type: 'array',
+        minItems: 2,
+        maxItems: 6,
+        items: {
+          type: 'object',
+          properties: { id: STRING, name: STRING, explanation: STRING, hint: STRING },
+          required: ['id', 'name', 'explanation', 'hint'],
+        },
+      },
+      errorMap: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { question: { type: 'integer', enum: positions }, answer: STRING, misconceptionId: STRING },
+          required: ['question', 'answer', 'misconceptionId'],
+        },
+      },
+    },
+    required: ['questions', 'misconceptions', 'errorMap'],
+  };
+}
+
+type Shape = Record<string, 'string' | 'boolean' | 'integer'>;
+
+/** Un arreglo de objetos con cada campo de `shape` de su tipo. Admite claves de más. */
+function arrayOf(value: unknown, shape: Shape): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item: unknown) =>
+        typeof item === 'object' &&
+        item !== null &&
+        Object.entries(shape).every(([field, kind]) => {
+          const v = (item as Record<string, unknown>)[field];
+          return kind === 'integer' ? Number.isInteger(v) : typeof v === kind;
+        }),
+    )
+  );
+}
+
+function parseGenerateTicket(json: object): GenerateTicketOutput | null {
+  const out = json as Record<string, unknown>;
+  const ok =
+    arrayOf(out.questions, { prompt: 'string', type: 'string', answer: 'string', acceptEquivalentFractions: 'boolean' }) &&
+    arrayOf(out.misconceptions, { id: 'string', name: 'string', explanation: 'string', hint: 'string' }) &&
+    arrayOf(out.errorMap, { question: 'integer', answer: 'string', misconceptionId: 'string' });
+  return ok ? (json as GenerateTicketOutput) : null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+
+export const TASKS: { [K in TaskId]: TaskDef<TaskIO[K][0], TaskIO[K][1]> } = {
   read_box: {
     id: 'read_box',
     privacy: 'imagen_anonima',
@@ -138,6 +277,16 @@ export const TASKS: {
     schema: readBoxSchema,
     inputLanguages,
     parseOutput: parseReadBox,
+  },
+  generate_ticket: {
+    id: 'generate_ticket',
+    privacy: 'texto_anonimo',
+    allowedRoutes: ['cloud'],
+    system: TICKET_SYSTEM,
+    userText: generateTicketText,
+    schema: generateTicketSchema,
+    inputLanguages,
+    parseOutput: parseGenerateTicket,
   },
 };
 

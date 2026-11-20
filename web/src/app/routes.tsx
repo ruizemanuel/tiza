@@ -7,6 +7,8 @@ import { Home } from './pages/Home';
 import { NewClass } from './pages/NewClass';
 import { Settings } from './pages/Settings';
 import { SignIn } from './pages/SignIn';
+import { TicketEdit } from './pages/TicketEdit';
+import { TicketNew } from './pages/TicketNew';
 import { RequireUser } from './RequireUser';
 import { TicketLayout } from './TicketLayout';
 
@@ -38,10 +40,10 @@ export function AppRoutes() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/class/new" element={<NewClass />} />
         <Route path="/class/:classId" element={<ClassPage />} />
-        <Route path="/ticket/new" element={<Placeholder title="page.ticketNew" />} />
+        <Route path="/ticket/new" element={<TicketNew />} />
         <Route path="/ticket/:ticketId" element={<TicketLayout />}>
           <Route index element={<Navigate to="edit" replace />} />
-          <Route path="edit" element={<TicketPlaceholder title="ticket.page.edit" />} />
+          <Route path="edit" element={<TicketEdit />} />
           <Route path="print" element={<TicketPlaceholder title="ticket.page.print" />} />
           <Route path="capture" element={<TicketPlaceholder title="ticket.page.capture" />} />
           <Route path="read" element={<TicketPlaceholder title="ticket.page.read" />} />

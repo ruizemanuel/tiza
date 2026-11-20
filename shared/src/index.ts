@@ -69,6 +69,8 @@ export { MAX_RESIDUAL_MM, matchSlip } from './layout/matchSlip';
 export type { QrMatrix, QrMatrixFn, SlipContent } from './layout/slipSvg';
 export { renderPageSvg, renderSlipSvg } from './layout/slipSvg';
 export type {
+  GenerateTicketInput,
+  GenerateTicketOutput,
   JsonSchema,
   PrivacyClass,
   ReadBoxInput,
@@ -78,5 +80,6 @@ export type {
   Route,
   TaskDef,
   TaskId,
+  TaskIO,
 } from './tasks/registry';
 export { RouteNotAllowedError, TASKS, assertRouteAllowed } from './tasks/registry';

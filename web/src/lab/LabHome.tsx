@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import type { ReadBoxInput, ReadBoxOutput } from '@tiza/shared';
+import type { ReadBoxOutput } from '@tiza/shared';
 import { CLOUD_MODELS, runTask } from '../ai/runTask';
 import type { TaskResult } from '../ai/runTask';
 import probeBoxUrl from './assets/probe-box.png';
@@ -15,7 +15,7 @@ type Probe =
 async function probeCloud(): Promise<TaskResult<ReadBoxOutput>> {
   const { createFirebaseModelClient } = await import('../ai/firebaseModelClient');
   const image = await (await fetch(probeBoxUrl)).blob();
-  return runTask<ReadBoxInput, ReadBoxOutput>(
+  return runTask(
     createFirebaseModelClient(),
     'read_box',
     { type: 'integer', language: 'es' },

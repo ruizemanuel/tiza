@@ -2,7 +2,6 @@ import {
   ON_DEVICE_MODEL,
   type AnswerType,
   type ReadBoxInput,
-  type ReadBoxOutput,
   type ReadBoxesViewInput,
   type ReadBoxesViewOutput,
   type ReaderRole,
@@ -112,7 +111,7 @@ export async function readPerBox(
   const run: RoleRun = { readings: new Map(), failures: [] };
   for (const box of slip.boxes.filter((b) => boxes.includes(b.n))) {
     const input: ReadBoxInput = { type: box.type, language: slip.language };
-    const r = await runTask<ReadBoxInput, ReadBoxOutput>(client, 'read_box', input, { route: 'on_device', image: box.image });
+    const r = await runTask(client, 'read_box', input, { route: 'on_device', image: box.image });
     if (r.ok) run.readings.set(box.n, reading(READER_IDS.localPerBox, 'per_box', r, r.json.text, now()));
     else run.failures.push(readerFailure(READER_IDS.localPerBox, ON_DEVICE_MODEL, r, now(), box.n));
   }
@@ -144,7 +143,7 @@ export async function readView(
 
   const input: ReadBoxesViewInput = { boxes: ordered.map((b, i) => ({ n: i + 1, type: b.type })), language: slip.language };
   const image = reversed ? slip.boxesViewReversed : slip.boxesView;
-  const r = await runTask<ReadBoxesViewInput, ReadBoxesViewOutput>(client, 'read_boxes_view', input, { ...via, image });
+  const r = await runTask(client, 'read_boxes_view', input, { ...via, image });
   if (!r.ok) {
     run.failures.push(readerFailure(role, asked, r, now()));
     return run;
@@ -168,7 +167,7 @@ export async function arbitrateBox(
   now: () => number = Date.now,
 ): Promise<ArbiterResult> {
   const input: ReadBoxInput = { type: box.type, language };
-  const r = await runTask<ReadBoxInput, ReadBoxOutput>(client, 'arbitrate_box', input, { route: 'cloud', cloudModel: model, image: box.image });
+  const r = await runTask(client, 'arbitrate_box', input, { route: 'cloud', cloudModel: model, image: box.image });
   if (!r.ok) return { ok: false, failure: readerFailure(READER_IDS.arbiter, model, r, now(), box.n) };
   return { ok: true, reading: reading(READER_IDS.arbiter, 'arbiter', r, r.json.text, now()) };
 }

@@ -18,7 +18,8 @@ const h = vi.hoisted(() => ({
   stored: new Map<string, Partial<SettingsDoc>>(),
   writes: [] as [string, Partial<SettingsDoc>][],
   writeErrCb: null as null | ((e: unknown) => void),
-  ticketCb: null as null | ((t: unknown) => void),
+  ticket: undefined as unknown,
+  ticketCbs: new Set<(t: unknown) => void>(),
   ticketIds: [] as string[],
   heartbeats: [] as string[],
   nextGoogleUser: null as TizaUser | null,
@@ -70,10 +71,12 @@ vi.mock('../src/data/repo', () => ({
     cb([]);
     return () => {};
   },
+  // Como Firestore: cada escucha recibe lo último que hay (si hay algo) y después cada lectura nueva.
   subscribeTicket: (_uid: string, ticketId: string, cb: (t: unknown) => void) => {
     h.ticketIds.push(ticketId);
-    h.ticketCb = cb;
-    return () => {};
+    h.ticketCbs.add(cb);
+    if (h.ticket !== undefined) cb(h.ticket);
+    return () => h.ticketCbs.delete(cb);
   },
 }));
 
@@ -98,6 +101,14 @@ function start(path: string) {
 
 const where = () => screen.getByTestId('where').textContent;
 
+/** Llega una lectura nueva del ticket, a todas las escuchas. */
+function deliverTicket(ticket: unknown) {
+  h.ticket = ticket;
+  act(() => {
+    for (const cb of [...h.ticketCbs]) cb(ticket);
+  });
+}
+
 /** Llega la primera lectura (o una nueva) de los ajustes guardados del usuario. */
 function deliverSettings(uid: string, doc: Partial<SettingsDoc> | null) {
   if (doc) h.stored.set(uid, doc);
@@ -117,6 +128,8 @@ beforeEach(() => {
   h.settingsCbs.clear();
   h.stored.clear();
   h.writes = [];
+  h.ticket = undefined;
+  h.ticketCbs.clear();
   h.ticketIds = [];
   h.heartbeats = [];
   setNavigator('language', 'en-US');
@@ -222,12 +235,12 @@ describe('rutas', () => {
   it('pestañas del ticket: un borrador muestra solo edit, uno aprobado todas', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/ticket/ABCD1234');
-    act(() => h.ticketCb?.({ topic: 'Fractions', grade: '5', status: 'draft' }));
+    deliverTicket({ topic: 'Fractions', grade: '5', status: 'draft' });
     expect(where()).toBe('/ticket/ABCD1234/edit');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Fractions');
     const tabs = () => [...document.querySelectorAll('.tz-tabs a')];
     expect(tabs().map((a) => a.textContent)).toEqual(['Edit']);
-    act(() => h.ticketCb?.({ topic: 'Fractions', grade: '5', status: 'approved' }));
+    deliverTicket({ topic: 'Fractions', grade: '5', status: 'approved' });
     expect(tabs().map((a) => a.textContent)).toEqual(['Edit', 'Print', 'Capture', 'Read', 'Review', 'Results', 'Act']);
     fireEvent.click(tabs()[4]);
     expect(where()).toBe('/ticket/ABCD1234/review');
