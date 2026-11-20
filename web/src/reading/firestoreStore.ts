@@ -11,7 +11,8 @@ import type { QueueSlip, ReadingStore } from './store';
  * funciones puras (queueSlip, readingOpen); acá solo se juntan las suscripciones del repositorio.
  *
  * - La cola: los cursos del usuario → los tickets aprobados de cada curso → las tiras y los lotes de lecturas de cada
- *   ticket. Cada cambio de cualquiera vuelve a armar la cola entera.
+ *   ticket. Cada cambio de cualquiera vuelve a armar la cola entera. Un ticket entra recién cuando sus dos oyentes (tiras
+ *   y lecturas) avisaron una vez: si no, una tira leída hace tiempo aparecería sin sus lecturas y se volvería a leer.
  * - Mientras a una tira le puede faltar una lectura (readingOpen), queda un oyente sobre `slipImages/{id}`: así la
  *   caché sin conexión tiene las imágenes de las tiras por leer (spec §6.4), y `loadImages` las toma de ahí.
  * - Con `demo`, cada llamada de nube cuenta en `meta/usage` del día local del equipo, hasta `limit`.
@@ -58,7 +59,8 @@ export function createFirestoreStore(uid: string, deviceId: string, opts: Firest
     subscribeQueue(cb) {
       let active = true;
       const classFeeds = new Map<string, { stop: () => void; approved: Map<string, TicketDoc> }>();
-      const ticketFeeds = new Map<string, { stop: () => void; slips: SlipEntry[]; batches: ReadingBatchDoc[] }>();
+      // null: el oyente todavía no avisó.
+      const ticketFeeds = new Map<string, { stop: () => void; slips: SlipEntry[] | null; batches: ReadingBatchDoc[] | null }>();
 
       const emit = () => {
         if (!active) return;
@@ -66,7 +68,8 @@ export function createFirestoreStore(uid: string, deviceId: string, opts: Firest
         for (const { approved } of classFeeds.values()) {
           for (const [ticketId, ticket] of approved) {
             const feed = ticketFeeds.get(ticketId);
-            if (feed) for (const s of feed.slips) queue.push(queueSlip(s.id, s.doc, ticket, feed.batches));
+            if (!feed?.slips || !feed.batches) continue;
+            for (const s of feed.slips) queue.push(queueSlip(s.id, s.doc, ticket, feed.batches));
           }
         }
         watchImages(queue);
@@ -83,7 +86,7 @@ export function createFirestoreStore(uid: string, deviceId: string, opts: Firest
         }
         for (const id of wanted) {
           if (ticketFeeds.has(id)) continue;
-          const feed = { stop: () => {}, slips: [] as SlipEntry[], batches: [] as ReadingBatchDoc[] };
+          const feed = { stop: () => {}, slips: null as SlipEntry[] | null, batches: null as ReadingBatchDoc[] | null };
           const stopSlips = subscribeSlips(uid, id, (slips) => {
             feed.slips = slips;
             emit();

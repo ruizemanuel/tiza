@@ -125,6 +125,7 @@ class MemoryStore implements ReadingStore {
   countFails = false;
   forcedClaim: ((slipId: string) => ClaimResult | undefined) | null = null;
   onAppend: ((batch: ReadingBatchDoc) => void) | null = null;
+  onClaim: ((slipId: string) => void) | null = null;
   private listeners = new Set<(slips: QueueSlip[]) => void>();
   private readonly deviceId: string;
   readonly events: string[];
@@ -182,6 +183,7 @@ class MemoryStore implements ReadingStore {
 
   async claim(slipId: string, captureId: string, now: number): Promise<ClaimResult> {
     this.events.push(`claim ${slipId}`);
+    this.onClaim?.(slipId);
     const slip = this.slips.get(slipId);
     let result = this.forcedClaim?.(slipId);
     if (result === undefined) {
@@ -704,6 +706,65 @@ describe('startEngine', () => {
     h.engine.stop();
     await h.clock.run(10_000);
     expect(h.calls).toHaveLength(0);
+  });
+
+  /** Lo que pasó desde que se llamó a stop(). */
+  async function stopAt(h: ReturnType<typeof setup>, ms: number): Promise<string[]> {
+    await h.clock.run(ms);
+    const mark = h.events.length;
+    h.engine.stop();
+    await h.clock.run(200_000);
+    return h.events.slice(mark);
+  }
+
+  it.each([
+    ['de nube', CLOUD_ROUTING, 'cloud:boxes_view'],
+    ['local', LOCAL_ROUTING, 'nano:per_box'],
+  ] as const)('stop durante una llamada %s en curso: ni lote ni saveAttempts después, y el reclamo se suelta', async (_what, routing, role) => {
+    // La primera llamada tarda 10 s; el motor se para a los 5 s.
+    const h = setup({ routing, reply: async (c, ctx) => (c.role === role && ctx.calls.length === 1 ? ctx.clock.sleep(10_000).then(() => VALUES) : VALUES) });
+    const after = await stopAt(h, 5_000);
+    expect(h.calls).toHaveLength(1);
+    expect(after.filter((e) => /^(append|save|call)/.test(e))).toEqual([]);
+    expect(after).toContain(`release ${h.id}`);
+    expect(h.store.batches).toHaveLength(0);
+    expect(h.store.saves).toHaveLength(0);
+  });
+
+  it('stop durante la espera del pacer: ni llamada ni saveAttempts, y el reclamo se suelta', async () => {
+    // La tira 2 espera 4 s para su primera llamada (el mismo modelo que la tira 1); el motor se para a los 2 s.
+    const h = setup({ slips: [slipDoc(1), slipDoc(2)] });
+    const after = await stopAt(h, 2_000);
+    expect(h.calls.every((c) => c.seat === 1)).toBe(true);
+    expect(after.filter((e) => /^(append|save|call)/.test(e))).toEqual([]);
+    expect(after).toContain('release TCKT0001-2');
+    expect(h.store.saves.map((s) => s.slipId)).toEqual(['TCKT0001-1']);
+  });
+
+  it('las lecturas que resuelven la tira llegan entre el plan y el reclamo: ninguna llamada para esa tira', async () => {
+    const other = (readerId: 'cloud:boxes_view' | 'cloud:boxes_view_reversed', model: string): ReadingBatchDoc => ({
+      ticketId: TICKET,
+      seat: 1,
+      captureId: 'cap-1',
+      deviceId: 'dev-b',
+      readings: VALUES.map((raw, i) => ({ box: i + 1, readerId, kind: 'boxes_view', source: 'IN_CLOUD', model, raw, ms: 900, at: T0 - 5000 })),
+    });
+    const h = setup({
+      prepare: (store) => {
+        // La cola todavía estaba cargando: los lotes de esta tira llegan mientras el reclamo va al servidor.
+        store.onClaim = () => {
+          store.onClaim = null;
+          void store.append(other('cloud:boxes_view', M35));
+          void store.append(other('cloud:boxes_view_reversed', M31));
+        };
+      },
+    });
+    await h.clock.run(10_000);
+    expect(h.calls).toHaveLength(0);
+    expect(h.store.claims).toHaveLength(1);
+    expect(h.store.saves).toHaveLength(0);
+    expect(h.events.at(-1)).toBe(`release ${h.id}`);
+    expect(statuses(h.states())).toEqual(accepted);
   });
 });
 

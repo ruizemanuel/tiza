@@ -159,21 +159,25 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     return withState(q, readings, mergeLogs(storedAttempts(q.slip).log, mine.log));
   }
 
-  function survey(now: number): Slot[] {
+  /** El plan de una tira de la cola, con la configuración y la conexión del momento. */
+  function planOne(source: QueueSlip, now: number): Slot {
     const cfg = deps.config();
     const routing = routingNow();
-    const policy = { arbiterAutoAccept: cfg.arbiterAutoAccept };
+    const q = withWritten(source);
+    const decision = chooseRecipe({ ...routing, forceCloud: deps.forceCloud(source.id) });
+    const { states, plan } = slipStates(q, decision, cfg.models, { arbiterAutoAccept: cfg.arbiterAutoAccept }, routing.online, now);
+    // Demo: con la lectura grabada ya agregada, la tira no vuelve a la nube.
+    const recorded = q.readings.some((r) => r.source === 'RECORDED');
+    const calls = recorded ? plan.calls.filter((c) => !isCloud(c.role)) : plan.calls;
+    const done = calls.length === 0 && plan.wakeAt === null && !states.some((s) => s.status === 'pending');
+    return { source, q, decision, calls, wakeAt: plan.wakeAt, done };
+  }
+
+  function survey(now: number): Slot[] {
     const slots: Slot[] = [];
     for (const source of latest) {
       try {
-        const q = withWritten(source);
-        const decision = chooseRecipe({ ...routing, forceCloud: deps.forceCloud(source.id) });
-        const { states, plan } = slipStates(q, decision, cfg.models, policy, routing.online, now);
-        // Demo: con la lectura grabada ya agregada, la tira no vuelve a la nube.
-        const recorded = q.readings.some((r) => r.source === 'RECORDED');
-        const calls = recorded ? plan.calls.filter((c) => !isCloud(c.role)) : plan.calls;
-        const done = calls.length === 0 && plan.wakeAt === null && !states.some((s) => s.status === 'pending');
-        slots.push({ source, q, decision, calls, wakeAt: plan.wakeAt, done });
+        slots.push(planOne(source, now));
       } catch (error) {
         console.error(`motor de lectura: no se pudo planear la tira ${source.id}`, error);
       }
@@ -281,7 +285,10 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     }
   }
 
-  /** Hace las llamadas del plan de la tira y guarda el registro. Con otra captura en la cola, abandona sin escribir. */
+  /**
+   * Hace las llamadas del plan de la tira y guarda el registro. Con otra captura en la cola, o con el motor parado,
+   * abandona sin escribir nada más: después de stop() la cola ya no avisa, así que no se sabría si la captura cambió.
+   */
   async function readNow(slot: Slot, toRead: SlipToRead): Promise<void> {
     const { q, decision } = slot;
     const { id } = q;
@@ -307,24 +314,28 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       remembered.log = log;
     };
 
+    const abandoned = () => stopped || !isCurrent();
+
     for (const call of units(slot.calls)) {
       const cloud = isCloud(call.role);
       if (cloud && recorded) continue;
-      if (stopped) break;
-      if (!isCurrent()) return;
+      if (abandoned()) return;
       if (cloud) {
         // El docente pudo pasar a "Solo mis dispositivos", o el interruptor se apagó: se deja la tira sin registrar.
         if (!cloudAllowed()) break;
         await pace(call.model);
-        if (!isCurrent()) return;
-        if (!cloudAllowed() || stopped) break;
+        if (abandoned()) return;
+        if (!cloudAllowed()) break;
       }
       const outcome = (cloud ? await cloudBudget() : null) ?? (await invoke(call, toRead));
-      if (!isCurrent()) return;
+      if (abandoned()) return;
 
       const key = attemptKey(call.role, call.boxes[0]);
       if (outcome.ok) {
-        if (outcome.readings.length > 0) await add({ ticketId, seat, captureId, deviceId: deps.deviceId, readings: outcome.readings });
+        if (outcome.readings.length > 0) {
+          await add({ ticketId, seat, captureId, deviceId: deps.deviceId, readings: outcome.readings });
+          if (abandoned()) return;
+        }
         note(key, { ok: true }, call.model);
         if (!cloud && outcome.readings.length > 0) notify('onLocalSuccess');
         continue;
@@ -339,12 +350,13 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
         const batch = recordedBatch(deps.recorded, q.slip, deps.deviceId, clock.now());
         if (batch) {
           await add(batch);
+          if (abandoned()) return;
           recorded = true;
         }
       }
     }
 
-    if (!isCurrent()) return;
+    if (abandoned()) return;
     const cfg = deps.config();
     const routing = routingNow();
     const last = slipStates(withState(q, readings, log), decision, cfg.models, { arbiterAutoAccept: cfg.arbiterAutoAccept }, routing.online, clock.now());
@@ -374,12 +386,20 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
         claimed = result === 'claimed';
         if (claimed) lease = keepClaim(id);
       }
+      if (stopped) return false;
       const toRead = await imagesFor(slot.q);
+      if (stopped) return false;
       if (!toRead) {
         skips.set(id, { unchanged: changeKey(slot.source) });
         return false;
       }
-      await readNow(slot, toRead);
+      // Mientras el reclamo iba al servidor pudo llegar más de la tira (sus lecturas, si la cola estaba cargando):
+      // se lee con el plan de la cola de ahora. Con otra captura o sin llamadas pendientes, se suelta y se sigue.
+      const source = current(id);
+      if (!source || source.slip.captureId !== captureId) return false;
+      const fresh = planOne(source, clock.now());
+      if (fresh.calls.length === 0) return false;
+      await readNow(fresh, toRead);
       return true;
     } catch (error) {
       console.error(`motor de lectura: falló la tira ${id}`, error);
