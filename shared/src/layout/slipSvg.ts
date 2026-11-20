@@ -20,8 +20,10 @@ const CUT_STROKE = 0.2;            // mm
 const LABEL_SIZE = 3.5;            // mm; entra en los 4 mm sobre labelY
 
 /*
- * El encabezado, en mm desde el borde de arriba de `layout.header`. Los presupuestos van en puntos de código: en Arial,
- * 40 letras de un título común en negrita de 4,5 mm miden menos de 100 mm, y 36 de un nombre de 3,5 mm, menos de 70.
+ * El encabezado, en mm desde el borde de arriba de `layout.header`. Los presupuestos van en puntos de código. En Arial,
+ * 40 letras de un título común en negrita de 4,5 mm miden unos 90 mm de los 100 de la columna, y 36 de un nombre común
+ * de 3,5 mm, unos 63 de los 70; en mayúsculas pasan (un nombre de 36 mide unos 79 mm). Por eso la segunda línea del
+ * título, el curso y el nombre, además, se recortan hasta que su ancho estimado entra en la columna (`fit`).
  */
 const SEAT_COLUMN = 70;            // columna derecha: N.º y nombre; la izquierda es el resto
 const TITLE = { size: 4.5, baselines: [4.8, 9.6], maxChars: 40 } as const;
@@ -30,6 +32,21 @@ const SEAT = { size: 8, baseline: 7.5 } as const;
 const NAME = { size: 3.5, baseline: 12.5, maxChars: 36 } as const;
 const QUESTION_MAX_CHARS = 84;     // con su "1) "; el enunciado de un ticket tiene hasta 80 (PROMPT_MAX_CHARS)
 const ELLIPSIS = '…';
+
+/*
+ * Avances de Arial (los mismos de Helvetica y Liberation Sans) en milésimas de em, normal y negrita, de las letras,
+ * los dígitos y la puntuación de nombres y títulos. Una letra con acento cuenta como su base. Cualquier otro carácter
+ * (`…` incluido) cuenta 1 em, que es el ancho de `…` y más que cualquier otro de la tabla.
+ */
+const ADVANCE_GROUPS: readonly (readonly [string, number, number])[] = [
+  ['ijl', 222, 278], ['ft', 278, 333], ['r', 333, 389], ['cksvxy', 500, 556], ['z', 500, 500], ['ae', 556, 556],
+  ['bdghnopqu', 556, 611], ['w', 722, 778], ['m', 833, 889],
+  ['I', 278, 278], ['J', 500, 556], ['L', 556, 611], ['FTZ', 611, 611], ['EPSVXY', 667, 667], ['ABK', 667, 722],
+  ['CDHNRU', 722, 722], ['GOQ', 778, 778], ['M', 833, 833], ['W', 944, 944],
+  ['0123456789', 556, 556], [" .,/·'", 278, 278], [':;!', 278, 333], ['-()', 333, 333], ['º', 365, 365],
+  ['?', 556, 611], ['&', 667, 722],
+];
+const ADVANCES = new Map(ADVANCE_GROUPS.flatMap(([chars, regular, bold]) => Array.from(chars, (ch) => [ch, [regular, bold]] as const)));
 const SEAT_LABEL: Record<SlipContent['language'], string> = { es: 'N.º', en: 'No.' };
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FONT = 'Arial, Helvetica, sans-serif';
@@ -54,24 +71,51 @@ function oneLine(s: string): string {
   return s.trim().replace(/\s+/g, ' ');
 }
 
+/** Los primeros `n` puntos de código en total: el texto entero si entra, si no su comienzo terminado en `…`. */
+function cut(cps: readonly string[], n: number): string {
+  return n >= cps.length ? cps.join('') : cps.slice(0, n - 1).join('').trimEnd() + ELLIPSIS;
+}
+
 /** Hasta `max` puntos de código; si pasa, conserva el comienzo y termina en `…`. */
 function clamp(s: string, max: number): string {
+  return cut(Array.from(s), max);
+}
+
+/** Ancho estimado en mm de una línea en Arial, con los avances de la tabla. */
+function widthMm(s: string, size: number, bold: boolean): number {
+  let em = 0;
+  for (const ch of s) {
+    const advance = ADVANCES.get(ch) ?? ADVANCES.get(ch.normalize('NFD')[0]);
+    em += advance ? advance[bold ? 1 : 0] : 1000;
+  }
+  return (em / 1000) * size;
+}
+
+/**
+ * Como `clamp`, y si su ancho estimado pasa de `maxMm`, sigue recortando, siempre con `…`, hasta que entre: un texto
+ * alineado a la derecha conserva su comienzo y uno alineado a la izquierda no pierde su `…` en el recorte.
+ */
+function fit(s: string, maxChars: number, font: { size: number; bold?: boolean }, maxMm: number): string {
   const cps = Array.from(s);
-  return cps.length <= max ? s : cps.slice(0, max - 1).join('').trimEnd() + ELLIPSIS;
+  let n = Math.min(cps.length, maxChars);
+  while (n > 1 && widthMm(cut(cps, n), font.size, font.bold === true) > maxMm) n--;
+  return cut(cps, n);
 }
 
 /**
  * El título en una línea o en dos, cada una de hasta `TITLE.maxChars`. La primera se corta en el último espacio que
- * entra (una palabra más larga se corta donde llega); si el resto no entra en la segunda, esta termina en `…`.
+ * entra (una palabra más larga se corta donde llega); si el resto no entra en la segunda, en caracteres o en `maxMm`,
+ * esta termina en `…`.
  */
-function titleLines(title: string): string[] {
+function titleLines(title: string, maxMm: number): string[] {
   const t = oneLine(title);
   if (t === '') return [];
   const cps = Array.from(t);
   if (cps.length <= TITLE.maxChars) return [t];
   const space = cps.lastIndexOf(' ', TITLE.maxChars);
-  const cut = space > 0 ? space : TITLE.maxChars;
-  return [cps.slice(0, cut).join(''), clamp(cps.slice(cut).join('').trim(), TITLE.maxChars)];
+  const at = space > 0 ? space : TITLE.maxChars;
+  const rest = cps.slice(at).join('').trim();
+  return [cps.slice(0, at).join(''), fit(rest, TITLE.maxChars, { size: TITLE.size, bold: true }, maxMm)];
 }
 
 function text(x: number, y: number, size: number, value: string, attrs = ''): string {
@@ -115,16 +159,17 @@ function header(layout: SlipLayout, content: SlipContent): string {
   const { x, y, w, h } = layout.header;
   const leftW = w - SEAT_COLUMN;
   const end = ' text-anchor="end"';
-  const lines = titleLines(content.title);
+  const lines = titleLines(content.title, leftW);
   let left = lines.map((line, i) => text(0, TITLE.baselines[i], TITLE.size, line, ' data-zone="title" font-weight="bold"')).join('');
   if (present(content.className)) {
     const baseline = lines.length > 1 ? COURSE.baseline : COURSE.baselineUnderOneLine;
-    left += text(0, baseline, COURSE.size, oneLine(content.className), ' data-zone="class"');
+    left += text(0, baseline, COURSE.size, fit(oneLine(content.className), Infinity, COURSE, leftW), ' data-zone="class"');
   }
   const seat = `${SEAT_LABEL[content.language] ?? SEAT_LABEL.es} ${content.seat}`;
   let right = text(SEAT_COLUMN, SEAT.baseline, SEAT.size, seat, ` data-zone="seat"${end} font-weight="bold"`);
   if (present(content.studentLabel)) {
-    right += text(SEAT_COLUMN, NAME.baseline, NAME.size, clamp(oneLine(content.studentLabel), NAME.maxChars), ` data-zone="student"${end}`);
+    const name = fit(oneLine(content.studentLabel), NAME.maxChars, NAME, SEAT_COLUMN);
+    right += text(SEAT_COLUMN, NAME.baseline, NAME.size, name, ` data-zone="student"${end}`);
   }
   return '<g data-zone="header">'
     + clip({ x, y, w: leftW, h }, left)

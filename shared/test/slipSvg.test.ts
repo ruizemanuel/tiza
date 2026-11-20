@@ -52,6 +52,33 @@ function textNodes(svg: string): TextNode[] {
 
 const textsOf = (svg: string, zone: string) => textNodes(svg).filter((n) => n.zone === zone);
 
+/** Avances de Arial (los de Helvetica) en milésimas de em, de A a Z y de a a z, normal y negrita. */
+const AFM = {
+  regular: {
+    upper: [667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611],
+    lower: [556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500],
+  },
+  bold: {
+    upper: [722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611],
+    lower: [556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500],
+  },
+};
+
+/** Ancho en mm en Arial: letras por su base sin acento, dígitos 0,556 em, espacio, punto y coma 0,278 em, otro 1 em. */
+function arialMm(s: string, size: number, bold = false): number {
+  const t = bold ? AFM.bold : AFM.regular;
+  let em = 0;
+  for (const ch of s) {
+    const c = ch.normalize('NFD')[0];
+    if (c >= 'A' && c <= 'Z') em += t.upper[c.charCodeAt(0) - 65];
+    else if (c >= 'a' && c <= 'z') em += t.lower[c.charCodeAt(0) - 97];
+    else if (c >= '0' && c <= '9') em += 556;
+    else if (c === ' ' || c === '.' || c === ',') em += 278;
+    else em += 1000;
+  }
+  return (em / 1000) * size;
+}
+
 interface Drawn { tag: string; zone: string | undefined; box: Rect }
 
 function intersect(a: Rect, b: Rect): Rect | null {
@@ -253,7 +280,7 @@ it('el número dice "No." en inglés y "N.º" en español, en negrita de 8 mm co
   }
 });
 it('un título de 120 caracteres da dos líneas de 40 como mucho, cortadas en un espacio, y la segunda termina en …', () => {
-  const title = `${Array.from({ length: 17 }, (_, i) => `word${String(i).padStart(2, '0')}`).join(' ')}xx`;
+  const title = `${Array.from({ length: 17 }, (_, i) => `line${String(i).padStart(2, '0')}`).join(' ')}xx`;
   expect(chars(title)).toBe(120);
   const svg = renderSlipSvg(LAYOUT_T1, { ...base, title }, qr);
   const lines = textsOf(svg, 'title');
@@ -263,8 +290,8 @@ it('un título de 120 caracteres da dos líneas de 40 como mucho, cortadas en un
   expect(chars(first)).toBeLessThanOrEqual(40);
   expect(chars(second)).toBeLessThanOrEqual(40);
   expect(title.startsWith(`${first} `)).toBe(true); // corta en un espacio
-  expect(first).toBe('word00 word01 word02 word03 word04');
-  expect(second).toBe('word05 word06 word07 word08 word09 word…');
+  expect(first).toBe('line00 line01 line02 line03 line04');
+  expect(second).toBe('line05 line06 line07 line08 line09 line…');
   expect(second.endsWith('…')).toBe(true);
   expect(title.startsWith(`${first} ${second.slice(0, -1)}`)).toBe(true);
   // Con dos líneas de título, el curso baja a 13,4 mm, con letra de 3,2 mm.
@@ -283,8 +310,14 @@ it('un título de 41 a 80 caracteres va entero en dos líneas, sin …', () => {
   expect(lines).toEqual(['Adding and comparing fractions with', 'unlike denominators']);
 });
 it('una palabra de más de 40 caracteres se corta en el carácter 40', () => {
-  const lines = textsOf(renderSlipSvg(LAYOUT_T1, { ...base, title: 'T'.repeat(300) }, qr), 'title').map((n) => n.text);
-  expect(lines).toEqual(['T'.repeat(40), `${'T'.repeat(39)}…`]);
+  // Letras angostas: la segunda línea entra en los 100 mm con sus 40 caracteres.
+  const lines = textsOf(renderSlipSvg(LAYOUT_T1, { ...base, title: 'l'.repeat(300) }, qr), 'title').map((n) => n.text);
+  expect(lines).toEqual(['l'.repeat(40), `${'l'.repeat(39)}…`]);
+  // Con letras anchas, la primera se corta igual en el carácter 40 y la segunda se acorta hasta entrar.
+  const [first, second] = textsOf(renderSlipSvg(LAYOUT_T1, { ...base, title: 'T'.repeat(300) }, qr), 'title').map((n) => n.text);
+  expect(first).toBe('T'.repeat(40));
+  expect(second).toMatch(/^T+…$/);
+  expect(arialMm(second, 4.5, true)).toBeLessThanOrEqual(100);
 });
 it('un nombre de 60 caracteres conserva su comienzo y termina en …, con 36 caracteres como mucho', () => {
   const name = 'Maximiliano Alejandro Fernández Rodríguez de la Santa Trinid';
@@ -295,8 +328,9 @@ it('un nombre de 60 caracteres conserva su comienzo y termina en …, con 36 car
   expect(name.startsWith(label.text.slice(0, -1))).toBe(true);
   expect(label.text).toBe('Maximiliano Alejandro Fernández Rod…');
   expect([label.size, label.y]).toEqual([3.5, LAYOUT_T1.header.y + 12.5]);
-  // Uno de 36 entra entero.
-  const fits = 'S'.repeat(36);
+  // Uno común de 36 entra entero: mide unos 60 mm.
+  const fits = 'Maximiliano Alejandro Fernández Rodr';
+  expect(chars(fits)).toBe(36);
   expect(textsOf(renderSlipSvg(LAYOUT_T1, { ...base, studentLabel: fits }, qr), 'student').map((n) => n.text)).toEqual([fits]);
 });
 it('un enunciado que pasa de 84 caracteres con su "1) " termina en …', () => {
@@ -307,4 +341,39 @@ it('un enunciado que pasa de 84 caracteres con su "1) " termina en …', () => {
   expect(one).toBe(`1) ${fits}`);
   expect(chars(two)).toBe(84);
   expect(two).toBe(`2) ${'q'.repeat(80)}…`);
+});
+it('un nombre en mayúsculas que no entra en 70 mm se recorta hasta entrar, alineado a la derecha y con su comienzo', () => {
+  const names = [
+    'MAXIMILIANO ALEJANDRO FERNÁNDEZ RODRÍGUEZ', // 41: pasa de 36 y, con 36, mide unos 79 mm
+    'FERNÁNDEZ RODRÍGUEZ, MAXIMILIANO ALEJANDRO', // el apellido primero, como en muchas listas
+    'MARÍA FERNANDA GONZÁLEZ RUIZ WWW', // 32: entra en 36 caracteres pero no en 70 mm
+  ];
+  for (const name of names) {
+    const [label] = textsOf(renderSlipSvg(LAYOUT_T1, { ...base, studentLabel: name }, qr), 'student');
+    expect(label.tag, name).toContain('text-anchor="end"');
+    expect(label.text.endsWith('…'), label.text).toBe(true);
+    expect(name.startsWith(label.text.slice(0, -1)), label.text).toBe(true);
+    expect(chars(label.text)).toBeLessThanOrEqual(36);
+    expect(arialMm(label.text, 3.5), label.text).toBeLessThanOrEqual(70);
+    expect(arialMm(label.text, 3.5), label.text).toBeGreaterThan(62); // recorta lo justo: no más de 2 letras de sobra
+  }
+});
+it('un nombre corto o uno común de 36 caracteres salen igual que antes', () => {
+  const svg = renderSlipSvg(LAYOUT_T1, { ...base, studentLabel: 'Ava M.' }, qr);
+  expect(svg).toContain('<text data-zone="student" text-anchor="end" x="70" y="12.5" font-size="3.5">Ava M.</text>');
+  const caps = 'SOFÍA GONZÁLEZ'; // en mayúsculas, pero corto
+  expect(textsOf(renderSlipSvg(LAYOUT_T1, { ...base, studentLabel: caps }, qr), 'student').map((n) => n.text)).toEqual([caps]);
+});
+it('la segunda línea de un título ancho y un curso largo terminan en … dentro de los 100 mm de la columna', () => {
+  const title = 'MULTIPLICATION AND DIVISION WORD PROBLEMS WITH REMAINDERS AND MONEY FOR GRADE FIVE';
+  const svg = renderSlipSvg(LAYOUT_T1, { ...base, title, className: 'C'.repeat(300) }, qr);
+  const [, second] = textsOf(svg, 'title').map((n) => n.text);
+  expect(second.endsWith('…'), second).toBe(true);
+  expect(title.includes(second.slice(0, -1)), second).toBe(true);
+  expect(arialMm(second, 4.5, true), second).toBeLessThanOrEqual(100);
+  const [course] = textsOf(svg, 'class').map((n) => n.text);
+  expect(course).toMatch(/^C+…$/);
+  expect(arialMm(course, 3.2)).toBeLessThanOrEqual(100);
+  // Un curso común no cambia.
+  expect(textsOf(renderSlipSvg(LAYOUT_T1, base, qr), 'class').map((n) => n.text)).toEqual(['5.º B']);
 });
