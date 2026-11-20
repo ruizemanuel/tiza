@@ -23,7 +23,9 @@ function isFinitePoint(p: unknown): boolean {
 /** Pares mm → píxeles de las cuatro esquinas de un QR; null si no son 4 esquinas finitas. */
 function cornerPairs(layout: SlipLayout, d: QrDetection, corner: 'A' | 'B'): Correspondence[] | null {
   const corners: unknown = d.corners;
-  if (!Array.isArray(corners) || corners.length !== 4 || !corners.every(isFinitePoint)) return null;
+  if (!Array.isArray(corners) || corners.length !== 4) return null;
+  // Por índice y no con `every`, que saltea los huecos de un arreglo disperso.
+  for (let i = 0; i < 4; i++) if (!isFinitePoint(corners[i])) return null;
   return qrCorners(layout, corner).map((from, i) => ({ from, to: d.corners[i] }));
 }
 

@@ -12,6 +12,12 @@ const a17NaN = { ...a17, corners: [{ x: NaN, y: a17.corners[0].y }, ...a17.corne
 // Esquinas en otro orden: rotate(d, 1) da [TR, BR, BL, TL]; rotate(d, 2), [BR, BL, TL, TR].
 const rotate = (d: typeof a17, k: number) => ({ ...d, corners: d.corners.map((_, i) => d.corners[(i + k) % 4]) });
 const collapse = (d: typeof a17) => ({ ...d, corners: d.corners.map(() => ({ x: 500, y: 500 })) });
+// Un arreglo de 4 esquinas con huecos, que `every` saltea: solo están las de `keep`.
+const holes = (d: typeof a17, keep: number[]) => {
+  const corners: typeof a17.corners = new Array(4);
+  for (const i of keep) corners[i] = d.corners[i];
+  return { ...d, corners };
+};
 // El mismo ruido de 'tolera un píxel de ruido en las esquinas' (homography.test.ts), A y después B.
 const noise = [0.8, -0.6, 0.3, -0.9, 0.5, 0.7, -0.4, 0.2];
 const noisy = (d: typeof a17, first: number) =>
@@ -38,6 +44,8 @@ it.each([
   ['bad_geometry', [collapse(a17), b17]],
   ['bad_geometry', [a17, { text: b17.text }]],
   ['bad_geometry', [{ ...a17, corners: [null, ...a17.corners.slice(1)] }, b17]],
+  ['bad_geometry', [holes(a17, []), b17]],
+  ['bad_geometry', [a17, holes(b17, [0, 2, 3])]],
 ])('rechaza con %s', (reason, detections) => {
   expect(matchSlip(LAYOUT_T1, detections as never)).toEqual({ ok: false, reason });
 });
