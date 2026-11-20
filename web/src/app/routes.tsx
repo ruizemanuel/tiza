@@ -24,8 +24,9 @@ function TicketPlaceholder({ title }: { title: StringKey }) {
 
 /**
  * Las rutas del producto (Global Constraints). Fuera de /signin y /demo (la entrada de los jueces, que ingresa con la
- * cuenta anónima por su cuenta), todas piden un usuario. /lab/* no pasa por acá: la atiende main.tsx, sin ingreso.
- * `review?manual=1` es la carga a mano. Una ruta desconocida vuelve al inicio.
+ * cuenta anónima por su cuenta), todas piden un usuario. /lab/* no pasa por acá en desarrollo: la atiende main.tsx, sin
+ * ingreso; el build de producción no la incluye, y ahí /lab es una ruta desconocida más. `review?manual=1` es la carga a
+ * mano. Una ruta desconocida vuelve al inicio.
  */
 export function AppRoutes() {
   return (
