@@ -104,9 +104,17 @@ function subscribeDoc<T>(ref: DocumentReference, read: (data: DocumentData) => T
 // ---------------------------------------------------------------------------------------------------------------
 // Cursos
 
-/** Crea el curso con un id automático y lo devuelve. */
-export async function createClass(uid: string, c: ClassDoc): Promise<string> {
-  const ref = doc(userCollection(uid, 'classes'));
+/**
+ * Un id automático para un curso nuevo, generado en este equipo (sirve sin conexión). Existe antes que el curso porque
+ * el sobre de la lista va atado al id.
+ */
+export function newClassId(uid: string): string {
+  return doc(userCollection(uid, 'classes')).id;
+}
+
+/** Crea el curso con el id dado (de newClassId) o, sin id, con uno automático, y devuelve el id. */
+export async function createClass(uid: string, c: ClassDoc, id?: string): Promise<string> {
+  const ref = id ? userDoc(uid, 'classes', id) : doc(userCollection(uid, 'classes'));
   await writtenLocally(setDoc(ref, classToData(c)), ref, 'createClass');
   return ref.id;
 }

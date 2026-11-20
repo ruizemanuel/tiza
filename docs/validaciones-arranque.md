@@ -237,7 +237,7 @@ Installed: `firebase` 13.3.0, `@firebase/ai` 3.1.0, `@firebase/app-check` 0.13.1
 
 ### `qrcode`, Vite and react-router (task 4)
 
-- **`qrcode`.** `QRCode.create(text, { errorCorrectionLevel: 'M' })` matches the plan, but `modules.get(row, col)` returns a number (`0` or `1`), not a boolean (docs and `@types/qrcode`: `get(row: number, col: number): number`). `web/src/lab/qr.ts` converts it with `=== 1`.
+- **`qrcode`.** `QRCode.create(text, { errorCorrectionLevel: 'M' })` matches the plan, but `modules.get(row, col)` returns a number (`0` or `1`), not a boolean (docs and `@types/qrcode`: `get(row: number, col: number): number`). `web/src/imaging/qrMatrix.ts` converts it with `=== 1` (the file was `web/src/lab/qr.ts` until task 7 moved it out of the lab).
 - **create-vite / Vite.** `npm create vite` (create-vite 9) ships the `react-ts` template with oxlint instead of ESLint, on Vite 8.
 - **react-router.** Version 8 has no `react-router-dom` package. `BrowserRouter`, `Routes`, `Route` and `Link` are imported from `react-router`.
 

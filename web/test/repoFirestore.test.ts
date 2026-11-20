@@ -5,6 +5,7 @@ import {
   PENDING_WRITES_TIMEOUT_MS,
   addMisconception,
   claimSlip,
+  createClass,
   renewClaim,
   saveSettings,
   setImagesDeleteAfter,
@@ -297,6 +298,19 @@ describe('addMisconception: espera el ticket recién guardado, y sin conexión l
     const tx = serverHas(ticket(8));
     await expect(addMisconception('u1', 'TICKET01', fresh)).rejects.toThrow(/8/);
     expect(tx.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('createClass', () => {
+  it('con el id dado (el de newClassId, al que va atado el sobre): escribe en ese documento, con la lista como bytes', async () => {
+    sdk.setDoc.mockResolvedValue(undefined);
+    cacheHas('missing');
+    const roster = new Uint8Array([1, 2, 3]);
+    const c = { name: '5.º B', grade: '5', language: 'es', seatCount: 3, roster, createdAt: 1, demo: false } as const;
+    expect(await createClass('u1', c, 'CLASS123')).toBe('CLASS123');
+    const [ref, data] = sdk.setDoc.mock.calls[0] as [{ path: string }, { roster: { toUint8Array(): Uint8Array } }];
+    expect(ref.path).toBe('users/u1/classes/CLASS123');
+    expect([...data.roster.toUint8Array()]).toEqual([1, 2, 3]);
   });
 });
 

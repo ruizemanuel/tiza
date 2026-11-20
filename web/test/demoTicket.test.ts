@@ -12,7 +12,7 @@ import {
 import protocol from '../../eval/sets/D/protocol.json';
 import { DEMO_CLASS, DEMO_TICKET, DEMO_TICKET_ID } from '../src/demo/demoTicket';
 import { demoFillRows, demoSlips, slipPages } from '../src/lab/printPages';
-import { qrMatrix } from '../src/lab/qr';
+import { qrMatrix } from '../src/imaging/qrMatrix';
 
 const SEATS = Object.keys(DEMO_CLASS.names).map(Number);
 

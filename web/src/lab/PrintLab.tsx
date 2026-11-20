@@ -4,7 +4,7 @@ import setBProtocol from '../../../eval/sets/B/protocol.json';
 import demoProtocol from '../../../eval/sets/D/protocol.json';
 import { DEMO_CLASS, DEMO_TICKET, DEMO_TICKET_ID } from '../demo/demoTicket';
 import { demoFillRows, demoSlips, setBSlips, slipPages, type DemoFillRow } from './printPages';
-import { qrMatrix } from './qr';
+import { qrMatrix } from '../imaging/qrMatrix';
 import './PrintLab.css';
 
 // renderSlipSvg acepta de QUESTIONS_PER_TICKET.min a maxBoxes preguntas.

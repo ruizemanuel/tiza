@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { LAYOUT_T1 } from '@tiza/shared';
 import protocol from '../../eval/sets/B/protocol.json';
 import { setBSlips, slipPages } from '../src/lab/printPages';
-import { qrMatrix } from '../src/lab/qr';
+import { qrMatrix } from '../src/imaging/qrMatrix';
 
 it('el conjunto B da 40 tiras del ticket SETB0001 con instrumento y estilo en el encabezado', () => {
   const slips = setBSlips(protocol);

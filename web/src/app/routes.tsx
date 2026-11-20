@@ -2,7 +2,9 @@ import { Navigate, Route, Routes } from 'react-router';
 import { useT } from '../i18n/i18n';
 import type { StringKey } from '../i18n/strings';
 import { PageHeader } from './components/ui';
+import { ClassPage } from './pages/ClassPage';
 import { Home } from './pages/Home';
+import { NewClass } from './pages/NewClass';
 import { Settings } from './pages/Settings';
 import { SignIn } from './pages/SignIn';
 import { RequireUser } from './RequireUser';
@@ -33,8 +35,8 @@ export function AppRoutes() {
       <Route element={<RequireUser />}>
         <Route path="/" element={<Home />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/class/new" element={<Placeholder title="page.classNew" />} />
-        <Route path="/class/:classId" element={<Placeholder title="page.class" />} />
+        <Route path="/class/new" element={<NewClass />} />
+        <Route path="/class/:classId" element={<ClassPage />} />
         <Route path="/ticket/new" element={<Placeholder title="page.ticketNew" />} />
         <Route path="/ticket/:ticketId" element={<TicketLayout />}>
           <Route index element={<Navigate to="edit" replace />} />

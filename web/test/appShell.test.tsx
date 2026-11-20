@@ -65,6 +65,11 @@ vi.mock('../src/data/repo', () => ({
     h.writeErrCb = cb;
     return () => {};
   },
+  // El inicio lista los cursos: acá, ninguno.
+  subscribeClasses: (_uid: string, cb: (classes: unknown[]) => void) => {
+    cb([]);
+    return () => {};
+  },
   subscribeTicket: (_uid: string, ticketId: string, cb: (t: unknown) => void) => {
     h.ticketIds.push(ticketId);
     h.ticketCb = cb;
