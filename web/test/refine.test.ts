@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { LAYOUT_T1, boxRects, matchSlip, type Mat3, type QrDetection } from '@tiza/shared';
+import { LAYOUT_T1, applyHomography, boxRects, boxesViewRect, matchSlip, type Mat3, type QrDetection } from '@tiza/shared';
 import { cropBorderIntrusion, measureBoxEdges } from '../src/imaging/boxEdges';
 import type { PixelBuffer } from '../src/imaging/pixelBuffer';
 import { refineFromBoxEdges } from '../src/imaging/refine';
 import { rectifyFromDetections, type RectifiedSlip } from '../src/imaging/rectifySlip';
+import { photoScaleAt } from '../src/imaging/warp';
 import { INK, PX, blankBuffer, drawBoxes, fillRect, tiltedDetections, type Side } from './slipPhoto';
 
 // La tira sintética de boxEdges.test.ts (casilleros con el trazo impreso real, 10 px por mm), con escritura adentro de
@@ -64,6 +65,14 @@ function meanAbsDiff(a: PixelBuffer[], b: PixelBuffer[]): number {
 
 const intruded = (crop: PixelBuffer) => EDGES.filter((side) => cropBorderIntrusion(crop)[side]);
 
+/** La foto girada 180°: el píxel (i, j) pasa a (ancho - 1 - i, alto - 1 - j). */
+function rotate180(photo: PixelBuffer): PixelBuffer {
+  const n = photo.width * photo.height;
+  const data = new Uint8ClampedArray(photo.data.length);
+  for (let k = 0; k < n; k++) data.set(photo.data.subarray(4 * k, 4 * k + 4), 4 * (n - 1 - k));
+  return { width: photo.width, height: photo.height, data };
+}
+
 describe('con el QR A detectado girado', () => {
   const photo = slipPhoto();
   const truthCrops = rectified(photo, tiltedDetections(TRUTH, 0), false).boxes;
@@ -102,6 +111,68 @@ describe('con el QR A detectado girado', () => {
     const qr = qrFit(detections);
     const r = refineFromBoxEdges(photo, qr.slipToImage, 5, qr.correspondences);
     expect(r.refined && r.slipToImage).toEqual(rectified(photo, detections, true).slipToImage);
+  });
+
+  it('por defecto, rectifyFromDetections refina', () => {
+    const detections = tiltedDetections(TRUTH, -3);
+    const r = rectifyFromDetections(photo, detections, 5);
+    expect(r.ok && r.slip.refinement?.refined).toBe(true);
+    expect(r).toEqual(rectifyFromDetections(photo, detections, 5, { refine: true }));
+  });
+
+  it.each([-3, 6])('%d°, con la foto al revés: refina igual y da los mismos recortes y la misma vista', (deg) => {
+    // TRUTH seguida del giro de 180° de la foto.
+    const truthUpsideDown: Mat3 = [-PX, 0, photo.width - MARGIN_MM * PX, 0, -PX, photo.height - MARGIN_MM * PX, 0, 0, 1];
+    const upright = rectified(photo, tiltedDetections(TRUTH, deg), true);
+    const upsideDown = rectified(rotate180(photo), tiltedDetections(truthUpsideDown, deg), true);
+    expect(upsideDown.refinement).toMatchObject({ refined: true, vertices: 20 });
+    expect(upsideDown.boxes).toEqual(upright.boxes);
+    expect(upsideDown.boxesView).toEqual(upright.boxesView);
+  });
+});
+
+describe('out_of_frame, too_small y la escala usan la homografía de la que salen los recortes', () => {
+  const view = boxesViewRect(LAYOUT_T1, 5);
+  /** La x en la foto, en píxeles, del lado izquierdo de la vista de casilleros: la menor de sus dos esquinas. */
+  const viewLeftPx = (h: Mat3) =>
+    Math.min(applyHomography(h, { x: view.x, y: view.y }).x, applyHomography(h, { x: view.x, y: view.y + view.h }).x);
+  /** La tira con el borde izquierdo de la foto `leftMm` mm antes que el de la tira; negativo, la foto corta la tira. */
+  function framed(leftMm: number) {
+    const photo = blankBuffer(LAYOUT_T1.slip.w + leftMm + MARGIN_MM, LAYOUT_T1.slip.h + 2 * MARGIN_MM);
+    drawBoxes(photo, leftMm, MARGIN_MM);
+    const truth: Mat3 = [PX, 0, leftMm * PX, 0, PX, MARGIN_MM * PX, 0, 0, 1];
+    return { photo, truth };
+  }
+
+  it('6°, la foto empieza 1 mm antes que la tira: la de los QR saca la vista de la foto, la refinada no; se endereza', () => {
+    const { photo, truth } = framed(1);
+    const detections = tiltedDetections(truth, 6);
+    expect(viewLeftPx(qrFit(detections).slipToImage)).toBeLessThan(0);
+    expect(rectifyFromDetections(photo, detections, 5, { refine: false })).toEqual({ ok: false, reason: 'out_of_frame' });
+    const slip = rectified(photo, detections, true);
+    expect(slip.refinement?.refined).toBe(true);
+    expect(viewLeftPx(slip.slipToImage)).toBeGreaterThan(0);
+  });
+
+  it('-6°, la foto corta 6,5 mm de la tira: la de los QR deja la vista adentro, la refinada no; out_of_frame', () => {
+    const { photo, truth } = framed(-6.5);
+    const detections = tiltedDetections(truth, -6);
+    const qr = qrFit(detections);
+    expect(viewLeftPx(qr.slipToImage)).toBeGreaterThan(0);
+    expect(rectifyFromDetections(photo, detections, 5, { refine: false }).ok).toBe(true);
+    const refinement = refineFromBoxEdges(photo, qr.slipToImage, 5, qr.correspondences);
+    if (!refinement.refined) throw new Error('sin refinar');
+    expect(viewLeftPx(refinement.slipToImage)).toBeLessThan(0);
+    expect(rectifyFromDetections(photo, detections, 5)).toEqual({ ok: false, reason: 'out_of_frame' });
+  });
+
+  it('la escala informada, la que mira too_small, es la de la homografía refinada', () => {
+    const detections = tiltedDetections(TRUTH, -6);
+    const slip = rectified(slipPhoto(), detections, true);
+    expect(slip.refinement?.refined).toBe(true);
+    expect(slip.scalePxPerMm).toBe(photoScaleAt(slip.slipToImage, view));
+    // La verdad es 10 px por mm: la de los QR da unos 9,64 y la refinada unos 9,98.
+    expect(slip.scalePxPerMm).not.toBeCloseTo(photoScaleAt(qrFit(detections).slipToImage, view), 1);
   });
 });
 

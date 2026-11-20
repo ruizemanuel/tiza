@@ -115,7 +115,7 @@ async function processPhoto(file: File, boxCount: number): Promise<BatchItem> {
   }
   let result: RectifyResult;
   try {
-    result = rectifyFromDetections(photo, detections, boxCount);
+    result = rectifyFromDetections(photo, detections, boxCount, { refine: false });
   } catch (e) {
     return { record: errorRecord(name, 'rectify', describe(e), { ...size, detectMs, qr: detections }), images: null };
   }
