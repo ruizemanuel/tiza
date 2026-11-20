@@ -1,0 +1,424 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ChangeEvent, DragEvent } from 'react';
+import { useParams } from 'react-router';
+import { captureSlip } from '../../capture/captureSlip';
+import type { CaptureContext, CaptureRejection, CaptureResult } from '../../capture/captureSlip';
+import { deviceKind } from '../../data/device';
+import { putCapture, subscribeClasses, subscribeSlips, subscribeTicket } from '../../data/repo';
+import type { SlipEntry } from '../../data/repo';
+import type { ClassDoc, TicketDoc } from '../../data/schema';
+import { useLang, useT } from '../../i18n/i18n';
+import type { Lang, StringKey } from '../../i18n/strings';
+import { displayName, useRoster } from '../classes/roster';
+import { Button, ButtonLink } from '../components/ui';
+import { useSession } from '../session';
+
+type Translate = ReturnType<typeof useT>;
+type Names = Record<number, string> | null;
+type LoadedClass = { classId: string } & ({ state: 'ready'; doc: ClassDoc } | { state: 'missing' } | { state: 'failed' });
+type Slips = { state: 'loading' } | { state: 'ready'; list: SlipEntry[] } | { state: 'failed' };
+
+/**
+ * La página de captura de `/ticket/:ticketId/capture`: subir las fotos de las tiras en la compu, o sacarlas con la cámara
+ * del teléfono. TicketLayout ya muestra "no existe" y los errores de lectura del ticket. Un borrador no se captura: la
+ * página lleva a editarlo.
+ */
+export function Capture() {
+  const t = useT();
+  const { ticketId = '' } = useParams();
+  const { user } = useSession();
+  const uid = user?.uid ?? '';
+  const [loaded, setLoaded] = useState<{ ticketId: string; doc: TicketDoc | null } | null>(null);
+
+  useEffect(() => {
+    if (!uid) return undefined;
+    return subscribeTicket(uid, ticketId, (doc) => setLoaded({ ticketId, doc }));
+  }, [uid, ticketId]);
+
+  const current = loaded?.ticketId === ticketId ? loaded : null;
+  if (!current) return <p className="tz-muted">{t('common.loading')}</p>;
+  if (!current.doc) return null;
+  if (current.doc.status !== 'approved') {
+    return (
+      <>
+        <p className="tz-muted">{t('capture.draft')}</p>
+        <div className="tz-actions">
+          <ButtonLink to={`/ticket/${ticketId}/edit`}>{t('capture.toEdit')}</ButtonLink>
+        </div>
+      </>
+    );
+  }
+  return <TicketClass uid={uid} ticketId={ticketId} ticket={current.doc} />;
+}
+
+/** El curso del ticket: su cantidad de alumnos y su lista cifrada. */
+function TicketClass({ uid, ticketId, ticket }: { uid: string; ticketId: string; ticket: TicketDoc }) {
+  const t = useT();
+  const { classId } = ticket;
+  const [loaded, setLoaded] = useState<LoadedClass | null>(null);
+
+  useEffect(
+    () =>
+      subscribeClasses(
+        uid,
+        (classes) => {
+          const found = classes.find((c) => c.id === classId);
+          setLoaded(found ? { classId, state: 'ready', doc: found.doc } : { classId, state: 'missing' });
+        },
+        () => setLoaded({ classId, state: 'failed' }),
+      ),
+    [uid, classId],
+  );
+
+  const current = loaded?.classId === classId ? loaded : null;
+  if (!current) return <p className="tz-muted">{t('common.loading')}</p>;
+  if (current.state === 'missing') return <p className="tz-muted">{t('capture.classMissing')}</p>;
+  if (current.state === 'failed') return <p className="tz-muted">{t('capture.classLoadError')}</p>;
+  // Las tarjetas son de un ticket: al pasar a otro, la página empieza de cero.
+  return <CaptureView key={`${ticketId}/${classId}`} uid={uid} ticketId={ticketId} ticket={ticket} classId={classId} c={current.doc} />;
+}
+
+/** Las tiras del ticket, de Firestore o, sin conexión, de su caché. */
+function useTicketSlips(uid: string, ticketId: string): Slips {
+  const [slips, setSlips] = useState<{ ticketId: string; slips: Slips } | null>(null);
+  useEffect(
+    () =>
+      subscribeSlips(
+        uid,
+        ticketId,
+        (list) => setSlips({ ticketId, slips: { state: 'ready', list } }),
+        () => setSlips({ ticketId, slips: { state: 'failed' } }),
+      ),
+    [uid, ticketId],
+  );
+  return slips?.ticketId === ticketId ? slips.slips : { state: 'loading' };
+}
+
+/** Los números de 1 a `seatCount` que ya entregaron (tienen una tira) y los que faltan, en orden. */
+function delivered(slips: readonly SlipEntry[], seatCount: number): { done: number; missing: number[] } {
+  const seats = new Set(slips.map((s) => s.doc.seat));
+  const missing: number[] = [];
+  for (let seat = 1; seat <= seatCount; seat++) if (!seats.has(seat)) missing.push(seat);
+  return { done: seatCount - missing.length, missing };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Las fotos, de a una
+
+type CardState =
+  | { status: 'waiting' }
+  | { status: 'processing' }
+  | { status: 'saved'; seat: number; captureId: string; capturedAt: number; replaced: boolean; refined: boolean; crops: string[]; kept: boolean }
+  | { status: 'rejected'; reason: CaptureRejection; detail: string }
+  | { status: 'failed'; what: 'process' | 'save' };
+
+/** Una foto agregada: `n` es su número en esta página, desde 1. */
+type Card = { id: number; n: number } & CardState;
+
+interface QueueInput { uid: string; ticketId: string; boxCount: number; seatCount: number; deviceId: string; slips: readonly SlipEntry[] }
+
+/**
+ * La cola de fotos de la página. Se procesan de a una, en el orden en que llegan, para no agotar la memoria del
+ * teléfono: cada foto se decodifica, se endereza, se codifica y se guarda (putCapture) antes de abrir la siguiente.
+ * putCapture se cumple cuando el lote quedó en la caché local, sin esperar al servidor: sin conexión, la tarjeta queda
+ * "guardada en este equipo" igual. "Reemplaza" quiere decir que, al capturarla, ya había una tira de ese número (en la
+ * suscripción, o guardada antes en esta página). Los recortes se muestran con URLs de objeto, que se revocan al salir.
+ */
+function useCaptureQueue(input: QueueInput) {
+  const [cards, setCards] = useState<Card[]>([]);
+  const latest = useRef(input);
+  const queue = useRef<{ id: number; file: File }[]>([]);
+  const running = useRef(false);
+  const added = useRef(0);
+  const savedSeats = useRef(new Set<number>());
+  const urls = useRef<string[]>([]);
+  const live = useRef(true);
+
+  useEffect(() => {
+    latest.current = input;
+  });
+
+  useEffect(() => {
+    live.current = true;
+    const owned = urls.current;
+    return () => {
+      live.current = false;
+      for (const url of owned.splice(0)) URL.revokeObjectURL(url);
+    };
+  }, []);
+
+  function update(id: number, state: CardState) {
+    setCards((cs) => cs.map((c) => (c.id === id ? { id: c.id, n: c.n, ...state } : c)));
+  }
+
+  async function processOne(file: File): Promise<CardState> {
+    const { uid, ticketId, boxCount, seatCount, deviceId } = latest.current;
+    const ctx: CaptureContext = { ticketId, boxCount, seatCount, deviceId, now: Date.now(), newId: () => crypto.randomUUID(), sample: false };
+    let result: CaptureResult;
+    try {
+      result = await captureSlip(file, ctx);
+    } catch (error) {
+      console.error('No se pudo procesar la foto', error);
+      return { status: 'failed', what: 'process' };
+    }
+    if (!result.ok) return { status: 'rejected', reason: result.reason, detail: result.detail };
+
+    const { slip, images } = result.captured;
+    const replaced = savedSeats.current.has(slip.seat) || latest.current.slips.some((s) => s.doc.seat === slip.seat);
+    try {
+      await putCapture(uid, slip, { boxesView: images.boxesView, boxesViewReversed: images.boxesViewReversed, boxes: images.boxes });
+    } catch (error) {
+      console.error('No se pudo guardar la tira', error);
+      return { status: 'failed', what: 'save' };
+    }
+    savedSeats.current.add(slip.seat);
+    const crops = images.boxes.map((bytes) => URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' })));
+    if (live.current) urls.current.push(...crops);
+    else for (const url of crops) URL.revokeObjectURL(url);
+    return { status: 'saved', seat: slip.seat, captureId: slip.captureId, capturedAt: slip.capturedAt, replaced, refined: slip.refined, crops, kept: false };
+  }
+
+  async function pump() {
+    if (running.current) return;
+    running.current = true;
+    try {
+      for (let item = queue.current.shift(); item; item = queue.current.shift()) {
+        update(item.id, { status: 'processing' });
+        update(item.id, await processOne(item.file));
+      }
+    } finally {
+      running.current = false;
+    }
+  }
+
+  function add(files: File[]) {
+    if (files.length === 0) return;
+    const items = files.map((file) => ({ id: ++added.current, file }));
+    // La más nueva, arriba.
+    setCards((cs) => [...items.map((item): Card => ({ id: item.id, n: item.id, status: 'waiting' })).reverse(), ...cs]);
+    queue.current.push(...items);
+    void pump();
+  }
+
+  function keep(id: number) {
+    setCards((cs) => cs.map((c) => (c.id === id && c.status === 'saved' ? { ...c, kept: true } : c)));
+  }
+
+  return { cards, add, keep };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// La página
+
+/**
+ * Arriba, cuántos entregaron y quiénes faltan, con las tiras del ticket (sirve sin conexión, con la caché de
+ * Firestore). En la compu, una zona para soltar fotos y un selector múltiple; en el teléfono, "Sacar foto" (la cámara,
+ * una por vez) y "Elegir fotos". Debajo, una tarjeta por foto. Los nombres salen de la lista solo si abre en este
+ * equipo; si no, solo números.
+ */
+function CaptureView({ uid, ticketId, ticket, classId, c }: { uid: string; ticketId: string; ticket: TicketDoc; classId: string; c: ClassDoc }) {
+  const t = useT();
+  const [lang] = useLang();
+  const id = useId();
+  const { deviceId } = useSession();
+  const roster = useRoster(classId, c.roster);
+  const names = roster.state === 'ok' ? roster.names : null;
+  const [phone] = useState(() => deviceKind() === 'web_mobile');
+  const [over, setOver] = useState(false);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const chooseInput = useRef<HTMLInputElement>(null);
+  const slips = useTicketSlips(uid, ticketId);
+  const list = slips.state === 'ready' ? slips.list : [];
+  const ready = slips.state === 'ready';
+  const { cards, add, keep } = useCaptureQueue({ uid, ticketId, boxCount: ticket.questions.length, seatCount: c.seatCount, deviceId, slips: list });
+
+  function onFiles(e: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    // Así elegir otra vez la misma foto vuelve a procesarla.
+    e.target.value = '';
+    add(files);
+  }
+
+  function onDragOver(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    if (ready) setOver(true);
+  }
+
+  function onDragLeave(e: DragEvent<HTMLDivElement>) {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+  }
+
+  function onDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setOver(false);
+    if (ready) add(Array.from(e.dataTransfer.files));
+  }
+
+  const retake = () => (phone ? cameraInput : chooseInput).current?.click();
+
+  return (
+    <div className="tz-capture">
+      <Delivered slips={slips} seatCount={c.seatCount} names={names} />
+      <p className="tz-muted">{t('capture.lead')}</p>
+
+      {phone ? (
+        <div className="tz-capture__phone">
+          <Button className="tz-capture__take" onClick={() => cameraInput.current?.click()} disabled={!ready}>
+            {t('capture.takePhoto')}
+          </Button>
+          <Button variant="secondary" onClick={() => chooseInput.current?.click()} disabled={!ready}>
+            {t('capture.choose')}
+          </Button>
+          <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
+        </div>
+      ) : (
+        <div className={`tz-drop${over ? ' tz-drop--over' : ''}`} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
+          <p className="tz-drop__text">{t(over ? 'capture.dropping' : 'capture.drop')}</p>
+          <Button variant="secondary" onClick={() => chooseInput.current?.click()} disabled={!ready}>
+            {t('capture.choose')}
+          </Button>
+        </div>
+      )}
+      <input ref={chooseInput} type="file" accept="image/*" multiple hidden onChange={onFiles} />
+
+      {cards.length > 0 && (
+        <section className="tz-section" aria-labelledby={`${id}-photos`}>
+          <h2 className="tz-section-title" id={`${id}-photos`}>
+            {t('capture.photos')}
+          </h2>
+          <ol className="tz-capture__cards">
+            {cards.map((card) => (
+              <li key={card.id}>
+                <CaptureCard card={card} slips={list} names={names} lang={lang} onRetake={retake} onKeep={() => keep(card.id)} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** "Entregaron 12 de 14. Faltan: N.º 13 · Mason D., N.º 14 · Nora F." */
+function Delivered({ slips, seatCount, names }: { slips: Slips; seatCount: number; names: Names }) {
+  const t = useT();
+  const [lang] = useLang();
+  if (slips.state === 'loading') return <p className="tz-capture__summary tz-muted">{t('common.loading')}</p>;
+  if (slips.state === 'failed') return <p className="tz-capture__summary tz-error-text">{t('capture.slipsLoadError')}</p>;
+  const { done, missing } = delivered(slips.list, seatCount);
+  return (
+    <p className="tz-capture__summary" role="status">
+      <strong>{t('capture.delivered', { done, count: seatCount })}</strong>
+      {missing.length > 0 && (
+        <>
+          {' '}
+          {/* Los nombres en claro no van a la traducción de la página. */}
+          <span translate="no">{t('capture.missing', { list: missing.map((seat) => displayName(seat, names, lang)).join(', ') })}</span>
+        </>
+      )}
+    </p>
+  );
+}
+
+const ADVICE: Record<CaptureRejection, StringKey> = {
+  no_qr: 'capture.reject.qrs',
+  one_qr: 'capture.reject.qrs',
+  multiple_slips: 'capture.reject.multiple',
+  bad_payload: 'capture.reject.notTiza',
+  bad_geometry: 'capture.reject.geometry',
+  out_of_frame: 'capture.reject.outOfFrame',
+  too_small: 'capture.reject.tooSmall',
+  other_ticket: 'capture.reject.otherTicket',
+  seat_out_of_range: 'capture.reject.seat',
+  decode_failed: 'capture.reject.decode',
+  images_too_large: 'capture.reject.imagesTooLarge',
+  photo_too_large: 'capture.reject.photoTooLarge',
+};
+
+/** El consejo de un rechazo: el id del otro ticket o el número de lista salen de `detail`. */
+function advice(t: Translate, reason: CaptureRejection, detail: string): string {
+  if (reason === 'other_ticket') return t(ADVICE[reason], { id: detail });
+  if (reason === 'seat_out_of_range') return t(ADVICE[reason], { seat: detail });
+  return t(ADVICE[reason]);
+}
+
+type Sync = 'local' | 'synced' | 'superseded';
+
+const SYNC_TEXT: Record<Sync, StringKey> = { local: 'capture.card.local', synced: 'capture.card.synced', superseded: 'capture.card.superseded' };
+
+/**
+ * Dónde está una tira guardada: `local` mientras tiene escrituras sin subir (o la suscripción todavía no la trae),
+ * `synced` cuando ya llegó al servidor, y `superseded` si su número ya tiene otra captura, igual de nueva o más.
+ */
+function syncOf(card: Extract<CardState, { status: 'saved' }>, slips: readonly SlipEntry[]): Sync {
+  const entry = slips.find((s) => s.doc.seat === card.seat);
+  if (!entry) return 'local';
+  if (entry.doc.captureId !== card.captureId) return entry.doc.capturedAt >= card.capturedAt ? 'superseded' : 'local';
+  return entry.hasPendingWrites ? 'local' : 'synced';
+}
+
+interface CardProps {
+  card: Card;
+  slips: readonly SlipEntry[];
+  names: Names;
+  lang: Lang;
+  onRetake: () => void;
+  onKeep: () => void;
+}
+
+/** La tarjeta de una foto: sus recortes, el número y el nombre, y su estado. */
+function CaptureCard({ card, slips, names, lang, onRetake, onKeep }: CardProps) {
+  const t = useT();
+  if (card.status !== 'saved') {
+    const tag = {
+      waiting: { text: t('capture.card.waiting'), tone: ' tz-tag--pending' },
+      processing: { text: t('capture.card.processing'), tone: ' tz-tag--pending' },
+      rejected: { text: t('capture.card.rejected'), tone: ' tz-tag--error' },
+      failed: { text: t('capture.card.rejected'), tone: ' tz-tag--error' },
+    }[card.status];
+    const message =
+      card.status === 'rejected' ? advice(t, card.reason, card.detail) : card.status === 'failed' ? t(card.what === 'save' ? 'capture.card.saveError' : 'capture.card.processError') : null;
+    return (
+      <article className={`tz-card tz-capture-card${message ? ' tz-capture-card--rejected' : ''}`}>
+        <div className="tz-card__head">
+          <h3 className="tz-card__title">{t('capture.card.photo', { n: card.n })}</h3>
+          <span className={`tz-tag${tag.tone}`} role="status">
+            {tag.text}
+          </span>
+        </div>
+        {message && <p className="tz-capture-card__advice">{message}</p>}
+      </article>
+    );
+  }
+
+  const sync = syncOf(card, slips);
+  return (
+    <article className="tz-card tz-capture-card">
+      <div className="tz-card__head">
+        <h3 className="tz-card__title" translate="no">
+          {displayName(card.seat, names, lang)}
+        </h3>
+        <span className={`tz-tag${sync === 'synced' ? '' : ' tz-tag--pending'}`} role="status">
+          {t(SYNC_TEXT[sync])}
+        </span>
+      </div>
+      <div className="tz-capture-card__crops" role="group" aria-label={t('capture.card.boxes')}>
+        {card.crops.map((url, k) => (
+          <img key={url} src={url} alt={t('capture.card.box', { n: k + 1 })} />
+        ))}
+      </div>
+      {card.replaced && <p className="tz-hint">{t('capture.card.replaced')}</p>}
+      {!card.refined && !card.kept && sync !== 'superseded' && (
+        <div className="tz-capture-card__warn">
+          <p>{t('capture.card.notRefined')}</p>
+          <div className="tz-actions">
+            <Button onClick={onRetake}>{t('capture.card.retake')}</Button>
+            <Button variant="secondary" onClick={onKeep}>
+              {t('capture.card.keep')}
+            </Button>
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}

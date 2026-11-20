@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { useT } from '../i18n/i18n';
 import type { StringKey } from '../i18n/strings';
 import { PageHeader } from './components/ui';
+import { Capture } from './pages/Capture';
 import { ClassPage } from './pages/ClassPage';
 import { Home } from './pages/Home';
 import { NewClass } from './pages/NewClass';
@@ -46,7 +47,7 @@ export function AppRoutes() {
           <Route index element={<Navigate to="edit" replace />} />
           <Route path="edit" element={<TicketEdit />} />
           <Route path="print" element={<TicketPrint />} />
-          <Route path="capture" element={<TicketPlaceholder title="ticket.page.capture" />} />
+          <Route path="capture" element={<Capture />} />
           <Route path="read" element={<TicketPlaceholder title="ticket.page.read" />} />
           <Route path="review" element={<TicketPlaceholder title="ticket.page.review" />} />
           <Route path="results" element={<TicketPlaceholder title="ticket.page.results" />} />
