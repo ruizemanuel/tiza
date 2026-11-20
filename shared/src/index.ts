@@ -1,14 +1,19 @@
 export type { AnswerType, EquivalenceOptions, Normalized } from './answers/types';
 export { matchesKey, normalizeAnswer, sameReading } from './answers/normalize';
 export type {
+  BoxContext,
+  BoxReason,
   BoxState,
   BoxStatus,
   ConsensusPolicy,
   InferenceSource,
+  ReaderRole,
   Reading,
   ReadingKind,
 } from './reading/types';
-export { resolveBox } from './reading/consensus';
+export { ON_DEVICE_MODEL, READER_ROLES, TEACHER_MODEL } from './reading/types';
+export { NO_CONTEXT, primaryReadings, resolveBox } from './reading/consensus';
+export { parseReading } from './reading/parseReading';
 export type { EvalRow, EvalSummary } from './eval/summarize';
 export { summarizeRun } from './eval/summarize';
 export type { Point, Rect, SlipLayout } from './layout/layout';

@@ -69,17 +69,21 @@ it('cada respuesta esperada normaliza: valor de su tipo, blanco, o inválida si 
 });
 
 it('summarizeRun cuenta como error silencioso cualquier valor aceptado en una opción sin letra, incluido el blanco', () => {
-  const rd = (readerId: string, raw: string): Reading => ({ readerId, kind: 'boxes_view', source: 'IN_CLOUD', raw, ms: 1, at: 1 });
-  const arbiter = (raw: string): Reading => ({ readerId: 'cloud:m:arbiter', kind: 'arbiter', source: 'IN_CLOUD', raw, ms: 1, at: 2 });
+  const readA = (raw: string): Reading =>
+    ({ readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: 'gemini-3.5-flash-lite', raw, ms: 1, at: 1 });
+  const readB = (raw: string): Reading =>
+    ({ readerId: 'cloud:boxes_view_reversed', kind: 'boxes_view', source: 'IN_CLOUD', model: 'gemini-3.1-flash-lite', raw, ms: 1, at: 1 });
+  const arbiter = (raw: string): Reading =>
+    ({ readerId: 'cloud:arbiter', kind: 'arbiter', source: 'IN_CLOUD', model: 'gemini-3.5-flash-lite', raw, ms: 1, at: 2 });
   const rows: EvalRow[] = boxes.filter(isNoLetter).flatMap((b) => {
     const row = (suffix: string, readings: Reading[]): EvalRow => ({
       sheet: 'B', boxId: `${b.id}${suffix}`, type: 'choice', expected: b.expected, readings,
       state: resolveBox('choice', readings, { arbiterAutoAccept: true }),
     });
     return [
-      row('-letra', [rd('a', 'A'), rd('b', 'A')]),
-      row('-blanco', [rd('a', ''), rd('b', ' ')]),
-      row('-desempate', [rd('a', 'A'), rd('b', 'B'), arbiter('B')]),
+      row('-letra', [readA('A'), readB('A')]),
+      row('-blanco', [readA(''), readB(' ')]),
+      row('-desempate', [readA('A'), readB('B'), arbiter('B')]),
     ];
   });
   const s = summarizeRun(rows, { acceptEquivalentFractions: false });

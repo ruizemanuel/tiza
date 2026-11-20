@@ -2,8 +2,8 @@
 import { expect, it } from 'vitest';
 import { resolveBox, summarizeRun, type AnswerType, type EvalRow, type Reading } from '../src/index';
 
-const rd = (readerId: string, raw: string, at: number): Reading =>
-  ({ readerId, kind: readerId.endsWith('per_box') ? 'per_box' : 'boxes_view', source: 'ON_DEVICE', raw, ms: 100, at });
+const rd = (readerId: 'nano:per_box' | 'nano:boxes_view', raw: string, at: number): Reading =>
+  ({ readerId, kind: readerId === 'nano:per_box' ? 'per_box' : 'boxes_view', source: 'ON_DEVICE', model: 'gemini-nano', raw, ms: 100, at });
 const row = (boxId: string, expected: string, a: string, b: string): EvalRow => {
   const readings = [rd('nano:per_box', a, 1), rd('nano:boxes_view', b, 2)];
   return { sheet: 's1', boxId, type: 'integer', expected, readings, state: resolveBox('integer', readings, { arbiterAutoAccept: true }) };
@@ -21,12 +21,12 @@ it('cuenta aceptados, disputas y errores silenciosos', () => {
     { sheet: 's1', boxId: 'B04', expected: '9', got: null },
   ]);
   expect(s.sharedWrongValues).toBe(2);
-  expect(s.perReader['nano:per_box']).toEqual({ n: 4, correct: 1, avgMs: 100 });
+  expect(s.perReader['nano:per_box|gemini-nano']).toEqual({ n: 4, correct: 1, avgMs: 100 });
 });
 
 it('compara canónicos, acepta el blanco esperado y cuenta un desempate equivocado', () => {
   const arbiter = (raw: string): Reading =>
-    ({ readerId: 'cloud:m:arbiter', kind: 'arbiter', source: 'IN_CLOUD', raw, ms: 300, at: 3 });
+    ({ readerId: 'cloud:arbiter', kind: 'arbiter', source: 'IN_CLOUD', model: 'gemini-3.5-flash-lite', raw, ms: 300, at: 3 });
   const box = (boxId: string, type: AnswerType, expected: string, readings: Reading[]): EvalRow =>
     ({ sheet: 's2', boxId, type, expected, readings, state: resolveBox(type, readings, { arbiterAutoAccept: true }) });
   const pair = (a: string, b: string) => [rd('nano:per_box', a, 1), rd('nano:boxes_view', b, 2)];
@@ -39,6 +39,27 @@ it('compara canónicos, acepta el blanco esperado y cuenta un desempate equivoca
   expect(s.byStatus).toMatchObject({ accepted: 2, blank: 1, arbitrated: 1, disputed: 0, pending: 0 });
   expect(s.silentErrors).toEqual([{ sheet: 's2', boxId: 'B12', expected: 'A', got: 'B' }]);
   expect(s.sharedWrongValues).toBe(0);
-  expect(s.perReader['nano:per_box']).toEqual({ n: 4, correct: 4, avgMs: 100 });
-  expect(s.perReader['cloud:m:arbiter']).toEqual({ n: 1, correct: 0, avgMs: 300 });
+  expect(s.perReader['nano:per_box|gemini-nano']).toEqual({ n: 4, correct: 4, avgMs: 100 });
+  expect(s.perReader['cloud:arbiter|gemini-3.5-flash-lite']).toEqual({ n: 1, correct: 0, avgMs: 300 });
+});
+
+it('separa cada lector por rol y modelo, y cuenta el valor compartido del par permitido', () => {
+  const cloud = (readerId: 'cloud:boxes_view' | 'cloud:boxes_view_reversed', model: string, raw: string, at: number): Reading =>
+    ({ readerId, kind: 'boxes_view', source: 'IN_CLOUD', model, raw, ms: 200, at });
+  // c 48 y d 49 con el mismo modelo; d 48 con otro modelo completa el par: c y la segunda d, las dos con 48.
+  const readings = [
+    cloud('cloud:boxes_view', 'gemini-3.5-flash-lite', '48', 1),
+    cloud('cloud:boxes_view_reversed', 'gemini-3.5-flash-lite', '49', 2),
+    cloud('cloud:boxes_view_reversed', 'gemini-3.1-flash-lite', '48', 3),
+  ];
+  const state = resolveBox('integer', readings, { arbiterAutoAccept: true });
+  const s = summarizeRun([{ sheet: 's3', boxId: 'B01', type: 'integer', expected: '47', readings, state }], { acceptEquivalentFractions: false });
+  expect(state).toMatchObject({ status: 'accepted', value: '48' });
+  expect(s.perReader).toEqual({
+    'cloud:boxes_view|gemini-3.5-flash-lite': { n: 1, correct: 0, avgMs: 200 },
+    'cloud:boxes_view_reversed|gemini-3.5-flash-lite': { n: 1, correct: 0, avgMs: 200 },
+    'cloud:boxes_view_reversed|gemini-3.1-flash-lite': { n: 1, correct: 0, avgMs: 200 },
+  });
+  expect(s.sharedWrongValues).toBe(1);
+  expect(s.silentErrors).toEqual([{ sheet: 's3', boxId: 'B01', expected: '47', got: '48' }]);
 });

@@ -19,8 +19,8 @@ export interface EvalSummary {
   silentErrors: { sheet: string; boxId: string; expected: string; got: string | null }[];
   byStatus: Record<BoxStatus, number>;
   autoAcceptRate: number; // autoAccepted / n
-  perReader: Record<string, { n: number; correct: number; avgMs: number }>;
-  sharedWrongValues: number; // casilleros donde dos lectores primarios dieron el mismo valor incorrecto
+  perReader: Record<string, { n: number; correct: number; avgMs: number }>; // clave: `${readerId}|${model}`
+  sharedWrongValues: number; // casilleros donde el par de primarias de resolveBox dio el mismo valor incorrecto
 }
 
 const AUTO_ACCEPTED: BoxStatus[] = ['accepted', 'blank', 'arbitrated'];
@@ -43,7 +43,7 @@ function settledReading(state: BoxState): Normalized {
 
 /**
  * Resume una corrida. Lo esperado se normaliza con el tipo de cada casillero y se compara con `matchesKey`.
- * `perReader.avgMs` promedia las lecturas que traen `ms`; sin ninguna, vale 0.
+ * `perReader` separa los lectores por rol y modelo; su `avgMs` promedia las lecturas que traen `ms` y, sin ninguna, vale 0.
  */
 export function summarizeRun(rows: EvalRow[], opts: EquivalenceOptions): EvalSummary {
   const byStatus = emptyByStatus();
@@ -64,10 +64,11 @@ export function summarizeRun(rows: EvalRow[], opts: EquivalenceOptions): EvalSum
     }
 
     for (const r of row.readings) {
-      let stats = readers.get(r.readerId);
+      const key = `${r.readerId}|${r.model}`;
+      let stats = readers.get(key);
       if (!stats) {
         stats = { n: 0, correct: 0, msTotal: 0, msCount: 0 };
-        readers.set(r.readerId, stats);
+        readers.set(key, stats);
       }
       stats.n++;
       if (isCorrect(row.type, normalizeAnswer(row.type, r.raw), expected, opts)) stats.correct++;
@@ -84,8 +85,8 @@ export function summarizeRun(rows: EvalRow[], opts: EquivalenceOptions): EvalSum
   }
 
   const perReader: EvalSummary['perReader'] = {};
-  for (const [readerId, s] of readers) {
-    perReader[readerId] = { n: s.n, correct: s.correct, avgMs: s.msCount === 0 ? 0 : s.msTotal / s.msCount };
+  for (const [key, s] of readers) {
+    perReader[key] = { n: s.n, correct: s.correct, avgMs: s.msCount === 0 ? 0 : s.msTotal / s.msCount };
   }
   return {
     n: rows.length,

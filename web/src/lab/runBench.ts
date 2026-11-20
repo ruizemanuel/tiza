@@ -81,7 +81,7 @@ export async function runBench(client: ModelClient, slips: BenchSlip[], opts: Be
     });
 
     opts.onProgress?.(`Leyendo la ${where}…`);
-    const read = await readSlip(client, opts.recipe, slip.toRead, Date.now, opts.models);
+    const read = await readSlip(client, opts.recipe, slip.toRead, opts.models);
     done.calls += opts.recipe === 'local' ? slip.boxes.length + 1 : 2;
     done.failures.push(...read.failures.map(withContext));
 
@@ -94,7 +94,7 @@ export async function runBench(client: ModelClient, slips: BenchSlip[], opts: Be
           await sleep(opts.pauseS * 1000);
         }
         opts.onProgress?.(`Desempate de ${slip.sheet} ${box.id}…`);
-        const verdict = await arbitrateBox(client, slip.toRead.boxes[k], slip.toRead.language, Date.now, opts.models);
+        const verdict = await arbitrateBox(client, slip.toRead.boxes[k], slip.toRead.language, opts.models.arbiter);
         done.calls++;
         if (verdict.ok) {
           readings.push(verdict.reading);

@@ -97,7 +97,7 @@ export function RunSummary({ record }: { record: BenchRunRecord }) {
         <li>Fallas de lector: {record.failures.length}</li>
       </ul>
       <table>
-        <thead><tr><th>Lector</th><th>Lecturas</th><th>Correctas</th><th>%</th><th>ms promedio</th></tr></thead>
+        <thead><tr><th>Lector|modelo</th><th>Lecturas</th><th>Correctas</th><th>%</th><th>ms promedio</th></tr></thead>
         <tbody>
           {Object.entries(s.perReader).map(([id, r]) => (
             <tr key={id}><td><code>{id}</code></td><td>{r.n}</td><td>{r.correct}</td><td>{percent(r.correct, r.n)}</td><td>{Math.round(r.avgMs)}</td></tr>
@@ -108,12 +108,12 @@ export function RunSummary({ record }: { record: BenchRunRecord }) {
         <>
           <h3>Fallas</h3>
           <table>
-            <thead><tr><th>Hoja</th><th>Tira</th><th>Casillero</th><th>Lector</th><th>Falla</th><th>ms</th><th>Detalle</th></tr></thead>
+            <thead><tr><th>Hoja</th><th>Tira</th><th>Casillero</th><th>Lector</th><th>Modelo</th><th>Falla</th><th>ms</th><th>Detalle</th></tr></thead>
             <tbody>
               {record.failures.map((f, i) => (
                 <tr key={i}>
                   <td>{f.sheet}</td><td>{f.slip}</td><td>{f.boxId ?? f.slipBoxIds.join(' ')}</td>
-                  <td><code>{f.readerId}</code></td><td>{f.failure}</td><td>{Math.round(f.ms)}</td><td><code>{f.detail}</code></td>
+                  <td><code>{f.readerId}</code></td><td><code>{f.model}</code></td><td>{f.failure}</td><td>{Math.round(f.ms)}</td><td><code>{f.detail}</code></td>
                 </tr>
               ))}
             </tbody>
@@ -147,7 +147,7 @@ export function RunRows({ record, images }: { record: BenchRunRecord; images: Ma
                   {row.readings.length === 0 && 'sin lecturas'}
                   {row.readings.map((r, i) => (
                     <div key={i}>
-                      <code>{r.readerId}</code>: <code>{JSON.stringify(r.raw)}</code> → {canonical(row.type, r.raw)} · {r.source} ·{' '}
+                      <code>{r.readerId}</code> (<code>{r.model}</code>): <code>{JSON.stringify(r.raw)}</code> → {canonical(row.type, r.raw)} · {r.source} ·{' '}
                       {r.ms === undefined ? '–' : Math.round(r.ms)} ms
                     </div>
                   ))}
@@ -156,6 +156,7 @@ export function RunRows({ record, images }: { record: BenchRunRecord; images: Ma
                   <strong>{state.status}</strong>
                   {state.value !== null && <> · «{state.value}»</>}
                   {state.blank && ' · en blanco'}
+                  {state.reason !== null && <> · motivo <code>{state.reason}</code></>}
                   {state.candidates.length > 0 && <> · candidatos {state.candidates.map((c) => `«${c}»`).join(' ')}</>}
                   {silent.has(key) && <div><strong>error silencioso</strong></div>}
                 </td>

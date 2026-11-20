@@ -4,359 +4,584 @@
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"48","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":2}
     ],
-    "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+    "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
     "name": "#2 primarias distintas: disputa",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":2}
     ],
-    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null}
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null,"reason":"disagree"}
   },
   {
     "name": "#3 el árbitro da la razón a la segunda",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
-      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"48","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":3}
     ],
-    "expect": {"status":"arbitrated","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter"}
+    "expect": {"status":"arbitrated","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter","reason":null}
   },
   {
     "name": "#4 el árbitro no coincide con ninguna",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
-      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"40","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"40","at":3}
     ],
-    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["40","49","48"],"resolvedBy":null}
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["40","49","48"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
     "name": "#5 sin autoaceptar va a revisión",
     "type": "integer",
     "policy": {"arbiterAutoAccept": false},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
-      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"48","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":3}
     ],
-    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null}
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
     "name": "#6 dos primarias en blanco",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"","at":2}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"","at":2}
     ],
-    "expect": {"status":"blank","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+    "expect": {"status":"blank","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
     "name": "#7 blanco contra valor",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":2}
     ],
-    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["7"],"resolvedBy":null}
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["7"],"resolvedBy":null,"reason":"disagree"}
   },
   {
     "name": "#8 una sola primaria: pendiente",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1}
     ],
-    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null}
+    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":null}
   },
   {
     "name": "#9 dos lecturas del mismo lector",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":2}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":2}
     ],
-    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null}
+    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":null}
   },
   {
     "name": "#10 fracción resuelta por el docente",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"2/5","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"2/3","at":2},
-      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"2/5","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"2/5","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"2/3","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"2/5","at":3}
     ],
-    "expect": {"status":"reviewed","value":"2/5","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+    "expect": {"status":"reviewed","value":"2/5","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
     "name": "#11 el docente marca ilegible",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"1","at":2},
-      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"","mark":"illegible","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"1","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"","mark":"illegible","at":3}
     ],
-    "expect": {"status":"reviewed","value":null,"blank":false,"illegible":true,"candidates":[],"resolvedBy":"teacher"}
+    "expect": {"status":"reviewed","value":null,"blank":false,"illegible":true,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
     "name": "#12 dos inválidos iguales no coinciden",
     "type": "word",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"gato negro","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"gato negro","at":2}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"gato negro","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"gato negro","at":2}
     ],
-    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null}
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":"disagree"}
   },
   {
     "name": "#13 decimal con coma y con punto",
     "type": "decimal",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"3,25","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"3.25","at":2}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"3,25","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"3.25","at":2}
     ],
-    "expect": {"status":"accepted","value":"3.25","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+    "expect": {"status":"accepted","value":"3.25","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
     "name": "#14 el árbitro no pisa un consenso",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2},
-      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"9","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"9","at":3}
     ],
-    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
     "name": "#15 el árbitro coincide en blanco",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2},
-      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"","at":3}
     ],
-    "expect": {"status":"arbitrated","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"arbiter"}
+    "expect": {"status":"arbitrated","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"arbiter","reason":null}
   },
   {
     "name": "#16 a igual at desempata readerId",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"48","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"49","at":1}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":1}
     ],
-    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null}
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null,"reason":"disagree"}
   },
   {
     "name": "#17 el docente deja en blanco",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"1","at":2},
-      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"1","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"","at":3}
     ],
-    "expect": {"status":"reviewed","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+    "expect": {"status":"reviewed","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
     "name": "#18 texto inválido del docente, literal",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"1","at":2},
-      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":" 3 cm","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"1","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":" 3 cm","at":3}
     ],
-    "expect": {"status":"reviewed","value":" 3 cm","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+    "expect": {"status":"reviewed","value":" 3 cm","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
     "name": "#19 vale la última lectura del docente",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"1","at":2},
-      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"5","at":3},
-      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"6","at":4}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"1","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"5","at":3},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"6","at":4}
     ],
-    "expect": {"status":"reviewed","value":"6","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+    "expect": {"status":"reviewed","value":"6","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
     "name": "#20 el árbitro inválido no es candidato",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
-      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"48 cm","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48 cm","at":3}
     ],
-    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null}
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
     "name": "#21 deciden los dos primeros readerId",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2},
-      {"readerId":"cloud:gemini-3.8-flash:boxes_view","kind":"boxes_view","source":"IN_CLOUD","raw":"9","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":2},
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"9","at":3}
     ],
-    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
     "name": "#22 vale el último árbitro",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
-      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"40","at":3},
-      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"48","at":4}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"40","at":3},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":4}
     ],
-    "expect": {"status":"arbitrated","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter"}
+    "expect": {"status":"arbitrated","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter","reason":null}
   },
   {
     "name": "#23 sin autoaceptar, árbitro en blanco",
     "type": "integer",
     "policy": {"arbiterAutoAccept": false},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2},
-      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"","at":3}
     ],
-    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["7"],"resolvedBy":null}
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["7"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
     "name": "#24 de cada lector vale la primera",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"9","at":2},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"9","at":2},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":3}
     ],
-    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
     "name": "#25 el árbitro no cuenta como primaria",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"7","at":2}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"7","at":2}
     ],
-    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null}
+    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":null}
   },
   {
     "name": "#26 primaria inválida contra valor",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"48 cm","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"48 cm","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":2}
     ],
-    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["48"],"resolvedBy":null}
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["48"],"resolvedBy":null,"reason":"disagree"}
   },
   {
     "name": "#27 el docente pisa un consenso",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2},
-      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"9","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"9","at":3}
     ],
-    "expect": {"status":"reviewed","value":"9","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+    "expect": {"status":"reviewed","value":"9","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
     "name": "#28 el árbitro da la razón a la primera",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":2},
-      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","raw":"49","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"49","at":3}
     ],
-    "expect": {"status":"arbitrated","value":"49","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter"}
+    "expect": {"status":"arbitrated","value":"49","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter","reason":null}
   },
   {
     "name": "#29 a igual raw, la marca va última",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"1","at":2},
-      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"7","at":3},
-      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"7","mark":"illegible","at":3}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"1","at":2},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"7","at":3},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"7","mark":"illegible","at":3}
     ],
-    "expect": {"status":"reviewed","value":null,"blank":false,"illegible":true,"candidates":[],"resolvedBy":"teacher"}
+    "expect": {"status":"reviewed","value":null,"blank":false,"illegible":true,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
     "name": "#30 a igual readerId desempata raw",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","at":1},
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"9","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"9","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":2}
     ],
-    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#31 readerId por unidades de código",
+    "name": "#31 a igual at, cloud:… va antes que nano:…",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"Z:per_box","kind":"per_box","source":"ON_DEVICE","raw":"49","at":1},
-      {"readerId":"a:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"48","at":1}
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"49","at":1},
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":1}
     ],
-    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null}
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null,"reason":"disagree"}
   },
   {
     "name": "#32 el docente sin otras lecturas",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"teacher","kind":"teacher","source":"TEACHER","raw":"7","at":1}
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"7","at":1}
     ],
-    "expect": {"status":"reviewed","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher"}
+    "expect": {"status":"reviewed","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
     "name": "#33 marca ignorada fuera del docente",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","raw":"7","mark":"illegible","at":1},
-      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","raw":"7","at":2}
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","mark":"illegible","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":2}
     ],
-    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+    "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
     "name": "#34 dos lectores de nube coinciden",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
-      {"readerId":"cloud:gemini-3.8-flash:boxes_view","kind":"boxes_view","source":"IN_CLOUD","raw":"48","at":1},
-      {"readerId":"cloud:gemini-3.5-flash-lite:boxes_view","kind":"boxes_view","source":"IN_CLOUD","raw":"48","at":2}
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.1-flash-lite","raw":"48","at":2}
     ],
-    "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus"}
+    "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
+  },
+  {
+    "name": "#35 el docente manda aunque haya lecturas posteriores",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":1},
+      {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"9","at":2},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"7","at":3}
+    ],
+    "expect": {"status":"reviewed","value":"9","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
+  },
+  {
+    "name": "#36 dos lecturas de nube del mismo modelo coinciden: pendiente",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":2}
+    ],
+    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":"same_model"}
+  },
+  {
+    "name": "#37 mismo modelo y sin reintentos: a revisión",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "ctx": {"cropFlagged": false, "retriesExhausted": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":2}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48"],"resolvedBy":null,"reason":"same_model"}
+  },
+  {
+    "name": "#38 la lectura de otro modelo completa el par",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":2},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.1-flash-lite","raw":"48","at":3}
+    ],
+    "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
+  },
+  {
+    "name": "#39 mismo modelo y distintas: disputa",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"49","at":2}
+    ],
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null,"reason":"disagree"}
+  },
+  {
+    "name": "#40 word con Nano: coinciden y van a revisión",
+    "type": "word",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"gato","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"gato","at":2}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["gato"],"resolvedBy":null,"reason":"word_local"}
+  },
+  {
+    "name": "#41 word con Nano: la de Nano va primera",
+    "type": "word",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"gatos","at":1},
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"gato","at":2}
+    ],
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["gato","gatos"],"resolvedBy":null,"reason":"disagree"}
+  },
+  {
+    "name": "#42 word en la nube se acepta",
+    "type": "word",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"gato","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.1-flash-lite","raw":"gato","at":2}
+    ],
+    "expect": {"status":"accepted","value":"gato","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
+  },
+  {
+    "name": "#43 word con Nano: el árbitro no acepta",
+    "type": "word",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"gato","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"gatos","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"gato","at":3}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["gato","gatos"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
+  },
+  {
+    "name": "#44 recorte con borde: coinciden y van a revisión",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "ctx": {"cropFlagged": true, "retriesExhausted": false},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":2}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48"],"resolvedBy":null,"reason":"crop_flagged"}
+  },
+  {
+    "name": "#45 recorte con borde: en blanco va a revisión",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "ctx": {"cropFlagged": true, "retriesExhausted": false},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"","at":2}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":"crop_flagged"}
+  },
+  {
+    "name": "#46 recorte con borde: el árbitro no acepta",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "ctx": {"cropFlagged": true, "retriesExhausted": false},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":3}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null,"reason":"crop_flagged"}
+  },
+  {
+    "name": "#47 sin reintentos y una sola lectura: a revisión",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "ctx": {"cropFlagged": false, "retriesExhausted": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":1}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48"],"resolvedBy":null,"reason":"retries_exhausted"}
+  },
+  {
+    "name": "#48 sin reintentos y sin lecturas: a revisión",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "ctx": {"cropFlagged": false, "retriesExhausted": true},
+    "readings": [],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":"retries_exhausted"}
+  },
+  {
+    "name": "#49 sin lecturas: pendiente",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [],
+    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":null}
+  },
+  {
+    "name": "#50 lecturas grabadas de modelos distintos",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"RECORDED","model":"gemini-3.5-flash-lite","raw":"48","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"RECORDED","model":"gemini-3.1-flash-lite","raw":"48","at":2}
+    ],
+    "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
+  },
+  {
+    "name": "#51 lecturas grabadas del mismo modelo",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"RECORDED","model":"gemini-3.5-flash-lite","raw":"48","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"RECORDED","model":"gemini-3.5-flash-lite","raw":"48","at":2}
+    ],
+    "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":"same_model"}
+  },
+  {
+    "name": "#52 receta local con la lectura 2 en la nube",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"48","at":1},
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":2}
+    ],
+    "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
+  },
+  {
+    "name": "#53 word en la nube: disputa en orden",
+    "type": "word",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"gatos","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.1-flash-lite","raw":"gato","at":2}
+    ],
+    "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["gatos","gato"],"resolvedBy":null,"reason":"disagree"}
+  },
+  {
+    "name": "#54 vale el primer par permitido",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":1},
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.1-flash-lite","raw":"48","at":2},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":3}
+    ],
+    "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
+  },
+  {
+    "name": "#55 word con Nano en blanco sigue en blanco",
+    "type": "word",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"","at":1},
+      {"readerId":"nano:boxes_view","kind":"boxes_view","source":"ON_DEVICE","model":"gemini-nano","raw":"","at":2}
+    ],
+    "expect": {"status":"blank","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
+  },
+  {
+    "name": "#56 sin reintentos y un solo rol: todas las lecturas como candidatos",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "ctx": {"cropFlagged": false, "retriesExhausted": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":1},
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.1-flash-lite","raw":"49","at":2}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null,"reason":"retries_exhausted"}
   }
 ]
