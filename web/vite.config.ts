@@ -52,7 +52,25 @@ function privateEval(): Plugin {
   }
 }
 
+/** Los SDK grandes de Firebase, cada uno en su chunk. */
+const FIREBASE_OWN_CHUNK = new Set(['ai', 'app-check', 'auth', 'firestore', 'remote-config'])
+
+/**
+ * El chunk de un módulo de `@firebase/*`: `firebase-firestore`, `firebase-auth`… para los SDK grandes, `firebase` para
+ * el resto (app, util, component…). Juntos pasan los 500 kB del aviso de Vite. null: el módulo no es de Firebase.
+ */
+function firebaseChunk(id: string): string | null {
+  const pkg = /node_modules[\\/]@firebase[\\/]([^\\/]+)/.exec(id)?.[1]
+  if (!pkg) return null
+  return FIREBASE_OWN_CHUNK.has(pkg) ? `firebase-${pkg}` : 'firebase'
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), privateEval()],
+  build: {
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: firebaseChunk, debugName: 'firebase' }] } },
+    },
+  },
 })

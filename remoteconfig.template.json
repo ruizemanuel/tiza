@@ -1,0 +1,49 @@
+{
+  "parameters": {
+    "cloud_images_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Project-wide switch. false: no image goes to a cloud model, and every app behaves as if the teacher chose \"Only my devices\".",
+      "valueType": "BOOLEAN"
+    },
+    "arbiter_auto_accept": {
+      "defaultValue": { "value": "false" },
+      "description": "Automatic tiebreak. true: a third cloud reading that agrees with one of two disputed readings accepts the box (local recipe, never a word box). false: it only orders the teacher's options.",
+      "valueType": "BOOLEAN"
+    },
+    "local_reading2_source": {
+      "defaultValue": { "value": "nano" },
+      "description": "Where reading 2 of the local recipe comes from: nano (Gemini Nano on the device) or cloud. Applies only when the teacher allows images in the cloud.",
+      "valueType": "STRING"
+    },
+    "cloud_reader1_models": {
+      "defaultValue": { "value": "[\"gemini-3.5-flash-lite\",\"gemini-3.1-flash-lite\"]" },
+      "description": "Ordered fallback list of cloud models for reading 1 (the boxes view). JSON array of model ids.",
+      "valueType": "JSON"
+    },
+    "cloud_reader2_models": {
+      "defaultValue": { "value": "[\"gemini-3.1-flash-lite\",\"gemini-3.5-flash-lite\"]" },
+      "description": "Ordered fallback list of cloud models for reading 2 (the reversed boxes view). JSON array of model ids.",
+      "valueType": "JSON"
+    },
+    "arbiter_models": {
+      "defaultValue": { "value": "[\"gemini-3.5-flash-lite\",\"gemini-3.1-flash-lite\"]" },
+      "description": "Ordered fallback list of cloud models for the third reading of a disputed box. JSON array of model ids.",
+      "valueType": "JSON"
+    },
+    "text_models": {
+      "defaultValue": { "value": "[\"gemini-3.5-flash-lite\",\"gemini-3.1-flash-lite\"]" },
+      "description": "Ordered fallback list of cloud models for text tasks: generating tickets, classifying unexpected errors, planning. JSON array of model ids.",
+      "valueType": "JSON"
+    },
+    "retention_days": {
+      "defaultValue": { "value": "7" },
+      "description": "Days a slip's images stay in Firestore after all its boxes are resolved. Integer from 1 to 90.",
+      "valueType": "NUMBER"
+    },
+    "demo_daily_call_limit": {
+      "defaultValue": { "value": "80" },
+      "description": "Cloud model calls per day for each demo (anonymous) user. Integer from 0 to 1000.",
+      "valueType": "NUMBER"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "slipImages", "fieldPath": "boxesView", "indexes": [] },
+    { "collectionGroup": "slipImages", "fieldPath": "boxesViewReversed", "indexes": [] },
+    { "collectionGroup": "slipImages", "fieldPath": "boxes", "indexes": [] },
+    { "collectionGroup": "classes", "fieldPath": "roster", "indexes": [] },
+    { "collectionGroup": "notes", "fieldPath": "sealed", "indexes": [] }
+  ]
+}
