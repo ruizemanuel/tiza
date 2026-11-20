@@ -26,7 +26,7 @@ The metadata was stripped with ImageIO (`CGImageDestinationCopyImageSource` with
 
 ## Set R2
 
-The 24 photos of task 11 (R2 and R12 in `docs/validaciones-arranque.md`): six printed T1 slips (ticket `TEST0001`, seats 1 to 6, five boxes each), printed without names from `/lab/print` and filled in by Emanuel, seats 1 to 3 in pencil and 4 to 6 in pen. Each slip was photographed four ways. Set E6 holds two more photos of slip 1. Public, in git.
+The 24 photos of task 11 (R2 and R12 in `docs/validaciones-arranque.md`): six printed T1 slips (ticket `TEST0001`, seats 1 to 6, five boxes each), printed without names and filled in by Emanuel, seats 1 to 3 in pencil and 4 to 6 in pen. The print source of the slips was not recorded. Each slip was photographed four ways. Slip 1 is the same physical slip as set E6, which holds two more photos of it. Public, in git.
 
 - `sets/R2/expected.json`: `{ note, ticketId, boxes: [{ id, seat, n, expected, type }] }`, with `id` = `N<seat>-C<n>`. Every type in it is one the reader handles.
 - `sets/R2/photos/<phone>-<light>-<seat>.jpg`: `phone` is `iphone16` or `motog32`, `light` is `buena` (good) or `mala` (poor), and `seat` goes from 1 to 6. Each file holds one slip; 18 of the 24 are crops Emanuel made from 6 wider shots with three slips each (all the Moto G32 files and the iPhone poor-light ones). The poor-light photos carry EXIF orientation 3: decoded with it applied, as the web lab does, the slip is upside down; the stored pixels have it upright. `iphone16-buena-6` was taken again, because the first crop cut box 1's left border.
