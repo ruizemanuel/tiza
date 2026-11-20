@@ -37,6 +37,25 @@ export {
   planSlip,
   recordAttempt,
 } from './reading/retry';
+export type {
+  ErrorMapEntry,
+  Misconception,
+  Question,
+  TicketContent,
+  TicketProblem,
+  TicketProblemCode,
+} from './tickets/types';
+export { ANSWER_TYPES, PROMPT_MAX_CHARS, QUESTIONS_PER_TICKET } from './tickets/types';
+export { parseTicketContent } from './tickets/parseTicket';
+export type {
+  AnswerClass,
+  Classification,
+  Diagnosis,
+  GroupKey,
+  QuestionDiagnosis,
+  SlipResult,
+} from './diagnosis/diagnose';
+export { classifyAnswer, diagnose } from './diagnosis/diagnose';
 export type { EvalRow, EvalSummary } from './eval/summarize';
 export { summarizeRun } from './eval/summarize';
 export type { Point, Rect, SlipLayout } from './layout/layout';
