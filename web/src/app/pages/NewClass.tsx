@@ -11,7 +11,7 @@ import { LANGUAGE_NAMES } from '../../i18n/strings';
 import type { Lang } from '../../i18n/strings';
 import { NamesField } from '../classes/NamesField';
 import { RecoverySheet } from '../classes/RecoverySheet';
-import { hasNames, parseNamesText, useClassKeys } from '../classes/roster';
+import { parseNamesText, useClassKeys } from '../classes/roster';
 import type { ClassKeys } from '../classes/roster';
 import { Banner, Button, PageHeader } from '../components/ui';
 import { useSession } from '../session';
@@ -33,8 +33,8 @@ type ClassFields = Pick<ClassDoc, 'name' | 'grade' | 'language' | 'seatCount'>;
 
 /**
  * El orden importa: el id existe antes del sobre (que va atado a él), y la clave se guarda en este equipo antes de
- * crear el curso. Si no se puede guardar, no se crea nada (`key_not_saved`). Una lista sin nombres queda en null; la
- * clave se genera igual, para lo que se cifre después con ella.
+ * crear el curso. Si no se puede guardar, no se crea nada (`key_not_saved`). La lista se sella siempre, también sin
+ * nombres (`{ names: {} }`): así toda clave escaneada o tipeada después se puede comprobar contra ella.
  */
 async function createClassWithKey(uid: string, keys: ClassKeys, fields: ClassFields, roster: Roster): Promise<Created | 'key_not_saved'> {
   const classId = newClassId(uid);
@@ -45,7 +45,7 @@ async function createClassWithKey(uid: string, keys: ClassKeys, fields: ClassFie
     console.error('No se pudo guardar la clave del curso en este equipo', error);
     return 'key_not_saved';
   }
-  const sealed = hasNames(roster) ? await sealRoster(key, classId, roster) : null;
+  const sealed = await sealRoster(key, classId, roster);
   const createdAt = Date.now();
   await createClass(uid, { ...fields, roster: sealed, createdAt, demo: false }, classId);
   return { classId, name: fields.name, grade: fields.grade, code: await encodeRecoveryCode(key), createdAt };
@@ -54,7 +54,7 @@ async function createClassWithKey(uid: string, keys: ClassKeys, fields: ClassFie
 /**
  * Crear un curso: nombre, grado, idioma, cantidad de alumnos y, si se quiere, los nombres. Al crear: un id nuevo, la
  * clave del curso guardada en este equipo (si no se puede guardar, no se crea nada), la lista sellada con la clave y
- * atada al id (sin nombres, `roster: null`) y el curso guardado. Después, el código de recuperación con "Imprimir" y
+ * atada al id (también sin nombres) y el curso guardado. Después, el código de recuperación con "Imprimir" y
  * "Lo guardé", que hace falta para seguir.
  */
 export function NewClass() {

@@ -47,11 +47,6 @@ export function namesText(names: Record<number, string> | null): string {
   return Array.from({ length: last }, (_, i) => names[i + 1] ?? '').join('\n');
 }
 
-/** Cuántos nombres tiene la lista: sin ninguno, el curso se guarda con `roster: null`. */
-export function hasNames(roster: Roster): boolean {
-  return Object.keys(roster.names).length > 0;
-}
-
 const SEAT_LABEL: Record<Lang, string> = { en: 'No.', es: 'N.º' };
 
 /** "No. 17 · Ava M." / "N.º 17 · Ava M."; sin nombre o sin lista, solo "No. 17" / "N.º 17". */
@@ -137,7 +132,11 @@ export function useClassKey(classId: string): Uint8Array | null | undefined {
   return loaded && loaded.keys === keys && loaded.classId === classId ? loaded.key : undefined;
 }
 
-/** Si `key` abre la lista del curso. Un curso sin lista (`null`) acepta cualquier clave: no hay con qué comprobarla. */
+/**
+ * Si `key` abre la lista del curso. Todo curso nuevo guarda una lista sellada, aunque no tenga nombres, así que la
+ * clave siempre se puede comprobar. Solo un documento sin lista (`null`: viejo o de la demo) acepta cualquier clave,
+ * porque no hay con qué comprobarla.
+ */
 export async function keyOpensRoster(classId: string, envelope: Uint8Array | null, key: Uint8Array): Promise<boolean> {
   if (!envelope) return true;
   try {
@@ -154,7 +153,8 @@ export async function keyOpensRoster(classId: string, envelope: Uint8Array | nul
 /**
  * - `loading`: todavía se lee la clave o se abre el sobre (no está en la interfaz de la tarea 7: así ninguna página
  *   muestra "sin clave" un instante antes de los nombres).
- * - `empty`: el curso no tiene lista (`roster: null`); no hace falta la clave.
+ * - `empty`: la lista abre con la clave de este equipo y no tiene nombres; o el documento no trae lista (`roster:
+ *   null`, un curso viejo o de la demo), y entonces no hace falta la clave.
  * - `no_key`: este equipo no tiene la clave del curso.
  * - `bad_key`: la clave de este equipo no abre la lista.
  * - `ok`: `names` tiene los nombres, por número de lista.
@@ -191,7 +191,8 @@ export function useRoster(classId: string, envelope: Uint8Array | null): RosterV
     let live = true;
     openRoster(key, classId, envelope).then(
       (roster) => {
-        if (live) setOpened({ classId, envelope, key, view: { names: seatNames(roster), state: 'ok' } });
+        const names = seatNames(roster);
+        if (live) setOpened({ classId, envelope, key, view: Object.keys(names).length > 0 ? { names, state: 'ok' } : EMPTY });
       },
       () => {
         if (live) setOpened({ classId, envelope, key, view: BAD_KEY });

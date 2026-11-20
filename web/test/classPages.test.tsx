@@ -133,7 +133,7 @@ describe('crear un curso', () => {
     expect(screen.getByTestId('where').textContent).toBe('/class/NEWID1');
   });
 
-  it('sin nombres: la lista queda en null, la clave se guarda igual y el código se muestra; el idioma sale de la interfaz', async () => {
+  it('sin nombres: igual se guarda una lista sellada (vacía) que abre con la clave guardada; el idioma sale de la interfaz', async () => {
     const store = recordingStore();
     start('/class/new', store, 'es');
     expect((screen.getByLabelText('Español') as HTMLInputElement).checked).toBe(true);
@@ -143,8 +143,10 @@ describe('crear un curso', () => {
     await act(async () => click('Crear el curso'));
     await screen.findByRole('heading', { name: 'Código de recuperación de 5.º B' });
     const doc = h.createClass.mock.calls[0][1] as ClassDoc;
-    expect(doc).toMatchObject({ roster: null, language: 'es', seatCount: 28 });
-    expect(await store.load('NEWID1')).not.toBeNull();
+    expect(doc).toMatchObject({ language: 'es', seatCount: 28 });
+    expect(doc.roster).toBeInstanceOf(Uint8Array);
+    const key = await store.load('NEWID1');
+    expect(await openRoster(key!, 'NEWID1', doc.roster!)).toEqual({ names: {} });
   });
 
   it('si la clave no se puede guardar en este equipo: un error y no se crea nada', async () => {
@@ -293,6 +295,43 @@ describe('la página del curso', () => {
     const [uid, classId, roster] = h.updateClassRoster.mock.calls[0] as [string, string, Uint8Array];
     expect([uid, classId]).toEqual(['u1', 'C1']);
     expect(await openRoster(KEY, 'C1', roster)).toEqual({ names: { '1': 'Cami' } });
+  });
+
+  it('un curso sin nombres (lista sellada vacía): con la clave, "Agregar nombres" los sella con ella', async () => {
+    const doc = await classDoc({ roster: await sealRoster(KEY, 'C1', { names: {} }) });
+    h.classes = [{ id: 'C1', doc }];
+    const store = recordingStore();
+    await store.save('C1', KEY);
+    h.updateClassRoster.mockImplementation(async (_uid: string, _classId: string, roster: Uint8Array) => {
+      h.classesCb?.([{ id: 'C1', doc: { ...doc, roster } }]);
+    });
+    start('/class/C1', store);
+    expect(await screen.findByText('This class has no names: slips carry only the number.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Show the link code' })).toBeTruthy();
+    click('Add names');
+    const field = screen.getByLabelText('Names') as HTMLTextAreaElement;
+    expect(field.value).toBe('');
+    fireEvent.change(field, { target: { value: '\nBruno T.' } });
+    await act(async () => click('Save names'));
+    expect(await screen.findByText('No. 2 · Bruno T.')).toBeTruthy();
+    const roster = h.updateClassRoster.mock.calls[0][2] as Uint8Array;
+    expect(await openRoster(KEY, 'C1', roster)).toEqual({ names: { '2': 'Bruno T.' } });
+  });
+
+  it('un curso sin nombres (lista sellada vacía): sin clave, un código de otra clave se rechaza y el bueno se acepta', async () => {
+    h.classes = [{ id: 'C1', doc: await classDoc({ roster: await sealRoster(KEY, 'C1', { names: {} }) }) }];
+    const store = recordingStore();
+    start('/class/C1', store);
+    await screen.findByText('Type the recovery code');
+    click('Type the recovery code');
+    type('Recovery code', await encodeRecoveryCode(generateClassKey()));
+    await act(async () => click('Use this code'));
+    expect(await screen.findByText('That code does not open the names of this class. Nothing was saved.')).toBeTruthy();
+    expect(h.calls).toEqual([]);
+    type('Recovery code', await encodeRecoveryCode(KEY));
+    await act(async () => click('Use this code'));
+    expect(await screen.findByText('This class has no names: slips carry only the number.')).toBeTruthy();
+    expect(h.calls).toEqual(['saveKey:C1']);
   });
 
   it('"Nuevo ticket" lleva el curso, y cada ticket enlaza a su página', async () => {

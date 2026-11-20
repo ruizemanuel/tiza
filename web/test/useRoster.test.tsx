@@ -30,6 +30,21 @@ describe('useRoster', () => {
     expect(result.current).toEqual({ names: null, state: 'empty' });
   });
 
+  it('una lista sellada sin nombres: empty con la clave; con otra clave, bad_key; sin clave, no_key', async () => {
+    const key = generateClassKey();
+    const envelope = await sealRoster(key, 'c1', { names: {} });
+    const store = memoryKeyStore();
+    await store.save('c1', key);
+    const withKey = renderRoster(classKeys(store), 'c1', envelope);
+    await waitFor(() => expect(withKey.result.current).toEqual({ names: null, state: 'empty' }));
+    const other = memoryKeyStore();
+    await other.save('c1', generateClassKey());
+    const withOtherKey = renderRoster(classKeys(other), 'c1', envelope);
+    await waitFor(() => expect(withOtherKey.result.current.state).toBe('bad_key'));
+    const withoutKey = renderRoster(classKeys(memoryKeyStore()), 'c1', envelope);
+    await waitFor(() => expect(withoutKey.result.current.state).toBe('no_key'));
+  });
+
   it('mientras lee la clave: loading; sin clave en este equipo: no_key', async () => {
     const key = generateClassKey();
     const envelope = await sealRoster(key, 'c1', ROSTER);
@@ -117,12 +132,15 @@ describe('useRoster', () => {
 });
 
 describe('keyOpensRoster', () => {
-  it('la clave del sobre: sí; otra: no; un curso sin lista acepta cualquiera', async () => {
+  it('la clave del sobre: sí; otra: no; solo un documento sin lista (null) acepta cualquiera', async () => {
     const key = generateClassKey();
     const envelope = await sealRoster(key, 'c1', ROSTER);
     expect(await keyOpensRoster('c1', envelope, key)).toBe(true);
     expect(await keyOpensRoster('c1', envelope, generateClassKey())).toBe(false);
     expect(await keyOpensRoster('c2', envelope, key)).toBe(false);
     expect(await keyOpensRoster('c1', null, generateClassKey())).toBe(true);
+    const empty = await sealRoster(key, 'c1', { names: {} });
+    expect(await keyOpensRoster('c1', empty, key)).toBe(true);
+    expect(await keyOpensRoster('c1', empty, generateClassKey())).toBe(false);
   });
 });

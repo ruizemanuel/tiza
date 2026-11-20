@@ -7,7 +7,7 @@ import type { ClassDoc, TicketDoc } from '../../data/schema';
 import { useLang, useT } from '../../i18n/i18n';
 import { LANGUAGE_NAMES } from '../../i18n/strings';
 import { NamesField } from '../classes/NamesField';
-import { displayName, hasNames, namesText, parseNamesText, useClassKey, useRoster } from '../classes/roster';
+import { displayName, namesText, parseNamesText, useClassKey, useRoster } from '../classes/roster';
 import type { RosterView } from '../classes/roster';
 import { Banner, Button, ButtonLink, PageHeader } from '../components/ui';
 import { useSession } from '../session';
@@ -106,7 +106,7 @@ function Tickets({ uid, classId }: { uid: string; classId: string }) {
 
 /**
  * Los números de lista con sus nombres y, con una clave que sirve, la edición de los nombres: el texto nuevo se sella
- * otra vez con la clave del curso (sin nombres, la lista queda en null).
+ * otra vez con la clave del curso, también sin nombres: la lista sellada sigue sirviendo para comprobar claves.
  */
 function Students({ uid, classId, c, roster }: { uid: string; classId: string; c: ClassDoc; roster: RosterView }) {
   const t = useT();
@@ -130,7 +130,7 @@ function Students({ uid, classId, c, roster }: { uid: string; classId: string; c
     setSaving(true);
     setStatus(null);
     try {
-      await updateClassRoster(uid, classId, hasNames(parsed.roster) ? await sealRoster(key, classId, parsed.roster) : null);
+      await updateClassRoster(uid, classId, await sealRoster(key, classId, parsed.roster));
       setDraft(null);
       setStatus('saved');
     } catch (error) {
