@@ -104,7 +104,9 @@ function candidates(readings: Normalized[]): string[] {
  * - con menos de dos roles primarios queda pendiente, o a revisión si se acabaron los reintentos;
  * - dos primarias que coinciden se aceptan, salvo un par del mismo modelo (pendiente, o a revisión sin reintentos),
  *   un `word` con una lectura de Nano o un recorte con borde impreso (a revisión);
- * - si no coinciden, disputa; con árbitro, se desempata solo con `arbiterAutoAccept`, fuera de esos dos casos.
+ * - si no coinciden, disputa; con árbitro, se desempata solo con `arbiterAutoAccept`, fuera de esos dos casos, y si
+ *   el árbitro coincide con una primaria de otro modelo; si no, a revisión (`crop_flagged` con borde impreso, si no
+ *   `arbiter_unconfirmed`).
  */
 export function resolveBox(
   type: AnswerType,
@@ -138,7 +140,9 @@ export function resolveBox(
   const arbiter = ordered.filter((r) => r.kind === 'arbiter').at(-1);
   if (!arbiter) return state('disputed', { reason: 'disagree', candidates: candidates(primaries) });
   const verdict = normalizeAnswer(type, arbiter.raw);
-  const confirms = sameReading(verdict, first) || sameReading(verdict, second);
+  // Coincidir con una primaria de su mismo modelo no es una segunda lectura independiente: no desempata.
+  const backs = (n: Normalized, r: Reading) => sameReading(verdict, n) && r.model !== arbiter.model;
+  const confirms = backs(first, a) || backs(second, b);
   if (policy.arbiterAutoAccept && confirms && !nanoWord && !ctx.cropFlagged) return settled('arbitrated', 'arbiter', verdict);
   return review(ctx.cropFlagged ? 'crop_flagged' : 'arbiter_unconfirmed', candidates([verdict, ...primaries]));
 }

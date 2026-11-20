@@ -593,5 +593,27 @@
       {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"a","at":1}
     ],
     "expect": {"status":"reviewed","value":"a","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
+  },
+  {
+    "name": "#58 el árbitro coincide con una primaria de su mismo modelo: a revisión",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":1},
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":3}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
+  },
+  {
+    "name": "#59 el árbitro de otro modelo coincide con una primaria: desempata",
+    "type": "integer",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"nano:per_box","kind":"per_box","source":"ON_DEVICE","model":"gemini-nano","raw":"49","at":1},
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"48","at":2},
+      {"readerId":"cloud:arbiter","kind":"arbiter","source":"IN_CLOUD","model":"gemini-3.1-flash-lite","raw":"48","at":3}
+    ],
+    "expect": {"status":"arbitrated","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter","reason":null}
   }
 ]
