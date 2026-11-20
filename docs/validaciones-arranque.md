@@ -299,3 +299,11 @@ Installed: `firebase` 13.3.0, `@firebase/firestore` 4.20.0, `@firebase/auth` 1.1
 - **Auth.** `signInWithPopup`, `signInWithRedirect`, `signInAnonymously`, `onAuthStateChanged` and `signOut`, as in the plan. A blocked popup rejects with `AuthErrorCodes.POPUP_BLOCKED` (`auth/popup-blocked`). After a redirect, `getAuth` completes the sign-in on load and `onAuthStateChanged` reports the user, but an error in that redirect surfaces only through `getRedirectResult`, which `subscribeUser` calls to log it.
 - **Index exemptions.** `firestore.indexes.json` exempts the bytes fields with `fieldOverrides` entries whose `indexes` is `[]`, the documented way to turn off single-field indexing for one field.
 - **`instanceof FirestoreError` is always false for the SDK's own errors.** `FirebaseError` (`@firebase/util`) calls `Object.setPrototypeOf(this, FirebaseError.prototype)` in its constructor, so a `FirestoreError` thrown by the SDK has the prototype of `FirebaseError`, not of `FirestoreError`. The repository reads `error.code` instead. Found by the task 5 fix-round tests; before that, an `unavailable` transaction failure was rethrown instead of becoming `offline`.
+
+### `@testing-library/react` and `happy-dom` (plan 2, task 6)
+
+Installed: `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2 and `happy-dom` 21.0.4, run by Vitest 5.1.0. Checked against the current docs (context7).
+
+- **`@testing-library/dom` is a dev dependency of its own.** The plan names `happy-dom` and `@testing-library/react`. Since version 16, `@testing-library/react` lists `@testing-library/dom` as a peer dependency, and its README says to install both, so `web/package.json` lists all three.
+- **Cleanup is manual.** React Testing Library unmounts what a test rendered only when the test runner provides a global `afterEach`. Vitest runs here without globals, so `web/test/SourceBadge.test.tsx` calls `afterEach(cleanup)`, as the library's setup docs show for Vitest.
+- **Environment per file.** `// @vitest-environment happy-dom` on the first line of the file, as in the Vitest 5 docs. The other test files keep the default Node environment.

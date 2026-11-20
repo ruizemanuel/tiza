@@ -1,0 +1,53 @@
+import { Navigate, Route, Routes } from 'react-router';
+import { useT } from '../i18n/i18n';
+import type { StringKey } from '../i18n/strings';
+import { PageHeader } from './components/ui';
+import { Home } from './pages/Home';
+import { Settings } from './pages/Settings';
+import { SignIn } from './pages/SignIn';
+import { RequireUser } from './RequireUser';
+import { TicketLayout } from './TicketLayout';
+
+/** Una página que todavía no existe: solo su título. Cada tarea de página reemplaza su marcador en AppRoutes. */
+function Placeholder({ title }: { title: StringKey }) {
+  const t = useT();
+  return <PageHeader title={t(title)} />;
+}
+
+/** Una página de ticket que todavía no existe, dentro de TicketLayout (que ya lleva el título del ticket). */
+function TicketPlaceholder({ title }: { title: StringKey }) {
+  const t = useT();
+  return <h2 className="tz-section-title">{t(title)}</h2>;
+}
+
+/**
+ * Las rutas del producto (Global Constraints). Fuera de /signin, todas piden un usuario. /lab/* no pasa por acá: la
+ * atiende main.tsx, sin ingreso. `review?manual=1` es la carga a mano. Una ruta desconocida
+ * vuelve al inicio.
+ */
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/signin" element={<SignIn />} />
+      <Route element={<RequireUser />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/demo" element={<Placeholder title="page.demo" />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/class/new" element={<Placeholder title="page.classNew" />} />
+        <Route path="/class/:classId" element={<Placeholder title="page.class" />} />
+        <Route path="/ticket/new" element={<Placeholder title="page.ticketNew" />} />
+        <Route path="/ticket/:ticketId" element={<TicketLayout />}>
+          <Route index element={<Navigate to="edit" replace />} />
+          <Route path="edit" element={<TicketPlaceholder title="ticket.page.edit" />} />
+          <Route path="print" element={<TicketPlaceholder title="ticket.page.print" />} />
+          <Route path="capture" element={<TicketPlaceholder title="ticket.page.capture" />} />
+          <Route path="read" element={<TicketPlaceholder title="ticket.page.read" />} />
+          <Route path="review" element={<TicketPlaceholder title="ticket.page.review" />} />
+          <Route path="results" element={<TicketPlaceholder title="ticket.page.results" />} />
+          <Route path="act" element={<TicketPlaceholder title="ticket.page.act" />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
