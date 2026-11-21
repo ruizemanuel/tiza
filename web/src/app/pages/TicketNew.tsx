@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { newTicketId } from '@tiza/shared';
 import type { GenerateTicketInput } from '@tiza/shared';
+import { appModelClient } from '../../ai/appClient';
 import type { ModelClient } from '../../ai/modelClient';
 import { runTextTask } from '../../ai/textTask';
 import { privacyViolationField } from '../../ai/runTask';
@@ -22,22 +23,6 @@ import type { TicketDraft } from '../tickets/draft';
 
 const LANGS: readonly Lang[] = ['en', 'es'];
 const COUNTS: readonly GenerateTicketInput['questionCount'][] = [4, 5];
-
-/**
- * El cliente de AI Logic, creado una sola vez y recién al generar: Firebase AI no entra en la carga de la página. Si
- * el módulo no se pudo cargar, el próximo pedido lo vuelve a intentar.
- */
-let modelClient: Promise<ModelClient> | null = null;
-function appModelClient(): Promise<ModelClient> {
-  modelClient ??= import('../../ai/firebaseModelClient').then(
-    (m) => m.createFirebaseModelClient(),
-    (error: unknown) => {
-      modelClient = null;
-      throw error;
-    },
-  );
-  return modelClient;
-}
 
 /** Un número en [0, 1) de `crypto.getRandomValues`, para el id del ticket. */
 function cryptoRandom(): number {

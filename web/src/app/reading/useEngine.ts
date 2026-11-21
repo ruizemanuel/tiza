@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RoutingInput } from '@tiza/shared';
-import type { ModelClient } from '../../ai/modelClient';
+import { lazyAppClient } from '../../ai/appClient';
 import { localReaderActiveWithin24h, startHeartbeat } from '../../data/device';
 import { subscribeDevices } from '../../data/repo';
+import type { Entry } from '../../data/repo';
 import type { DeviceDoc, SettingsDoc } from '../../data/schema';
 import type { TizaConfig } from '../../data/remoteConfig';
 import type { EngineProgress } from '../../reading/engine';
@@ -22,6 +23,10 @@ import type { LocalCapability } from './capability';
  *   cerrarse esa pestaña, la siguiente lo toma). Sin `navigator.locks`, la pestaña corre el motor sin lock. Al salir de
  *   la cuenta o desmontar, el motor para y suelta el lock. El código del motor (con las tareas de lectura) se carga
  *   recién al arrancarlo, fuera del chunk principal.
+ * - El latido también es solo de esa pestaña: si no, otra pestaña del mismo equipo escribiría su propia capacidad
+ *   encima. Escribe al tomar el lock y con cada cambio de capacidad aunque la pestaña esté oculta (`writeNow`).
+ * - Para el enrutador, la ficha de este equipo dice lo que sabe esta pestaña (`canReadLocal` = capacidad `ready`), no
+ *   lo último escrito: una ficha vieja con `canReadLocal: true` no lo deja esperándose a sí mismo (reglas 5 y 6).
  * - El motor vuelve a mirar la cola (`poke`) al volver la conexión, con cada captura nueva de la cola y con cada
  *   cambio de lo que decide la receta (preferencia, Remote Config, capacidad, equipos).
  * - Tres fallas locales seguidas borran la marca y dejan la capacidad `unavailable`; el enrutador decide de nuevo.
@@ -68,37 +73,6 @@ export function useReading(): ReadingSession {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// El cliente de AI Logic de la lectura
-
-let loadedClient: Promise<ModelClient> | null = null;
-
-/** Carga Firebase AI una sola vez; si el módulo no carga, el próximo pedido lo vuelve a intentar. */
-function loadClient(): Promise<ModelClient> {
-  loadedClient ??= import('../../ai/firebaseModelClient').then(
-    (m) => m.createFirebaseModelClient(),
-    (error: unknown) => {
-      loadedClient = null;
-      throw error;
-    },
-  );
-  return loadedClient;
-}
-
-/** El cliente del motor y de la lectura local: Firebase AI entra recién en el primer uso, no en la carga de la página. */
-const readingClient: ModelClient = {
-  initDeviceModel: async (onProgress) => (await loadClient()).initDeviceModel(onProgress),
-  generate: async (call) => (await loadClient()).generate(call),
-};
-
-/**
- * Carga el cliente antes de que haga falta. La página de lectura lo llama al abrirse: así "Activar la lectura" llega a
- * `initDeviceModel` dentro del gesto, sin esperar la descarga del módulo.
- */
-export function preloadReadingClient(): void {
-  loadClient().catch((error: unknown) => console.error('No se pudo cargar Firebase AI', error));
-}
-
-// ---------------------------------------------------------------------------------------------------------------
 // El motor
 
 const CLOCK = { now: () => Date.now(), sleep: (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)) };
@@ -107,16 +81,23 @@ interface RoutingInputs {
   settings: SettingsDoc;
   config: TizaConfig;
   online: boolean;
-  devices: readonly DeviceDoc[];
+  deviceId: string;
+  devices: readonly Entry<DeviceDoc>[];
 }
 
-function routingOf({ settings, config, online, devices }: RoutingInputs, capability: LocalCapability, now: number): Routing {
+/**
+ * Lo que este equipo le pasa al enrutador. Los equipos cuentan este también ("este incluido"), pero con su
+ * `canReadLocal` de ahora y no con el de su ficha, que puede ser viejo.
+ */
+function routingOf({ settings, config, online, deviceId, devices }: RoutingInputs, capability: LocalCapability, now: number): Routing {
+  const deviceCanReadLocal = capability === 'ready';
+  const docs = devices.map((d) => (d.id === deviceId ? { ...d.doc, canReadLocal: deviceCanReadLocal } : d.doc));
   return {
     preference: settings.imagePreference,
     cloudImagesEnabled: config.cloudImagesEnabled,
     localReading2: config.localReading2,
-    deviceCanReadLocal: capability === 'ready',
-    localReaderActiveWithin24h: localReaderActiveWithin24h(devices, now),
+    deviceCanReadLocal,
+    localReaderActiveWithin24h: localReaderActiveWithin24h(docs, now),
     online,
   };
 }
@@ -134,14 +115,16 @@ export function useEngine(): ReadingSession {
   // `off` hasta que el motor arranca o se sabe que corre en otra pestaña; mientras espera el lock, `starting`.
   const [holder, setHolder] = useState<EngineHolder>('off');
   const [progress, setProgress] = useState<EngineProgress | null>(null);
+  // Si esta pestaña es la del motor (tiene el lock, o no hay Web Locks): solo ella late.
+  const [holding, setHolding] = useState(false);
   // `at`: cuándo llegó la lista, la hora de referencia de las 24 h en pantalla. El motor usa la hora de cada vuelta.
-  const [devices, setDevices] = useState<{ uid: string; list: DeviceDoc[]; at: number } | null>(null);
+  const [devices, setDevices] = useState<{ uid: string; list: Entry<DeviceDoc>[]; at: number } | null>(null);
   const [forced, setForced] = useState<{ uid: string | null; tickets: ReadonlySet<string> }>({ uid: null, tickets: new Set() });
 
   // Lo que el motor consulta en cada vuelta: siempre lo último, sin volver a arrancarlo.
   const mine = devices && devices.uid === uid ? devices : null;
   const deviceList = useMemo(() => mine?.list ?? [], [mine]);
-  const latest = useRef<RoutingInputs>({ settings, config, online, devices: deviceList });
+  const latest = useRef<RoutingInputs>({ settings, config, online, deviceId, devices: deviceList });
   const capRef = useRef(capability);
   const forcedRef = useRef<ReadonlySet<string>>(new Set());
   const engineRef = useRef<{ stop(): void; poke(): void } | null>(null);
@@ -149,7 +132,7 @@ export function useEngine(): ReadingSession {
   const restoring = useRef(false);
 
   useEffect(() => {
-    latest.current = { settings, config, online, devices: deviceList };
+    latest.current = { settings, config, online, deviceId, devices: deviceList };
     capRef.current = capability;
   });
 
@@ -166,13 +149,17 @@ export function useEngine(): ReadingSession {
   useEffect(() => {
     if (!signedIn || restoring.current) return;
     restoring.current = true;
-    void restoreLocalReading(readingClient).then(changeCapability);
+    void restoreLocalReading(lazyAppClient).then(changeCapability);
   }, [signedIn, changeCapability]);
 
-  useEffect(() => (uid ? subscribeDevices(uid, (list) => setDevices({ uid, list: list.map((e) => e.doc), at: Date.now() })) : undefined), [uid]);
+  useEffect(() => (uid ? subscribeDevices(uid, (list) => setDevices({ uid, list, at: Date.now() })) : undefined), [uid]);
 
-  // Arranca de nuevo con cada cambio de capacidad: el primer latido sale enseguida con el valor nuevo.
-  useEffect(() => (uid && known ? startHeartbeat(uid, () => capability === 'ready') : undefined), [uid, known, capability]);
+  // Solo en la pestaña del motor. Arranca de nuevo con cada cambio de capacidad: el primer latido escribe enseguida el
+  // valor nuevo, aunque la pestaña esté oculta.
+  useEffect(
+    () => (uid && known && holding ? startHeartbeat(uid, () => capability === 'ready', { writeNow: true }) : undefined),
+    [uid, known, holding, capability],
+  );
 
   // Lo marcado con "Leer ahora en la nube" es de un usuario.
   useEffect(() => {
@@ -214,7 +201,7 @@ export function useEngine(): ReadingSession {
       };
       engine = startEngine({
         store,
-        client: readingClient,
+        client: lazyAppClient,
         clock: CLOCK,
         config: () => latest.current.config,
         routing: () => routingOf(latest.current, capRef.current, Date.now()),
@@ -230,6 +217,12 @@ export function useEngine(): ReadingSession {
       setHolder('running');
     };
 
+    /** Esta pestaña pasa a ser la del motor: empieza a latir mientras el motor se carga. */
+    const take = () => {
+      granted = true;
+      setHolding(true);
+    };
+
     const onOnline = () => engine?.poke();
     window.addEventListener('online', onOnline);
 
@@ -238,8 +231,8 @@ export function useEngine(): ReadingSession {
     if (locks) {
       locks
         .request(ENGINE_LOCK, { signal: abort.signal }, async () => {
-          granted = true;
           if (closed) return;
+          take();
           await run();
           if (closed) return;
           // El lock dura lo que esta promesa: se suelta al parar.
@@ -258,6 +251,7 @@ export function useEngine(): ReadingSession {
         () => {},
       );
     } else {
+      take();
       run().catch((error: unknown) => console.error('El motor de lectura no pudo arrancar', error));
     }
 
@@ -269,12 +263,16 @@ export function useEngine(): ReadingSession {
       if (engineRef.current === engine) engineRef.current = null;
       release();
       setHolder('off');
+      setHolding(false);
       setProgress(null);
     };
   }, [uid, known, deviceId, changeCapability]);
 
   const at = mine?.at ?? 0;
-  const routing = useMemo(() => routingOf({ settings, config, online, devices: deviceList }, capability, at), [settings, config, online, deviceList, capability, at]);
+  const routing = useMemo(
+    () => routingOf({ settings, config, online, deviceId, devices: deviceList }, capability, at),
+    [settings, config, online, deviceId, deviceList, capability, at],
+  );
 
   // Cambió lo que decide la receta: el motor vuelve a planear (latest y capRef ya están al día).
   const routingKey = JSON.stringify(routing);
@@ -287,7 +285,7 @@ export function useEngine(): ReadingSession {
     enablingRef.current = true;
     setEnabling(0);
     setEnableFailed(false);
-    void enableLocalReading(readingClient, (fraction) => setEnabling(fraction)).then((result) => {
+    void enableLocalReading(lazyAppClient, (fraction) => setEnabling(fraction)).then((result) => {
       enablingRef.current = false;
       setEnabling(null);
       setEnableFailed(result !== 'ready');

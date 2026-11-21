@@ -7,8 +7,10 @@ import type { ModelClient } from '../../ai/modelClient';
  *   descargarlo, Chrome lo pide así. Si sale bien, queda la marca LOCAL_READING_FLAG en localStorage.
  * - Al volver a abrir la app, con la marca, `restoreLocalReading` llama a `initDeviceModel` sin gesto. En
  *   `@firebase/ai` 3.1.0 (firebase 13.3.0) eso solo descarga, y entonces necesita el gesto, cuando el modelo no está
- *   disponible todavía; si ya está, no descarga nada. Si falla, la capacidad queda `unavailable` y la marca sigue: la
- *   próxima apertura vuelve a probar, y el botón vuelve a estar.
+ *   disponible todavía; si ya está, no descarga nada. Si falla, o no termina en RESTORE_TIMEOUT_MS, la capacidad queda
+ *   `unavailable` y la marca sigue: la próxima apertura vuelve a probar, y el botón vuelve a estar. El plazo existe
+ *   porque el latido y el motor esperan esta respuesta: sin él, un `initDeviceModel` colgado (por ejemplo, un
+ *   `create()` que espera un modelo `downloading`) dejaría al equipo sin avisar ni leer, tampoco en la nube.
  * - Tres fallas locales seguidas (localFailureCounter) borran la marca.
  *
  * `unknown` es antes de mirar; `checking`, mientras `restoreLocalReading` espera a `initDeviceModel`.
@@ -21,6 +23,9 @@ export const LOCAL_READING_FLAG = 'tiza.localReading';
 
 /** Cuántas fallas locales seguidas apagan la lectura local. */
 export const LOCAL_FAILURE_LIMIT = 3;
+
+/** Cuánto espera `restoreLocalReading` a `initDeviceModel` antes de dar la lectura local por no disponible. */
+export const RESTORE_TIMEOUT_MS = 10_000;
 
 function hasFlag(): boolean {
   try {
@@ -59,15 +64,30 @@ export async function enableLocalReading(client: ModelClient, onProgress: (fract
   return 'ready';
 }
 
-/** Sin gesto: vuelve a preparar el modelo local solo si este navegador lo activó antes. */
+/**
+ * Sin gesto: vuelve a preparar el modelo local solo si este navegador lo activó antes, con un plazo de
+ * RESTORE_TIMEOUT_MS. Lo que `initDeviceModel` haga después del plazo ya no cambia la respuesta.
+ */
 export async function restoreLocalReading(client: ModelClient): Promise<LocalCapability> {
   if (!hasFlag()) return 'unavailable';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<LocalCapability>((resolve) => {
+    timer = setTimeout(() => {
+      console.warn(`La lectura en este equipo no estuvo lista en ${RESTORE_TIMEOUT_MS / 1000} s: queda apagada, y la próxima apertura vuelve a probar`);
+      resolve('unavailable');
+    }, RESTORE_TIMEOUT_MS);
+  });
+  const init = client.initDeviceModel().then(
+    (): LocalCapability => 'ready',
+    (error: unknown): LocalCapability => {
+      console.error('No se pudo volver a preparar la lectura en este equipo', error);
+      return 'unavailable';
+    },
+  );
   try {
-    await client.initDeviceModel();
-    return 'ready';
-  } catch (error) {
-    console.error('No se pudo volver a preparar la lectura en este equipo', error);
-    return 'unavailable';
+    return await Promise.race([init, deadline]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 

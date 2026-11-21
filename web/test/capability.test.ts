@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ModelClient } from '../src/ai/modelClient';
-import { LOCAL_READING_FLAG, enableLocalReading, localFailureCounter, restoreLocalReading } from '../src/app/reading/capability';
+import { LOCAL_READING_FLAG, RESTORE_TIMEOUT_MS, enableLocalReading, localFailureCounter, restoreLocalReading } from '../src/app/reading/capability';
 
 /** Un cliente cuyo initDeviceModel hace lo que diga la prueba. */
 function client(init: (onProgress?: (fraction: number) => void) => Promise<void> = async () => {}) {
@@ -14,6 +14,9 @@ const flag = () => localStorage.getItem(LOCAL_READING_FLAG);
 
 beforeEach(() => {
   localStorage.clear();
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('restoreLocalReading', () => {
@@ -40,6 +43,28 @@ describe('restoreLocalReading', () => {
     expect(flag()).not.toBeNull();
     expect(consoleError).toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+
+  it('con la marca, si initDeviceModel no termina en RESTORE_TIMEOUT_MS: no disponible, y la marca queda', async () => {
+    vi.useFakeTimers();
+    localStorage.setItem(LOCAL_READING_FLAG, '1');
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { client: c } = client(() => new Promise<void>(() => {}));
+    let result: string | null = null;
+    void restoreLocalReading(c).then((r) => {
+      result = r;
+    });
+    await vi.advanceTimersByTimeAsync(RESTORE_TIMEOUT_MS - 1);
+    expect(result).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(result).toBe('unavailable');
+    expect(flag()).not.toBeNull();
+    expect(consoleWarn).toHaveBeenCalled();
+    consoleWarn.mockRestore();
+  });
+
+  it('el plazo es corto: unos 10 s', () => {
+    expect(RESTORE_TIMEOUT_MS).toBe(10_000);
   });
 });
 

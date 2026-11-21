@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chooseRecipe } from '@tiza/shared';
 import { LOCAL_READING_FLAG } from '../src/app/reading/capability';
 import { ENGINE_LOCK, useEngine } from '../src/app/reading/useEngine';
 import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
@@ -16,6 +17,8 @@ const h = vi.hoisted(() => ({
   session: null as unknown,
   engines: [] as { deps: unknown; stop: ReturnType<typeof vi.fn>; poke: ReturnType<typeof vi.fn> }[],
   heartbeats: [] as string[],
+  beatOpts: [] as ({ writeNow?: boolean } | undefined)[],
+  devices: [] as unknown[],
   emitQueue: null as null | ((slips: unknown[]) => void),
   init: (async () => {}) as (onProgress?: (fraction: number) => void) => Promise<void>,
 }));
@@ -38,14 +41,15 @@ vi.mock('../src/reading/firestoreStore', () => ({
 }));
 vi.mock('../src/data/device', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/data/device')>()),
-  startHeartbeat: (uid: string, canReadLocal: () => boolean) => {
+  startHeartbeat: (uid: string, canReadLocal: () => boolean, opts?: { writeNow?: boolean }) => {
     h.heartbeats.push(`${uid}:${canReadLocal()}`);
+    h.beatOpts.push(opts);
     return () => {};
   },
 }));
 vi.mock('../src/data/repo', () => ({
   subscribeDevices: (_uid: string, cb: (devices: unknown[]) => void) => {
-    cb([]);
+    cb(h.devices);
     return () => {};
   },
 }));
@@ -95,6 +99,12 @@ function deferred() {
 
 const depsOf = (i: number) => h.engines[i].deps as EngineDeps;
 
+/** La receta que el motor elegiría ahora para una tira sin "Leer ahora en la nube". */
+const recipeNow = (deps: EngineDeps) => chooseRecipe({ ...deps.routing(), forceCloud: false }).recipe;
+
+/** La ficha de un equipo que lee en local, activo hace un momento. */
+const reader = (id: string) => ({ id, doc: { kind: 'web_desktop', canReadLocal: true, lastActiveAt: Date.now() } });
+
 function queueSlip(id: string, ticketId: string, captureId: string): QueueSlip {
   return { id, slip: { ticketId, captureId } as QueueSlip['slip'], types: [], language: 'es', readings: [] };
 }
@@ -109,6 +119,8 @@ beforeEach(() => {
   };
   h.engines = [];
   h.heartbeats = [];
+  h.beatOpts = [];
+  h.devices = [];
   h.emitQueue = null;
   h.init = async () => {};
   localStorage.clear();
@@ -140,12 +152,39 @@ describe('useEngine', () => {
     await waitFor(() => expect(first.result.current.engine).toBe('running'));
     const second = renderHook(() => useEngine());
     await waitFor(() => expect(second.result.current.engine).toBe('other_tab'));
+    expect(second.result.current.capability).toBe('unavailable');
     expect(h.engines).toHaveLength(1);
+    // Solo la pestaña del motor escribe la ficha del equipo.
+    expect(h.heartbeats).toEqual(['u1:false']);
 
     first.unmount();
     expect(h.engines[0].stop).toHaveBeenCalled();
     await waitFor(() => expect(second.result.current.engine).toBe('running'));
     expect(h.engines).toHaveLength(2);
+    expect(h.heartbeats).toEqual(['u1:false', 'u1:false']);
+  });
+
+  it('el latido escribe al arrancar y con cada cambio de capacidad aunque la pestaña esté oculta (writeNow)', async () => {
+    const { result } = renderHook(() => useEngine());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    expect(h.beatOpts).toEqual([{ writeNow: true }]);
+  });
+
+  it('la ficha vieja de este equipo (todavía con canReadLocal) no lo hace esperarse a sí mismo; la de otra compu sí cuenta', async () => {
+    h.devices = [reader('dev-1')];
+    const alone = renderHook(() => useEngine());
+    await waitFor(() => expect(alone.result.current.engine).toBe('running'));
+    expect(alone.result.current.capability).toBe('unavailable');
+    expect(depsOf(0).routing().localReaderActiveWithin24h).toBe(false);
+    expect(recipeNow(depsOf(0))).toBe('cloud');
+    expect(alone.result.current.routing.localReaderActiveWithin24h).toBe(false);
+    alone.unmount();
+
+    h.devices = [reader('dev-1'), reader('dev-2')];
+    const withComputer = renderHook(() => useEngine());
+    await waitFor(() => expect(withComputer.result.current.engine).toBe('running'));
+    expect(recipeNow(depsOf(1))).toBe('wait');
+    expect(withComputer.result.current.routing.localReaderActiveWithin24h).toBe(true);
   });
 
   it('sin navigator.locks, la pestaña corre el motor sin lock', async () => {
@@ -157,6 +196,8 @@ describe('useEngine', () => {
 
   it('tres fallas locales seguidas: borran la marca, la capacidad queda no disponible, el latido lo avisa y el motor vuelve a decidir', async () => {
     localStorage.setItem(LOCAL_READING_FLAG, '1');
+    // La ficha de este equipo todavía dice que lee en local (la pestaña puede estar oculta y no escribir).
+    h.devices = [reader('dev-1')];
     const { result } = renderHook(() => useEngine());
     await waitFor(() => expect(result.current.engine).toBe('running'));
     const deps = depsOf(0);
@@ -173,6 +214,7 @@ describe('useEngine', () => {
     expect(result.current.capability).toBe('unavailable');
     expect(localStorage.getItem(LOCAL_READING_FLAG)).toBeNull();
     expect(deps.routing().deviceCanReadLocal).toBe(false);
+    expect(recipeNow(deps)).toBe('cloud');
     expect(h.engines[0].poke).toHaveBeenCalled();
     expect(h.heartbeats.at(-1)).toBe('u1:false');
     // El motor no se vuelve a arrancar: sigue el mismo.

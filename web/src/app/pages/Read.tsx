@@ -2,6 +2,7 @@ import { useEffect, useId } from 'react';
 import { useParams } from 'react-router';
 import { chooseRecipe, imagesToCloud } from '@tiza/shared';
 import type { RecipeDecision } from '@tiza/shared';
+import { preloadAppModelClient } from '../../ai/appClient';
 import { useLang, useT } from '../../i18n/i18n';
 import type { StringKey } from '../../i18n/strings';
 import { displayStatus, slipSources, storedAttempts } from '../../reading/boxStates';
@@ -9,7 +10,7 @@ import type { DisplayStatus } from '../../reading/boxStates';
 import { displayName, useRoster } from '../classes/roster';
 import { SourceBadges } from '../components/SourceBadge';
 import { Banner, Button, ButtonLink } from '../components/ui';
-import { preloadReadingClient, useReading } from '../reading/useEngine';
+import { useReading } from '../reading/useEngine';
 import type { ReadingSession } from '../reading/useEngine';
 import { useTicketSlips } from '../reading/useTicketSlips';
 import type { TicketSlip } from '../reading/useTicketSlips';
@@ -29,7 +30,7 @@ export function Read() {
   const data = useTicketSlips(uid, ticketId);
 
   // "Activar la lectura" tiene que llegar a initDeviceModel dentro del gesto: el cliente se carga antes.
-  useEffect(preloadReadingClient, []);
+  useEffect(preloadAppModelClient, []);
 
   if (data.status === 'loading') return <p className="tz-muted">{t('common.loading')}</p>;
   if (data.status === 'failed') return <p className="tz-error-text">{t('read.loadError')}</p>;

@@ -37,12 +37,14 @@ export function deviceKind(): 'web_desktop' | 'web_mobile' {
 
 /**
  * Escribe `devices/{deviceId}` al empezar y cada HEARTBEAT_MS mientras la pestaña está visible. Al volver a verse,
- * escribe enseguida si ya pasó ese tiempo. `canReadLocal` se consulta en cada latido. Devuelve la función para parar.
+ * escribe enseguida si ya pasó ese tiempo. `canReadLocal` se consulta en cada latido. Con `writeNow`, el primer latido
+ * escribe aunque la pestaña esté oculta: así un cambio de `canReadLocal` llega a la ficha del equipo enseguida. Devuelve
+ * la función para parar.
  */
-export function startHeartbeat(uid: string, canReadLocal: () => boolean): () => void {
+export function startHeartbeat(uid: string, canReadLocal: () => boolean, { writeNow = false }: { writeNow?: boolean } = {}): () => void {
   let last = Number.NEGATIVE_INFINITY;
-  const beat = () => {
-    if (document.visibilityState !== 'visible') return;
+  const beat = (always = false) => {
+    if (!always && document.visibilityState !== 'visible') return;
     last = Date.now();
     const device: DeviceDoc = { kind: deviceKind(), canReadLocal: canReadLocal(), lastActiveAt: last };
     upsertDevice(uid, getDeviceId(), device).catch((error: unknown) => console.error('No se pudo registrar este equipo', error));
@@ -51,8 +53,8 @@ export function startHeartbeat(uid: string, canReadLocal: () => boolean): () => 
     if (Date.now() - last >= HEARTBEAT_MS) beat();
   };
 
-  beat();
-  const timer = setInterval(beat, HEARTBEAT_MS);
+  beat(writeNow);
+  const timer = setInterval(() => beat(), HEARTBEAT_MS);
   document.addEventListener('visibilitychange', onVisibility);
   return () => {
     clearInterval(timer);

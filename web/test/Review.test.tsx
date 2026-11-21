@@ -300,9 +300,13 @@ describe('revisión de un toque', () => {
     // Solo la pregunta 1 tiene lecturas: de la 2 a la 4, pendientes.
     h.batches = [nanoBatch(1, [['3', '8']])];
     start();
-    expect(screen.queryByRole('heading', { name: /Question 2/ })).toBeNull();
+    // Sin la carga a mano, solo la pregunta 1: "j" no tiene adónde ir.
+    expect(screen.getByText('1 of 1')).toBeTruthy();
+    await press('j');
+    expect(screen.getByRole('heading', { name: 'Question 1 · 1 left' })).toBeTruthy();
     cleanup();
     start('?manual=1');
+    expect(screen.getByText('1 of 4')).toBeTruthy();
     await press('j');
     expect(screen.getByRole('heading', { name: 'Question 2 · 1 left' })).toBeTruthy();
   });
