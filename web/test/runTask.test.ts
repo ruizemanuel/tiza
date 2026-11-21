@@ -95,7 +95,7 @@ it('un cliente que no devuelve respuesta es model_error', async () => {
 });
 
 describe('prefer_on_device', () => {
-  const message: ClassMessageInput = { language: 'es', topic: 'fracciones', submitted: 3, total: 4, groups: [{ label: 'Listos para avanzar', size: 2 }] };
+  const message: ClassMessageInput = { language: 'es', topic: 'fracciones', submitted: 3, total: 4, groups: [{ label: 'Listos para avanzar', size: 2, mistake: false }] };
   const prefer = { route: 'prefer_on_device', cloudModel: 'gemini-3.5-flash-lite' } as const;
   const textJson = '{"text":"Familias: la clase avanzó."}';
 
@@ -120,7 +120,7 @@ describe('prefer_on_device', () => {
   });
   it('forbiddenTexts bloquea igual que en la nube, sin llamar al cliente', async () => {
     const c = client(textJson, 'ON_DEVICE');
-    const r = await runTask(c, 'class_message', { ...message, groups: [{ label: 'Repaso de Ana', size: 1 }] }, { ...prefer, forbiddenTexts: ['Ana'] });
+    const r = await runTask(c, 'class_message', { ...message, groups: [{ label: 'Repaso de Ana', size: 1, mistake: false }] }, { ...prefer, forbiddenTexts: ['Ana'] });
     expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.groups[0].label', ms: 0 });
     expect(c.generate).not.toHaveBeenCalled();
   });

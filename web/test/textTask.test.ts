@@ -67,7 +67,7 @@ it('sin modelos no llama al cliente y vuelve missing_cloud_model', async () => {
 });
 
 describe('prefer_on_device', () => {
-  const message: ClassMessageInput = { language: 'en', topic: 'fractions', submitted: 3, total: 4, groups: [{ label: 'Ready to move on', size: 2 }] };
+  const message: ClassMessageInput = { language: 'en', topic: 'fractions', submitted: 3, total: 4, groups: [{ label: 'Ready to move on', size: 2, mistake: false }] };
   const TEXT = '{"text":"Dear families"}';
 
   it('pide cada modelo por prefer_on_device y acepta una respuesta del dispositivo', async () => {

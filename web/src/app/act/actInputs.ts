@@ -42,7 +42,8 @@ export function noteTemplateInput(ticket: TicketContent, key: SettledKey): NoteT
 
 /**
  * El mensaje para las familias: el tema, cuántos entregaron de los `seatCount` del curso y cada grupo con resultado,
- * con su nombre en el idioma del curso (el del mensaje) y su tamaño.
+ * con su nombre en el idioma del curso (el del mensaje), su tamaño y si ese nombre es el de un error de sus alumnos
+ * (`mistake`, en los grupos `m:<id>`): el modelo no tiene que adivinarlo por el nombre (tarea 18, F1).
  */
 export function classMessageInput(ticket: TicketContent, diagnosis: Diagnosis, seatCount: number): ClassMessageInput {
   const inClassLanguage = (key: Parameters<typeof translate>[1]) => translate(ticket.language, key);
@@ -51,6 +52,6 @@ export function classMessageInput(ticket: TicketContent, diagnosis: Diagnosis, s
     topic: ticket.topic,
     submitted: diagnosis.submitted.length,
     total: seatCount,
-    groups: settledGroups(diagnosis).map((g) => ({ label: groupLabel(g.key, ticket, inClassLanguage), size: g.seats.length })),
+    groups: settledGroups(diagnosis).map((g) => ({ label: groupLabel(g.key, ticket, inClassLanguage), size: g.seats.length, mistake: g.key.startsWith('m:') })),
   };
 }

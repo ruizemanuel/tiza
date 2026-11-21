@@ -512,8 +512,8 @@ describe('mensaje del curso', () => {
       submitted: 2,
       total: 3,
       groups: [
-        { label: 'Listos para avanzar', size: 1 },
-        { label: 'Adds tops and bottoms', size: 1 },
+        { label: 'Listos para avanzar', size: 1, mistake: false },
+        { label: 'Adds tops and bottoms', size: 1, mistake: true },
       ],
     });
     expect(within(message).getByRole('button', { name: /On this device/ })).toBeTruthy();

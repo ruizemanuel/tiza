@@ -131,13 +131,16 @@ export interface NoteTemplateInput {
   misconception: MisconceptionText | null;
   total: number; // cuántas preguntas tiene el ticket
 }
-/** El mensaje para todas las familias: el tema, cuántos entregaron de cuántos y cada grupo con su tamaño. */
+/**
+ * El mensaje para todas las familias: el tema, cuántos entregaron de cuántos y cada grupo con su tamaño. `mistake`:
+ * el nombre del grupo es el de un error que cometieron sus alumnos (un grupo `m:<id>`), nunca algo que lograron.
+ */
 export interface ClassMessageInput {
   language: 'es' | 'en';
   topic: string;
   submitted: number;
   total: number;
-  groups: { label: string; size: number }[];
+  groups: { label: string; size: number; mistake: boolean }[];
 }
 export interface TextOutput {
   text: string;
@@ -289,6 +292,7 @@ function generateTicketText(input: GenerateTicketInput): string {
     'Rules:',
     ...TICKET_RULES,
     `- Write all the content in ${language}, the language of the class.`,
+    spellingRule(input.language),
   ].join('\n');
 }
 
@@ -570,6 +574,30 @@ function names(list: readonly string[]): string {
 }
 
 /**
+ * Las reglas de un texto para familias que nombra errores: un error nunca es un logro, y se nombra solo como algo que
+ * `ways` dice (lo que la clase o el alumno va a practicar o corregir). Gemini Nano escribió en el mensaje de la demo
+ * que la clase usó la estrategia de "reconocer cuándo un denominador mayor indica una fracción mayor", que es el
+ * error m2, y anunció para mañana una frase que se leía como el error m1 (tarea 18, 21 nov).
+ */
+function mistakeRules(ways: string): string[] {
+  return [
+    '- A mistake is never a skill, a strategy or an achievement: never present one as such.',
+    `- Name a mistake only as something ${ways}, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.`,
+  ];
+}
+
+/**
+ * La regla del género en una nota: el texto no lo sabe y no lo adivina. `who` es cómo se nombra al alumno (`name`, o
+ * `{name}` en una plantilla). Gemini Nano escribió "She answered…" para Ava y "He seems…" para Finn, nombres ficticios
+ * de la demo (tarea 18, 21 nov). En español, tampoco las palabras que cambian con el género del alumno.
+ */
+function genderRule(language: 'es' | 'en', who: string): string {
+  return language === 'es'
+    ? `- The student's gender is not known, so never guess it: refer to the student by ${who} or with neutral wording, and never use a word whose form depends on the student's gender, such as él or ella, contento or contenta, or el alumno or la alumna.`
+    : `- The student's gender is not known, so never guess it: refer to the student by ${who} or as "they", and never use he, she, him, her, his or hers for the student.`;
+}
+
+/**
  * Las reglas de una nota, la de un alumno o la plantilla de un grupo (`template`: su único hueco es `{name}`). La
  * última pide solo la nota: un modelo local copiaba en la nota una instrucción condicional entre corchetes
  * ("[… if any, otherwise …]").
@@ -577,6 +605,7 @@ function names(list: readonly string[]): string {
 function noteRules(language: 'es' | 'en', template: boolean): string[] {
   return [
     '- Write two or three sentences for the student and their family: warm, specific and in plain words.',
+    genderRule(language, template ? '{name}' : 'name'),
     '- Use only the facts listed here: do not invent scores, grades or other students.',
     `- Write the note in ${LANGUAGE_NAMES[language]}, the language of the class.`,
     spellingRule(language),
@@ -611,8 +640,10 @@ function studentNoteText(input: StudentNoteInput): string {
     'Rules:',
     '- Call the student by the name given above, and say the result.',
     ...(shown ? ['- Name each misconception shown on this ticket, in plain words.'] : []),
-    ...(repeated ? ['- Say that the student keeps practicing each repeated misconception.'] : []),
+    // "Keeps practicing each repeated misconception" se leía como practicar el error mismo.
+    ...(repeated ? ['- Say that the student is still working to correct each repeated misconception.'] : []),
     ...(overcome ? ['- Say, as progress, that the student no longer showed each misconception from an earlier ticket.'] : []),
+    ...(shown || repeated || overcome ? mistakeRules(`the student will practice or correct${overcome ? ', or no longer makes' : ''}`) : []),
     ...noteRules(input.language, false),
   ].join('\n');
 }
@@ -641,6 +672,7 @@ function noteTemplateText(input: NoteTemplateInput): string {
     '',
     'Rules:',
     "- Write {name} wherever the student's name goes, at least once: it is filled in later, on the teacher's device. Use no other placeholder.",
+    ...(input.groupKind === 'misconception' ? mistakeRules('the student will practice or correct') : []),
     ...noteRules(input.language, true),
   ].join('\n');
 }
@@ -652,12 +684,14 @@ const MESSAGE_SYSTEM =
 /**
  * El mensaje para las familias, atado a los conteos: los grupos son los que tienen resultado, y los que entregaron sin
  * resultado todavía (falta leerlos o revisarlos) se cuentan aparte y no son un resultado. Un modelo local escribió
- * "la mayoría comprendió" con 1 alumno listo, 1 para mirar de cerca y 4 sin resultado.
+ * "la mayoría comprendió" con 1 alumno listo, 1 para mirar de cerca y 4 sin resultado. El grupo de un error lleva al
+ * lado que es un error de esos alumnos, y las reglas de los errores van solo si hay alguno (ver mistakeRules).
  */
 function classMessageText(input: ClassMessageInput): string {
   const language = LANGUAGE_NAMES[input.language];
   const withResult = input.groups.reduce((sum, g) => sum + g.size, 0);
   const pending = Math.max(0, input.submitted - withResult);
+  const mistakes = input.groups.some((g) => g.mistake);
   return [
     'Write a message about an exit ticket for all the families of a class.',
     `Topic: ${input.topic}`,
@@ -666,13 +700,14 @@ function classMessageText(input: ClassMessageInput): string {
     `Students with a result so far: ${withResult}`,
     ...(pending > 0 ? [`Students still being read or reviewed, with no result yet: ${pending}`] : []),
     'The groups of the students with a result, with how many students are in each:',
-    ...input.groups.map((g) => `- ${quoted(g.label)}: ${g.size}`),
+    ...input.groups.map((g) => `- ${quoted(g.label)}: ${g.size}${g.mistake ? ' (a mistake these students made, not a skill)' : ''}`),
     '',
     'Rules:',
     '- Write three to five sentences about the class as a whole: never name or single out a student.',
     '- Keep to these counts and groups: do not say how well the class, or most of it, understood beyond what they show.',
     ...(pending > 0 ? ['- The students still being read or reviewed have no result yet: say nothing about how they did.'] : []),
     '- Say what the class will work on next, based on the groups.',
+    ...(mistakes ? mistakeRules('the class will practice or correct') : []),
     '- Use only the facts listed here: do not invent scores, grades or other numbers.',
     `- Write the message in ${language}, the language of the class.`,
     spellingRule(input.language),

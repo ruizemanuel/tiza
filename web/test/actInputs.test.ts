@@ -78,18 +78,24 @@ describe('noteTemplateInput', () => {
 });
 
 describe('classMessageInput', () => {
-  it('lleva cuántos entregaron de cuántos y los grupos con su nombre en el idioma del curso y su tamaño', () => {
+  it('lleva cuántos entregaron de cuántos y los grupos con su nombre en el idioma del curso, su tamaño y si son un error', () => {
     expect(classMessageInput(ticket, diagnosis, 30)).toEqual({
       language: 'es',
       topic: 'Fracciones',
       submitted: 6,
       total: 30,
       groups: [
-        { label: 'Listos para avanzar', size: 2 },
-        { label: 'Resta al revés', size: 3 },
-        { label: 'Para mirar de cerca', size: 1 },
+        { label: 'Listos para avanzar', size: 2, mistake: false },
+        { label: 'Resta al revés', size: 3, mistake: true },
+        { label: 'Para mirar de cerca', size: 1, mistake: false },
       ],
     });
-    expect(classMessageInput({ ...ticket, language: 'en' }, diagnosis, 30).groups[0]).toEqual({ label: 'Ready to move on', size: 2 });
+  });
+  it('en inglés, el grupo de un error también va marcado como un error de esos alumnos (tarea 18, F1)', () => {
+    expect(classMessageInput({ ...ticket, language: 'en' }, diagnosis, 30).groups).toEqual([
+      { label: 'Ready to move on', size: 2, mistake: false },
+      { label: 'Resta al revés', size: 3, mistake: true },
+      { label: 'Take a closer look', size: 1, mistake: false },
+    ]);
   });
 });

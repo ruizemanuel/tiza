@@ -69,7 +69,7 @@ describe('runWithAppClient y el tope de la demo', () => {
       return runTask(client, 'generate_ticket', INPUT, { route: 'cloud', cloudModel: MODELS[0] });
     });
     // `prefer_on_device` se cuenta aunque después responda el dispositivo: no se sabe antes.
-    const message = { language: 'en' as const, topic: 'Fractions', submitted: 10, total: 12, groups: [{ label: 'Ready', size: 10 }] };
+    const message = { language: 'en' as const, topic: 'Fractions', submitted: 10, total: 12, groups: [{ label: 'Ready', size: 10, mistake: false }] };
     await runWithAppClient('x', b, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
     expect(order).toEqual(['generate on_device', 'count', 'generate cloud', 'count', 'generate prefer_on_device']);
   });
@@ -104,7 +104,7 @@ describe('runWithAppClient y el tope de la demo', () => {
     try {
       const b = budget(80, 80);
       h.generate.mockResolvedValue({ text: JSON.stringify({ text: 'Dear families…' }), source: 'ON_DEVICE' } satisfies ModelResponse);
-      const message = { language: 'en' as const, topic: 'Fractions', submitted: 10, total: 12, groups: [{ label: 'Ready', size: 10 }] };
+      const message = { language: 'en' as const, topic: 'Fractions', submitted: 10, total: 12, groups: [{ label: 'Ready', size: 10, mistake: false }] };
       const r = await runWithAppClient('x', b, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
       expect(r).toMatchObject({ ok: true, source: 'ON_DEVICE' });
       expect(h.generate).toHaveBeenCalledTimes(1);
