@@ -23,6 +23,7 @@ const sdk = vi.hoisted(() => ({
   runTransaction: vi.fn(),
   waitForPendingWrites: vi.fn(),
   setDoc: vi.fn(),
+  onSnapshot: vi.fn(),
 }));
 vi.mock('firebase/firestore', async (importOriginal) => ({
   ...(await importOriginal<typeof import('firebase/firestore')>()),
@@ -191,34 +192,49 @@ describe('claimSlip: la caché antes de la transacción', () => {
   });
 });
 
-describe('releaseClaim: espera el saveAttempts de la tira antes de la transacción (tarea 18, F4)', () => {
+describe('releaseClaim: espera solo las escrituras pendientes de la tira antes de la transacción (tarea 18, F4)', () => {
   const mine = { deviceId: 'me', until: NOW + 10 };
+  type Next = (s: ReturnType<typeof snap>) => void;
 
-  /** El orden de la espera y la transacción, con la transacción sobre `server`. */
-  function track(server: Data | null) {
+  /**
+   * El orden del oyente de la tira y la transacción, con la transacción sobre `server`. El oyente avisa, como el SDK
+   * con includeMetadataChanges, las fotos de `pendings` (true: con escrituras sin confirmar) de a una por tarea.
+   */
+  function track(server: Data | null, pendings: boolean[]) {
     const order: string[] = [];
-    sdk.waitForPendingWrites.mockImplementation(async () => {
-      order.push('wait');
+    const stop = vi.fn(() => order.push('stop'));
+    sdk.onSnapshot.mockImplementation((_ref: unknown, _opts: unknown, next: Next) => {
+      order.push('listen');
+      void (async () => {
+        for (const pending of pendings) {
+          await Promise.resolve();
+          next(snap(server, pending));
+        }
+      })();
+      return stop;
     });
     const tx = serverHas(server);
     sdk.runTransaction.mockImplementation(async (_db: unknown, update: (t: typeof tx) => Promise<unknown>) => {
       order.push('transaction');
       return update(tx);
     });
-    return { order, tx };
+    return { order, tx, stop };
   }
 
-  it('con un saveAttempts sin confirmar: espera que llegue y después suelta el reclamo propio', async () => {
+  it('con un saveAttempts sin confirmar: escucha la tira hasta que llega, y después suelta el reclamo propio', async () => {
     cacheHas(slip('c2', mine), true);
-    const { order, tx } = track(slip('c2', mine));
+    const { order, tx } = track(slip('c2', mine), [true, false]);
     await releaseClaim('u1', 'TICKET01-3', 'me');
-    expect(order).toEqual(['wait', 'transaction']);
+    expect(order).toEqual(['listen', 'stop', 'transaction']);
+    expect(sdk.onSnapshot).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), { includeMetadataChanges: true }, expect.any(Function), expect.any(Function));
+    // Solo las de la tira: nunca espera todas las escrituras pendientes del equipo.
+    expect(sdk.waitForPendingWrites).not.toHaveBeenCalled();
     expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), { claim: null });
   });
 
-  it('sin escrituras pendientes no espera, y suelta el reclamo propio', async () => {
+  it('sin escrituras pendientes no escucha, y suelta el reclamo propio', async () => {
     cacheHas(slip('c2', mine));
-    const { order, tx } = track(slip('c2', mine));
+    const { order, tx } = track(slip('c2', mine), []);
     await releaseClaim('u1', 'TICKET01-3', 'me');
     expect(order).toEqual(['transaction']);
     expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), { claim: null });
@@ -226,31 +242,39 @@ describe('releaseClaim: espera el saveAttempts de la tira antes de la transacci�
 
   it('el reclamo es de otro equipo, o no hay: no lo toca', async () => {
     cacheHas(slip('c2', { deviceId: 'other', until: NOW + 10 }), true);
-    const other = track(slip('c2', { deviceId: 'other', until: NOW + 10 }));
+    const other = track(slip('c2', { deviceId: 'other', until: NOW + 10 }), [false]);
     await releaseClaim('u1', 'TICKET01-3', 'me');
     expect(other.tx.update).not.toHaveBeenCalled();
     cacheHas(slip('c3'));
-    const none = track(slip('c3'));
+    const none = track(slip('c3'), []);
     await releaseClaim('u1', 'TICKET01-3', 'me');
     expect(none.tx.update).not.toHaveBeenCalled();
   });
 
-  it('si las escrituras no llegan en el tope: sin transacción, y el reclamo vence solo', async () => {
+  it('si las escrituras de la tira no llegan en el tope: sin transacción, el oyente se cierra y el reclamo vence solo', async () => {
     vi.useFakeTimers();
     cacheHas(slip('c2', mine), true);
-    sdk.waitForPendingWrites.mockReturnValue(new Promise(() => {}));
+    const { stop } = track(slip('c2', mine), [true]);
     const result = releaseClaim('u1', 'TICKET01-3', 'me');
     await flush();
-    expect(sdk.waitForPendingWrites).toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(PENDING_WRITES_TIMEOUT_MS);
+    expect(sdk.onSnapshot).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(PENDING_WRITES_TIMEOUT_MS - 1);
+    expect(stop).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
     await expect(result).resolves.toBeUndefined();
+    expect(stop).toHaveBeenCalledTimes(1);
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('si la espera falla (cambió el usuario): sin transacción', async () => {
+  it('si el oyente falla: sin transacción', async () => {
     cacheHas(slip('c2', mine), true);
-    sdk.waitForPendingWrites.mockRejectedValue(new Error('cambió el usuario'));
+    const stop = vi.fn();
+    sdk.onSnapshot.mockImplementation((_ref: unknown, _opts: unknown, _next: Next, error: (e: unknown) => void) => {
+      queueMicrotask(() => error(firestoreError('permission-denied')));
+      return stop;
+    });
     await releaseClaim('u1', 'TICKET01-3', 'me');
+    expect(stop).toHaveBeenCalledTimes(1);
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 

@@ -120,6 +120,7 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
   const skips = new Map<string, Skip>();
   const written = new Map<string, Written>();
   const images = new Map<string, { captureId: string; toRead: SlipToRead }>();
+  const releasing = new Set<string>(); // tiras cuyo reclamo se está soltando en segundo plano
   let latest: QueueSlip[] = [];
   let stopped = false;
   let version = 0; // sube con cada foto de la cola y cada poke
@@ -157,9 +158,9 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
 
   /**
    * El plan de una tira de la cola, con la configuración y la conexión del momento. Una tira resuelta (readingOpen
-   * false: cada casillero aceptado, en blanco, desempatado, a revisión o revisado) no tiene llamadas con ninguna
-   * receta ni con "leer ahora en la nube": planSlip pediría las lecturas de los roles de la receta nueva, que no
-   * cambian nada (tarea 18, F3). Una captura nueva no tiene lecturas, así que se lee.
+   * false: cada casillero aceptado, en blanco, desempatado, revisado, o a revisión por algo que otra lectura no
+   * cambia) no tiene llamadas con ninguna receta ni con "leer ahora en la nube": planSlip pediría las lecturas de los
+   * roles de la receta nueva, que no cambian nada (tarea 18, F3). Una captura nueva no tiene lecturas, así que se lee.
    */
   function planOne(source: QueueSlip, now: number): Slot {
     const cfg = deps.config();
@@ -243,6 +244,27 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
         on = false;
       },
     };
+  }
+
+  /**
+   * Suelta el reclamo sin que el motor lo espere: la tira siguiente empieza enseguida (tarea 18, F4). Mientras tanto
+   * esta tira no se vuelve a reclamar, porque un reclamo nuevo de este equipo podría quedar soltado por este. Al
+   * terminar, bien o mal, el motor vuelve a mirar la cola; una falla va a la consola.
+   */
+  function releaseInBackground(id: string): void {
+    releasing.add(id);
+    let pending: Promise<void>;
+    try {
+      pending = store.release(id);
+    } catch (error) {
+      pending = Promise.reject(error);
+    }
+    void pending
+      .catch((error: unknown) => console.error(`motor de lectura: no se pudo soltar ${id}`, error))
+      .finally(() => {
+        releasing.delete(id);
+        wake();
+      });
   }
 
   /** Las imágenes de la captura, con caché por captura; null si no cargan. */
@@ -409,7 +431,7 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       return false;
     } finally {
       lease?.stop();
-      if (claimed) await store.release(id).catch((error: unknown) => console.error(`motor de lectura: no se pudo soltar ${id}`, error));
+      if (claimed) releaseInBackground(id);
     }
   }
 
@@ -433,7 +455,7 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       try {
         const seen = version;
         const slots = survey(clock.now());
-        const ready = slots.filter((s) => s.calls.length > 0 && !skipped(s, clock.now())).sort(byCapture);
+        const ready = slots.filter((s) => s.calls.length > 0 && !skipped(s, clock.now()) && !releasing.has(s.source.id)).sort(byCapture);
         let read: Slot | null = null;
         for (const slot of ready) {
           if (stopped) break;

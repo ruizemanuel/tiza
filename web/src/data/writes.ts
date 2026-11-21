@@ -1,4 +1,4 @@
-import { getDocFromCache, waitForPendingWrites } from 'firebase/firestore';
+import { getDocFromCache, onSnapshot, waitForPendingWrites } from 'firebase/firestore';
 import type { DocumentReference, DocumentSnapshot } from 'firebase/firestore';
 import { getTizaDb } from '../firebase';
 
@@ -119,9 +119,44 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 /**
- * Antes de una transacción sobre `ref`: si la caché muestra escrituras de este equipo que el servidor todavía no
- * confirmó, espera a que lleguen (waitForPendingWrites), como mucho PENDING_WRITES_TIMEOUT_MS. Devuelve false sin
- * conexión, si la espera falla o si se cumple el tope; nunca queda esperando para siempre.
+ * Antes de una transacción sobre `ref`: si la caché muestra escrituras de este equipo en `ref` que el servidor todavía
+ * no confirmó, espera a que lleguen, y solo esas. Escucha el documento con `includeMetadataChanges` hasta una foto sin
+ * `hasPendingWrites`, que el SDK manda cuando el servidor las confirma. Como mucho PENDING_WRITES_TIMEOUT_MS, y el
+ * oyente se cierra siempre. Devuelve false sin conexión, si el oyente falla o si se cumple el tope.
+ */
+export async function docWritesReachedServer(ref: DocumentReference): Promise<boolean> {
+  if (isOffline()) return false;
+  const cached = await cachedSnapshot(ref);
+  if (!cached?.metadata.hasPendingWrites) return true;
+  return new Promise<boolean>((resolve) => {
+    let done = false;
+    let stop: (() => void) | null = null;
+    const finish = (reached: boolean) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      stop?.();
+      resolve(reached);
+    };
+    const timer = setTimeout(() => finish(false), PENDING_WRITES_TIMEOUT_MS);
+    stop = onSnapshot(
+      ref,
+      { includeMetadataChanges: true },
+      (snap) => {
+        if (!snap.metadata.hasPendingWrites) finish(true);
+      },
+      () => finish(false),
+    );
+    // Si el oyente avisó antes de devolver su función de cierre, se cierra ahora.
+    if (done) stop();
+  });
+}
+
+/**
+ * Como docWritesReachedServer, pero espera todas las escrituras pendientes del equipo (waitForPendingWrites), no solo
+ * las de `ref`: antes de una transacción sobre `ref`, si la caché muestra escrituras de este equipo en `ref` que el
+ * servidor todavía no confirmó, espera, como mucho PENDING_WRITES_TIMEOUT_MS. Devuelve false sin conexión, si la
+ * espera falla o si se cumple el tope; nunca queda esperando para siempre.
  */
 export async function localWritesReachedServer(ref: DocumentReference): Promise<boolean> {
   if (isOffline()) return false;

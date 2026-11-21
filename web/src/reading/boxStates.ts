@@ -1,5 +1,5 @@
 import { planSlip, primaryReadings, resolveBox } from '@tiza/shared';
-import type { AnswerType, AttemptLog, BoxPlanInput, BoxState, ConsensusPolicy, ModelLists, Reading, RecipeDecision, SlipPlan } from '@tiza/shared';
+import type { AnswerType, AttemptLog, BoxPlanInput, BoxReason, BoxState, ConsensusPolicy, ModelLists, Reading, RecipeDecision, SlipPlan } from '@tiza/shared';
 import type { SlipDoc } from '../data/schema';
 import type { QueueSlip } from './store';
 
@@ -53,12 +53,21 @@ export function displayStates(slip: SlipDoc, readings: (Reading & { box: number 
   return resolveAll(boxInputs(slip, readings, types), policy, storedAttempts(slip).exhaustedBoxes);
 }
 
+/** Por qué un casillero va a revisión cuando otra lectura todavía lo puede resolver: se agotaron los intentos de una receta. */
+const REREADABLE: readonly BoxReason[] = ['retries_exhausted', 'same_model'];
+
 /**
- * Si a la tira todavía le puede faltar una lectura: algún casillero pendiente, o en disputa y sin árbitro. No depende
- * de la política: `arbiterAutoAccept` solo elige entre `arbitrated` y `needs_review`, y los dos ya están resueltos.
+ * Si a la tira todavía le puede faltar una lectura: algún casillero pendiente, en disputa y sin árbitro, o a revisión
+ * porque se agotaron los intentos (`retries_exhausted`, `same_model`), que son de la receta con que se leyó: con otra
+ * receta o con "leer ahora en la nube" se puede terminar. A revisión por un árbitro que no confirma, un borde impreso
+ * o un `word` de Nano, otra lectura no cambia nada (tarea 18, F3 y la enmienda del controlador). No depende de la
+ * política: `arbiterAutoAccept` solo elige entre `arbitrated` y `needs_review` con `arbiter_unconfirmed`, y los dos
+ * están resueltos.
  */
 export function readingOpen(q: QueueSlip): boolean {
-  return displayStates(q.slip, q.readings, q.types, { arbiterAutoAccept: false }).some((s) => s.status === 'pending' || s.status === 'disputed');
+  return displayStates(q.slip, q.readings, q.types, { arbiterAutoAccept: false }).some(
+    (s) => s.status === 'pending' || s.status === 'disputed' || (s.status === 'needs_review' && s.reason !== null && REREADABLE.includes(s.reason)),
+  );
 }
 
 export type DisplayStatus = 'accepted' | 'blank' | 'arbitrated' | 'reviewed' | 'pending' | 'pending_retrying' | 'to_review';

@@ -411,6 +411,7 @@ function classifyErrorsText(input: ClassifyErrorsInput): string {
     '- If one of the misconceptions of the ticket explains the answer, set misconceptionId to its id and newMisconception to null.',
     '- If none of them explains it, set misconceptionId to null and describe in newMisconception the misconception that most likely explains it: a short name, a one-line explanation and a hint to reteach it.',
     `- Write all the content in ${language}, the language of the class.`,
+    spellingRule(input.language),
   ].join('\n');
 }
 

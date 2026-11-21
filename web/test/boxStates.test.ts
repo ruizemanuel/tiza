@@ -155,9 +155,32 @@ describe('readingOpen', () => {
     expect(readingOpen(q([...pair(1, '4'), ...pair(2, '7'), cloudView(3, 'B'), reversed(3, 'C')]))).toBe(true);
   });
 
-  it('cerrada cuando cada casillero quedó aceptado, a revisión o con árbitro', () => {
+  it('cerrada cuando cada casillero quedó aceptado o con árbitro', () => {
     expect(readingOpen(q([...pair(1, '4'), ...pair(2, '7'), ...pair(3, 'B')]))).toBe(false);
     expect(readingOpen(q([...pair(1, '4'), ...pair(2, '7'), cloudView(3, 'B'), reversed(3, 'C'), arbiter(3, 'B', 9, 'gemini-3.8-flash')]))).toBe(false);
-    expect(readingOpen(q([...pair(1, '4'), ...pair(2, '7')], { attempts: { captureId: 'cap-1', log: {}, exhaustedBoxes: [3] } }))).toBe(false);
+  });
+
+  // Tarea 18, enmienda del controlador: "Leer ahora en la nube" tiene que poder terminar lo que el equipo no pudo.
+  const exhausted3: Partial<SlipDoc> = { attempts: { captureId: 'cap-1', log: {}, exhaustedBoxes: [3] } };
+
+  it('abierta con un casillero a revisión que otra lectura puede resolver: retries_exhausted o same_model', () => {
+    const none = q([...pair(1, '4'), ...pair(2, '7')], exhausted3);
+    expect(displayStates(none.slip, none.readings, none.types, policy)[2]).toMatchObject({ status: 'needs_review', reason: 'retries_exhausted' });
+    expect(readingOpen(none)).toBe(true);
+    const sameModel = q([...pair(1, '4'), ...pair(2, '7'), cloudView(3, 'B'), reversed(3, 'B', M35)], exhausted3);
+    expect(displayStates(sameModel.slip, sameModel.readings, sameModel.types, policy)[2]).toMatchObject({ status: 'needs_review', reason: 'same_model' });
+    expect(readingOpen(sameModel)).toBe(true);
+  });
+
+  it('cerrada con un casillero a revisión que otra lectura no cambia: arbiter_unconfirmed, crop_flagged o word_local', () => {
+    const cases: [string, QueueSlip][] = [
+      ['arbiter_unconfirmed', q([...pair(1, '4'), ...pair(2, '7'), cloudView(3, 'B'), reversed(3, 'C'), arbiter(3, 'D', 9, 'gemini-3.8-flash')])],
+      ['crop_flagged', q([...pair(1, '4'), ...pair(2, '7'), ...pair(3, 'B')], { cropFlags: [false, false, true] })],
+      ['word_local', { ...q([...pair(1, '4'), ...pair(2, '7'), nanoBox(3, 'gato'), nanoView(3, 'gato')]), types: ['integer', 'integer', 'word'] }],
+    ];
+    for (const [reason, slip] of cases) {
+      expect(displayStates(slip.slip, slip.readings, slip.types, policy)[2], reason).toMatchObject({ status: 'needs_review', reason });
+      expect(readingOpen(slip), reason).toBe(false);
+    }
   });
 });

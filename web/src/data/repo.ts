@@ -9,7 +9,7 @@ import type { CaptureImages, CaptureSlip } from './codec';
 import { claimDecision, parseReadingBatch, slipId } from './schema';
 import type { ClassDoc, DeviceDoc, NoteDoc, PlanDoc, ReadingBatchDoc, SettingsDoc, SlipDoc } from './schema';
 import type { SlipImagesDoc, SuggestionDoc, TicketDoc, UsageDoc } from './schema';
-import { NeedsConnectionError, cachedSnapshot, isOffline, isUnavailable, localWritesReachedServer, writtenLocally } from './writes';
+import { NeedsConnectionError, cachedSnapshot, docWritesReachedServer, isOffline, isUnavailable, localWritesReachedServer, writtenLocally } from './writes';
 
 /*
  * El repositorio: todo acceso a Firestore pasa por acá, bajo `users/{uid}/` (las rutas, en schema.ts). Las funciones
@@ -355,14 +355,15 @@ export function renewClaim(uid: string, slipId: string, captureId: string, devic
 
 /**
  * Suelta el reclamo solo si es de este equipo. La transacción lee el servidor, así que antes espera a que llegue el
- * saveAttempts que el motor acaba de escribir en la misma tira (localWritesReachedServer): si ese saveAttempts llegaba
- * después de la lectura, el commit fallaba con failed-precondition, un 400 en la consola por cada tira leída, y el SDK
- * lo reintentaba (tarea 18, F4). Sin conexión, o si esas escrituras no llegan a tiempo, no hace nada: el plazo vence
- * solo.
+ * saveAttempts que el motor acaba de escribir en la misma tira, y solo las escrituras de esa tira
+ * (docWritesReachedServer): si ese saveAttempts llegaba después de la lectura, el commit fallaba con
+ * failed-precondition, un 400 en la consola por cada tira leída, y el SDK lo reintentaba (tarea 18, F4). Sin conexión,
+ * o si esas escrituras no llegan a tiempo, no hace nada: el plazo vence solo. El motor no la espera (la corre en
+ * segundo plano).
  */
 export async function releaseClaim(uid: string, slipId: string, deviceId: string): Promise<void> {
   const ref = userDoc(uid, 'slips', slipId);
-  if (!(await localWritesReachedServer(ref))) return;
+  if (!(await docWritesReachedServer(ref))) return;
   try {
     await runTransaction(getTizaDb(), async (tx) => {
       const snap = await tx.get(ref);

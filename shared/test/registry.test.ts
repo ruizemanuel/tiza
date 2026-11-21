@@ -223,6 +223,12 @@ describe('classify_errors', () => {
     expect(t).not.toMatch(/[{}]/);
     expect(TASKS.classify_errors.userText({ ...input, language: 'en' })).toContain('Write all the content in English');
   });
+  it('pide la ortografía normal del idioma del curso: sus nombres de errores llegan a las familias (tarea 18, enmienda)', () => {
+    expect(TASKS.classify_errors.userText(input)).toContain(SPELLING.es);
+    const en = TASKS.classify_errors.userText({ ...input, language: 'en' });
+    expect(en).toContain(SPELLING.en);
+    expect(en).not.toContain('accents');
+  });
   it('el esquema admite solo las preguntas de la entrada y los ids del ticket, o null', () => {
     const schema = TASKS.classify_errors.schema(input) as {
       properties: { items: { items: { properties: Record<string, unknown>; required: string[] } } };

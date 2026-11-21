@@ -200,8 +200,13 @@ class MemoryStore implements ReadingStore {
     if (this.slips.get(slipId)?.claim?.deviceId === this.deviceId) this.update(slipId, { claim: { deviceId: this.deviceId, until: now + LEASE_MS } });
   }
 
+  releaseHold: Promise<void> | null = null; // mientras no se cumple, release no termina
+  releaseError: Error | null = null;
+
   async release(slipId: string): Promise<void> {
     this.events.push(`release ${slipId}`);
+    if (this.releaseHold) await this.releaseHold;
+    if (this.releaseError) throw this.releaseError;
     if (this.slips.get(slipId)?.claim?.deviceId === this.deviceId) this.update(slipId, { claim: null });
   }
 
@@ -846,6 +851,56 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
     expect(statuses(h.states())).toEqual(accepted);
   });
 
+  // Enmienda del controlador: un casillero a revisión que otra lectura puede resolver (retries_exhausted, same_model)
+  // deja la tira abierta; uno que otra lectura no cambia (arbiter_unconfirmed, crop_flagged…), no.
+  /** Nano lee cada casillero, pero su vista falla sin reintento: los cinco quedan a revisión con retries_exhausted. */
+  const viewFails: ReplyFn = (c) => (c.role === 'nano:boxes_view' ? { text: '{"answers":[]}', source: 'IN_CLOUD' } : VALUES);
+  const exhausted = TYPES.map(() => ['needs_review', 'retries_exhausted']);
+  const NANO_BOXES = [1, 2, 3, 4, 5].map(() => ['nano:per_box', ON_DEVICE_MODEL]);
+
+  it.each([
+    ['"leer ahora en la nube"', (h: ReturnType<typeof setup>) => (h.state.forced = true)],
+    ['un cambio de receta (local → nube)', (h: ReturnType<typeof setup>) => (h.state.routing = CLOUD_ROUTING)],
+  ])('una tira con casilleros agotados en el equipo (retries_exhausted) se lee en la nube con %s', async (_what, change) => {
+    const h = setup({ routing: LOCAL_ROUTING, reply: viewFails });
+    await h.clock.run();
+    expect(roles(h.calls)).toEqual([...NANO_BOXES, ['nano:boxes_view', ON_DEVICE_MODEL]]);
+    expect(statuses(h.states())).toEqual(exhausted);
+    await h.clock.run(2_000_000);
+    expect(h.calls).toHaveLength(6);
+
+    change(h);
+    h.engine.poke();
+    await h.clock.run();
+    expect(roles(h.calls).slice(6)).toEqual(CLOUD_ROLES);
+    expect(statuses(h.states())).toEqual(accepted);
+  });
+
+  const closedCases: [string, Setup, string[][]][] = [
+    [
+      'arbiter_unconfirmed',
+      { routing: LOCAL_ROUTING, reply: (c) => (c.role === 'nano:boxes_view' ? VALUES.map((v, i) => (i === 1 ? '1' : v)) : VALUES) },
+      [...NANO_ROLES, ['cloud:arbiter', M35]],
+    ],
+    ['crop_flagged', { slips: [slipDoc(1, { cropFlags: [false, true, false, false, false] })] }, CLOUD_ROLES],
+  ];
+  it.each(closedCases)('una tira cuyo único casillero a revisión es %s no vuelve a un modelo, ni forzada ni con otra receta', async (reason, o, firstRoles) => {
+    const h = setup(o);
+    await h.clock.run();
+    expect(roles(h.calls)).toEqual(firstRoles);
+    expect(statuses(h.states())).toEqual(accepted.map((s, i) => (i === 1 ? ['needs_review', reason] : s)));
+    const before = work(h);
+
+    h.state.forced = true;
+    h.engine.poke();
+    await h.clock.run(2_000_000);
+    h.state.forced = false;
+    h.state.routing = h.state.routing === CLOUD_ROUTING ? LOCAL_ROUTING : CLOUD_ROUTING;
+    h.engine.poke();
+    await h.clock.run(2_000_000);
+    expect(work(h)).toEqual(before);
+  });
+
   it('demo: una tira de ejemplo resuelta en el equipo no cuenta ninguna llamada de nube, con la receta de nube o forzada', async () => {
     const recorded: RecordedReadings = {
       ticketId: TICKET,
@@ -863,6 +918,54 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
       expect(h.store.claims).toHaveLength(0);
       expect(h.store.batches).toHaveLength(2);
       h.engine.stop();
+    }
+  });
+});
+
+describe('el reclamo se suelta en segundo plano (tarea 18, enmienda F4)', () => {
+  it('la tira siguiente empieza aunque el reclamo de la anterior todavía se esté soltando', async () => {
+    const h = setup({ slips: [slipDoc(1), slipDoc(2)], prepare: (s) => (s.releaseHold = new Promise(() => {})) });
+    await h.clock.run(10_000);
+    expect(h.calls.map((c) => [c.seat, c.role])).toEqual([
+      [1, 'cloud:boxes_view'],
+      [1, 'cloud:boxes_view_reversed'],
+      [2, 'cloud:boxes_view'],
+      [2, 'cloud:boxes_view_reversed'],
+    ]);
+    expect(h.events.filter((e) => e.startsWith('release'))).toEqual(['release TCKT0001-1', 'release TCKT0001-2']);
+  });
+
+  it('mientras su reclamo se suelta, la misma tira no se vuelve a reclamar; al soltarse, sigue con el resto de su plan', async () => {
+    let free = () => {};
+    const h = setup({
+      routing: LOCAL_ROUTING,
+      reply: (c, { calls }) => (c.role === 'nano:per_box' && c.box === 1 && calls.length === 1 ? new Error('session destroyed') : VALUES),
+      prepare: (s) => (s.releaseHold = new Promise<void>((resolve) => (free = resolve))),
+    });
+    await h.clock.run(10_000);
+    // Una falla local devuelve la tira a la cola con el resto de su plan listo: espera a que se suelte el reclamo.
+    expect(h.calls.map((c) => [c.role, c.box])).toEqual([['nano:per_box', 1]]);
+    expect(h.store.claims).toHaveLength(1);
+
+    h.store.releaseHold = null;
+    free();
+    await h.clock.run(10_000);
+    expect(h.store.claims.map((c) => c.result)).toEqual(['claimed', 'claimed']);
+    expect(h.calls.map((c) => [c.role, c.box ?? null]).slice(1, 3)).toEqual([
+      ['nano:per_box', 2],
+      ['nano:per_box', 3],
+    ]);
+  });
+
+  it('una falla al soltar el reclamo va a la consola y el motor sigue con la tira siguiente', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const h = setup({ slips: [slipDoc(1), slipDoc(2)], prepare: (s) => (s.releaseError = new Error('permission-denied')) });
+      await h.clock.run(10_000);
+      expect(h.calls.filter((c) => c.seat === 2)).toHaveLength(2);
+      expect(consoleError).toHaveBeenCalledWith('motor de lectura: no se pudo soltar TCKT0001-1', h.store.releaseError);
+    } finally {
+      consoleError.mockRestore();
     }
   });
 });
