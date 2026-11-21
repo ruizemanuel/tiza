@@ -3,6 +3,7 @@ import { extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 const PRIVATE_DIR = fileURLToPath(new URL('../eval/private', import.meta.url))
 const CONTENT_TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.json': 'application/json' }
@@ -65,9 +66,52 @@ function firebaseChunk(id: string): string | null {
   return FIREBASE_OWN_CHUNK.has(pkg) ? `firebase-${pkg}` : 'firebase'
 }
 
+/**
+ * La app instalable con carcasa sin conexión (service worker de Workbox). Se precarga TODA la carcasa, con los chunks
+ * perezosos (lectura, revisión, resultados, Firebase AI, el motor de lectura) y el `.wasm` de zxing: tras una visita
+ * con conexión, recargar sin red abre cualquier página y deja arrancar el motor de lectura. Quedan fuera las fotos y
+ * la lectura grabada de la demo (`demo/`), que se piden a la red. Sin `runtimeCaching`: Firestore, Auth, App Check,
+ * Remote Config y AI Logic son de otro origen y tienen su propio manejo sin conexión.
+ */
+const PWA = VitePWA({
+  // autoUpdate sin código en la app: `registerSW.js` solo registra el service worker y no hay `onNeedRefresh`. Una
+  // versión nueva se activa sola y se ve en la carga siguiente; nunca recarga una página en plena captura.
+  registerType: 'autoUpdate',
+  injectRegister: 'script',
+  // Sin service worker en `vite` dev: /lab, HMR y las comprobaciones siguen como antes.
+  devOptions: { enabled: false },
+  manifest: {
+    name: 'Tiza',
+    short_name: 'Tiza',
+    description: 'Paper exit tickets that read themselves.',
+    lang: 'en',
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    // Los tokens de src/app/theme.css: el verde pizarrón (--tz-chalk) y el papel (--tz-paper).
+    theme_color: '#2f6b4f',
+    background_color: '#faf8f3',
+    icons: [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    ],
+  },
+  workbox: {
+    // `autoUpdate` solo fuerza estos dos con `injectRegister: 'auto'`; con 'script' hay que pedirlos.
+    skipWaiting: true,
+    clientsClaim: true,
+    globPatterns: ['**/*.{js,css,html,svg,wasm}'],
+    globIgnores: ['demo/photos/**'],
+    // Una navegación sin red abre la app; las URL reservadas de Firebase Hosting (`/__/auth/handler`,
+    // `/__/firebase/init.json`) llegan siempre a la red: el inicio de sesión con Google por redirección depende de ellas.
+    navigateFallback: 'index.html',
+    navigateFallbackDenylist: [/^\/__\//],
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), privateEval()],
+  plugins: [react(), privateEval(), PWA],
   build: {
     // El chunk del SDK de Firestore solo pasa apenas los 500 kB desde que la app espera las escrituras pendientes
     // (waitForPendingWrites, en addMisconception). Es un único módulo del SDK: no se puede partir más.
