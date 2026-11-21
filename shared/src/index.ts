@@ -69,19 +69,29 @@ export { MAX_RESIDUAL_MM, matchSlip } from './layout/matchSlip';
 export type { QrMatrix, QrMatrixFn, SlipContent } from './layout/slipSvg';
 export { renderPageSvg, renderSlipSvg } from './layout/slipSvg';
 export type {
+  ClassMessageInput,
   ClassifyErrorsInput,
   ClassifyErrorsOutput,
   GenerateTicketInput,
   GenerateTicketOutput,
   JsonSchema,
+  MisconceptionText,
+  NoteFacts,
+  NoteTemplateInput,
+  PlanReteachInput,
+  PlanReteachOutput,
   PrivacyClass,
   ReadBoxInput,
   ReadBoxOutput,
   ReadBoxesViewInput,
   ReadBoxesViewOutput,
   Route,
+  StudentNoteInput,
   TaskDef,
   TaskId,
   TaskIO,
+  TaskRoutes,
+  TasksWithRoute,
+  TextOutput,
 } from './tasks/registry';
 export { RouteNotAllowedError, TASKS, assertRouteAllowed } from './tasks/registry';

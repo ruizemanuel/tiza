@@ -1,5 +1,5 @@
-import { expect, it, vi } from 'vitest';
-import type { GenerateTicketInput } from '@tiza/shared';
+import { describe, expect, it, vi } from 'vitest';
+import type { ClassMessageInput, GenerateTicketInput } from '@tiza/shared';
 import type { ModelCall, ModelClient, ModelResponse } from '../src/ai/modelClient';
 import { runTextTask } from '../src/ai/textTask';
 
@@ -64,4 +64,28 @@ it('sin modelos no llama al cliente y vuelve missing_cloud_model', async () => {
   const r = await runTextTask(c, 'generate_ticket', input, [], []);
   expect(r).toMatchObject({ ok: false, failure: 'missing_cloud_model', ms: 0, tried: [] });
   expect(c.generate).not.toHaveBeenCalled();
+});
+
+describe('prefer_on_device', () => {
+  const message: ClassMessageInput = { language: 'en', topic: 'fractions', submitted: 3, total: 4, groups: [{ label: 'Ready to move on', size: 2 }] };
+  const TEXT = '{"text":"Dear families"}';
+
+  it('pide cada modelo por prefer_on_device y acepta una respuesta del dispositivo', async () => {
+    const c = clientBy({ a: { text: TEXT, source: 'ON_DEVICE' } });
+    const r = await runTextTask(c, 'class_message', message, ['a', 'b'], [], 'prefer_on_device');
+    expect(r).toMatchObject({ ok: true, source: 'ON_DEVICE', model: 'gemini-nano', tried: ['a'] });
+    expect(vi.mocked(c.generate).mock.calls.map(([call]) => [call.route, call.cloudModel])).toEqual([['prefer_on_device', 'a']]);
+  });
+  it('si la nube falla con el primer modelo, prueba el siguiente', async () => {
+    const c = clientBy({ a: new Error('404 model not found'), b: { text: TEXT, source: 'IN_CLOUD' } });
+    const r = await runTextTask(c, 'class_message', message, ['a', 'b'], [], 'prefer_on_device');
+    expect(r).toMatchObject({ ok: true, source: 'IN_CLOUD', model: 'b', tried: ['a', 'b'] });
+  });
+  it('pasa forbiddenTexts: un nombre en la entrada corta sin llamar al cliente', async () => {
+    const c = clientBy({ a: { text: TEXT, source: 'ON_DEVICE' } });
+    const named = { ...message, topic: 'Ava M. and fractions' };
+    const r = await runTextTask(c, 'class_message', named, ['a'], ['Ava M.'], 'prefer_on_device');
+    expect(r).toMatchObject({ ok: false, failure: 'privacy_violation' });
+    expect(c.generate).not.toHaveBeenCalled();
+  });
 });

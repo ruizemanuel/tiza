@@ -1,14 +1,12 @@
 import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { newTicketId } from '@tiza/shared';
 import type { GenerateTicketInput } from '@tiza/shared';
-import { appModelClient } from '../../ai/appClient';
-import type { ModelClient } from '../../ai/modelClient';
+import { runWithAppClient } from '../../ai/appTask';
 import { runTextTask } from '../../ai/textTask';
 import { privacyViolationField } from '../../ai/runTask';
 import type { TaskFailure } from '../../ai/runTask';
-import { saveTicket, subscribeClasses } from '../../data/repo';
+import { subscribeClasses } from '../../data/repo';
 import type { Entry } from '../../data/repo';
 import type { ClassDoc, TicketDoc } from '../../data/schema';
 import { useT } from '../../i18n/i18n';
@@ -19,29 +17,10 @@ import { Banner, Button, ButtonLink, PageHeader } from '../components/ui';
 import { useSession } from '../session';
 import { blankDraft, draftFromOutput } from '../tickets/draft';
 import type { TicketDraft } from '../tickets/draft';
+import { saveDraftTicket } from '../tickets/newTicket';
 
 const LANGS: readonly Lang[] = ['en', 'es'];
 const COUNTS: readonly GenerateTicketInput['questionCount'][] = [4, 5];
-
-/** Un número en [0, 1) de `crypto.getRandomValues`, para el id del ticket. */
-function cryptoRandom(): number {
-  return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-}
-
-/** El documento de un ticket nuevo del curso: un borrador, todavía sin aprobar. */
-function newTicketDoc(draft: TicketDraft, c: Entry<ClassDoc>, generatedBy: TicketDoc['generatedBy']): TicketDoc {
-  return {
-    ...draft,
-    classId: c.id,
-    status: 'draft',
-    layoutId: 'T1',
-    createdAt: Date.now(),
-    approvedAt: null,
-    generatedBy,
-    groupOverrides: {},
-    demo: c.doc.demo,
-  };
-}
 
 /**
  * "Nuevo ticket": curso, tema, grado e idioma (por defecto los del curso) y 4 o 5 preguntas. "Generar" escribe el
@@ -131,8 +110,7 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
   }
 
   async function create(draft: TicketDraft, generatedBy: TicketDoc['generatedBy']) {
-    const ticketId = newTicketId(cryptoRandom);
-    await saveTicket(uid, ticketId, newTicketDoc(draft, chosen, generatedBy));
+    const ticketId = await saveDraftTicket(uid, draft, { id: chosen.id, demo: chosen.doc.demo }, generatedBy);
     navigate(`/ticket/${ticketId}/edit`);
   }
 
@@ -146,18 +124,10 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
     setBusy('generate');
     setFailure(null);
     try {
-      let client: ModelClient;
-      try {
-        client = await appModelClient();
-      } catch (error) {
-        console.error('No se pudo cargar el cliente de AI Logic', error);
-        setFailure('model_error');
-        return;
-      }
-      const r = await runTextTask(client, 'generate_ticket', input, config.textModels, forbiddenNames(roster));
+      const r = await runWithAppClient('No se pudo generar el ticket', (client) =>
+        runTextTask(client, 'generate_ticket', input, config.textModels, forbiddenNames(roster)),
+      );
       if (!r.ok) {
-        // El detalle nunca trae un nombre: en privacy_violation es solo el campo.
-        console.warn('No se pudo generar el ticket', { failure: r.failure, detail: r.detail, tried: r.tried });
         setFailure(shownFailure(r.failure, r.detail));
         return;
       }

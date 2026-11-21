@@ -1,5 +1,5 @@
 import { TASKS, assertRouteAllowed } from '@tiza/shared';
-import type { Route, TaskDef, TaskIO, TaskId } from '@tiza/shared';
+import type { Route, TaskDef, TaskIO, TaskId, TaskRoutes } from '@tiza/shared';
 import type { ModelCall, ModelClient, ModelResponse } from './modelClient';
 
 export type TaskFailure =
@@ -25,10 +25,18 @@ export const CLOUD_MODELS = {
   arbiter: 'gemini-3.5-flash-lite',
 } as const;
 
-/** La ruta de una llamada. La de nube nombra su modelo: no hay modelo de nube por defecto. */
-export type RouteOptions = { route: 'on_device' } | { route: 'cloud'; cloudModel: string };
+/**
+ * La ruta de una llamada, entre las rutas R. La de nube y la de preferir el dispositivo nombran su modelo de nube: no
+ * hay modelo de nube por defecto.
+ */
+export type RouteOptions<R extends Route = Route> = R extends 'on_device' ? { route: R } : { route: R; cloudModel: string };
 
-const EXPECTED_SOURCE: Record<Route, ModelResponse['source']> = { on_device: 'ON_DEVICE', cloud: 'IN_CLOUD' };
+/** Las fuentes que acepta cada ruta. `prefer_on_device` acepta las dos y devuelve la que respondió. */
+const ACCEPTED_SOURCES: Record<Route, readonly ModelResponse['source'][]> = {
+  on_device: ['ON_DEVICE'],
+  cloud: ['IN_CLOUD'],
+  prefer_on_device: ['ON_DEVICE', 'IN_CLOUD'],
+};
 
 function describe(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
@@ -110,7 +118,15 @@ export function privacyViolationField(detail: string): string | null {
 /**
  * Corre una tarea del registro por la ruta pedida. Nunca rechaza la promesa: toda falla vuelve como TaskResult.
  * Nunca acepta una respuesta que vino por otra ruta, ni una cuya forma no sea la del esquema de la tarea.
- * Una llamada de nube sin modelo (ausente o en blanco) es `missing_cloud_model` y no llega al cliente.
+ * Una llamada de nube o de preferir el dispositivo sin modelo (ausente o en blanco) es `missing_cloud_model` y no
+ * llega al cliente.
+ *
+ * `opts.route` admite, por tipo, solo las rutas de la tarea (`TaskRoutes`): una tarea `individual` no se puede pedir
+ * por la nube. Igual se comprueba al correr (`assertRouteAllowed`), para quien llegue con un tipo forzado.
+ *
+ * `prefer_on_device` (spec §6.7): el SDK usa el modelo local si está disponible en este navegador y, si no, el modelo
+ * de nube pedido; se aceptan las dos fuentes y el resultado lleva la que respondió (`model`: el de nube o
+ * `gemini-nano`). Como la llamada puede llegar a la nube, `forbiddenTexts` se aplica igual que en la nube.
  *
  * `forbiddenTexts` (spec §8): en una ruta que no es `on_device`, si algún texto de la entrada contiene uno de esos
  * textos de 3 o más caracteres como palabra entera, sin distinguir mayúsculas (en NFC), la llamada no sale y vuelve
@@ -121,32 +137,36 @@ export async function runTask<K extends TaskId>(
   client: ModelClient,
   taskId: K,
   input: TaskIO[K][0],
-  opts: RouteOptions & { image?: Blob; forbiddenTexts?: readonly string[] },
+  opts: RouteOptions<TaskRoutes[K]> & { image?: Blob; forbiddenTexts?: readonly string[] },
 ): Promise<TaskResult<TaskIO[K][1]>> {
   const task: TaskDef<TaskIO[K][0], TaskIO[K][1]> = TASKS[taskId];
+  // El tipo de `opts` ya depende de la tarea; adentro se lo mira como una ruta cualquiera, y se comprueba.
+  const via = opts as RouteOptions & { image?: Blob; forbiddenTexts?: readonly string[] };
   try {
-    assertRouteAllowed(task, opts.route);
+    assertRouteAllowed(task, via.route);
   } catch (e) {
     return { ok: false, failure: 'route_not_allowed', detail: describe(e), ms: 0 };
   }
-  if (opts.route === 'cloud' && !(typeof opts.cloudModel === 'string' && opts.cloudModel.trim() !== '')) {
-    const given = opts.cloudModel === undefined ? 'ausente' : JSON.stringify(opts.cloudModel);
-    return { ok: false, failure: 'missing_cloud_model', detail: `ruta cloud sin modelo (${given})`, ms: 0 };
+  if (via.route !== 'on_device' && !(typeof via.cloudModel === 'string' && via.cloudModel.trim() !== '')) {
+    const given = via.cloudModel === undefined ? 'ausente' : JSON.stringify(via.cloudModel);
+    return { ok: false, failure: 'missing_cloud_model', detail: `ruta ${via.route} sin modelo (${given})`, ms: 0 };
   }
 
   let call: ModelCall;
   let leak: string | null = null;
   try {
     call = {
-      route: opts.route,
+      route: via.route,
       system: task.system,
       userText: task.userText(input),
-      image: opts.image,
+      image: via.image,
       schema: task.schema(input),
       inputLanguages: task.inputLanguages(input),
     };
-    if (opts.route === 'cloud') call.cloudModel = opts.cloudModel;
-    if (opts.route !== 'on_device') leak = forbiddenField(input, opts.forbiddenTexts ?? []);
+    if (via.route !== 'on_device') {
+      call.cloudModel = via.cloudModel;
+      leak = forbiddenField(input, via.forbiddenTexts ?? []);
+    }
   } catch (e) {
     return { ok: false, failure: 'model_error', detail: `no se pudo armar la llamada: ${describe(e)}`, ms: 0 };
   }
@@ -162,22 +182,25 @@ export async function runTask<K extends TaskId>(
   }
   const ms = performance.now() - start;
 
-  const expected = EXPECTED_SOURCE[opts.route];
-  if (response.source !== expected) {
+  const accepted = ACCEPTED_SOURCES[via.route];
+  if (!accepted.includes(response.source)) {
     return {
       ok: false,
       failure: 'route_violation',
-      detail: `ruta ${opts.route}: se esperaba la fuente ${expected} y llegó ${String(response.source)}`,
+      detail: `ruta ${via.route}: se esperaba la fuente ${accepted.join(' o ')} y llegó ${String(response.source)}`,
       ms,
     };
   }
 
-  const raw = JSON.stringify(String(response.text).slice(0, 200));
+  // La respuesta de una tarea individual lleva el nombre del alumno: el detalle, que se registra, no la cita. Tampoco
+  // el error de JSON.parse, que cita el texto.
+  const individual = task.privacy === 'individual';
+  const raw = individual ? '(respuesta omitida: tarea individual)' : JSON.stringify(String(response.text).slice(0, 200));
   let json: unknown;
   try {
     json = JSON.parse(response.text);
   } catch (e) {
-    return { ok: false, failure: 'bad_json', detail: `${describe(e)}: ${raw}`, ms };
+    return { ok: false, failure: 'bad_json', detail: `${individual ? 'no es JSON' : describe(e)}: ${raw}`, ms };
   }
   if (typeof json !== 'object' || json === null || Array.isArray(json)) {
     return { ok: false, failure: 'bad_json', detail: `no es un objeto JSON: ${raw}`, ms };
@@ -187,6 +210,7 @@ export async function runTask<K extends TaskId>(
     return { ok: false, failure: 'bad_json', detail: `la forma no es la del esquema de ${taskId}: ${raw}`, ms };
   }
 
-  // La fuente ya coincide con la ruta: en la nube, `model` es el modelo pedido.
-  return { ok: true, json: output, source: response.source, model: opts.route === 'cloud' ? opts.cloudModel : 'gemini-nano', ms };
+  // La fuente es una de las de la ruta: si respondió la nube, `model` es el modelo de nube pedido.
+  const model = response.source === 'IN_CLOUD' && via.route !== 'on_device' ? via.cloudModel : 'gemini-nano';
+  return { ok: true, json: output, source: response.source, model, ms };
 }

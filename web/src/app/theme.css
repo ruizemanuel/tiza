@@ -1621,6 +1621,61 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
+ * Actuar: el plan de refuerzo por grupo, las notas por alumno y el mensaje para las familias */
+
+.tz-act {
+  display: grid;
+  gap: 16px;
+  max-width: 46rem;
+}
+
+.tz-act .tz-section {
+  margin-top: 16px;
+}
+
+.tz-act__output {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.tz-act__group,
+.tz-act__note {
+  gap: 8px;
+}
+
+/* Lo que escribe un modelo: sus saltos de línea se respetan. */
+.tz-act__text {
+  white-space: pre-line;
+}
+
+.tz-act__exercises {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.tz-act__next {
+  display: grid;
+  gap: 4px;
+}
+
+.tz-act__option {
+  max-width: max-content;
+  margin-top: 16px;
+}
+
+.tz-act__share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.tz-act__share .tz-status {
+  margin-top: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
  * Código de recuperación y QR de vínculo */
 
 .tz-code {

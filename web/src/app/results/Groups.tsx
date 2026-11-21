@@ -6,6 +6,7 @@ import type { TicketDoc } from '../../data/schema';
 import { useLang, useT } from '../../i18n/i18n';
 import { displayName } from '../classes/roster';
 import { Banner, Button } from '../components/ui';
+import { groupLabel } from './groupLabel';
 
 interface Props {
   uid: string;
@@ -13,14 +14,6 @@ interface Props {
   ticket: TicketDoc;
   diagnosis: Diagnosis;
   names: Record<number, string> | null;
-}
-
-type T = ReturnType<typeof useT>;
-
-/** El nombre de un grupo: el del error conceptual en los m:<id>. */
-function groupLabel(key: GroupKey, ticket: TicketDoc, t: T): string {
-  if (key.startsWith('m:')) return ticket.misconceptions.find((m) => `m:${m.id}` === key)?.name ?? key;
-  return t(`results.group.${key as Exclude<GroupKey, `m:${string}`>}`);
 }
 
 /** Si el docente movió a ese alumno y el traslado vale (diagnose ignora los que no). */

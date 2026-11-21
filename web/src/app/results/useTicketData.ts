@@ -67,13 +67,16 @@ export function buildTicketData(docs: TicketDocs, policy: ConsensusPolicy): Omit
   };
 }
 
+/** Los resultados de un ticket sin las imágenes de las tiras. */
+export type TicketResults = Omit<TicketData, 'images'>;
+
 /**
  * Los resultados del ticket, en vivo, de Firestore o de su caché: las suscripciones de las páginas de ticket
- * (`useTicketFeeds`), más las sugerencias y las imágenes de las tiras. null mientras carga (también si el ticket no
- * existe: TicketLayout ya lo dice); 'failed' si no se pudo leer algo sin lo cual el diagnóstico saldría mal (el
- * ticket, las tiras, las lecturas, el curso o las sugerencias). Las imágenes no se esperan.
+ * (`useTicketFeeds`) más las sugerencias, sin las imágenes. null mientras carga (también si el ticket no existe:
+ * TicketLayout ya lo dice); 'failed' si no se pudo leer algo sin lo cual el diagnóstico saldría mal (el ticket, las
+ * tiras, las lecturas, el curso o las sugerencias). Lo usan "Actuar" y los resultados.
  */
-export function useTicketData(ticketId: string): TicketData | 'failed' | null {
+export function useTicketResults(ticketId: string): TicketResults | 'failed' | null {
   const { user, config } = useSession();
   const uid = user?.uid ?? '';
   const key = `${uid}/${ticketId}`;
@@ -90,17 +93,22 @@ export function useTicketData(ticketId: string): TicketData | 'failed' | null {
     );
   }, [uid, ticketId]);
 
-  const images = useSlipImages(uid, feeds.status === 'ready' ? feeds.slips.map((s) => s.id) : []);
   const found = current(suggestions, key);
   const { arbiterAutoAccept } = config;
 
-  const base = useMemo(() => {
+  return useMemo(() => {
     if (feeds.status === 'failed' || found === 'failed') return 'failed';
     if (feeds.status !== 'ready' || found === undefined || feeds.classDoc === undefined) return null;
     if (feeds.classDoc === null) return 'failed'; // sin el curso no hay número de alumnos
     const { ticket, classDoc, slips, batches } = feeds;
     return buildTicketData({ ticketId, ticket, classDoc, slips, batches, suggestions: found }, { arbiterAutoAccept });
   }, [feeds, found, ticketId, arbiterAutoAccept]);
+}
 
+/** `useTicketResults` más las imágenes de las tiras, que no se esperan: lo que muestran los resultados. */
+export function useTicketData(ticketId: string): TicketData | 'failed' | null {
+  const { user } = useSession();
+  const base = useTicketResults(ticketId);
+  const images = useSlipImages(user?.uid ?? '', base === null || base === 'failed' ? [] : base.slips.map((s) => s.id));
   return useMemo(() => (base === null || base === 'failed' ? base : { ...base, images }), [base, images]);
 }

@@ -1,42 +1,53 @@
 import { CLOUD_TIMEOUT_MS, ON_DEVICE_TIMEOUT_MS } from '@tiza/shared';
 import { InferenceMode, InferenceSource, getGenerativeModel } from 'firebase/ai';
-import type { GenerativeModel, InlineDataPart, LanguageModelExpected } from 'firebase/ai';
+import type { GenerativeModel, InlineDataPart, LanguageModelExpected, ModelParams, OnDeviceParams } from 'firebase/ai';
 import { getTizaAI } from '../firebase';
 import { assertOnDeviceAdapter } from './deviceGuard';
 import type { ModelCall, ModelClient, ModelResponse } from './modelClient';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png'];
 
-function onDeviceModel(call: ModelCall): GenerativeModel {
+/** La configuración del modelo local: los idiomas, la imagen si la hay, el texto de sistema y el esquema. */
+function onDeviceParams(call: ModelCall): OnDeviceParams {
   const text: LanguageModelExpected = { type: 'text', languages: call.inputLanguages };
-  return getGenerativeModel(getTizaAI(), {
-    mode: InferenceMode.ONLY_ON_DEVICE,
-    onDeviceParams: {
-      createOptions: {
-        expectedInputs: call.image ? [text, { type: 'image' }] : [text],
-        expectedOutputs: [{ type: 'text', languages: call.inputLanguages }],
-        initialPrompts: [{ role: 'system', content: [{ type: 'text', value: call.system }] }],
-      },
-      promptOptions: { responseConstraint: call.schema },
+  return {
+    createOptions: {
+      expectedInputs: call.image ? [text, { type: 'image' }] : [text],
+      expectedOutputs: [{ type: 'text', languages: call.inputLanguages }],
+      initialPrompts: [{ role: 'system', content: [{ type: 'text', value: call.system }] }],
     },
-  });
+    promptOptions: { responseConstraint: call.schema },
+  };
+}
+
+/** La configuración de la nube. En modo híbrido el SDK ignora generationConfig y systemInstruction de nivel superior. */
+function inCloudParams(call: ModelCall): ModelParams {
+  // Sin modelo no hay valor por defecto: runTask ya lo exige, y aquí tampoco se elige uno.
+  if (!call.cloudModel) throw new Error('llamada de nube sin modelo');
+  return {
+    model: call.cloudModel,
+    systemInstruction: call.system,
+    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: call.schema },
+  };
+}
+
+function onDeviceModel(call: ModelCall): GenerativeModel {
+  return getGenerativeModel(getTizaAI(), { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: onDeviceParams(call) });
 }
 
 function cloudModel(call: ModelCall): GenerativeModel {
-  // Sin modelo no hay valor por defecto: runTask ya lo exige, y aquí tampoco se elige uno.
-  if (!call.cloudModel) throw new Error('llamada de nube sin modelo');
-  // En modo híbrido el SDK ignora generationConfig y systemInstruction de nivel superior:
-  // la configuración de la nube va en inCloudParams.
+  return getGenerativeModel(getTizaAI(), { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams: inCloudParams(call) }, { timeout: CLOUD_TIMEOUT_MS });
+}
+
+/**
+ * `prefer_on_device` (solo el mensaje del curso): en @firebase/ai 3.1.0, el SDK usa el modelo local si el navegador
+ * tiene el API de Chrome y el modelo está `available` (sin descarga), y si no, el modelo de nube pedido. Una falla del
+ * modelo local, ya elegido, no cae a la nube: rechaza. `inferenceSource` dice cuál respondió.
+ */
+function preferOnDeviceModel(call: ModelCall): GenerativeModel {
   return getGenerativeModel(
     getTizaAI(),
-    {
-      mode: InferenceMode.ONLY_IN_CLOUD,
-      inCloudParams: {
-        model: call.cloudModel,
-        systemInstruction: call.system,
-        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: call.schema },
-      },
-    },
+    { mode: InferenceMode.PREFER_ON_DEVICE, inCloudParams: inCloudParams(call), onDeviceParams: onDeviceParams(call) },
     { timeout: CLOUD_TIMEOUT_MS },
   );
 }
@@ -82,13 +93,16 @@ export function createFirebaseModelClient(): ModelClient {
   // Cada pedido local abre una sesión de Chrome nueva, y el SDK cierra la anterior solo dentro del mismo
   // modelo. Reutilizar el modelo deja una sola sesión viva por configuración. El texto de sistema y el
   // esquema son parte de la clave porque el SDK los fija al crear el modelo y no se pueden cambiar por pedido.
-  const onDeviceModels = new Map<string, GenerativeModel>();
-  function cachedOnDeviceModel(call: ModelCall): GenerativeModel {
-    const key = JSON.stringify([call.inputLanguages, call.image !== undefined, call.system, call.schema]);
-    let model = onDeviceModels.get(key);
+  // Un modelo de preferir el dispositivo también abre sesiones locales: va en el mismo mapa, con su modo y su modelo
+  // de nube en la clave.
+  const deviceModels = new Map<string, GenerativeModel>();
+  function cachedDeviceModel(call: ModelCall): GenerativeModel {
+    const prefer = call.route === 'prefer_on_device';
+    const key = JSON.stringify([prefer ? call.cloudModel : null, call.inputLanguages, call.image !== undefined, call.system, call.schema]);
+    let model = deviceModels.get(key);
     if (!model) {
-      model = onDeviceModel(call);
-      onDeviceModels.set(key, model);
+      model = prefer ? preferOnDeviceModel(call) : onDeviceModel(call);
+      deviceModels.set(key, model);
     }
     return model;
   }
@@ -126,12 +140,15 @@ export function createFirebaseModelClient(): ModelClient {
       if (call.image && !IMAGE_TYPES.includes(call.image.type)) {
         throw new Error(`tipo de imagen no admitido: "${call.image.type}" (solo image/jpeg o image/png)`);
       }
-      const model = call.route === 'on_device' ? cachedOnDeviceModel(call) : cloudModel(call);
+      // Solo la nube no toca el dispositivo. Preferir el dispositivo puede correr en él: espera su turno en la misma
+      // cola, y sin adaptador local el SDK la manda a la nube, que es lo que pide esa ruta (no lleva la protección).
+      const device = call.route !== 'cloud';
+      const model = device ? cachedDeviceModel(call) : cloudModel(call);
       if (call.route === 'on_device') assertOnDeviceAdapter(model);
       // Imagen primero y después el texto, como recomienda la guía de Gemini para una sola imagen.
       const parts = call.image ? [await imagePart(call.image), call.userText] : [call.userText];
       const send = () => model.generateContent(parts);
-      const result = await (call.route === 'on_device' ? onDeviceTurn(send) : send());
+      const result = await (device ? onDeviceTurn(send) : send());
       return { text: result.response.text(), source: toSource(result.response.inferenceSource) };
     },
   };

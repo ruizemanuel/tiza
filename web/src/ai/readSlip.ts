@@ -7,6 +7,7 @@ import {
   type ReaderRole,
   type Reading,
   type ReadingKind,
+  type TaskRoutes,
 } from '@tiza/shared';
 import type { ModelClient } from './modelClient';
 import { runTask, type RouteOptions, type TaskResult } from './runTask';
@@ -138,7 +139,7 @@ export async function readView(
   const run: RoleRun = { readings: new Map(), failures: [] };
   const reversed = role === 'cloud:boxes_view_reversed';
   const ordered = reversed ? [...slip.boxes].reverse() : slip.boxes;
-  const via: RouteOptions = role === 'nano:boxes_view' ? { route: 'on_device' } : { route: 'cloud', cloudModel: model ?? '' };
+  const via: RouteOptions<TaskRoutes['read_boxes_view']> = role === 'nano:boxes_view' ? { route: 'on_device' } : { route: 'cloud', cloudModel: model ?? '' };
   const asked = via.route === 'on_device' ? ON_DEVICE_MODEL : via.cloudModel;
 
   const input: ReadBoxesViewInput = { boxes: ordered.map((b, i) => ({ n: i + 1, type: b.type })), language: slip.language };

@@ -102,7 +102,7 @@ export interface SuggestionDoc {
 
 export interface PlanDoc {
   ticketId: string;
-  plan: unknown; // la forma la fija la tarea 15
+  plan: unknown; // la salida de plan_reteach (PlanReteachOutput); quien la lee la pasa por su parser
   source: 'IN_CLOUD';
   model: string;
   createdAt: number;

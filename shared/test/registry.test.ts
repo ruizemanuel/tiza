@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANSWER_TYPES, RouteNotAllowedError, TASKS, assertRouteAllowed } from '../src/index';
-import type { ClassifyErrorsInput, GenerateTicketInput } from '../src/index';
+import type { ClassMessageInput, ClassifyErrorsInput, GenerateTicketInput, NoteTemplateInput, PlanReteachInput, StudentNoteInput } from '../src/index';
 
 it('la pista de tipo aparece y no quedan marcadores sin reemplazar', () => {
   const t = TASKS.read_box.userText({ type: 'fraction', language: 'es' });
@@ -26,11 +26,45 @@ it('ninguna tarea de lectura es individual y el árbitro solo va a la nube', () 
   expect([TASKS.read_box, TASKS.read_boxes_view, TASKS.arbitrate_box].every((t) => t.privacy === 'imagen_anonima')).toBe(true);
   expect(() => assertRouteAllowed(TASKS.arbitrate_box, 'on_device')).toThrow(RouteNotAllowedError);
 });
-it('ninguna tarea del registro es individual', () => {
-  expect(Object.values(TASKS).some((t) => t.privacy === 'individual')).toBe(false);
+it('la única tarea individual del registro es student_note', () => {
+  expect(Object.values(TASKS).filter((t) => t.privacy === 'individual').map((t) => t.id)).toEqual(['student_note']);
 });
 it('una tarea individual nunca va a la nube', () => {
   expect(() => assertRouteAllowed({ privacy: 'individual', allowedRoutes: ['on_device', 'cloud'] }, 'cloud')).toThrow(RouteNotAllowedError);
+});
+it('una tarea individual tampoco va por preferir el dispositivo, aunque su lista la admita', () => {
+  const task = { privacy: 'individual', allowedRoutes: ['on_device', 'cloud', 'prefer_on_device'] } as const;
+  expect(() => assertRouteAllowed(task, 'prefer_on_device')).toThrow(RouteNotAllowedError);
+  expect(() => assertRouteAllowed(task, 'cloud')).toThrow(RouteNotAllowedError);
+  expect(() => assertRouteAllowed(task, 'on_device')).not.toThrow();
+});
+it('student_note es individual y solo va por el dispositivo', () => {
+  expect(TASKS.student_note.id).toBe('student_note');
+  expect(TASKS.student_note.privacy).toBe('individual');
+  expect(TASKS.student_note.allowedRoutes).toEqual(['on_device']);
+  expect(() => assertRouteAllowed(TASKS.student_note, 'on_device')).not.toThrow();
+  expect(() => assertRouteAllowed(TASKS.student_note, 'cloud')).toThrow(RouteNotAllowedError);
+  expect(() => assertRouteAllowed(TASKS.student_note, 'prefer_on_device')).toThrow(RouteNotAllowedError);
+});
+it('class_message es texto anónimo y admite solo prefer_on_device', () => {
+  expect(TASKS.class_message.privacy).toBe('texto_anonimo');
+  expect(TASKS.class_message.allowedRoutes).toEqual(['prefer_on_device']);
+  expect(() => assertRouteAllowed(TASKS.class_message, 'prefer_on_device')).not.toThrow();
+  expect(() => assertRouteAllowed(TASKS.class_message, 'cloud')).toThrow(RouteNotAllowedError);
+  expect(() => assertRouteAllowed(TASKS.class_message, 'on_device')).toThrow(RouteNotAllowedError);
+});
+it('ninguna tarea de lectura admite prefer_on_device', () => {
+  for (const task of [TASKS.read_box, TASKS.read_boxes_view, TASKS.arbitrate_box]) {
+    expect(task.allowedRoutes, task.id).not.toContain('prefer_on_device');
+    expect(() => assertRouteAllowed(task, 'prefer_on_device'), task.id).toThrow(RouteNotAllowedError);
+  }
+});
+it.each(['plan_reteach', 'note_template'] as const)('%s es texto anónimo y solo va a la nube', (id) => {
+  expect(TASKS[id].id).toBe(id);
+  expect(TASKS[id].privacy).toBe('texto_anonimo');
+  expect(TASKS[id].allowedRoutes).toEqual(['cloud']);
+  expect(() => assertRouteAllowed(TASKS[id], 'on_device')).toThrow(RouteNotAllowedError);
+  expect(() => assertRouteAllowed(TASKS[id], 'prefer_on_device')).toThrow(RouteNotAllowedError);
 });
 it.each([{}, { text: null }, { text: 48 }, { answer: '48' }])('read_box y arbitrate_box rechazan la forma %j', (json) => {
   expect(TASKS.read_box.parseOutput(json)).toBeNull();
@@ -203,5 +237,190 @@ describe('classify_errors', () => {
     { items: [{ ...fresh, newMisconception: 'n' }] },
   ])('rechaza la forma %j', (json) => {
     expect(TASKS.classify_errors.parseOutput(json)).toBeNull();
+  });
+});
+
+describe('plan_reteach', () => {
+  const input: PlanReteachInput = {
+    language: 'es',
+    topic: 'fracciones',
+    grade: '5.º',
+    questions: [
+      { n: 1, prompt: '1/2 + 1/3' },
+      { n: 2, prompt: '3 × 4' },
+      { n: 3, prompt: '10 − 4' },
+      { n: 4, prompt: '2/4 = ?' },
+    ],
+    groups: [
+      { key: 'ready', size: 21, misconception: null },
+      { key: 'm:m1', size: 8, misconception: { name: 'Suma partes', explanation: 'Suma numerador y denominador.', hint: 'Usá tiras.' } },
+      { key: 'close_look', size: 2, misconception: null },
+    ],
+    includeNextTicket: true,
+  };
+  const ticket = {
+    questions: [{ prompt: '¿1/2 = 2/4?', type: 'fraction', answer: '2/4', acceptEquivalentFractions: true }],
+    misconceptions: [{ id: 'm1', name: 'Suma partes', explanation: 'e', hint: 'h' }],
+    errorMap: [{ question: 1, answer: '3/6', misconceptionId: 'm1' }],
+  };
+  const group = { key: 'm:m1', activity: 'Tiras de papel.', exercises: ['1/2 + 1/4', '1/3 + 1/6'] };
+
+  it('el texto de sistema, en inglés, es para docentes de matemática de 4.º a 8.º y pide un plan de refuerzo', () => {
+    expect(TASKS.plan_reteach.system).toContain('math teachers');
+    expect(TASKS.plan_reteach.system).toContain('grades 4 to 8');
+    expect(TASKS.plan_reteach.system).toContain('reteach');
+  });
+  it('el texto del usuario lleva tema, grado, idioma, las preguntas y cada grupo con su tamaño y su error', () => {
+    const t = TASKS.plan_reteach.userText(input);
+    expect(t).toContain('Topic: fracciones');
+    expect(t).toContain('Grade: 5.º');
+    expect(t).toContain('Language: Spanish');
+    expect(t).toContain('- Question 1: 1/2 + 1/3');
+    expect(t).toContain('- Question 4: 2/4 = ?');
+    expect(t).toContain('- ready (21 students): every answer was correct.');
+    expect(t).toContain('- m:m1 (8 students): the misconception "Suma partes". Suma numerador y denominador. Hint to reteach it: Usá tiras.');
+    expect(t).toContain('- close_look (2 students): ');
+    expect(t).toContain('an activity of about 10 minutes and exactly two exercises');
+    expect(t).toContain('Write all the content in Spanish');
+    expect(TASKS.plan_reteach.userText({ ...input, language: 'en' })).toContain('Write all the content in English');
+  });
+  it('con el ticket siguiente, pide uno del mismo tema y con las reglas de un ticket; sin él, nextTicket en null', () => {
+    const t = TASKS.plan_reteach.userText(input);
+    expect(t).toContain('the next exit ticket on the same topic, with 4 questions');
+    expect(t).toContain('from 2 to 6 misconceptions');
+    expect(t).toContain('from 1 to 3 predictable wrong answers');
+    expect(t).not.toContain('Set nextTicket to null');
+    const without = TASKS.plan_reteach.userText({ ...input, includeNextTicket: false });
+    expect(without).toContain('Set nextTicket to null');
+    expect(without).not.toContain('the next exit ticket');
+  });
+  it('el esquema pide un plan por grupo, con las claves de la entrada y dos ejercicios, y el ticket siguiente o null', () => {
+    const schema = TASKS.plan_reteach.schema(input) as {
+      properties: {
+        groups: { minItems: number; maxItems: number; items: { properties: { key: unknown; exercises: { minItems: number; maxItems: number } } } };
+        nextTicket: { properties: { questions: { minItems: number; maxItems: number } } };
+      };
+      required: string[];
+    };
+    expect(schema.properties.groups.minItems).toBe(3);
+    expect(schema.properties.groups.maxItems).toBe(3);
+    expect(schema.properties.groups.items.properties.key).toEqual({ type: 'string', enum: ['ready', 'm:m1', 'close_look'] });
+    expect(schema.properties.groups.items.properties.exercises.minItems).toBe(2);
+    expect(schema.properties.groups.items.properties.exercises.maxItems).toBe(2);
+    expect(schema.properties.nextTicket.properties.questions.minItems).toBe(4);
+    expect(schema.properties.nextTicket.properties.questions.maxItems).toBe(4);
+    expect(schema.required).toEqual(['groups', 'nextTicket']);
+    const without = TASKS.plan_reteach.schema({ ...input, includeNextTicket: false }) as { properties: { nextTicket: unknown } };
+    expect(without.properties.nextTicket).toEqual({ type: 'null' });
+  });
+  it.each([
+    { groups: [group], nextTicket: null },
+    { groups: [group], nextTicket: ticket },
+    { groups: [], nextTicket: null, extra: 1 },
+  ])('acepta la forma %j', (json) => {
+    expect(TASKS.plan_reteach.parseOutput(json)).toBe(json);
+  });
+  it.each([
+    {},
+    { groups: [group] },
+    { groups: 'x', nextTicket: null },
+    { groups: [{ ...group, exercises: ['solo uno'] }], nextTicket: null },
+    { groups: [{ ...group, exercises: ['a', 'b', 'c'] }], nextTicket: null },
+    { groups: [{ ...group, exercises: ['a', 2] }], nextTicket: null },
+    { groups: [{ ...group, activity: 7 }], nextTicket: null },
+    { groups: [{ ...group, key: undefined }], nextTicket: null },
+    { groups: [group], nextTicket: { questions: [] } },
+    { groups: [group], nextTicket: 'ticket' },
+  ])('rechaza la forma %j', (json) => {
+    expect(TASKS.plan_reteach.parseOutput(json)).toBeNull();
+  });
+});
+
+describe('student_note', () => {
+  const input: StudentNoteInput = {
+    language: 'es',
+    studentName: 'Ava M.',
+    facts: { correct: 3, total: 5, shown: ['Suma partes', 'Resta al revés'], repeated: ['Suma partes'], overcome: ['No simplifica'] },
+  };
+
+  it('el texto del usuario lleva el nombre, el resultado y los errores mostrados, repetidos y superados', () => {
+    const t = TASKS.student_note.userText(input);
+    expect(t).toContain('Student: Ava M.');
+    expect(t).toContain('Language: Spanish');
+    expect(t).toContain('Result: 3 of 5 questions correct.');
+    expect(t).toContain('Misconceptions shown on this ticket: "Suma partes", "Resta al revés"');
+    expect(t).toContain('Misconceptions repeated from an earlier ticket: "Suma partes"');
+    expect(t).toContain('Misconceptions from an earlier ticket not shown this time: "No simplifica"');
+    expect(t).toContain('two or three sentences');
+    expect(t).toContain('Write the note in Spanish');
+  });
+  it('sin errores ni historial, dice "none"', () => {
+    const t = TASKS.student_note.userText({ ...input, language: 'en', facts: { correct: 5, total: 5, shown: [], repeated: [], overcome: [] } });
+    expect(t).toContain('Result: 5 of 5 questions correct.');
+    expect(t).toContain('Misconceptions shown on this ticket: none');
+    expect(t).toContain('Misconceptions repeated from an earlier ticket: none');
+    expect(t).toContain('Misconceptions from an earlier ticket not shown this time: none');
+    expect(t).toContain('Write the note in English');
+  });
+  it('el esquema y la forma son un texto', () => {
+    expect(TASKS.student_note.schema(input)).toEqual({ type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
+    expect(TASKS.student_note.parseOutput({ text: 'Hola' })).toEqual({ text: 'Hola' });
+    expect(TASKS.student_note.parseOutput({ text: 3 })).toBeNull();
+  });
+});
+
+describe('note_template', () => {
+  const misconception = { name: 'Suma partes', explanation: 'Suma numerador y denominador.', hint: 'Usá tiras.' };
+  const input: NoteTemplateInput = { language: 'es', groupKind: 'misconception', misconception, total: 5 };
+
+  it('el texto del usuario pide {name} en lugar del nombre y lleva el error del grupo y la cantidad de preguntas', () => {
+    const t = TASKS.note_template.userText(input);
+    expect(t).toContain('Write {name} wherever the student');
+    expect(t).toContain('Questions on the ticket: 5');
+    expect(t).toContain('the misconception "Suma partes". Suma numerador y denominador. Hint to reteach it: Usá tiras.');
+    expect(t).toContain('two or three sentences');
+    expect(t).toContain('Write the note in Spanish');
+    expect(t.match(/\{[^}]*\}/g)).toEqual(['{name}']);
+  });
+  it('cada clase de grupo se describe a su modo', () => {
+    expect(TASKS.note_template.userText({ ...input, groupKind: 'ready', misconception: null })).toContain('answered all 5 questions correctly');
+    const close = TASKS.note_template.userText({ ...input, groupKind: 'close_look', misconception: null, language: 'en' });
+    expect(close).toContain('blank or illegible');
+    expect(close).toContain('Write the note in English');
+  });
+  it('el esquema y la forma son un texto', () => {
+    expect(TASKS.note_template.schema(input)).toEqual({ type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
+    expect(TASKS.note_template.parseOutput({ text: '{name} avanzó.' })).toEqual({ text: '{name} avanzó.' });
+    expect(TASKS.note_template.parseOutput({})).toBeNull();
+  });
+});
+
+describe('class_message', () => {
+  const input: ClassMessageInput = {
+    language: 'es',
+    topic: 'fracciones',
+    submitted: 34,
+    total: 36,
+    groups: [
+      { label: 'Listos para avanzar', size: 21 },
+      { label: 'Suma partes', size: 8 },
+    ],
+  };
+
+  it('el texto del usuario lleva el tema, cuántos entregaron y los grupos con su tamaño, y pide no nombrar a nadie', () => {
+    const t = TASKS.class_message.userText(input);
+    expect(t).toContain('Topic: fracciones');
+    expect(t).toContain('Language: Spanish');
+    expect(t).toContain('Students who submitted the ticket: 34 of 36');
+    expect(t).toContain('- "Listos para avanzar": 21');
+    expect(t).toContain('- "Suma partes": 8');
+    expect(t).toContain('never name or single out a student');
+    expect(t).toContain('Write the message in Spanish');
+    expect(t).not.toMatch(/[{}]/);
+  });
+  it('el esquema y la forma son un texto', () => {
+    expect(TASKS.class_message.schema(input)).toEqual({ type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
+    expect(TASKS.class_message.parseOutput({ text: 'Familias:' })).toEqual({ text: 'Familias:' });
+    expect(TASKS.class_message.parseOutput({ text: null })).toBeNull();
   });
 });

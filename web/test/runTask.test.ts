@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TASKS } from '@tiza/shared';
-import type { ReadBoxesViewInput } from '@tiza/shared';
+import type { ClassMessageInput, ReadBoxesViewInput, StudentNoteInput } from '@tiza/shared';
 import { runTask } from '../src/ai/runTask';
 import type { ModelClient } from '../src/ai/modelClient';
 
@@ -29,7 +29,8 @@ it('rechaza una respuesta sin fuente', async () => {
 });
 it('no llama al modelo si la ruta no está permitida', async () => {
   const c = client('{"text":"48"}', 'ON_DEVICE');
-  const r = await runTask(c, 'arbitrate_box', input, { route: 'on_device' });
+  // La ruta no la admite el tipo: se fuerza para ver que también se comprueba al correr.
+  const r = await runTask(c, 'arbitrate_box', input, { route: 'on_device' } as never);
   expect(r).toMatchObject({ ok: false, failure: 'route_not_allowed' });
   expect(c.generate).not.toHaveBeenCalled();
 });
@@ -91,6 +92,73 @@ it('un cliente que no devuelve respuesta es model_error', async () => {
   const c: ModelClient = { initDeviceModel: async () => {}, generate: async () => undefined as never };
   const r = await runTask(c, 'read_box', input, cloud);
   expect(r).toMatchObject({ ok: false, failure: 'model_error' });
+});
+
+describe('prefer_on_device', () => {
+  const message: ClassMessageInput = { language: 'es', topic: 'fracciones', submitted: 3, total: 4, groups: [{ label: 'Listos para avanzar', size: 2 }] };
+  const prefer = { route: 'prefer_on_device', cloudModel: 'gemini-3.5-flash-lite' } as const;
+  const textJson = '{"text":"Familias: la clase avanzó."}';
+
+  it('si responde la nube, el resultado es ok con IN_CLOUD y el modelo de nube', async () => {
+    const r = await runTask(client(textJson, 'IN_CLOUD'), 'class_message', message, prefer);
+    expect(r).toMatchObject({ ok: true, json: { text: 'Familias: la clase avanzó.' }, source: 'IN_CLOUD', model: 'gemini-3.5-flash-lite' });
+  });
+  it('si responde el dispositivo, el resultado es ok con ON_DEVICE y Gemini Nano', async () => {
+    const r = await runTask(client(textJson, 'ON_DEVICE'), 'class_message', message, prefer);
+    expect(r).toMatchObject({ ok: true, source: 'ON_DEVICE', model: 'gemini-nano' });
+  });
+  it('una respuesta sin fuente o con una desconocida es route_violation', async () => {
+    for (const source of [undefined, 'elsewhere']) {
+      const r = await runTask(client(textJson, source as never), 'class_message', message, prefer);
+      expect(r).toMatchObject({ ok: false, failure: 'route_violation' });
+    }
+  });
+  it('pasa al cliente la ruta y el modelo de nube', async () => {
+    const c = client(textJson, 'ON_DEVICE');
+    await runTask(c, 'class_message', message, prefer);
+    expect(c.generate).toHaveBeenCalledWith(expect.objectContaining({ route: 'prefer_on_device', cloudModel: 'gemini-3.5-flash-lite' }));
+  });
+  it('forbiddenTexts bloquea igual que en la nube, sin llamar al cliente', async () => {
+    const c = client(textJson, 'ON_DEVICE');
+    const r = await runTask(c, 'class_message', { ...message, groups: [{ label: 'Repaso de Ana', size: 1 }] }, { ...prefer, forbiddenTexts: ['Ana'] });
+    expect(r).toMatchObject({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.groups[0].label', ms: 0 });
+    expect(c.generate).not.toHaveBeenCalled();
+  });
+  it('sin modelo de nube es missing_cloud_model y no llama al cliente', async () => {
+    const c = client(textJson, 'ON_DEVICE');
+    const r = await runTask(c, 'class_message', message, { route: 'prefer_on_device', cloudModel: ' ' });
+    expect(r).toMatchObject({ ok: false, failure: 'missing_cloud_model', ms: 0 });
+    expect(c.generate).not.toHaveBeenCalled();
+  });
+  it('una tarea que no admite la ruta no llama al cliente: ni una lectura ni la nota de un alumno', async () => {
+    const c = client('{"text":"48"}', 'ON_DEVICE');
+    expect(await runTask(c, 'read_box', input, prefer as never)).toMatchObject({ ok: false, failure: 'route_not_allowed' });
+    const note: StudentNoteInput = { language: 'es', studentName: 'Ava M.', facts: { correct: 1, total: 4, shown: [], repeated: [], overcome: [] } };
+    expect(await runTask(c, 'student_note', note, prefer as never)).toMatchObject({ ok: false, failure: 'route_not_allowed' });
+    expect(await runTask(c, 'student_note', note, cloud as never)).toMatchObject({ ok: false, failure: 'route_not_allowed' });
+    expect(c.generate).not.toHaveBeenCalled();
+  });
+});
+
+describe('student_note', () => {
+  const note: StudentNoteInput = { language: 'es', studentName: 'Ava M.', facts: { correct: 3, total: 4, shown: ['Suma partes'], repeated: [], overcome: [] } };
+
+  it('va por el dispositivo con el nombre del alumno, y una respuesta de la nube es route_violation', async () => {
+    const c = client('{"text":"Ava avanzó."}', 'ON_DEVICE');
+    const r = await runTask(c, 'student_note', note, { route: 'on_device', forbiddenTexts: ['Ava M.'] });
+    expect(r).toMatchObject({ ok: true, json: { text: 'Ava avanzó.' }, source: 'ON_DEVICE' });
+    expect(vi.mocked(c.generate).mock.calls[0][0]).toMatchObject({ route: 'on_device' });
+    expect(vi.mocked(c.generate).mock.calls[0][0].userText).toContain('Ava M.');
+    const leaked = await runTask(client('{"text":"Ava avanzó."}', 'IN_CLOUD'), 'student_note', note, { route: 'on_device' });
+    expect(leaked).toMatchObject({ ok: false, failure: 'route_violation' });
+  });
+  it('una respuesta mal formada es bad_json y su detalle no la cita: lleva el nombre del alumno', async () => {
+    for (const text of ['Ava M. avanzó', '{"note":"Ava M. avanzó"}']) {
+      const r = await runTask(client(text, 'ON_DEVICE'), 'student_note', note, { route: 'on_device' });
+      expect(r).toMatchObject({ ok: false, failure: 'bad_json' });
+      expect(r.ok ? '' : r.detail).not.toContain('Ava');
+    }
+  });
 });
 
 describe('forbiddenTexts', () => {
@@ -175,7 +243,7 @@ describe('forbiddenTexts', () => {
   });
   it('generate_ticket no va por el dispositivo', async () => {
     const c = client(ticketJson, 'ON_DEVICE');
-    const r = await runTask(c, 'generate_ticket', ticket, { route: 'on_device' });
+    const r = await runTask(c, 'generate_ticket', ticket, { route: 'on_device' } as never);
     expect(r).toMatchObject({ ok: false, failure: 'route_not_allowed' });
     expect(c.generate).not.toHaveBeenCalled();
   });

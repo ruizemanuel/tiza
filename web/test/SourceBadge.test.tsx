@@ -94,6 +94,46 @@ describe('SourceBadge', () => {
     expect(screen.getByText('No hay modelo local, o elegiste la nube')).toBeTruthy();
   });
 
+  // Ninguna de estas tareas puede decir "no hay modelo local, o elegiste la nube": ese motivo es de las lecturas.
+  it.each([
+    ['plan', 'IN_CLOUD', 'Writing a reteach plan always uses a cloud model', 'Escribir un plan de refuerzo siempre usa un modelo en la nube'],
+    [
+      'template',
+      'IN_CLOUD',
+      'Templates are always written by a cloud model, without names; the names are filled in on this device',
+      'Las plantillas siempre las escribe un modelo en la nube, sin nombres; los nombres se completan en este dispositivo',
+    ],
+    ['note', 'ON_DEVICE', 'A note with the name of a student is written only on this device', 'Una nota con el nombre de un alumno se escribe solo en este dispositivo'],
+    ['message', 'ON_DEVICE', 'Gemini Nano was available in this browser, so the message was written here', 'Gemini Nano estaba disponible en este navegador, así que el mensaje se escribió acá'],
+    [
+      'message',
+      'IN_CLOUD',
+      'Gemini Nano was not available in this browser, so the message was written in the cloud',
+      'Gemini Nano no estaba disponible en este navegador, así que el mensaje se escribió en la nube',
+    ],
+  ] as const)('%s por %s da un motivo verdadero para su tarea', (task, source, en, es) => {
+    fireEvent.click(renderBadge('en', source, 'gemini-3.5-flash-lite', task));
+    expect(screen.getByText(en)).toBeTruthy();
+    expect(screen.queryByText(/There is no local model/)).toBeNull();
+    cleanup();
+    fireEvent.click(renderBadge('es', source, 'gemini-3.5-flash-lite', task));
+    expect(screen.getByText(es)).toBeTruthy();
+    expect(screen.queryByText(/No hay modelo local/)).toBeNull();
+  });
+
+  it('el mensaje del curso en la nube muestra su modelo; escrito en el dispositivo, no', () => {
+    fireEvent.click(renderBadge('en', 'IN_CLOUD', 'gemini-3.1-flash-lite', 'message'));
+    expect(screen.getByText('gemini-3.1-flash-lite')).toBeTruthy();
+    cleanup();
+    fireEvent.click(renderBadge('en', 'ON_DEVICE', 'gemini-3.1-flash-lite', 'message'));
+    expect(screen.queryByText('gemini-3.1-flash-lite')).toBeNull();
+  });
+
+  it('una plantilla dice qué se envió: el tipo de grupo, su error y la cantidad de preguntas, sin nombres', () => {
+    fireEvent.click(renderBadge('en', 'IN_CLOUD', undefined, 'template'));
+    expect(screen.getByText('the kind of group, its error if it has one, and the number of questions, without names')).toBeTruthy();
+  });
+
   it('al tocarla de nuevo se cierra', () => {
     const badge = renderBadge('es', 'IN_CLOUD');
     fireEvent.click(badge);

@@ -16,11 +16,12 @@ import { TicketPrint } from './pages/TicketPrint';
 import { RequireUser } from './RequireUser';
 import { TicketLayout } from './TicketLayout';
 
-// Leer, Revisar y Resultados se cargan al abrirlas: con ellas adentro, el chunk principal pasaba los 500 kB del aviso
-// de Vite.
+// Leer, Revisar, Resultados y Actuar se cargan al abrirlas: con ellas adentro, el chunk principal pasaba los 500 kB del
+// aviso de Vite.
 const Read = lazy(() => import('./pages/Read').then((m) => ({ default: m.Read })));
 const Review = lazy(() => import('./pages/Review').then((m) => ({ default: m.Review })));
 const Results = lazy(() => import('./pages/Results').then((m) => ({ default: m.Results })));
+const Act = lazy(() => import('./pages/Act').then((m) => ({ default: m.Act })));
 
 /** Una página que se carga al abrirla: mientras llega su código, "Cargando…". */
 function OnDemand({ children }: { children: ReactNode }) {
@@ -32,12 +33,6 @@ function OnDemand({ children }: { children: ReactNode }) {
 function Placeholder({ title }: { title: StringKey }) {
   const t = useT();
   return <PageHeader title={t(title)} />;
-}
-
-/** Una página de ticket que todavía no existe, dentro de TicketLayout (que ya lleva el título del ticket). */
-function TicketPlaceholder({ title }: { title: StringKey }) {
-  const t = useT();
-  return <h2 className="tz-section-title">{t(title)}</h2>;
 }
 
 /**
@@ -86,7 +81,14 @@ export function AppRoutes() {
               </OnDemand>
             }
           />
-          <Route path="act" element={<TicketPlaceholder title="ticket.page.act" />} />
+          <Route
+            path="act"
+            element={
+              <OnDemand>
+                <Act />
+              </OnDemand>
+            }
+          />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

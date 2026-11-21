@@ -1,8 +1,7 @@
 import { useId, useState } from 'react';
 import type { FormEvent, JSX } from 'react';
 import type { Diagnosis } from '@tiza/shared';
-import { appModelClient } from '../../ai/appClient';
-import type { ModelClient } from '../../ai/modelClient';
+import { runWithAppClient } from '../../ai/appTask';
 import type { TaskFailure } from '../../ai/runTask';
 import { runTextTask } from '../../ai/textTask';
 import { MAX_MISCONCEPTIONS, NeedsConnectionError, addMisconception, addSuggestions, setSuggestionStatus } from '../../data/repo';
@@ -53,18 +52,10 @@ export function Suggestions({ uid, ticketId, ticket, diagnosis, suggestions, ros
     setBusy(true);
     setFailure(null);
     try {
-      let client: ModelClient;
-      try {
-        client = await appModelClient();
-      } catch (error) {
-        console.error('No se pudo cargar el cliente de AI Logic', error);
-        setFailure('model_error');
-        return;
-      }
-      const r = await runTextTask(client, 'classify_errors', input, config.textModels, names);
+      const r = await runWithAppClient('No se pudieron clasificar las respuestas', (client) =>
+        runTextTask(client, 'classify_errors', input, config.textModels, names),
+      );
       if (!r.ok) {
-        // El detalle nunca trae un nombre: en privacy_violation es solo el campo.
-        console.warn('No se pudieron clasificar las respuestas', { failure: r.failure, detail: r.detail, tried: r.tried });
         setFailure(r.failure);
         return;
       }

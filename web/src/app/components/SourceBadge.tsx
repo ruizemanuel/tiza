@@ -3,9 +3,28 @@ import type { JSX } from 'react';
 import type { Reading } from '@tiza/shared';
 import type { SuggestionDoc } from '../../data/schema';
 import { useT } from '../../i18n/i18n';
+import type { StringKey } from '../../i18n/strings';
 import type { ReadingSource } from '../../reading/boxStates';
 
 export type SourceTask = 'read' | 'generate' | 'classify' | 'plan' | 'note' | 'template' | 'message';
+
+type Source = 'ON_DEVICE' | 'IN_CLOUD' | 'RECORDED';
+
+/** Las tareas que siempre usan un modelo en la nube: el motivo de las lecturas (no hay modelo local, o se eligió la nube) no vale para ellas. */
+const CLOUD_ONLY: readonly SourceTask[] = ['generate', 'classify', 'plan', 'template'];
+
+/**
+ * Por qué se usó esa ruta, verdadero para la tarea: las que siempre van a la nube tienen el suyo; la nota de un alumno
+ * se escribe solo en este dispositivo; el mensaje del curso dice si Gemini Nano estaba disponible. Las lecturas, el
+ * motivo de su fuente.
+ */
+function reasonKey(source: Source, task: SourceTask): StringKey {
+  if (source === 'RECORDED') return 'source.why.RECORDED';
+  if (source === 'IN_CLOUD' && CLOUD_ONLY.includes(task)) return `source.why.${task as 'generate' | 'classify' | 'plan' | 'template'}`;
+  if (source === 'ON_DEVICE' && task === 'note') return 'source.why.note';
+  if (task === 'message') return `source.why.message.${source}`;
+  return `source.why.${source}`;
+}
 
 /**
  * La etiqueta de la fuente real de una salida de IA: en este dispositivo, en la nube o una lectura grabada (solo en
@@ -13,14 +32,12 @@ export type SourceTask = 'read' | 'generate' | 'classify' | 'plan' | 'note' | 't
  * Todo es <span> para que pueda ir dentro de un párrafo o de una celda. El botón mide 44 px de alto; la píldora que
  * se ve, menos.
  */
-export function SourceBadge({ source, task, model }: { source: 'ON_DEVICE' | 'IN_CLOUD' | 'RECORDED'; task: SourceTask; model?: string }): JSX.Element {
+export function SourceBadge({ source, task, model }: { source: Source; task: SourceTask; model?: string }): JSX.Element {
   const t = useT();
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const showModel = source === 'IN_CLOUD' && Boolean(model);
-  // Escribir un ticket y clasificar respuestas van siempre a la nube: el motivo de las lecturas (no hay modelo local, o
-  // se eligió la nube) no vale para ellas.
-  const why = source === 'IN_CLOUD' && (task === 'generate' || task === 'classify') ? (`source.why.${task}` as const) : (`source.why.${source}` as const);
+  const why = reasonKey(source, task);
 
   return (
     <span className={`tz-source tz-source--${source.toLowerCase().replace('_', '-')}`}>

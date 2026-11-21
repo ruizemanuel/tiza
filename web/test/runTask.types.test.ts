@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import type { GenerateTicketInput, ReadBoxInput, ReadBoxesViewInput } from '@tiza/shared';
+import type { ClassMessageInput, GenerateTicketInput, ReadBoxInput, ReadBoxesViewInput, StudentNoteInput } from '@tiza/shared';
 import { runTask } from '../src/ai/runTask';
+import { runTextTask } from '../src/ai/textTask';
 import type { ModelClient } from '../src/ai/modelClient';
 
 /*
@@ -8,7 +9,14 @@ import type { ModelClient } from '../src/ai/modelClient';
  * Cada `@ts-expect-error` tiene que encontrar un error: si la firma de runTask dejara pasar la entrada equivocada,
  * la directiva sobraría y typecheck fallaría.
  */
-function typeChecks(client: ModelClient, readBoxInput: ReadBoxInput, viewInput: ReadBoxesViewInput, ticketInput: GenerateTicketInput) {
+function typeChecks(
+  client: ModelClient,
+  readBoxInput: ReadBoxInput,
+  viewInput: ReadBoxesViewInput,
+  ticketInput: GenerateTicketInput,
+  noteInput: StudentNoteInput,
+  messageInput: ClassMessageInput,
+) {
   const cloud = { route: 'cloud', cloudModel: 'gemini-3.5-flash-lite' } as const;
 
   // @ts-expect-error: generate_ticket no acepta la entrada de read_box
@@ -17,6 +25,25 @@ function typeChecks(client: ModelClient, readBoxInput: ReadBoxInput, viewInput: 
   void runTask(client, 'read_boxes_view', readBoxInput, cloud);
   // @ts-expect-error: read_box no acepta la entrada de read_boxes_view
   void runTask(client, 'read_box', viewInput, { route: 'on_device' });
+
+  // Una tarea individual no se puede pedir por la nube ni por preferir el dispositivo: lo impide el tipo (spec §7).
+  // @ts-expect-error: student_note solo admite la ruta on_device
+  void runTask(client, 'student_note', noteInput, { route: 'cloud', cloudModel: 'x' });
+  // @ts-expect-error: student_note solo admite la ruta on_device
+  void runTask(client, 'student_note', noteInput, { route: 'prefer_on_device', cloudModel: 'x' });
+  void runTask(client, 'student_note', noteInput, { route: 'on_device' });
+  // @ts-expect-error: el mensaje del curso va solo por prefer_on_device
+  void runTask(client, 'class_message', messageInput, cloud);
+  void runTask(client, 'class_message', messageInput, { route: 'prefer_on_device', cloudModel: 'x' });
+  // @ts-expect-error: prefer_on_device nombra su modelo de nube, como la nube
+  void runTask(client, 'class_message', messageInput, { route: 'prefer_on_device' });
+  // @ts-expect-error: ninguna lectura va por prefer_on_device
+  void runTask(client, 'read_box', readBoxInput, { route: 'prefer_on_device', cloudModel: 'x' });
+  // @ts-expect-error: una tarea individual tampoco se corre con runTextTask, que va por la nube
+  void runTextTask(client, 'student_note', noteInput, ['x'], []);
+  // @ts-expect-error: runTextTask lleva el mensaje del curso solo si se le pide prefer_on_device
+  void runTextTask(client, 'class_message', messageInput, ['x'], []);
+  void runTextTask(client, 'class_message', messageInput, ['x'], [], 'prefer_on_device');
 
   void runTask(client, 'generate_ticket', ticketInput, { ...cloud, forbiddenTexts: ['Ava M.'] }).then((r) => {
     if (!r.ok) return;
