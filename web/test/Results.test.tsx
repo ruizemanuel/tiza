@@ -92,7 +92,7 @@ async function classDoc(): Promise<ClassDoc> {
   return { name: '5B', grade: '5', language: 'es', seatCount: 5, roster: await sealRoster(KEY, CLASS_ID, { names: { '1': 'Ava M.', '2': 'Bruno T.' } }), createdAt: 1, demo: false };
 }
 
-function slipEntry(seat: number) {
+function slipEntry(seat: number, exhaustedBoxes: number[] = []) {
   const captureId = `cap-${seat}`;
   const doc: SlipDoc = {
     ticketId: TICKET_ID,
@@ -106,7 +106,7 @@ function slipEntry(seat: number) {
     boxFit: ['box', 'box', 'box', 'box'],
     sample: false,
     claim: null,
-    attempts: { captureId, log: {}, exhaustedBoxes: [] },
+    attempts: { captureId, log: {}, exhaustedBoxes },
   };
   return { id: `${TICKET_ID}-${seat}`, doc, hasPendingWrites: false };
 }
@@ -120,6 +120,11 @@ function cloudBatches(seat: number, raws: (string | [string, string])[]): Readin
   const reversed: BoxReading[] = raws.map((raw, i) => ({ box: i + 1, readerId: 'cloud:boxes_view_reversed', kind: 'boxes_view', source: 'IN_CLOUD', model: M31, raw: pick(raw, 1), at: 20 }));
   const batch = (readings: BoxReading[]): ReadingBatchDoc => ({ ticketId: TICKET_ID, seat, captureId: `cap-${seat}`, deviceId: 'device-9', readings });
   return [batch(view), batch(reversed)];
+}
+
+/** Los lotes sin la lectura de la vista invertida de ese casillero de ese alumno: le queda una sola lectura. */
+function withoutSecondReading(batches: ReadingBatchDoc[], seat: number, box: number): ReadingBatchDoc[] {
+  return batches.map((b) => (b.seat === seat ? { ...b, readings: b.readings.filter((r) => !(r.box === box && r.readerId === 'cloud:boxes_view_reversed')) } : b));
 }
 
 function imagesOf(seat: number): SlipImagesDoc {
@@ -174,7 +179,7 @@ beforeEach(async () => {
   h.classes = [{ id: CLASS_ID, doc: await classDoc() }];
   // N.º 1: el error del mapa en P1. N.º 2: una respuesta imprevista en P1 y P2 en disputa (3 u 8). N.º 3: todo bien.
   // N.º 4: en P1, una respuesta que la nube sugirió como el error m1. N.º 5 no entregó.
-  h.slips = [1, 2, 3, 4].map(slipEntry);
+  h.slips = [1, 2, 3, 4].map((seat) => slipEntry(seat));
   h.batches = [
     ...cloudBatches(1, ['2/5', '12', 'A', '6']),
     ...cloudBatches(2, ['7/12', ['3', '8'], 'A', '6']),
@@ -259,7 +264,7 @@ describe('resultados', () => {
     const groups = screen.getByRole('region', { name: 'For tomorrow' });
     expect(within(groups).getByRole('heading', { name: 'Ready to move on (1)' })).toBeTruthy();
     expect(within(groups).getByRole('heading', { name: 'Adds tops and bottoms (2)' })).toBeTruthy();
-    expect(within(groups).getByRole('heading', { name: 'Still to review (1)' })).toBeTruthy();
+    expect(within(groups).getByRole('heading', { name: 'Still being read or reviewed (1)' })).toBeTruthy();
     expect(within(groups).getByRole('heading', { name: 'Did not submit (1)' })).toBeTruthy();
     const m1 = within(groups).getByRole('heading', { name: 'Adds tops and bottoms (2)' }).closest('li') as HTMLElement;
     expect((await within(m1).findByText('No. 1 · Ava M.')).getAttribute('translate')).toBe('no');
@@ -289,6 +294,52 @@ describe('resultados', () => {
     const closeLook = within(groups).getByRole('heading', { name: 'Take a closer look (1)' }).closest('li') as HTMLElement;
     expect(within(closeLook).getByText('No. 3')).toBeTruthy();
     expect(within(closeLook).getByText('Moved')).toBeTruthy();
+  });
+
+  it('un casillero que espera una lectura no va a "Still to review": tiene su fila; uno agotado sí va a revisión', () => {
+    // N.º 2 y N.º 4 tienen una sola lectura en P2; el registro guardado de N.º 4 dice que la segunda ya no llega.
+    h.slips = [slipEntry(1), slipEntry(2), slipEntry(3), slipEntry(4, [2])];
+    h.batches = withoutSecondReading(
+      withoutSecondReading(
+        [
+          ...cloudBatches(1, ['2/5', '12', 'A', '6']),
+          ...cloudBatches(2, ['7/12', '12', 'A', '6']),
+          ...cloudBatches(3, ['5/6', '12', 'A', '6']),
+          ...cloudBatches(4, ['3/5', '12', 'A', '6']),
+        ],
+        2,
+        2,
+      ),
+      4,
+      2,
+    );
+    start();
+    const q2 = question(2);
+    fireEvent.click(within(q2).getByRole('button', { name: 'Waiting for a reading: 1. Show the answers' }));
+    const waiting = screen.getByRole('region', { name: 'Question 2 · Waiting for a reading' });
+    expect(within(waiting).getAllByRole('listitem').map((item) => within(item).getByRole('button', { name: /^Review box/ }).getAttribute('aria-label'))).toEqual([
+      'Review box 2 of No. 2',
+    ]);
+    fireEvent.click(within(q2).getByRole('button', { name: 'Still to review: 1. Show the answers' }));
+    const toReview = screen.getByRole('region', { name: 'Question 2 · Still to review' });
+    expect(within(toReview).getAllByRole('listitem').map((item) => within(item).getByRole('button', { name: /^Review box/ }).getAttribute('aria-label'))).toEqual([
+      'Review box 2 of No. 4',
+    ]);
+    // El grupo de los dos dice lo que es cierto de ambos.
+    const groups = screen.getByRole('region', { name: 'For tomorrow' });
+    expect(within(groups).getByRole('heading', { name: 'Still being read or reviewed (2)' })).toBeTruthy();
+  });
+
+  it('pasar a otra fila de la misma pregunta cierra el recorte abierto', () => {
+    start();
+    const q1 = question(1);
+    fireEvent.click(within(q1).getByRole('button', { name: 'Correct: 1. Show the answers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review box 1 of No. 3' }));
+    expect(screen.getByText('What does it say?')).toBeTruthy();
+    fireEvent.click(within(q1).getByRole('button', { name: 'Unclassified: 1. Show the answers' }));
+    fireEvent.click(within(q1).getByRole('button', { name: 'Correct: 1. Show the answers' }));
+    expect(screen.queryByText('What does it say?')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Review box 1 of No. 3' }).getAttribute('aria-expanded')).toBe('false');
   });
 
   it('sin la clave del curso en este equipo, solo números', async () => {

@@ -41,7 +41,7 @@ export function TransparencyPanel({ counts, demo }: { counts: TransparencyCounts
             ['results.transparency.arbitrated', counts.arbitrated],
             ['results.transparency.reviewed', counts.reviewed],
             ['results.transparency.toReview', counts.toReview],
-            ['results.transparency.pending', counts.pending],
+            ['results.row.waiting', counts.pending],
           ]}
         />
         <h3 className="tz-label" id={`${id}-calls`}>

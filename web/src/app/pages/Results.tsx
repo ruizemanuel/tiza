@@ -33,7 +33,7 @@ type T = ReturnType<typeof useT>;
 
 /** Una fila de una pregunta: sus números de lista (de menor a mayor) y cuáles de ellos son de un error sugerido. */
 interface Row {
-  key: string; // correct, m:<id>, unclassified, blank, illegible, unresolved
+  key: string; // correct, m:<id>, unclassified, blank, illegible, unresolved, waiting
   label: string;
   answers: string[]; // en las filas de un error, las respuestas que lo muestran
   seats: number[];
@@ -43,8 +43,10 @@ interface Row {
 const ascending = (seats: number[]) => [...seats].sort((a, b) => a - b);
 
 /**
- * Todas las filas de una pregunta, en orden: Bien, cada error del ticket, Sin clasificar, En blanco, Ilegible y Falta
- * revisar. Los números de un error son los del mapa o confirmados más los sugeridos, que diagnose nunca repite.
+ * Todas las filas de una pregunta, en orden: Bien, cada error del ticket, Sin clasificar, En blanco, Ilegible, Falta
+ * revisar y Esperan una lectura. Los números de un error son los del mapa o confirmados más los sugeridos, que diagnose
+ * nunca repite. Lo que diagnose deja sin resolver se separa por el estado del casillero: un `pending` todavía espera
+ * sus lecturas (la revisión no lo muestra, salvo en la carga a mano); el resto (en disputa, a revisión) falta revisar.
  */
 function rowsOf(q: Question, qd: QuestionDiagnosis, ticket: TicketDoc, slipOf: Map<number, TicketSlip>, t: T): Row[] {
   const answersOf = (seats: number[]) => [...new Set(seats.flatMap((seat) => slipOf.get(seat)?.states[q.n - 1]?.value ?? []))];
@@ -53,7 +55,8 @@ function rowsOf(q: Question, qd: QuestionDiagnosis, ticket: TicketDoc, slipOf: M
     const label = ticket.misconceptions.find((x) => x.id === m.id)?.name ?? m.id;
     return { key: `m:${m.id}`, label, answers: answersOf(seats), seats, suggested: m.suggestedSeats };
   });
-  const fixed = (key: 'correct' | 'unclassified' | 'blank' | 'illegible' | 'unresolved', seats: number[]): Row => ({
+  const waiting = (seat: number) => slipOf.get(seat)?.states[q.n - 1]?.status === 'pending';
+  const fixed = (key: 'correct' | 'unclassified' | 'blank' | 'illegible' | 'unresolved' | 'waiting', seats: number[]): Row => ({
     key,
     label: t(`results.row.${key}`),
     answers: [],
@@ -66,7 +69,8 @@ function rowsOf(q: Question, qd: QuestionDiagnosis, ticket: TicketDoc, slipOf: M
     fixed('unclassified', ascending(qd.unclassified.flatMap((u) => u.seats))),
     fixed('blank', qd.blank),
     fixed('illegible', qd.illegible),
-    fixed('unresolved', qd.unresolved),
+    fixed('unresolved', qd.unresolved.filter((seat) => !waiting(seat))),
+    fixed('waiting', qd.unresolved.filter(waiting)),
   ];
 }
 
@@ -110,7 +114,9 @@ function ResultsView({ ticketId, data }: { ticketId: string; data: TicketData })
         return (
           <QuestionResults key={q.n} question={q} rows={rows} openRow={openRow?.key ?? null} onOpen={(row) => setOpen(row ? { question: q.n, row } : null)}>
             {openRow && (
+              // Una grilla por fila: al pasar a otra, el recorte abierto y el aviso de error no la siguen.
               <EvidenceGrid
+                key={`${q.n}:${openRow.key}`}
                 uid={uid}
                 ticketId={ticketId}
                 question={q}
