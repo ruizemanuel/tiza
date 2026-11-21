@@ -353,10 +353,16 @@ export function renewClaim(uid: string, slipId: string, captureId: string, devic
   return lease(uid, slipId, captureId, deviceId, now, leaseMs);
 }
 
-/** Suelta el reclamo solo si es de este equipo. Sin conexión no hace nada: el plazo vence solo. */
+/**
+ * Suelta el reclamo solo si es de este equipo. La transacción lee el servidor, así que antes espera a que llegue el
+ * saveAttempts que el motor acaba de escribir en la misma tira (localWritesReachedServer): si ese saveAttempts llegaba
+ * después de la lectura, el commit fallaba con failed-precondition, un 400 en la consola por cada tira leída, y el SDK
+ * lo reintentaba (tarea 18, F4). Sin conexión, o si esas escrituras no llegan a tiempo, no hace nada: el plazo vence
+ * solo.
+ */
 export async function releaseClaim(uid: string, slipId: string, deviceId: string): Promise<void> {
-  if (isOffline()) return;
   const ref = userDoc(uid, 'slips', slipId);
+  if (!(await localWritesReachedServer(ref))) return;
   try {
     await runTransaction(getTizaDb(), async (tx) => {
       const snap = await tx.get(ref);

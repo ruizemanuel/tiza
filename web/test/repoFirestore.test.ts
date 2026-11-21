@@ -6,6 +6,7 @@ import {
   addMisconception,
   claimSlip,
   createClass,
+  releaseClaim,
   renewClaim,
   saveSettings,
   scheduleImagesDeletion,
@@ -187,6 +188,85 @@ describe('claimSlip: la caché antes de la transacción', () => {
     expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), {
       claim: { deviceId: 'me', until: NOW + LEASE },
     });
+  });
+});
+
+describe('releaseClaim: espera el saveAttempts de la tira antes de la transacción (tarea 18, F4)', () => {
+  const mine = { deviceId: 'me', until: NOW + 10 };
+
+  /** El orden de la espera y la transacción, con la transacción sobre `server`. */
+  function track(server: Data | null) {
+    const order: string[] = [];
+    sdk.waitForPendingWrites.mockImplementation(async () => {
+      order.push('wait');
+    });
+    const tx = serverHas(server);
+    sdk.runTransaction.mockImplementation(async (_db: unknown, update: (t: typeof tx) => Promise<unknown>) => {
+      order.push('transaction');
+      return update(tx);
+    });
+    return { order, tx };
+  }
+
+  it('con un saveAttempts sin confirmar: espera que llegue y después suelta el reclamo propio', async () => {
+    cacheHas(slip('c2', mine), true);
+    const { order, tx } = track(slip('c2', mine));
+    await releaseClaim('u1', 'TICKET01-3', 'me');
+    expect(order).toEqual(['wait', 'transaction']);
+    expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), { claim: null });
+  });
+
+  it('sin escrituras pendientes no espera, y suelta el reclamo propio', async () => {
+    cacheHas(slip('c2', mine));
+    const { order, tx } = track(slip('c2', mine));
+    await releaseClaim('u1', 'TICKET01-3', 'me');
+    expect(order).toEqual(['transaction']);
+    expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), { claim: null });
+  });
+
+  it('el reclamo es de otro equipo, o no hay: no lo toca', async () => {
+    cacheHas(slip('c2', { deviceId: 'other', until: NOW + 10 }), true);
+    const other = track(slip('c2', { deviceId: 'other', until: NOW + 10 }));
+    await releaseClaim('u1', 'TICKET01-3', 'me');
+    expect(other.tx.update).not.toHaveBeenCalled();
+    cacheHas(slip('c3'));
+    const none = track(slip('c3'));
+    await releaseClaim('u1', 'TICKET01-3', 'me');
+    expect(none.tx.update).not.toHaveBeenCalled();
+  });
+
+  it('si las escrituras no llegan en el tope: sin transacción, y el reclamo vence solo', async () => {
+    vi.useFakeTimers();
+    cacheHas(slip('c2', mine), true);
+    sdk.waitForPendingWrites.mockReturnValue(new Promise(() => {}));
+    const result = releaseClaim('u1', 'TICKET01-3', 'me');
+    await flush();
+    expect(sdk.waitForPendingWrites).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(PENDING_WRITES_TIMEOUT_MS);
+    await expect(result).resolves.toBeUndefined();
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('si la espera falla (cambió el usuario): sin transacción', async () => {
+    cacheHas(slip('c2', mine), true);
+    sdk.waitForPendingWrites.mockRejectedValue(new Error('cambió el usuario'));
+    await releaseClaim('u1', 'TICKET01-3', 'me');
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('sin conexión no hace nada', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    await releaseClaim('u1', 'TICKET01-3', 'me');
+    expect(sdk.getDocFromCache).not.toHaveBeenCalled();
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('la transacción falla por unavailable: no lanza; otro error se propaga', async () => {
+    cacheHas(slip('c2', mine));
+    sdk.runTransaction.mockRejectedValue(firestoreError('unavailable'));
+    await expect(releaseClaim('u1', 'TICKET01-3', 'me')).resolves.toBeUndefined();
+    sdk.runTransaction.mockRejectedValue(firestoreError('permission-denied'));
+    await expect(releaseClaim('u1', 'TICKET01-3', 'me')).rejects.toMatchObject({ code: 'permission-denied' });
   });
 });
 
