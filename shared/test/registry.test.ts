@@ -354,13 +354,40 @@ describe('student_note', () => {
     expect(t).toContain('two or three sentences');
     expect(t).toContain('Write the note in Spanish');
   });
-  it('sin errores ni historial, dice "none"', () => {
+  it('con repetidos y superados, pide decir cada cosa, sin condiciones', () => {
+    const t = TASKS.student_note.userText(input);
+    expect(t).toContain('- Say that the student keeps practicing each repeated misconception.');
+    expect(t).toContain('- Say, as progress, that the student no longer showed each misconception from an earlier ticket.');
+  });
+  it('sin errores ni historial, no nombra listas vacías ni pide hablar de ellas', () => {
     const t = TASKS.student_note.userText({ ...input, language: 'en', facts: { correct: 5, total: 5, shown: [], repeated: [], overcome: [] } });
     expect(t).toContain('Result: 5 of 5 questions correct.');
-    expect(t).toContain('Misconceptions shown on this ticket: none');
-    expect(t).toContain('Misconceptions repeated from an earlier ticket: none');
-    expect(t).toContain('Misconceptions from an earlier ticket not shown this time: none');
     expect(t).toContain('Write the note in English');
+    expect(t).not.toMatch(/misconception/i);
+    expect(t).not.toMatch(/earlier ticket/i);
+    expect(t).not.toMatch(/\bnone\b/);
+  });
+  it('solo con repetidos, habla de los repetidos y no de los superados', () => {
+    const t = TASKS.student_note.userText({ ...input, facts: { ...input.facts, overcome: [] } });
+    expect(t).toContain('Misconceptions repeated from an earlier ticket: "Suma partes"');
+    expect(t).toContain('keeps practicing each repeated misconception');
+    expect(t).not.toContain('not shown this time');
+    expect(t).not.toContain('no longer showed');
+  });
+  it('solo con superados, habla de los superados y no de los repetidos', () => {
+    const t = TASKS.student_note.userText({ ...input, facts: { ...input.facts, shown: [], repeated: [] } });
+    expect(t).toContain('Misconceptions from an earlier ticket not shown this time: "No simplifica"');
+    expect(t).toContain('no longer showed each misconception from an earlier ticket');
+    expect(t).not.toContain('Misconceptions shown on this ticket');
+    expect(t).not.toContain('repeated');
+  });
+  it.each([
+    'Noté que sigues practicando con [repeated misconception, if any, otherwise remove this sentence].',
+    'Hemos notado que sigue trabajando muy bien en [mention a repeated misconception here].',
+    '{name} avanzó con las fracciones.',
+    'Ava avanzó con {tema}.',
+  ])('una nota que trae un marcador copiado de las instrucciones es una salida mala: %s', (text) => {
+    expect(TASKS.student_note.parseOutput({ text })).toBeNull();
   });
   it('el esquema y la forma son un texto', () => {
     expect(TASKS.student_note.schema(input)).toEqual({ type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
@@ -380,7 +407,9 @@ describe('note_template', () => {
     expect(t).toContain('the misconception "Suma partes". Suma numerador y denominador. Hint to reteach it: Usá tiras.');
     expect(t).toContain('two or three sentences');
     expect(t).toContain('Write the note in Spanish');
-    expect(t.match(/\{[^}]*\}/g)).toEqual(['{name}']);
+    // El único marcador del texto es {name}.
+    expect(new Set(t.match(/\{[^}]*\}/g))).toEqual(new Set(['{name}']));
+    expect(t).toContain('with {name} as its only blank');
   });
   it('cada clase de grupo se describe a su modo', () => {
     expect(TASKS.note_template.userText({ ...input, groupKind: 'ready', misconception: null })).toContain('answered all 5 questions correctly');
@@ -418,9 +447,88 @@ describe('class_message', () => {
     expect(t).toContain('Write the message in Spanish');
     expect(t).not.toMatch(/[{}]/);
   });
+  it('pide atenerse a los conteos y los grupos, sin afirmar cuánto entendió la clase más allá de ellos', () => {
+    const t = TASKS.class_message.userText(input);
+    expect(t).toContain('- Keep to these counts and groups: do not say how well the class, or most of it, understood beyond what they show.');
+  });
+  it('los que entregaron y todavía no tienen resultado se cuentan aparte, y no son un resultado', () => {
+    const t = TASKS.class_message.userText(input);
+    expect(t).toContain('Students with a result so far: 29');
+    expect(t).toContain('Students still being read or reviewed, with no result yet: 5');
+    expect(t).toContain('- The students still being read or reviewed have no result yet: say nothing about how they did.');
+    const settled = TASKS.class_message.userText({ ...input, submitted: 29 });
+    expect(settled).toContain('Students with a result so far: 29');
+    expect(settled).not.toContain('still being read or reviewed');
+  });
+  it.each(['Queridas familias: [fecha de la próxima clase].', 'Queridas familias de {curso}:'])('un mensaje con un marcador es una salida mala: %s', (text) => {
+    expect(TASKS.class_message.parseOutput({ text })).toBeNull();
+  });
   it('el esquema y la forma son un texto', () => {
     expect(TASKS.class_message.schema(input)).toEqual({ type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
     expect(TASKS.class_message.parseOutput({ text: 'Familias:' })).toEqual({ text: 'Familias:' });
     expect(TASKS.class_message.parseOutput({ text: null })).toBeNull();
+  });
+});
+
+describe('lo que el modelo puede copiar de las instrucciones', () => {
+  const misconception = { name: 'Suma partes', explanation: 'Suma numerador y denominador.', hint: 'Usá tiras.' };
+  const facts = { correct: 3, total: 5, shown: ['Suma partes'], repeated: ['Suma partes'], overcome: ['No simplifica'] };
+  const none = { correct: 5, total: 5, shown: [], repeated: [], overcome: [] };
+  const plan = (groups: PlanReteachInput['groups'], includeNextTicket = true): PlanReteachInput => ({
+    language: 'es',
+    topic: 'fracciones',
+    grade: '5.º',
+    questions: [1, 2, 3, 4].map((n) => ({ n, prompt: `P${n}` })),
+    groups,
+    includeNextTicket,
+  });
+  const ready = { key: 'ready', size: 2, misconception: null };
+  const m1 = { key: 'm:m1', size: 3, misconception };
+  const close = { key: 'close_look', size: 1, misconception: null };
+  const message: ClassMessageInput = { language: 'es', topic: 'fracciones', submitted: 6, total: 30, groups: [{ label: 'Listos para avanzar', size: 1 }] };
+
+  /** Cada texto que puede ir a un modelo de estas tareas, en español. */
+  const texts: [string, string][] = [
+    ['plan_reteach con todo', TASKS.plan_reteach.userText(plan([ready, m1, close]))],
+    ['plan_reteach sin ticket siguiente', TASKS.plan_reteach.userText(plan([m1], false))],
+    ['student_note con historial', TASKS.student_note.userText({ language: 'es', studentName: 'Ava M.', facts })],
+    ['student_note sin nada', TASKS.student_note.userText({ language: 'es', studentName: 'Ava M.', facts: none })],
+    ['note_template ready', TASKS.note_template.userText({ language: 'es', groupKind: 'ready', misconception: null, total: 5 })],
+    ['note_template misconception', TASKS.note_template.userText({ language: 'es', groupKind: 'misconception', misconception, total: 5 })],
+    ['note_template close_look', TASKS.note_template.userText({ language: 'es', groupKind: 'close_look', misconception: null, total: 5 })],
+    ['class_message', TASKS.class_message.userText(message)],
+  ];
+
+  it.each(texts)('%s: no trae corchetes ni instrucciones condicionales', (_name, t) => {
+    expect(t).not.toMatch(/[[\]]/);
+    expect(t).not.toMatch(/\b(if any|if applicable|if there are|otherwise)\b/i);
+  });
+
+  it.each(texts)('%s: en español, pide la ortografía normal, con tildes y ñ, en una regla', (_name, t) => {
+    expect(t).toContain('- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).');
+  });
+
+  it('en inglés, pide la ortografía normal del inglés', () => {
+    const t = TASKS.class_message.userText({ ...message, language: 'en' });
+    expect(t).toContain('- Spell every word as English is normally written.');
+    expect(t).not.toContain('accents');
+  });
+
+  it('el plan pide la actividad de cada clase de grupo solo para los grupos que hay', () => {
+    const all = TASKS.plan_reteach.userText(plan([ready, m1, close]));
+    expect(all).toContain("- The ready group's activity moves forward from the topic.");
+    expect(all).toContain("- Each misconception group's activity reteaches its misconception, building on its hint.");
+    expect(all).toContain("- The close_look group's activity finds out what each of its students understands.");
+    const one = TASKS.plan_reteach.userText(plan([m1]));
+    expect(one).toContain("- Each misconception group's activity reteaches its misconception");
+    expect(one).not.toContain('ready group');
+    expect(one).not.toContain('close_look');
+  });
+
+  it.each(['{name} avanzó, y su grupo es {grupo}.', 'Hola {name}: [completar con el error].'])('una plantilla con otro marcador que {name} es una salida mala: %s', (text) => {
+    expect(TASKS.note_template.parseOutput({ text })).toBeNull();
+  });
+  it('una plantilla con {name}, una o más veces, es buena', () => {
+    expect(TASKS.note_template.parseOutput({ text: '{name} avanzó. Felicitaciones, {name}.' })).toEqual({ text: '{name} avanzó. Felicitaciones, {name}.' });
   });
 });

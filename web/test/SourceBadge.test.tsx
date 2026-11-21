@@ -129,6 +129,22 @@ describe('SourceBadge', () => {
     expect(screen.queryByText('gemini-3.1-flash-lite')).toBeNull();
   });
 
+  it('el mensaje del curso escrito en el dispositivo dice que no salió nada; en la nube, que salió un resumen sin nombres', () => {
+    fireEvent.click(renderBadge('en', 'ON_DEVICE', undefined, 'message'));
+    expect(screen.getByText('nothing left this device: it was written here')).toBeTruthy();
+    expect(screen.queryByText('a summary of the class, without names')).toBeNull();
+    cleanup();
+    fireEvent.click(renderBadge('en', 'IN_CLOUD', 'gemini-3.5-flash-lite', 'message'));
+    expect(screen.getByText('a summary of the class, without names')).toBeTruthy();
+    expect(screen.queryByText(/nothing left this device/)).toBeNull();
+    cleanup();
+    fireEvent.click(renderBadge('es', 'ON_DEVICE', undefined, 'message'));
+    expect(screen.getByText('no salió nada de este dispositivo: se escribió acá')).toBeTruthy();
+    cleanup();
+    fireEvent.click(renderBadge('es', 'IN_CLOUD', 'gemini-3.5-flash-lite', 'message'));
+    expect(screen.getByText('un resumen del curso, sin nombres')).toBeTruthy();
+  });
+
   it('una plantilla dice qué se envió: el tipo de grupo, su error y la cantidad de preguntas, sin nombres', () => {
     fireEvent.click(renderBadge('en', 'IN_CLOUD', undefined, 'template'));
     expect(screen.getByText('the kind of group, its error if it has one, and the number of questions, without names')).toBeTruthy();

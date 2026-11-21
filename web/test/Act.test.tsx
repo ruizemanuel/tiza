@@ -400,6 +400,9 @@ describe('notas por alumno', () => {
     const notes = await screen.findByRole('region', { name: 'Notes for each student' });
     expect(within(notes).queryByRole('button', { name: /templates/ })).toBeNull();
     fireEvent.click(await within(notes).findByRole('button', { name: 'Write the notes on this device' }));
+    // Las notas selladas se guardan en Firestore: la página no dice que nada sale del equipo.
+    expect(within(notes).getByText(/No cloud model sees the names or the notes; each note is saved encrypted\./)).toBeTruthy();
+    expect(within(notes).queryByText(/Nothing leaves this device/)).toBeNull();
 
     await waitFor(() => expect(h.saveNote).toHaveBeenCalledTimes(2));
     // Los anteriores del curso se leen recién al pedir las notas.
@@ -422,6 +425,19 @@ describe('notas por alumno', () => {
     const shown = await within(notes).findByText('Note for Ava M..');
     expect(shown.closest('[translate="no"]')).not.toBeNull();
     expect(within(notes).getAllByRole('button', { name: /On this device/ })).toHaveLength(2);
+  });
+
+  it('una nota mala del dispositivo (bad_json, como una con un marcador copiado) no se guarda y se cuenta como falla', async () => {
+    h.runTask.mockImplementation(async (_client: unknown, _taskId: string, input: { studentName: string }) =>
+      input.studentName === 'Ava M.'
+        ? { ok: false, failure: 'bad_json', detail: 'la forma no es la del esquema de student_note: (respuesta omitida: tarea individual)', ms: 3 }
+        : { ok: true, json: { text: 'Bruno avanzó.' }, source: 'ON_DEVICE', model: 'gemini-nano', ms: 3 },
+    );
+    start({ capability: 'ready' });
+    const notes = await screen.findByRole('region', { name: 'Notes for each student' });
+    fireEvent.click(await within(notes).findByRole('button', { name: 'Write the notes on this device' }));
+    expect((await within(notes).findByRole('alert')).textContent).toContain('1 note could not be written');
+    expect(savedNotes().map((n) => n.seat)).toEqual([2]);
   });
 
   it('sin la lectura local, escribe una plantilla por grupo en la nube sin nombres y completa cada nombre en el equipo', async () => {

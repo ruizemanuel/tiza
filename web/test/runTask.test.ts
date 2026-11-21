@@ -153,7 +153,8 @@ describe('student_note', () => {
     expect(leaked).toMatchObject({ ok: false, failure: 'route_violation' });
   });
   it('una respuesta mal formada es bad_json y su detalle no la cita: lleva el nombre del alumno', async () => {
-    for (const text of ['Ava M. avanzó', '{"note":"Ava M. avanzó"}']) {
+    const bracketed = JSON.stringify({ text: 'Ava M. sigue practicando con [repeated misconception, if any].' });
+    for (const text of ['Ava M. avanzó', '{"note":"Ava M. avanzó"}', bracketed]) {
       const r = await runTask(client(text, 'ON_DEVICE'), 'student_note', note, { route: 'on_device' });
       expect(r).toMatchObject({ ok: false, failure: 'bad_json' });
       expect(r.ok ? '' : r.detail).not.toContain('Ava');

@@ -164,7 +164,10 @@ export interface TaskDef<I, O, R extends Route = Route> {
   userText(input: I): string;
   schema(input: I): JsonSchema;
   inputLanguages(input: I): string[];
-  /** Devuelve el objeto con su tipo, o null si su forma no es la del esquema. No mira los valores. */
+  /**
+   * Devuelve el objeto con su tipo, o null si su forma no es la del esquema. No mira los valores, salvo en las notas, las
+   * plantillas y el mensaje del curso: un texto con un marcador copiado de las instrucciones también es null.
+   */
   parseOutput(json: object): O | null;
 }
 
@@ -218,7 +221,7 @@ function readBoxesViewSchema(input: ReadBoxesViewInput): JsonSchema {
   };
 }
 
-/** Un objeto con `text` cadena: la salida de las lecturas de un casillero y de las tareas de texto. */
+/** Un objeto con `text` cadena: la salida de las lecturas de un casillero. Las tareas de texto suman parseCleanText. */
 function parseText(json: object): ReadBoxOutput | null {
   return typeof (json as { text?: unknown }).text === 'string' ? (json as ReadBoxOutput) : null;
 }
@@ -481,6 +484,7 @@ const PLAN_SYSTEM =
 function planReteachText(input: PlanReteachInput): string {
   const language = LANGUAGE_NAMES[input.language];
   const count = input.questions.length;
+  const keys = input.groups.map((g) => g.key);
   return [
     'Write a reteach plan for the next class, after an exit ticket.',
     `Topic: ${input.topic}`,
@@ -498,13 +502,17 @@ function planReteachText(input: PlanReteachInput): string {
     '',
     'Rules:',
     '- Return one entry per group, with its key: an activity of about 10 minutes and exactly two exercises.',
-    '- For the ready group, the activity moves forward from the topic; for a misconception group, it reteaches that misconception, building on its hint; for the close_look group, it finds out what each student understands.',
+    // Solo las clases de grupo que hay: una regla sobre un grupo ausente invita a escribir de más.
+    ...(keys.includes('ready') ? ["- The ready group's activity moves forward from the topic."] : []),
+    ...(keys.some((key) => key.startsWith('m:')) ? ["- Each misconception group's activity reteaches its misconception, building on its hint."] : []),
+    ...(keys.includes('close_look') ? ["- The close_look group's activity finds out what each of its students understands."] : []),
     '- Each exercise is one short task that the students can do on paper.',
     input.includeNextTicket
       ? `- In nextTicket, write the next exit ticket on the same topic, with ${count} questions, to check whether the misconceptions of the groups were overcome. It follows the rules of an exit ticket, below.`
       : '- Set nextTicket to null.',
-    `- Write all the content in ${language}, the language of the class.`,
-    ...(input.includeNextTicket ? ['', 'The next exit ticket:', ...TICKET_TYPES, '', 'Its rules:', ...TICKET_RULES] : []),
+    `- Write all the content in ${language}, the language of the class${input.includeNextTicket ? ', the next exit ticket included' : ''}.`,
+    spellingRule(input.language),
+    ...(input.includeNextTicket ? ['', 'The next exit ticket:', ...TICKET_TYPES, '', 'Its rules:', ...TICKET_RULES, spellingRule(input.language)] : []),
   ].join('\n');
 }
 
@@ -546,17 +554,35 @@ function parsePlanReteach(json: object): PlanReteachOutput | null {
   return groups && nextTicket ? (json as PlanReteachOutput) : null;
 }
 
-/** Una lista de nombres de errores entre comillas, o "none". */
-function namesOrNone(names: readonly string[]): string {
-  return names.length > 0 ? names.map(quoted).join(', ') : 'none';
+/**
+ * La regla de ortografía de un texto generado, en una línea: en español, con sus tildes y la ñ. Sin ella, los modelos
+ * escribían "fraccion" o "rectangulo" (prueba en Chrome con Gemini Nano y en la nube, 21 nov).
+ */
+function spellingRule(language: 'es' | 'en'): string {
+  return language === 'es'
+    ? '- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).'
+    : '- Spell every word as English is normally written.';
 }
 
-/** Las reglas de una nota, la de un alumno o la plantilla de un grupo. */
-function noteRules(language: string): string[] {
+/** Una lista de nombres de errores entre comillas. */
+function names(list: readonly string[]): string {
+  return list.map(quoted).join(', ');
+}
+
+/**
+ * Las reglas de una nota, la de un alumno o la plantilla de un grupo (`template`: su único hueco es `{name}`). La
+ * última pide solo la nota: un modelo local copiaba en la nota una instrucción condicional entre corchetes
+ * ("[… if any, otherwise …]").
+ */
+function noteRules(language: 'es' | 'en', template: boolean): string[] {
   return [
     '- Write two or three sentences for the student and their family: warm, specific and in plain words.',
     '- Use only the facts listed here: do not invent scores, grades or other students.',
-    `- Write the note in ${language}, the language of the class.`,
+    `- Write the note in ${LANGUAGE_NAMES[language]}, the language of the class.`,
+    spellingRule(language),
+    template
+      ? '- Write only the note itself, in plain sentences, with {name} as its only blank: no brackets or notes to the teacher.'
+      : '- Write only the note itself, in plain sentences: no brackets, notes to the teacher or blanks to fill in.',
   ];
 }
 
@@ -564,22 +590,30 @@ const NOTE_SYSTEM =
   'You help math teachers of grades 4 to 8 write short, warm notes about an exit ticket for a student and their ' +
   'family. Answer only with JSON that follows the schema.';
 
+/**
+ * La nota de un alumno, armada solo con sus hechos: cada lista de errores, y la regla que pide hablar de ella, va solo
+ * si no está vacía. El texto nunca lleva una instrucción condicional que el modelo pueda copiar en la nota.
+ */
 function studentNoteText(input: StudentNoteInput): string {
-  const language = LANGUAGE_NAMES[input.language];
   const { facts } = input;
+  const shown = facts.shown.length > 0;
+  const repeated = facts.repeated.length > 0;
+  const overcome = facts.overcome.length > 0;
   return [
     'Write a note about an exit ticket for one student and their family.',
     `Student: ${input.studentName}`,
-    `Language: ${language}`,
+    `Language: ${LANGUAGE_NAMES[input.language]}`,
     `Result: ${facts.correct} of ${facts.total} questions correct.`,
-    `Misconceptions shown on this ticket: ${namesOrNone(facts.shown)}`,
-    `Misconceptions repeated from an earlier ticket: ${namesOrNone(facts.repeated)}`,
-    `Misconceptions from an earlier ticket not shown this time: ${namesOrNone(facts.overcome)}`,
+    ...(shown ? [`Misconceptions shown on this ticket: ${names(facts.shown)}`] : []),
+    ...(repeated ? [`Misconceptions repeated from an earlier ticket: ${names(facts.repeated)}`] : []),
+    ...(overcome ? [`Misconceptions from an earlier ticket not shown this time: ${names(facts.overcome)}`] : []),
     '',
     'Rules:',
-    "- Call the student by the name given above, and mention the result.",
-    '- Present a repeated misconception as something to keep practicing, and one not shown this time as progress.',
-    ...noteRules(language),
+    '- Call the student by the name given above, and say the result.',
+    ...(shown ? ['- Name each misconception shown on this ticket, in plain words.'] : []),
+    ...(repeated ? ['- Say that the student keeps practicing each repeated misconception.'] : []),
+    ...(overcome ? ['- Say, as progress, that the student no longer showed each misconception from an earlier ticket.'] : []),
+    ...noteRules(input.language, false),
   ].join('\n');
 }
 
@@ -599,16 +633,15 @@ function noteTemplateGroup(input: NoteTemplateInput): string {
 }
 
 function noteTemplateText(input: NoteTemplateInput): string {
-  const language = LANGUAGE_NAMES[input.language];
   return [
     'Write a note template about an exit ticket for the students of one group and their families.',
-    `Language: ${language}`,
+    `Language: ${LANGUAGE_NAMES[input.language]}`,
     `Questions on the ticket: ${input.total}`,
     `The group: ${noteTemplateGroup(input)}`,
     '',
     'Rules:',
     "- Write {name} wherever the student's name goes, at least once: it is filled in later, on the teacher's device. Use no other placeholder.",
-    ...noteRules(language),
+    ...noteRules(input.language, true),
   ].join('\n');
 }
 
@@ -616,27 +649,55 @@ const MESSAGE_SYSTEM =
   'You help math teachers of grades 4 to 8 write short messages about an exit ticket for all the families of a ' +
   'class. Answer only with JSON that follows the schema.';
 
+/**
+ * El mensaje para las familias, atado a los conteos: los grupos son los que tienen resultado, y los que entregaron sin
+ * resultado todavía (falta leerlos o revisarlos) se cuentan aparte y no son un resultado. Un modelo local escribió
+ * "la mayoría comprendió" con 1 alumno listo, 1 para mirar de cerca y 4 sin resultado.
+ */
 function classMessageText(input: ClassMessageInput): string {
   const language = LANGUAGE_NAMES[input.language];
+  const withResult = input.groups.reduce((sum, g) => sum + g.size, 0);
+  const pending = Math.max(0, input.submitted - withResult);
   return [
     'Write a message about an exit ticket for all the families of a class.',
     `Topic: ${input.topic}`,
     `Language: ${language}`,
     `Students who submitted the ticket: ${input.submitted} of ${input.total}`,
-    'The groups for the next class, with how many students are in each:',
+    `Students with a result so far: ${withResult}`,
+    ...(pending > 0 ? [`Students still being read or reviewed, with no result yet: ${pending}`] : []),
+    'The groups of the students with a result, with how many students are in each:',
     ...input.groups.map((g) => `- ${quoted(g.label)}: ${g.size}`),
     '',
     'Rules:',
     '- Write three to five sentences about the class as a whole: never name or single out a student.',
-    '- Say what the class showed and what it will work on next.',
+    '- Keep to these counts and groups: do not say how well the class, or most of it, understood beyond what they show.',
+    ...(pending > 0 ? ['- The students still being read or reviewed have no result yet: say nothing about how they did.'] : []),
+    '- Say what the class will work on next, based on the groups.',
     '- Use only the facts listed here: do not invent scores, grades or other numbers.',
     `- Write the message in ${language}, the language of the class.`,
+    spellingRule(input.language),
+    '- Write only the message itself, in plain sentences: no brackets or blanks to fill in.',
   ].join('\n');
 }
 
 /** Una salida de texto: la de las notas, las plantillas y el mensaje del curso. */
 function textSchema(): JsonSchema {
   return { type: 'object', properties: { text: STRING }, required: ['text'] };
+}
+
+const BRACKETED = /\[[^\]]*\]/;
+const BRACED = /\{[^}]*\}/g;
+
+/**
+ * Un texto para una familia, sin marcadores: un tramo entre corchetes, o entre llaves salvo las de `allowed` (`{name}`
+ * en una plantilla), es una instrucción o un hueco que el modelo copió, y la salida es mala (runTask: `bad_json`).
+ */
+function parseCleanText(allowed: readonly string[]): (json: object) => TextOutput | null {
+  return (json) => {
+    const out = parseText(json);
+    if (!out || BRACKETED.test(out.text)) return null;
+    return (out.text.match(BRACED) ?? []).every((marker) => allowed.includes(marker)) ? out : null;
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -715,7 +776,7 @@ export const TASKS: { [K in TaskId]: TaskDef<TaskIO[K][0], TaskIO[K][1], TaskRou
     userText: studentNoteText,
     schema: textSchema,
     inputLanguages,
-    parseOutput: parseText,
+    parseOutput: parseCleanText([]),
   },
   note_template: {
     id: 'note_template',
@@ -725,7 +786,7 @@ export const TASKS: { [K in TaskId]: TaskDef<TaskIO[K][0], TaskIO[K][1], TaskRou
     userText: noteTemplateText,
     schema: textSchema,
     inputLanguages,
-    parseOutput: parseText,
+    parseOutput: parseCleanText(['{name}']),
   },
   class_message: {
     id: 'class_message',
@@ -735,7 +796,7 @@ export const TASKS: { [K in TaskId]: TaskDef<TaskIO[K][0], TaskIO[K][1], TaskRou
     userText: classMessageText,
     schema: textSchema,
     inputLanguages,
-    parseOutput: parseText,
+    parseOutput: parseCleanText([]),
   },
 };
 

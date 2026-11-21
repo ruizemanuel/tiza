@@ -440,7 +440,7 @@ export const EN = {
   'act.plan.openError': 'The next ticket could not be saved. Try again.',
   'act.notes.title': 'Notes for each student',
   'act.notes.leadDevice':
-    'Two or three sentences for each student or their family, written on this device with Gemini Nano: the result on this ticket and the errors from earlier tickets of this class. Nothing leaves this device, and each note is saved encrypted.',
+    'Two or three sentences for each student or their family, written on this device with Gemini Nano: the result on this ticket and the errors from earlier tickets of this class. No cloud model sees the names or the notes; each note is saved encrypted.',
   'act.notes.leadTemplate':
     'This tab has no local model ready, so a cloud model writes one template per group, without names or history, and this device fills in each name. Each note is saved encrypted.',
   'act.notes.writeDevice': 'Write the notes on this device',
@@ -539,6 +539,7 @@ export const EN = {
   'source.sent.note': 'nothing: it was written on this device',
   'source.sent.template': 'the kind of group, its error if it has one, and the number of questions, without names',
   'source.sent.message': 'a summary of the class, without names',
+  'source.sent.message.ON_DEVICE': 'nothing left this device: it was written here',
   'source.sent.RECORDED': 'nothing was sent: it is a reading recorded earlier with these same slips',
 };
 
@@ -975,7 +976,7 @@ export const ES: Record<StringKey, string> = {
   'act.plan.openError': 'No se pudo guardar el próximo ticket. Probá de nuevo.',
   'act.notes.title': 'Notas por alumno',
   'act.notes.leadDevice':
-    'Dos o tres oraciones para cada alumno o su familia, escritas en este equipo con Gemini Nano: el resultado en este ticket y los errores de tickets anteriores del curso. Nada sale de este equipo, y cada nota se guarda cifrada.',
+    'Dos o tres oraciones para cada alumno o su familia, escritas en este equipo con Gemini Nano: el resultado en este ticket y los errores de tickets anteriores del curso. Ningún modelo en la nube ve los nombres ni las notas; cada nota se guarda cifrada.',
   'act.notes.leadTemplate':
     'Esta pestaña no tiene un modelo local listo, así que un modelo en la nube escribe una plantilla por grupo, sin nombres ni historial, y este equipo completa cada nombre. Cada nota se guarda cifrada.',
   'act.notes.writeDevice': 'Escribir las notas en este equipo',
@@ -1074,6 +1075,7 @@ export const ES: Record<StringKey, string> = {
   'source.sent.note': 'nada: se escribió en este dispositivo',
   'source.sent.template': 'el tipo de grupo, su error si tiene uno y la cantidad de preguntas, sin nombres',
   'source.sent.message': 'un resumen del curso, sin nombres',
+  'source.sent.message.ON_DEVICE': 'no salió nada de este dispositivo: se escribió acá',
   'source.sent.RECORDED': 'no se envió nada: es una lectura grabada antes con estas mismas tiras',
 };
 

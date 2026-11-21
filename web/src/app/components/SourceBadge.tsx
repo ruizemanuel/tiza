@@ -27,6 +27,16 @@ function reasonKey(source: Source, task: SourceTask): StringKey {
 }
 
 /**
+ * Qué se envió, según la tarea. Una lectura grabada no envió nada; el mensaje del curso escrito en el dispositivo
+ * tampoco: no salió de este equipo, como una nota.
+ */
+function sentKey(source: Source, task: SourceTask): StringKey {
+  if (source === 'RECORDED') return 'source.sent.RECORDED';
+  if (task === 'message' && source === 'ON_DEVICE') return 'source.sent.message.ON_DEVICE';
+  return `source.sent.${task}`;
+}
+
+/**
  * La etiqueta de la fuente real de una salida de IA: en este dispositivo, en la nube o una lectura grabada (solo en
  * la demo). Al tocarla se despliega por qué se usó esa ruta, qué se envió según la tarea y, en la nube, el modelo.
  * Todo es <span> para que pueda ir dentro de un párrafo o de una celda. El botón mide 44 px de alto; la píldora que
@@ -62,7 +72,7 @@ export function SourceBadge({ source, task, model }: { source: Source; task: Sou
           </span>
           <span className="tz-source__row">
             <span className="tz-source__term">{t('source.sent')}</span>
-            <span className="tz-source__text">{t(source === 'RECORDED' ? 'source.sent.RECORDED' : `source.sent.${task}`)}</span>
+            <span className="tz-source__text">{t(sentKey(source, task))}</span>
           </span>
           {showModel && (
             <span className="tz-source__row">
