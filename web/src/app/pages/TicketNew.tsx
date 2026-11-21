@@ -14,8 +14,7 @@ import type { ClassDoc, TicketDoc } from '../../data/schema';
 import { useT } from '../../i18n/i18n';
 import { LANGUAGE_NAMES } from '../../i18n/strings';
 import type { Lang } from '../../i18n/strings';
-import { useRoster } from '../classes/roster';
-import type { RosterView } from '../classes/roster';
+import { forbiddenNames, useRoster } from '../classes/roster';
 import { Banner, Button, ButtonLink, PageHeader } from '../components/ui';
 import { useSession } from '../session';
 import { blankDraft, draftFromOutput } from '../tickets/draft';
@@ -27,14 +26,6 @@ const COUNTS: readonly GenerateTicketInput['questionCount'][] = [4, 5];
 /** Un número en [0, 1) de `crypto.getRandomValues`, para el id del ticket. */
 function cryptoRandom(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-}
-
-/**
- * Los textos que nunca salen en una tarea de texto: los nombres de la lista abierta, completos y tal como están
- * guardados. Sin la lista abierta en este equipo (sin clave, con otra clave o sin nombres) no hay nombres en claro acá.
- */
-function forbiddenNames(roster: RosterView): string[] {
-  return roster.state === 'ok' && roster.names ? Object.values(roster.names) : [];
 }
 
 /** El documento de un ticket nuevo del curso: un borrador, todavía sin aprobar. */

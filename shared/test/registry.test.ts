@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANSWER_TYPES, RouteNotAllowedError, TASKS, assertRouteAllowed } from '../src/index';
-import type { GenerateTicketInput } from '../src/index';
+import type { ClassifyErrorsInput, GenerateTicketInput } from '../src/index';
 
 it('la pista de tipo aparece y no quedan marcadores sin reemplazar', () => {
   const t = TASKS.read_box.userText({ type: 'fraction', language: 'es' });
@@ -116,5 +116,92 @@ describe('generate_ticket', () => {
     { ...valid, errorMap: [{ question: 1, answer: 'x' }] },
   ])('rechaza la forma %j', (json) => {
     expect(TASKS.generate_ticket.parseOutput(json)).toBeNull();
+  });
+});
+
+describe('classify_errors', () => {
+  const input: ClassifyErrorsInput = {
+    language: 'es',
+    questions: [
+      { n: 2, prompt: 'Mayor: A) 1/2 B) 1/3 C) 1/4 D) 1/5', type: 'choice', key: 'A', answers: ['C'] },
+      { n: 4, prompt: '10 − 4', type: 'integer', key: '6', answers: ['12', '14'] },
+    ],
+    misconceptions: [
+      { id: 'm1', name: 'Suma partes', explanation: 'Suma numerador y denominador.' },
+      { id: 'm2', name: 'Resta al revés', explanation: 'Resta el mayor del menor.' },
+    ],
+  };
+  const item = { question: 4, answer: '12', misconceptionId: 'm2', newMisconception: null };
+  const fresh = { question: 2, answer: 'C', misconceptionId: null, newMisconception: { name: 'n', explanation: 'e', hint: 'h' } };
+
+  it('es texto anónimo y solo va a la nube', () => {
+    expect(TASKS.classify_errors.id).toBe('classify_errors');
+    expect(TASKS.classify_errors.privacy).toBe('texto_anonimo');
+    expect(TASKS.classify_errors.allowedRoutes).toEqual(['cloud']);
+    expect(() => assertRouteAllowed(TASKS.classify_errors, 'on_device')).toThrow(RouteNotAllowedError);
+    expect(() => assertRouteAllowed(TASKS.classify_errors, 'cloud')).not.toThrow();
+  });
+  it('el texto de sistema, en inglés, es para docentes de matemática de 4.º a 8.º', () => {
+    expect(TASKS.classify_errors.system).toContain('math teachers');
+    expect(TASKS.classify_errors.system).toContain('grades 4 to 8');
+    expect(TASKS.classify_errors.system).toContain('misconception');
+  });
+  it('el texto del usuario lleva cada pregunta con su clave y sus respuestas, los errores con su id y el idioma', () => {
+    const t = TASKS.classify_errors.userText(input);
+    expect(t).toContain('Language: Spanish');
+    expect(t).toContain('- m1: Suma partes. Suma numerador y denominador.');
+    expect(t).toContain('- m2: Resta al revés. Resta el mayor del menor.');
+    expect(t).toContain('Question 2 (choice): Mayor: A) 1/2 B) 1/3 C) 1/4 D) 1/5');
+    expect(t).toContain('Correct answer: "A"');
+    expect(t).toContain('Wrong answers: "C"');
+    expect(t).toContain('Question 4 (integer): 10 − 4');
+    expect(t).toContain('Wrong answers: "12", "14"');
+    expect(t).toContain('one item for each wrong answer');
+    expect(t).toContain('set misconceptionId to its id and newMisconception to null');
+    expect(t).toContain('set misconceptionId to null');
+    expect(t).toContain('a short name, a one-line explanation and a hint to reteach it');
+    expect(t).toContain('Write all the content in Spanish');
+    expect(t).not.toMatch(/[{}]/);
+    expect(TASKS.classify_errors.userText({ ...input, language: 'en' })).toContain('Write all the content in English');
+  });
+  it('el esquema admite solo las preguntas de la entrada y los ids del ticket, o null', () => {
+    const schema = TASKS.classify_errors.schema(input) as {
+      properties: { items: { items: { properties: Record<string, unknown>; required: string[] } } };
+    };
+    const props = schema.properties.items.items.properties;
+    expect(props.question).toEqual({ type: 'integer', enum: [2, 4] });
+    expect(props.misconceptionId).toEqual({ anyOf: [{ type: 'string', enum: ['m1', 'm2'] }, { type: 'null' }] });
+    expect(props.newMisconception).toEqual({
+      anyOf: [
+        {
+          type: 'object',
+          properties: { name: { type: 'string' }, explanation: { type: 'string' }, hint: { type: 'string' } },
+          required: ['name', 'explanation', 'hint'],
+        },
+        { type: 'null' },
+      ],
+    });
+    expect(schema.properties.items.items.required).toEqual(['question', 'answer', 'misconceptionId', 'newMisconception']);
+    // Sin errores en el ticket, el id solo puede ser null: un enum vacío no es un esquema válido.
+    const bare = TASKS.classify_errors.schema({ ...input, misconceptions: [] }) as typeof schema;
+    expect(bare.properties.items.items.properties.misconceptionId).toEqual({ type: 'null' });
+  });
+  it.each([{ items: [] }, { items: [item, fresh] }, { items: [{ ...item, extra: 1 }] }])('acepta la forma %j', (json) => {
+    expect(TASKS.classify_errors.parseOutput(json)).toBe(json);
+  });
+  it.each([
+    {},
+    { items: 'x' },
+    { items: [null] },
+    { items: [{ ...item, question: '4' }] },
+    { items: [{ ...item, question: 4.5 }] },
+    { items: [{ ...item, answer: 12 }] },
+    { items: [{ ...item, misconceptionId: 2 }] },
+    { items: [{ question: 4, answer: '12', newMisconception: null }] },
+    { items: [{ ...item, newMisconception: undefined }] },
+    { items: [{ ...fresh, newMisconception: { name: 'n', explanation: 'e' } }] },
+    { items: [{ ...fresh, newMisconception: 'n' }] },
+  ])('rechaza la forma %j', (json) => {
+    expect(TASKS.classify_errors.parseOutput(json)).toBeNull();
   });
 });

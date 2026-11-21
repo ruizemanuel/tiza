@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Reading } from '@tiza/shared';
@@ -11,10 +11,11 @@ import { I18nProvider } from '../src/i18n/i18n';
 
 /*
  * La página de resultados con la capa de datos simulada: el ticket, el curso, las tiras, las lecturas, las sugerencias
- * y las imágenes los pone la prueba; appendReadings y setGroupOverride solo registran. Los estados y el diagnóstico
- * salen con las reglas de verdad.
+ * y las imágenes los pone la prueba; las escrituras solo registran, y la tarea de texto la contesta la prueba. Los
+ * estados y el diagnóstico salen con las reglas de verdad.
  */
 const h = vi.hoisted(() => ({
+  online: true,
   ticket: null as unknown,
   classes: [] as { id: string; doc: unknown }[],
   slips: [] as unknown[],
@@ -23,13 +24,19 @@ const h = vi.hoisted(() => ({
   images: new Map<string, unknown>(),
   appendReadings: vi.fn(async (_uid: string, _batch: unknown) => {}),
   setGroupOverride: vi.fn(async (_uid: string, _ticketId: string, _seat: number, _group: unknown) => {}),
+  addSuggestions: vi.fn(async (_uid: string, _suggestions: unknown[]) => [] as string[]),
+  setSuggestionStatus: vi.fn(async (_uid: string, _id: string, _status: string, _misconceptionId?: string | null) => {}),
+  addMisconception: vi.fn(async (_uid: string, _ticketId: string, _m: unknown) => 'm3'),
+  runTextTask: vi.fn(),
+  NeedsConnection: class extends Error {},
 }));
 
 vi.mock('../src/app/session', () => ({
   useSession: () => ({
     user: { uid: 'u1', isAnonymous: false, displayName: null },
     deviceId: 'device-1',
-    config: { arbiterAutoAccept: false },
+    config: { arbiterAutoAccept: false, textModels: ['model-a', 'model-b'] },
+    online: h.online,
   }),
 }));
 vi.mock('../src/data/repo', () => {
@@ -50,8 +57,15 @@ vi.mock('../src/data/repo', () => {
     },
     appendReadings: h.appendReadings,
     setGroupOverride: h.setGroupOverride,
+    addSuggestions: h.addSuggestions,
+    setSuggestionStatus: h.setSuggestionStatus,
+    addMisconception: h.addMisconception,
+    NeedsConnectionError: h.NeedsConnection,
+    MAX_MISCONCEPTIONS: 8,
   };
 });
+vi.mock('../src/ai/textTask', () => ({ runTextTask: (...args: unknown[]) => h.runTextTask(...args) }));
+vi.mock('../src/ai/firebaseModelClient', () => ({ createFirebaseModelClient: () => ({ fake: true }) }));
 
 const { Results } = await import('../src/app/pages/Results');
 
@@ -188,8 +202,14 @@ beforeEach(async () => {
   ];
   h.suggestions = [suggestion('3/5', 'm1')];
   h.images = new Map([1, 2, 3, 4].map((seat) => [`${TICKET_ID}-${seat}`, imagesOf(seat)]));
+  h.online = true;
   h.appendReadings.mockClear();
   h.setGroupOverride.mockClear();
+  h.addSuggestions.mockClear();
+  h.setSuggestionStatus.mockClear();
+  h.addMisconception.mockReset();
+  h.addMisconception.mockResolvedValue('m3');
+  h.runTextTask.mockReset();
 });
 afterEach(cleanup);
 
@@ -363,5 +383,183 @@ describe('resultados', () => {
     expect(count('On this device')).toBe('0');
     expect(count('Failed calls')).toBe('0');
     expect(within(panel).queryByText('Recorded reading')).toBeNull();
+  });
+});
+
+describe('respuestas imprevistas', () => {
+  const unforeseen = () => screen.getByRole('region', { name: 'Unforeseen answers' });
+  const button = (name: string, scope: HTMLElement = document.body) => within(scope).getByRole('button', { name }) as HTMLButtonElement;
+  /** La tarjeta de la sugerencia de esa pregunta y esa respuesta. */
+  const card = (n: number, answer: string) =>
+    within(unforeseen())
+      .getAllByRole('listitem')
+      .find((item) => within(item).queryByRole('heading', { name: `Question ${n} · ${answer}` })) as HTMLElement;
+  const newError = (answer: string, name: string): { id: string; doc: SuggestionDoc } => ({
+    id: `s-${answer}`,
+    doc: {
+      ticketId: TICKET_ID,
+      question: 1,
+      answer,
+      misconceptionId: null,
+      newMisconception: { name, explanation: 'Multiplies the numerators and the denominators.', hint: 'Draw both parts.' },
+      status: 'suggested',
+      source: 'IN_CLOUD',
+      model: M31,
+    },
+  });
+  const eight = () => [
+    ...ticket().misconceptions,
+    ...[3, 4, 5, 6, 7, 8].map((k) => ({ id: `m${k}`, name: `Error ${k}`, explanation: `e${k}`, hint: `h${k}` })),
+  ];
+
+  it('"Classify" manda las respuestas sin números ni nombres, con los nombres como texto prohibido, y guarda solo lo que vale', async () => {
+    h.runTextTask.mockResolvedValue({
+      ok: true,
+      json: {
+        items: [
+          { question: 1, answer: '7/12', misconceptionId: 'm2', newMisconception: null },
+          { question: 2, answer: '8', misconceptionId: 'm1', newMisconception: null },
+        ],
+      },
+      source: 'IN_CLOUD',
+      model: 'model-b',
+      ms: 5,
+      tried: ['model-a', 'model-b'],
+    });
+    start();
+    await waitFor(() => expect(button('Classify 1 unforeseen answer').disabled).toBe(false));
+    await act(async () => fireEvent.click(button('Classify 1 unforeseen answer')));
+
+    expect(h.runTextTask).toHaveBeenCalledTimes(1);
+    const [client, taskId, input, models, forbidden] = h.runTextTask.mock.calls[0];
+    expect(client).toEqual({ fake: true });
+    expect(taskId).toBe('classify_errors');
+    expect(input).toEqual({
+      language: 'es',
+      questions: [{ n: 1, prompt: '1/2 + 1/3', type: 'fraction', key: '5/6', answers: ['7/12'] }],
+      misconceptions: [
+        { id: 'm1', name: 'Adds tops and bottoms', explanation: 'e1' },
+        { id: 'm2', name: 'Subtracts the wrong way', explanation: 'e2' },
+      ],
+    });
+    expect(models).toEqual(['model-a', 'model-b']);
+    expect(forbidden).toEqual(['Ava M.', 'Bruno T.']);
+    // La respuesta de P2 no estaba en la entrada: no se guarda.
+    expect(h.addSuggestions).toHaveBeenCalledWith('u1', [
+      { ticketId: TICKET_ID, question: 1, answer: '7/12', misconceptionId: 'm2', newMisconception: null, status: 'suggested', source: 'IN_CLOUD', model: 'model-b' },
+    ]);
+  });
+
+  it('mientras se abren los nombres, "Classify" espera; sin conexión, también', async () => {
+    start();
+    expect(button('Classify 1 unforeseen answer').disabled).toBe(true);
+    expect(within(unforeseen()).getByText('Opening the names of the class on this device…')).toBeTruthy();
+    await waitFor(() => expect(button('Classify 1 unforeseen answer').disabled).toBe(false));
+    cleanup();
+    h.online = false;
+    start();
+    await screen.findAllByText('No. 1 · Ava M.');
+    expect(button('Classify 1 unforeseen answer').disabled).toBe(true);
+    expect(within(unforeseen()).getByText('Classifying needs a connection.')).toBeTruthy();
+  });
+
+  it('sin la clave del curso no hay nombres para buscar: la lista de texto prohibido va vacía', async () => {
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: 'x', ms: 1, tried: ['model-a'] });
+    start(false);
+    await waitFor(() => expect(button('Classify 1 unforeseen answer').disabled).toBe(false));
+    await act(async () => fireEvent.click(button('Classify 1 unforeseen answer')));
+    expect(h.runTextTask.mock.calls[0][4]).toEqual([]);
+    expect(within(unforeseen()).getByRole('alert').textContent).toContain('The cloud model did not answer, or answered with an error.');
+  });
+
+  it('un nombre en una pregunta o en un error no sale, y lo dice; si nada de lo que vuelve vale, también', async () => {
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.questions[0].prompt', ms: 0, tried: ['model-a'] });
+    start();
+    await waitFor(() => expect(button('Classify 1 unforeseen answer').disabled).toBe(false));
+    await act(async () => fireEvent.click(button('Classify 1 unforeseen answer')));
+    expect(within(unforeseen()).getByRole('alert').textContent).toContain(
+      'A question or an error of this ticket contains the name of a student of this class, so nothing was sent.',
+    );
+    h.runTextTask.mockResolvedValue({ ok: true, json: { items: [{ question: 1, answer: '7/12', misconceptionId: 'm9', newMisconception: null }] }, source: 'IN_CLOUD', model: 'model-a', ms: 5, tried: ['model-a'] });
+    await act(async () => fireEvent.click(button('Classify 1 unforeseen answer')));
+    expect(within(unforeseen()).getByRole('alert').textContent).toContain('The cloud model gave no suggestion that Tiza can use. Try again.');
+    expect(h.addSuggestions).not.toHaveBeenCalled();
+  });
+
+  it('una sugerencia con un error del ticket: su fuente real, y confirmarla, cambiarla o rechazarla', async () => {
+    start();
+    const item = card(1, '3/5');
+    expect(within(item).getByText('Suggested error: Adds tops and bottoms')).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: /In the cloud/ }));
+    expect(within(item).getByText('Classifying answers always uses a cloud model')).toBeTruthy();
+    expect(within(item).getByText(M35)).toBeTruthy();
+
+    await act(async () => fireEvent.click(button('Confirm', item)));
+    expect(h.setSuggestionStatus).toHaveBeenLastCalledWith('u1', 's-3/5', 'confirmed');
+    fireEvent.change(within(item).getByLabelText('Change to'), { target: { value: 'm2' } });
+    await act(async () => fireEvent.click(button('Change', item)));
+    expect(h.setSuggestionStatus).toHaveBeenLastCalledWith('u1', 's-3/5', 'confirmed', 'm2');
+    await act(async () => fireEvent.click(button('Reject', item)));
+    expect(h.setSuggestionStatus).toHaveBeenLastCalledWith('u1', 's-3/5', 'rejected');
+    expect(h.addMisconception).not.toHaveBeenCalled();
+  });
+
+  it('confirmar un error nuevo lo agrega al ticket y la sugerencia queda confirmada con su id', async () => {
+    h.suggestions = [suggestion('3/5', 'm1'), newError('7/12', 'Multiplies across')];
+    start();
+    // Con una sugerencia, 7/12 ya no se vuelve a enviar.
+    expect(screen.queryByRole('button', { name: /^Classify/ })).toBeNull();
+    const item = card(1, '7/12');
+    expect(within(item).getByText('New error: Multiplies across')).toBeTruthy();
+    expect(within(item).getByText('Multiplies the numerators and the denominators.')).toBeTruthy();
+    await act(async () => fireEvent.click(button('Confirm', item)));
+    expect(h.addMisconception).toHaveBeenCalledWith('u1', TICKET_ID, {
+      name: 'Multiplies across',
+      explanation: 'Multiplies the numerators and the denominators.',
+      hint: 'Draw both parts.',
+    });
+    expect(h.setSuggestionStatus).toHaveBeenCalledWith('u1', 's-7/12', 'confirmed', 'm3');
+  });
+
+  it('con 8 errores en el ticket, un error nuevo no se agrega: pide elegir uno de los que hay', async () => {
+    h.ticket = { ...ticket(), misconceptions: eight() };
+    h.suggestions = [newError('7/12', 'Multiplies across')];
+    start();
+    const item = card(1, '7/12');
+    expect(within(item).queryByRole('button', { name: 'Confirm' })).toBeNull();
+    expect(within(item).getByText('This ticket already has 8 errors: choose one of them.')).toBeTruthy();
+    fireEvent.change(within(item).getByLabelText('Change to'), { target: { value: 'm8' } });
+    await act(async () => fireEvent.click(button('Change', item)));
+    expect(h.setSuggestionStatus).toHaveBeenCalledWith('u1', 's-7/12', 'confirmed', 'm8');
+    expect(h.addMisconception).not.toHaveBeenCalled();
+  });
+
+  it('sin conexión, agregar el error nuevo lo dice en una línea, sin romper nada ni confirmar', async () => {
+    h.suggestions = [newError('7/12', 'Multiplies across')];
+    h.addMisconception.mockRejectedValue(new h.NeedsConnection('addMisconception'));
+    start();
+    const item = card(1, '7/12');
+    await act(async () => fireEvent.click(button('Confirm', item)));
+    expect(within(item).getByRole('alert').textContent).toContain('Adding an error to the ticket needs a connection. Try again when you are online.');
+    expect(h.setSuggestionStatus).not.toHaveBeenCalled();
+    expect(card(1, '7/12')).toBeTruthy();
+  });
+
+  it('"Suggested" en las filas y en la evidencia lleva la fuente de la clasificación, con su modelo', () => {
+    start();
+    const row = within(question(1)).getByText('Suggested: 1').closest('li') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: /In the cloud/ }));
+    expect(within(row).getByText('Classifying answers always uses a cloud model')).toBeTruthy();
+    expect(within(row).getByText(M35)).toBeTruthy();
+
+    fireEvent.click(within(question(1)).getByRole('button', { name: 'Adds tops and bottoms: 2. Show the answers' }));
+    const grid = screen.getByRole('region', { name: 'Question 1 · Adds tops and bottoms' });
+    const items = within(grid).getAllByRole('listitem');
+    // N.º 1 tiene el error del mapa: solo la fuente de sus lecturas. N.º 4: la de sus lecturas y la de la sugerencia.
+    expect(within(items[0]).getAllByRole('button', { name: /In the cloud/ })).toHaveLength(1);
+    const badges = within(items[1]).getAllByRole('button', { name: /In the cloud/ });
+    expect(badges).toHaveLength(2);
+    fireEvent.click(badges[1]);
+    expect(within(items[1]).getByText('Classifying answers always uses a cloud model')).toBeTruthy();
   });
 });

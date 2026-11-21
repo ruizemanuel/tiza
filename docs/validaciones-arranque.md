@@ -309,6 +309,13 @@ Installed: `firebase` 13.3.0, `@firebase/ai` 3.1.0, with `GoogleAIBackend` (the 
   - So the `generate_ticket` schema uses `enum` (the six answer types; the question numbers in `errorMap`) and `minItems`/`maxItems` (exactly `questionCount` questions, 2 to 6 misconceptions). It does not set `maxLength` on the prompt, because the API would drop it: the 80-character limit is in the prompt text, and `parseTicketContent` enforces it (`prompt_too_long`) before a ticket can be approved.
   - `parseOutput` checks only the shape (arrays of objects with fields of the right JSON type); the values (types, keys, ids, the map) are checked by `parseTicketContent` in the editor.
 
+### Firebase AI Logic web: structured output of `classify_errors` (plan 2, task 14b)
+
+Installed: `firebase` 13.3.0, `@firebase/ai` 3.1.0. Checked on 2026-11-21 against the current docs (context7: the Gemini API "Structured outputs" page). Not measured: no live call was made in this task; the first live call is the controller's browser check (task 14b, step 6).
+
+- **Fields that can be null.** Each item carries `misconceptionId: string | null` and `newMisconception: object | null`. The Firebase docs' `nullable` keyword belongs to `responseSchema` (the OpenAPI subset), which Tiza does not send. For `responseJsonSchema` the Gemini docs list `null` as a supported `type` and support `anyOf`, so both fields are `{ "anyOf": [<schema>, { "type": "null" }] }`.
+- **Enums.** `question` is an integer `enum` of the question numbers sent, as in `generate_ticket`. `misconceptionId` is a string `enum` of the ticket's ids, or null. With no ids the schema is only `{ "type": "null" }`, because an empty `enum` is not a valid schema. No `minItems`/`maxItems` on `items`: the Gemini docs warn that large array limits can make the API reject a schema as too complex, and the app drops any pair it did not send.
+
 ### `@testing-library/react` and `happy-dom` (plan 2, task 6)
 
 Installed: `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2 and `happy-dom` 21.0.4, run by Vitest 5.1.0. Checked against the current docs (context7).

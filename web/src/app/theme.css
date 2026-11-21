@@ -1558,6 +1558,21 @@ body:has(.tz-app) {
   gap: 6px;
 }
 
+.tz-suggestion {
+  gap: 10px;
+}
+
+.tz-suggestion__answer {
+  font-family: var(--tz-mono);
+}
+
+.tz-suggestion__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
 .tz-move {
   display: grid;
   gap: 8px;

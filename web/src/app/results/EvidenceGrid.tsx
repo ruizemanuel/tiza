@@ -1,11 +1,11 @@
 import { useId, useRef, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 import type { BoxState, Question } from '@tiza/shared';
-import type { SlipImagesDoc } from '../../data/schema';
+import type { SlipImagesDoc, SuggestionDoc } from '../../data/schema';
 import { useLang, useT } from '../../i18n/i18n';
 import { boxSources } from '../../reading/boxStates';
 import { displayName } from '../classes/roster';
-import { SourceBadges } from '../components/SourceBadge';
+import { SourceBadges, SuggestionBadge } from '../components/SourceBadge';
 import { Banner, Button } from '../components/ui';
 import type { TicketSlip } from '../reading/useTicketSlips';
 import { Crop } from '../review/Crop';
@@ -20,8 +20,8 @@ interface Props {
   ticketId: string;
   question: Question;
   title: string;
-  /** Las tiras que respaldan el número tocado, por número de lista; `suggested`: su error es una sugerencia. */
-  items: { slip: TicketSlip; suggested: boolean }[];
+  /** Las tiras que respaldan el número tocado, por número de lista; `suggestion`: la sugerencia de su error, si lo es. */
+  items: { slip: TicketSlip; suggestion: SuggestionDoc | null }[];
   images: Map<string, SlipImagesDoc>;
   names: Record<number, string> | null;
   onClose(): void;
@@ -38,10 +38,10 @@ function BoxValue({ state }: { state: BoxState }): ReactNode {
 
 /**
  * La evidencia de un número de los resultados (spec §6.6): el recorte de cada casillero que lo respalda, con el valor
- * leído, la etiqueta de las fuentes reales de sus lecturas (`boxSources`, nunca la receta) y "Sugerido" si su error es
- * una sugerencia. Tocar un recorte abre las opciones de la revisión (`ReviewControls`) en ese lugar, de a un recorte
- * por vez (sus atajos valen en toda la página); lo elegido se guarda como una lectura del docente, y el casillero pasa
- * a la fila que le toque.
+ * leído, la etiqueta de las fuentes reales de sus lecturas (`boxSources`, nunca la receta) y, si su error es una
+ * sugerencia, "Sugerido" con la fuente de esa sugerencia. Tocar un recorte abre las opciones de la revisión
+ * (`ReviewControls`) en ese lugar, de a un recorte por vez (sus atajos valen en toda la página); lo elegido se guarda
+ * como una lectura del docente, y el casillero pasa a la fila que le toque.
  */
 export function EvidenceGrid({ uid, ticketId, question, title, items, images, names, onClose }: Props): JSX.Element {
   const t = useT();
@@ -65,10 +65,10 @@ export function EvidenceGrid({ uid, ticketId, question, title, items, images, na
     }
   }
 
-  const boxes = items.map(({ slip, suggested }) => ({
+  const boxes = items.map(({ slip, suggestion }) => ({
     item: reviewItem(toReviewSlip(slip), question.n, images),
     readings: slip.readings.filter((r) => r.box === question.n),
-    suggested,
+    suggestion,
   }));
 
   return (
@@ -90,7 +90,7 @@ export function EvidenceGrid({ uid, ticketId, question, title, items, images, na
         <p className="tz-muted">{t('results.evidence.empty')}</p>
       ) : (
         <ul className="tz-evidence__grid">
-          {boxes.map(({ item, readings, suggested }) => {
+          {boxes.map(({ item, readings, suggestion }) => {
             const key = reviewItemKey(item);
             const isOpen = open === key;
             // Fuera del texto (atributos), solo el número: los nombres en claro no van a la traducción de la página.
@@ -115,7 +115,12 @@ export function EvidenceGrid({ uid, ticketId, question, title, items, images, na
                 <div className="tz-evidence__tags">
                   <SourceBadges readings={readings} summary={boxSources(readings)} />
                   {item.state.status === 'reviewed' && <span className="tz-tag">{t('read.status.reviewed')}</span>}
-                  {suggested && <span className="tz-tag tz-tag--pending">{t('results.suggested')}</span>}
+                  {suggestion && (
+                    <>
+                      <span className="tz-tag tz-tag--pending">{t('results.suggested')}</span>
+                      <SuggestionBadge suggestions={[suggestion]} />
+                    </>
+                  )}
                 </div>
                 {isOpen && (
                   <div className="tz-evidence__editor">

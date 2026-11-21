@@ -69,6 +69,8 @@ export { MAX_RESIDUAL_MM, matchSlip } from './layout/matchSlip';
 export type { QrMatrix, QrMatrixFn, SlipContent } from './layout/slipSvg';
 export { renderPageSvg, renderSlipSvg } from './layout/slipSvg';
 export type {
+  ClassifyErrorsInput,
+  ClassifyErrorsOutput,
   GenerateTicketInput,
   GenerateTicketOutput,
   JsonSchema,

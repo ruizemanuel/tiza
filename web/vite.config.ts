@@ -69,6 +69,9 @@ function firebaseChunk(id: string): string | null {
 export default defineConfig({
   plugins: [react(), privateEval()],
   build: {
+    // El chunk del SDK de Firestore solo pasa apenas los 500 kB desde que la app espera las escrituras pendientes
+    // (waitForPendingWrites, en addMisconception). Es un único módulo del SDK: no se puede partir más.
+    chunkSizeWarningLimit: 520,
     rolldownOptions: {
       output: { codeSplitting: { groups: [{ name: firebaseChunk, debugName: 'firebase' }] } },
     },

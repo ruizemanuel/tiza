@@ -74,21 +74,29 @@ function wholeWord(needle: string): RegExp {
 }
 
 /**
- * La ruta del primer texto de la entrada (como `input.topic`) que contiene alguno de los textos prohibidos como palabra
- * entera, o null. Se miran solo los textos de la entrada, que son lo que escribió el docente: nunca el texto fijo de
- * las instrucciones, donde un nombre corto aparece dentro de otras palabras. Nunca devuelve el texto que coincidió:
- * puede ser el nombre de un alumno.
+ * La regla de `forbiddenTexts`: si un texto contiene alguno de los textos prohibidos de 3 o más caracteres como palabra
+ * entera, sin distinguir mayúsculas (en NFC). runTask la aplica a cada texto de la entrada; quien arma una entrada la
+ * usa para dejar afuera antes lo que runTask rechazaría.
  */
-function forbiddenField(input: unknown, forbidden: readonly string[]): string | null {
+export function forbiddenMatcher(forbidden: readonly string[]): (text: string) => boolean {
   const patterns = forbidden
     .map((text) => fold(text.trim()))
     .filter((text) => Array.from(text).length >= MIN_FORBIDDEN_CHARS)
     .map(wholeWord);
-  if (patterns.length === 0) return null;
-  return textField(input, 'input', (text) => {
+  return (text) => {
+    if (patterns.length === 0) return false;
     const folded = fold(text);
     return patterns.some((pattern) => pattern.test(folded));
-  });
+  };
+}
+
+/**
+ * La ruta del primer texto de la entrada (como `input.topic`) que cumple `forbiddenMatcher`, o null. Se miran solo los
+ * textos de la entrada, que son lo que escribió el docente: nunca el texto fijo de las instrucciones, donde un nombre
+ * corto aparece dentro de otras palabras. Nunca devuelve el texto que coincidió: puede ser el nombre de un alumno.
+ */
+function forbiddenField(input: unknown, forbidden: readonly string[]): string | null {
+  return textField(input, 'input', forbiddenMatcher(forbidden));
 }
 
 const PRIVACY_DETAIL = 'texto prohibido en ';

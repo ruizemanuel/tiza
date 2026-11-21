@@ -3,7 +3,7 @@ import { ANSWER_TYPES, PROMPT_MAX_CHARS } from '../tickets/types';
 
 export type PrivacyClass = 'imagen_anonima' | 'texto_anonimo' | 'individual';
 export type Route = 'on_device' | 'cloud';
-export type TaskId = 'read_box' | 'read_boxes_view' | 'arbitrate_box' | 'generate_ticket';
+export type TaskId = 'read_box' | 'read_boxes_view' | 'arbitrate_box' | 'generate_ticket' | 'classify_errors';
 export type JsonSchema = Record<string, unknown>;
 
 export interface ReadBoxInput {
@@ -35,12 +35,33 @@ export interface GenerateTicketOutput {
   errorMap: { question: number; answer: string; misconceptionId: string }[];
 }
 
+/**
+ * Lo que la nube recibe para clasificar las respuestas que el ticket no previó: de cada pregunta, el enunciado, el
+ * tipo, la clave y esas respuestas como texto; del ticket, sus errores sin la pista. Nunca un número de lista ni un
+ * nombre.
+ */
+export interface ClassifyErrorsInput {
+  language: 'es' | 'en';
+  questions: { n: number; prompt: string; type: AnswerType; key: string; answers: string[] }[];
+  misconceptions: { id: string; name: string; explanation: string }[];
+}
+/** Por respuesta: un error del ticket (`misconceptionId`) o uno nuevo (`newMisconception`). `question` es el `n`. */
+export interface ClassifyErrorsOutput {
+  items: {
+    question: number;
+    answer: string;
+    misconceptionId: string | null;
+    newMisconception: { name: string; explanation: string; hint: string } | null;
+  }[];
+}
+
 /** La entrada y la salida de cada tarea. */
 export interface TaskIO {
   read_box: [ReadBoxInput, ReadBoxOutput];
   read_boxes_view: [ReadBoxesViewInput, ReadBoxesViewOutput];
   arbitrate_box: [ReadBoxInput, ReadBoxOutput];
   generate_ticket: [GenerateTicketInput, GenerateTicketOutput];
+  classify_errors: [ClassifyErrorsInput, ClassifyErrorsOutput];
 }
 
 export interface TaskDef<I, O> {
@@ -217,20 +238,21 @@ function generateTicketSchema(input: GenerateTicketInput): JsonSchema {
 
 type Shape = Record<string, 'string' | 'boolean' | 'integer'>;
 
-/** Un arreglo de objetos con cada campo de `shape` de su tipo. Admite claves de más. */
-function arrayOf(value: unknown, shape: Shape): boolean {
+/** Un objeto con cada campo de `shape` de su tipo. Admite claves de más. */
+function hasShape(value: unknown, shape: Shape): value is Record<string, unknown> {
   return (
-    Array.isArray(value) &&
-    value.every(
-      (item: unknown) =>
-        typeof item === 'object' &&
-        item !== null &&
-        Object.entries(shape).every(([field, kind]) => {
-          const v = (item as Record<string, unknown>)[field];
-          return kind === 'integer' ? Number.isInteger(v) : typeof v === kind;
-        }),
-    )
+    typeof value === 'object' &&
+    value !== null &&
+    Object.entries(shape).every(([field, kind]) => {
+      const v = (value as Record<string, unknown>)[field];
+      return kind === 'integer' ? Number.isInteger(v) : typeof v === kind;
+    })
   );
+}
+
+/** Un arreglo de objetos con cada campo de `shape` de su tipo. Admite claves de más. */
+function arrayOf(value: unknown, shape: Shape): value is Record<string, unknown>[] {
+  return Array.isArray(value) && value.every((item: unknown) => hasShape(item, shape));
 }
 
 function parseGenerateTicket(json: object): GenerateTicketOutput | null {
@@ -240,6 +262,91 @@ function parseGenerateTicket(json: object): GenerateTicketOutput | null {
     arrayOf(out.misconceptions, { id: 'string', name: 'string', explanation: 'string', hint: 'string' }) &&
     arrayOf(out.errorMap, { question: 'integer', answer: 'string', misconceptionId: 'string' });
   return ok ? (json as GenerateTicketOutput) : null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Clasificar las respuestas imprevistas
+
+const CLASSIFY_SYSTEM =
+  'You help math teachers of grades 4 to 8 understand the wrong answers on their exit tickets. For each wrong ' +
+  'answer, you find the misconception that most likely explains it. Answer only with JSON that follows the schema.';
+
+/** Cada respuesta entre comillas, como en JSON: así se ve dónde empieza y dónde termina. */
+function quoted(text: string): string {
+  return JSON.stringify(text);
+}
+
+function classifyErrorsText(input: ClassifyErrorsInput): string {
+  const language = LANGUAGE_NAMES[input.language];
+  return [
+    'Classify the wrong answers that an exit ticket did not foresee.',
+    `Language: ${language}`,
+    '',
+    'The misconceptions of the ticket, by id:',
+    ...input.misconceptions.map((m) => `- ${m.id}: ${m.name}. ${m.explanation}`),
+    '',
+    'The questions, each with its correct answer and the wrong answers to classify:',
+    ...input.questions.flatMap((q) => [
+      `Question ${q.n} (${q.type}): ${q.prompt}`,
+      `Correct answer: ${quoted(q.key)}`,
+      `Wrong answers: ${q.answers.map(quoted).join(', ')}`,
+    ]),
+    '',
+    'Rules:',
+    '- Return one item for each wrong answer, with the number of its question and the answer exactly as listed, without the quotes.',
+    '- If one of the misconceptions of the ticket explains the answer, set misconceptionId to its id and newMisconception to null.',
+    '- If none of them explains it, set misconceptionId to null and describe in newMisconception the misconception that most likely explains it: a short name, a one-line explanation and a hint to reteach it.',
+    `- Write all the content in ${language}, the language of the class.`,
+  ].join('\n');
+}
+
+const NULL = { type: 'null' } as const;
+
+/** El esquema o null. La API de Gemini admite `anyOf` y el tipo `null` en `responseJsonSchema`. */
+function orNull(schema: JsonSchema): JsonSchema {
+  return { anyOf: [schema, NULL] };
+}
+
+/** `question` solo admite las preguntas de la entrada, y `misconceptionId`, los ids del ticket o null. */
+function classifyErrorsSchema(input: ClassifyErrorsInput): JsonSchema {
+  const ids = input.misconceptions.map((m) => m.id);
+  return {
+    type: 'object',
+    properties: {
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            question: { type: 'integer', enum: input.questions.map((q) => q.n) },
+            answer: STRING,
+            // Un enum vacío no es un esquema válido: sin errores en el ticket, solo null.
+            misconceptionId: ids.length > 0 ? orNull({ type: 'string', enum: ids }) : NULL,
+            newMisconception: orNull({
+              type: 'object',
+              properties: { name: STRING, explanation: STRING, hint: STRING },
+              required: ['name', 'explanation', 'hint'],
+            }),
+          },
+          required: ['question', 'answer', 'misconceptionId', 'newMisconception'],
+        },
+      },
+    },
+    required: ['items'],
+  };
+}
+
+/** Solo la forma: que los pares estén en la entrada y los ids en el ticket lo revisa quien guarda las sugerencias. */
+function parseClassifyErrors(json: object): ClassifyErrorsOutput | null {
+  const items = (json as { items?: unknown }).items;
+  const ok =
+    arrayOf(items, { question: 'integer', answer: 'string' }) &&
+    items.every(
+      (item) =>
+        (item.misconceptionId === null || typeof item.misconceptionId === 'string') &&
+        (item.newMisconception === null || hasShape(item.newMisconception, { name: 'string', explanation: 'string', hint: 'string' })),
+    );
+  return ok ? (json as ClassifyErrorsOutput) : null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -289,6 +396,16 @@ export const TASKS: { [K in TaskId]: TaskDef<TaskIO[K][0], TaskIO[K][1]> } = {
     schema: generateTicketSchema,
     inputLanguages,
     parseOutput: parseGenerateTicket,
+  },
+  classify_errors: {
+    id: 'classify_errors',
+    privacy: 'texto_anonimo',
+    allowedRoutes: ['cloud'],
+    system: CLASSIFY_SYSTEM,
+    userText: classifyErrorsText,
+    schema: classifyErrorsSchema,
+    inputLanguages,
+    parseOutput: parseClassifyErrors,
   },
 };
 

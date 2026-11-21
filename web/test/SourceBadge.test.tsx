@@ -73,6 +73,19 @@ describe('SourceBadge', () => {
     expect(screen.queryByText(/No hay modelo local/)).toBeNull();
   });
 
+  it('una clasificación da como motivo que clasificar siempre usa la nube, con lo que se envió y el modelo', () => {
+    fireEvent.click(renderBadge('en', 'IN_CLOUD', 'gemini-3.1-flash-lite', 'classify'));
+    expect(screen.getByText('Classifying answers always uses a cloud model')).toBeTruthy();
+    expect(screen.queryByText(/There is no local model/)).toBeNull();
+    expect(screen.getByText('the questions with their correct answers, the errors of the ticket and the unforeseen answers as text, without numbers or names')).toBeTruthy();
+    expect(screen.getByText('gemini-3.1-flash-lite')).toBeTruthy();
+    cleanup();
+    fireEvent.click(renderBadge('es', 'IN_CLOUD', 'gemini-3.1-flash-lite', 'classify'));
+    expect(screen.getByText('Clasificar respuestas siempre usa un modelo en la nube')).toBeTruthy();
+    expect(screen.queryByText(/No hay modelo local/)).toBeNull();
+    expect(screen.getByText('las preguntas con su respuesta correcta, los errores del ticket y las respuestas imprevistas como texto, sin números ni nombres')).toBeTruthy();
+  });
+
   it('una lectura en la nube conserva su motivo', () => {
     fireEvent.click(renderBadge('en', 'IN_CLOUD', 'gemini-3.5-flash-lite', 'read'));
     expect(screen.getByText('There is no local model, or you chose the cloud')).toBeTruthy();

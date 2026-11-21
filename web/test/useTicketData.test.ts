@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Reading } from '@tiza/shared';
 import { buildTicketData } from '../src/app/results/useTicketData';
 import type { TicketDocs } from '../src/app/results/useTicketData';
+import type { Entry } from '../src/data/repo';
 import type { ClassDoc, ReadingBatchDoc, SlipDoc, SuggestionDoc, TicketDoc } from '../src/data/schema';
 
 /*
@@ -79,16 +80,19 @@ function batches(seat: number, raws: (string | [string, null])[]): ReadingBatchD
   ];
 }
 
-function suggestion(answer: string, misconceptionId: string | null, status: SuggestionDoc['status']): SuggestionDoc {
+function suggestion(answer: string, misconceptionId: string | null, status: SuggestionDoc['status']): Entry<SuggestionDoc> {
   return {
-    ticketId: TICKET_ID,
-    question: 1,
-    answer,
-    misconceptionId,
-    newMisconception: misconceptionId ? null : { name: 'Otro error', explanation: 'e', hint: 'h' },
-    status,
-    source: 'IN_CLOUD',
-    model: 'gemini-3.5-flash-lite',
+    id: `s-${answer}`,
+    doc: {
+      ticketId: TICKET_ID,
+      question: 1,
+      answer,
+      misconceptionId,
+      newMisconception: misconceptionId ? null : { name: 'Otro error', explanation: 'e', hint: 'h' },
+      status,
+      source: 'IN_CLOUD',
+      model: 'gemini-3.5-flash-lite',
+    },
   };
 }
 

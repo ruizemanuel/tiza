@@ -178,6 +178,14 @@ function seatNames(roster: Roster): Record<number, string> {
 }
 
 /**
+ * Los textos que nunca salen en una tarea de texto: los nombres de la lista abierta, completos y tal como están
+ * guardados. Sin la lista abierta en este equipo (sin clave, con otra clave o sin nombres) no hay nombres en claro acá.
+ */
+export function forbiddenNames(roster: RosterView): string[] {
+  return roster.state === 'ok' && roster.names ? Object.values(roster.names) : [];
+}
+
+/**
  * La lista del curso abierta con la clave de este equipo. Cambia sola cuando en esta pestaña se guarda una clave del
  * curso (al vincular o al tipear el código). Un sobre nuevo con los mismos bytes (otra lectura de Firestore) no vuelve
  * a `loading`.

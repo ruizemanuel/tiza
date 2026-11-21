@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { JSX } from 'react';
 import type { Reading } from '@tiza/shared';
+import type { SuggestionDoc } from '../../data/schema';
 import { useT } from '../../i18n/i18n';
 import type { ReadingSource } from '../../reading/boxStates';
 
@@ -17,8 +18,9 @@ export function SourceBadge({ source, task, model }: { source: 'ON_DEVICE' | 'IN
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const showModel = source === 'IN_CLOUD' && Boolean(model);
-  // Escribir un ticket va siempre a la nube: el motivo de las lecturas (no hay modelo local, o se eligió la nube) no vale.
-  const why = source === 'IN_CLOUD' && task === 'generate' ? 'source.why.generate' : (`source.why.${source}` as const);
+  // Escribir un ticket y clasificar respuestas van siempre a la nube: el motivo de las lecturas (no hay modelo local, o
+  // se eligió la nube) no vale para ellas.
+  const why = source === 'IN_CLOUD' && (task === 'generate' || task === 'classify') ? (`source.why.${task}` as const) : (`source.why.${source}` as const);
 
   return (
     <span className={`tz-source tz-source--${source.toLowerCase().replace('_', '-')}`}>
@@ -72,4 +74,14 @@ export function SourceBadges({ readings, summary }: { readings: readonly Reading
       ))}
     </span>
   );
+}
+
+/**
+ * La etiqueta de unas sugerencias de clasificación: la fuente guardada en cada una (siempre la nube) con sus modelos,
+ * sin repetir. Sin sugerencias, nada.
+ */
+export function SuggestionBadge({ suggestions }: { suggestions: readonly Pick<SuggestionDoc, 'source' | 'model'>[] }): JSX.Element | null {
+  if (suggestions.length === 0) return null;
+  const models = [...new Set(suggestions.map((s) => s.model))].join(', ');
+  return <SourceBadge source={suggestions[0].source} task="classify" model={models} />;
 }

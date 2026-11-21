@@ -18,7 +18,7 @@ export interface TicketData {
   states: Map<string, BoxState[]>; // por id de tira
   diagnosis: Diagnosis;
   images: Map<string, SlipImagesDoc>; // por id de tira; llegan después del resto, y pueden faltar
-  suggestions: SuggestionDoc[];
+  suggestions: Entry<SuggestionDoc>[]; // con su id, para cambiarles el estado
 }
 
 /** Los documentos ya leídos de un ticket. */
@@ -28,12 +28,12 @@ export interface TicketDocs {
   classDoc: ClassDoc;
   slips: readonly Entry<SlipDoc>[];
   batches: ReadingBatchDoc[];
-  suggestions: SuggestionDoc[];
+  suggestions: Entry<SuggestionDoc>[];
 }
 
 /** Las sugerencias en `status` que apuntan a un error del ticket; las de un error nuevo todavía no tienen id. */
-function classifications(suggestions: readonly SuggestionDoc[], status: 'confirmed' | 'suggested'): Classification[] {
-  return suggestions.flatMap(({ status: s, question, answer, misconceptionId }) =>
+function classifications(suggestions: readonly Entry<SuggestionDoc>[], status: 'confirmed' | 'suggested'): Classification[] {
+  return suggestions.flatMap(({ doc: { status: s, question, answer, misconceptionId } }) =>
     s === status && misconceptionId !== null ? [{ question, answer, misconceptionId }] : [],
   );
 }
@@ -78,14 +78,14 @@ export function useTicketData(ticketId: string): TicketData | 'failed' | null {
   const uid = user?.uid ?? '';
   const key = `${uid}/${ticketId}`;
   const feeds = useTicketFeeds(uid, ticketId);
-  const [suggestions, setSuggestions] = useState<Feed<SuggestionDoc[]>>(null);
+  const [suggestions, setSuggestions] = useState<Feed<Entry<SuggestionDoc>[]>>(null);
 
   useEffect(() => {
     const k = `${uid}/${ticketId}`;
     return subscribeSuggestions(
       uid,
       ticketId,
-      (list) => setSuggestions({ key: k, value: list.map((entry) => entry.doc) }),
+      (list) => setSuggestions({ key: k, value: list }),
       () => setSuggestions({ key: k, value: 'failed' }),
     );
   }, [uid, ticketId]);
