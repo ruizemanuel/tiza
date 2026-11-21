@@ -3,7 +3,7 @@ import type { JSX, KeyboardEvent } from 'react';
 import type { AnswerType } from '@tiza/shared';
 import { useT } from '../../i18n/i18n';
 import { Button } from '../components/ui';
-import { checkOther } from './reviewQueue';
+import { checkOther, reviewItemKey } from './reviewQueue';
 import type { ReviewItem } from './reviewQueue';
 import { useReviewShortcuts } from './shortcuts';
 
@@ -35,7 +35,7 @@ const CANDIDATE_KEYS = 4;
  */
 export function ReviewControls(props: Props): JSX.Element {
   const { item } = props;
-  return <Controls key={`${item.slipId}/${item.captureId}/${item.question}`} {...props} />;
+  return <Controls key={reviewItemKey(item)} {...props} />;
 }
 
 function Controls({ item, onSave }: Props) {

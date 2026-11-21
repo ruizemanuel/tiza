@@ -1,17 +1,18 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { appendReadings, subscribeSlipImages } from '../../data/repo';
-import type { SlipImagesDoc } from '../../data/schema';
 import { useLang, useT } from '../../i18n/i18n';
 import { boxSources } from '../../reading/boxStates';
 import { displayName, useRoster } from '../classes/roster';
 import { SourceBadges } from '../components/SourceBadge';
 import { Banner, Button } from '../components/ui';
+import { useSlipImages } from '../reading/useSlipImages';
 import { useTicketSlips } from '../reading/useTicketSlips';
 import type { TicketSlip } from '../reading/useTicketSlips';
+import { Crop } from '../review/Crop';
 import { ReviewControls } from '../review/ReviewControls';
-import { reviewQueue, teacherReading } from '../review/reviewQueue';
-import type { ReviewItem, ReviewSlip } from '../review/reviewQueue';
+import { reviewItemKey, reviewQueue, toReviewSlip } from '../review/reviewQueue';
+import type { ReviewItem } from '../review/reviewQueue';
+import { saveTeacherReading } from '../review/saveTeacherReading';
 import { useReviewShortcuts } from '../review/shortcuts';
 import { useSession } from '../session';
 
@@ -45,48 +46,6 @@ export function Review() {
   );
 }
 
-const itemKey = (item: ReviewItem) => `${item.slipId}/${item.captureId}/${item.question}`;
-
-/**
- * Las imágenes de las tiras, de Firestore o de su caché, mientras tengan algo por revisar. Lo ya leído queda al cambiar
- * el conjunto (así el recorte que se ve no parpadea); reviewQueue solo toma las imágenes de la captura vigente.
- */
-function useSlipImages(uid: string, slipIds: string[]): Map<string, SlipImagesDoc> {
-  const key = [...slipIds].sort().join(' ');
-  const [images, setImages] = useState<Map<string, SlipImagesDoc>>(() => new Map());
-  useEffect(() => {
-    const ids = key ? key.split(' ') : [];
-    const stops = ids.map((id) =>
-      subscribeSlipImages(uid, id, (doc) =>
-        setImages((prev) => {
-          const next = new Map(prev);
-          if (doc) next.set(id, doc);
-          else next.delete(id);
-          return next;
-        }),
-      ),
-    );
-    return () => {
-      for (const stop of stops) stop();
-    };
-  }, [uid, key]);
-  return images;
-}
-
-/** Los bytes JPEG del recorte como URL `data:`: un recorte pesa pocos kB, y así no hay URL de objeto que revocar. */
-function jpegDataUrl(bytes: Uint8Array): string {
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return `data:image/jpeg;base64,${btoa(binary)}`;
-}
-
-function Crop({ bytes, alt }: { bytes: Uint8Array | null; alt: string }) {
-  const t = useT();
-  const src = useMemo(() => (bytes ? jpegDataUrl(bytes) : null), [bytes]);
-  if (!src) return <p className="tz-review-card__nocrop tz-muted">{t('review.noCrop')}</p>;
-  return <img className="tz-review-card__crop" src={src} alt={alt} />;
-}
-
 interface ViewProps {
   uid: string;
   ticketId: string;
@@ -113,10 +72,7 @@ function ReviewView({ uid, ticketId, classId, roster: envelope, slips, manual }:
   // El casillero que se ve; si ya no está (se revisó acá o en otro equipo), el que quedó en su lugar.
   const [cursor, setCursor] = useState<{ key: string | null; index: number }>({ key: null, index: 0 });
 
-  const reviewSlips = useMemo(
-    () => slips.map((s): ReviewSlip => ({ id: s.id, seat: s.doc.seat, captureId: s.doc.captureId, types: s.types, states: s.states })),
-    [slips],
-  );
+  const reviewSlips = useMemo(() => slips.map(toReviewSlip), [slips]);
   // Las tiras con algo por revisar: solo de esas se piden las imágenes.
   const withItems = useMemo(
     () => [...new Set([...reviewQueue(reviewSlips, new Map(), { includePending: manual }).values()].flat().map((i) => i.slipId))],
@@ -124,17 +80,17 @@ function ReviewView({ uid, ticketId, classId, roster: envelope, slips, manual }:
   );
   const images = useSlipImages(uid, withItems);
   const items = useMemo(
-    () => [...reviewQueue(reviewSlips, images, { includePending: manual }).values()].flat().filter((item) => !saved.has(itemKey(item))),
+    () => [...reviewQueue(reviewSlips, images, { includePending: manual }).values()].flat().filter((item) => !saved.has(reviewItemKey(item))),
     [reviewSlips, images, manual, saved],
   );
 
-  const found = cursor.key === null ? -1 : items.findIndex((item) => itemKey(item) === cursor.key);
+  const found = cursor.key === null ? -1 : items.findIndex((item) => reviewItemKey(item) === cursor.key);
   const index = found >= 0 ? found : Math.min(cursor.index, items.length - 1);
   const item = index >= 0 ? items[index] : null;
 
   function go(delta: number) {
     const next = Math.max(0, Math.min(items.length - 1, index + delta));
-    if (items[next]) setCursor({ key: itemKey(items[next]), index: next });
+    if (items[next]) setCursor({ key: reviewItemKey(items[next]), index: next });
   }
 
   useReviewShortcuts((action) => {
@@ -145,20 +101,14 @@ function ReviewView({ uid, ticketId, classId, roster: envelope, slips, manual }:
   });
 
   async function save(target: ReviewItem, raw: string, mark: 'illegible' | null) {
-    const key = itemKey(target);
+    const key = reviewItemKey(target);
     const at = items.indexOf(target);
     const after = items[at + 1];
     setSaved((s) => new Set(s).add(key));
-    setCursor({ key: after ? itemKey(after) : null, index: at });
+    setCursor({ key: after ? reviewItemKey(after) : null, index: at });
     setFailed(false);
     try {
-      await appendReadings(uid, {
-        ticketId,
-        seat: target.seat,
-        captureId: target.captureId,
-        deviceId,
-        readings: [{ ...teacherReading(raw, mark, Date.now()), box: target.question }],
-      });
+      await saveTeacherReading(uid, ticketId, deviceId, target, raw, mark);
     } catch (error) {
       console.error('No se pudo guardar la revisión', error);
       setSaved((s) => {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { AnswerType, BoxState, Reading } from '@tiza/shared';
+import type { AnswerType, BoxState, ConsensusPolicy, Reading } from '@tiza/shared';
 import { subscribeClasses, subscribeReadings, subscribeSlips, subscribeTicket } from '../../data/repo';
 import type { Entry, SlipEntry } from '../../data/repo';
 import type { ClassDoc, ReadingBatchDoc, SlipDoc, TicketDoc } from '../../data/schema';
@@ -22,20 +22,37 @@ export type TicketSlips =
   | { status: 'missing' } // el ticket no existe: TicketLayout ya lo dice
   | { status: 'ready'; ticket: TicketDoc; classDoc: ClassDoc | null; slips: TicketSlip[] };
 
-type Feed<T> = { key: string; value: T | 'failed' } | null;
+/**
+ * Los documentos de un ticket tal como llegan. `batches` trae los lotes de todas las capturas. `classDoc` es
+ * `undefined` mientras se lee la lista de cursos, y null si no se pudo leer o el curso no está.
+ */
+export type TicketFeeds =
+  | { status: 'loading' }
+  | { status: 'failed' }
+  | { status: 'missing' }
+  | { status: 'ready'; ticket: TicketDoc; classDoc: ClassDoc | null | undefined; slips: SlipEntry[]; batches: ReadingBatchDoc[] };
+
+/** Una suscripción, con la clave con que se pidió. */
+export type Feed<T> = { key: string; value: T | 'failed' } | null;
 
 /** Lo leído vale solo para la clave con que se pidió: al cambiar de ticket o de usuario, se espera la primera lectura. */
-function current<T>(feed: Feed<T>, key: string): T | 'failed' | undefined {
+export function current<T>(feed: Feed<T>, key: string): T | 'failed' | undefined {
   return feed && feed.key === key ? feed.value : undefined;
 }
 
 /**
- * El ticket, sus tiras y sus lotes de lecturas, de Firestore o, sin conexión, de su caché. Los estados salen de
- * `displayStates` con el `exhaustedBoxes` guardado, así todos los equipos ven lo mismo. El curso trae la lista
- * cifrada de nombres; si no está o no se puede leer, la página sigue, solo con números.
+ * Los estados de las tiras para las pantallas: las lecturas de la captura vigente de cada una y `displayStates` con el
+ * `exhaustedBoxes` guardado, así todos los equipos ven lo mismo, tengan o no una receta.
  */
-export function useTicketSlips(uid: string, ticketId: string): TicketSlips {
-  const { config } = useSession();
+export function ticketSlips(ticket: TicketDoc, slips: readonly Entry<SlipDoc>[], batches: readonly ReadingBatchDoc[], policy: ConsensusPolicy): TicketSlip[] {
+  return slips.map((entry): TicketSlip => {
+    const q = queueSlip(entry.id, entry.doc, ticket, batches);
+    return { id: entry.id, doc: entry.doc, types: q.types, readings: q.readings, states: displayStates(entry.doc, q.readings, q.types, policy) };
+  });
+}
+
+/** El ticket, sus tiras, sus lotes de lecturas y el curso, de Firestore o, sin conexión, de su caché. */
+export function useTicketFeeds(uid: string, ticketId: string): TicketFeeds {
   const key = `${uid}/${ticketId}`;
   const [ticket, setTicket] = useState<Feed<TicketDoc | null>>(null);
   const [slips, setSlips] = useState<Feed<SlipEntry[]>>(null);
@@ -83,17 +100,28 @@ export function useTicketSlips(uid: string, ticketId: string): TicketSlips {
   const s = current(slips, key);
   const b = current(batches, key);
   const c = current(classes, uid);
-  const { arbiterAutoAccept } = config;
 
-  return useMemo((): TicketSlips => {
+  return useMemo((): TicketFeeds => {
     if (t === 'failed' || s === 'failed' || b === 'failed') return { status: 'failed' };
     if (t === undefined || s === undefined || b === undefined) return { status: 'loading' };
     if (t === null) return { status: 'missing' };
-    const classDoc = (c && c !== 'failed' && c.find((entry) => entry.id === t.classId)?.doc) || null;
-    const list = s.map((entry): TicketSlip => {
-      const q = queueSlip(entry.id, entry.doc, t, b);
-      return { id: entry.id, doc: entry.doc, types: q.types, readings: q.readings, states: displayStates(entry.doc, q.readings, q.types, { arbiterAutoAccept }) };
-    });
-    return { status: 'ready', ticket: t, classDoc, slips: list };
-  }, [t, s, b, c, arbiterAutoAccept]);
+    const classDoc = c === undefined ? undefined : c === 'failed' ? null : (c.find((entry) => entry.id === t.classId)?.doc ?? null);
+    return { status: 'ready', ticket: t, classDoc, slips: s, batches: b };
+  }, [t, s, b, c]);
+}
+
+/**
+ * El ticket, sus tiras y el estado de cada casillero (`ticketSlips`). El curso trae la lista cifrada de nombres; si no
+ * está, no se puede leer o todavía no llegó, la página sigue, solo con números.
+ */
+export function useTicketSlips(uid: string, ticketId: string): TicketSlips {
+  const { config } = useSession();
+  const feeds = useTicketFeeds(uid, ticketId);
+  const { arbiterAutoAccept } = config;
+
+  return useMemo((): TicketSlips => {
+    if (feeds.status !== 'ready') return feeds;
+    const slips = ticketSlips(feeds.ticket, feeds.slips, feeds.batches, { arbiterAutoAccept });
+    return { status: 'ready', ticket: feeds.ticket, classDoc: feeds.classDoc ?? null, slips };
+  }, [feeds, arbiterAutoAccept]);
 }

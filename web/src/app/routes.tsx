@@ -16,9 +16,11 @@ import { TicketPrint } from './pages/TicketPrint';
 import { RequireUser } from './RequireUser';
 import { TicketLayout } from './TicketLayout';
 
-// Leer y Revisar se cargan al abrirlas: con ellas adentro, el chunk principal pasaba los 500 kB del aviso de Vite.
+// Leer, Revisar y Resultados se cargan al abrirlas: con ellas adentro, el chunk principal pasaba los 500 kB del aviso
+// de Vite.
 const Read = lazy(() => import('./pages/Read').then((m) => ({ default: m.Read })));
 const Review = lazy(() => import('./pages/Review').then((m) => ({ default: m.Review })));
+const Results = lazy(() => import('./pages/Results').then((m) => ({ default: m.Results })));
 
 /** Una página que se carga al abrirla: mientras llega su código, "Cargando…". */
 function OnDemand({ children }: { children: ReactNode }) {
@@ -76,7 +78,14 @@ export function AppRoutes() {
               </OnDemand>
             }
           />
-          <Route path="results" element={<TicketPlaceholder title="ticket.page.results" />} />
+          <Route
+            path="results"
+            element={
+              <OnDemand>
+                <Results />
+              </OnDemand>
+            }
+          />
           <Route path="act" element={<TicketPlaceholder title="ticket.page.act" />} />
         </Route>
       </Route>

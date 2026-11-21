@@ -1,6 +1,7 @@
 import { TEACHER_MODEL, normalizeAnswer } from '@tiza/shared';
 import type { AnswerType, BoxState, Normalized, Reading } from '@tiza/shared';
 import type { SlipImagesDoc } from '../../data/schema';
+import type { TicketSlip } from '../reading/useTicketSlips';
 
 /*
  * La revisión de un toque (spec §6.5): qué casilleros le llegan al docente y la lectura que guarda cada respuesta.
@@ -17,6 +18,11 @@ export interface ReviewItem {
   crop: Uint8Array | null; // el recorte del casillero; null si las imágenes no están o son de otra captura
 }
 
+/** La clave de un casillero por revisar: la tira, su captura y la pregunta. */
+export function reviewItemKey(item: Pick<ReviewItem, 'slipId' | 'captureId' | 'question'>): string {
+  return `${item.slipId}/${item.captureId}/${item.question}`;
+}
+
 /** La tira, con los tipos y los estados de sus casilleros en orden (el casillero i es la pregunta i + 1). */
 export interface ReviewSlip {
   id: string;
@@ -24,6 +30,19 @@ export interface ReviewSlip {
   captureId: string;
   types: AnswerType[];
   states: BoxState[];
+}
+
+/** La tira de una página de ticket, vista para revisar. */
+export function toReviewSlip(slip: TicketSlip): ReviewSlip {
+  return { id: slip.id, seat: slip.doc.seat, captureId: slip.doc.captureId, types: slip.types, states: slip.states };
+}
+
+/** El casillero de la pregunta `question` (desde 1), con su recorte solo si las imágenes son de la captura vigente. */
+export function reviewItem(slip: ReviewSlip, question: number, images: Map<string, SlipImagesDoc>): ReviewItem {
+  const i = question - 1;
+  const doc = images.get(slip.id);
+  const crop = doc && doc.captureId === slip.captureId ? (doc.boxes[i] ?? null) : null;
+  return { slipId: slip.id, seat: slip.seat, captureId: slip.captureId, question, type: slip.types[i], state: slip.states[i], crop };
 }
 
 /**
@@ -35,12 +54,9 @@ export interface ReviewSlip {
 export function reviewQueue(slips: ReviewSlip[], images: Map<string, SlipImagesDoc>, opts: { includePending: boolean } = { includePending: false }): Map<number, ReviewItem[]> {
   const items: ReviewItem[] = [];
   for (const slip of slips) {
-    const doc = images.get(slip.id);
-    const boxes = doc && doc.captureId === slip.captureId ? doc.boxes : null;
     slip.states.forEach((state, i) => {
       const open = state.status === 'disputed' || state.status === 'needs_review' || (opts.includePending && state.status === 'pending');
-      if (!open) return;
-      items.push({ slipId: slip.id, seat: slip.seat, captureId: slip.captureId, question: i + 1, type: slip.types[i], state, crop: boxes?.[i] ?? null });
+      if (open) items.push(reviewItem(slip, i + 1, images));
     });
   }
   items.sort((a, b) => a.question - b.question || a.seat - b.seat);
