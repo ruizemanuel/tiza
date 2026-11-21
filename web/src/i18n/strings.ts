@@ -19,6 +19,8 @@ export const EN = {
   'nav.settings': 'Settings',
 
   'shell.offline': 'Offline: changes stay on this device until you reconnect.',
+  'shell.updateReady': 'A new version of Tiza is ready.',
+  'shell.updateReload': 'Reload',
   'shell.cloudImagesOff': "Cloud images are off for the whole project: the app works as 'Only my devices'",
   'shell.writeError': 'A change could not be saved. Sign in again or reload the page.',
   'shell.demo':
@@ -581,6 +583,8 @@ export const ES: Record<StringKey, string> = {
   'nav.settings': 'Ajustes',
 
   'shell.offline': 'Sin conexión: los cambios quedan en este equipo hasta que vuelvas a conectarte.',
+  'shell.updateReady': 'Hay una versión nueva de Tiza.',
+  'shell.updateReload': 'Recargar',
   'shell.cloudImagesOff': "Las imágenes en la nube están apagadas para todo el proyecto: la app funciona como 'Solo mis dispositivos'",
   'shell.writeError': 'No se pudo guardar un cambio. Volvé a ingresar o recargá la página.',
   'shell.demo':

@@ -28,6 +28,9 @@ const h = vi.hoisted(() => ({
   seeded: [] as string[],
   seedFails: false,
   retention: [] as unknown[][],
+  swWaiting: null as null | ((waiting: boolean) => void),
+  swOptions: null as null | { immediate?: boolean; onRegisterError?: (error: unknown) => void },
+  swUpdates: [] as unknown[],
 }));
 
 vi.mock('../src/firebase', () => ({ getTizaApp: () => ({}) }));
@@ -68,6 +71,25 @@ vi.mock('../src/data/retention', () => ({
     return 0;
   },
 }));
+// El service worker lo registra el complemento PWA (en desarrollo y en las pruebas no hace nada): acá la prueba dice
+// cuándo hay una versión nueva esperando, y se anota cada pedido de activarla.
+vi.mock('virtual:pwa-register/react', async () => {
+  const { useState } = await import('react');
+  return {
+    useRegisterSW: (options: NonNullable<typeof h.swOptions>) => {
+      const needRefresh = useState(false);
+      h.swOptions = options;
+      h.swWaiting = needRefresh[1];
+      return {
+        needRefresh,
+        offlineReady: useState(false),
+        updateServiceWorker: async (reload?: boolean) => {
+          h.swUpdates.push(reload);
+        },
+      };
+    },
+  };
+});
 vi.mock('../src/data/remoteConfig', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/data/remoteConfig')>()),
   subscribeConfig: (cb: (c: unknown) => void) => {
@@ -184,6 +206,9 @@ beforeEach(() => {
   h.seeded = [];
   h.seedFails = false;
   h.retention = [];
+  h.swWaiting = null;
+  h.swOptions = null;
+  h.swUpdates = [];
   setNavigator('language', 'en-US');
   setNavigator('onLine', true);
 });
@@ -438,5 +463,58 @@ describe('marco: avisos', () => {
       window.dispatchEvent(new Event('online'));
     });
     expect(screen.queryByText(/Offline: changes stay on this device/)).toBeNull();
+  });
+});
+
+describe('marco: una versión nueva de la app', () => {
+  const NOTICE = 'A new version of Tiza is ready.';
+
+  it('sin versión esperando no hay aviso; con una, el aviso ofrece Recargar y no recarga solo', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    // El registro se hace al terminar de cargar la página, sin competir con ella.
+    expect(h.swOptions?.immediate).toBe(false);
+    act(() => h.swWaiting?.(true));
+    expect(screen.getByText(NOTICE)).toBeTruthy();
+    expect(h.swUpdates).toEqual([]);
+  });
+
+  it('Recargar pide activar la versión nueva (con recarga de la página)', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    act(() => h.swWaiting?.(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(h.swUpdates).toEqual([true]);
+  });
+
+  it('Cerrar oculta el aviso y no activa nada', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    act(() => h.swWaiting?.(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
+    expect(h.swUpdates).toEqual([]);
+  });
+
+  it('en español', () => {
+    setNavigator('language', 'es-AR');
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    act(() => h.swWaiting?.(true));
+    expect(screen.getByText('Hay una versión nueva de Tiza.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Recargar' }));
+    expect(h.swUpdates).toEqual([true]);
+  });
+
+  it('si el registro falla, solo va a la consola', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    act(() => h.swOptions?.onRegisterError?.(new Error('registro')));
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    consoleError.mockRestore();
   });
 });

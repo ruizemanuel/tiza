@@ -224,6 +224,7 @@ body:has(.tz-app) {
   padding-block: 4px;
 }
 
+.tz-banner__action,
 .tz-banner__dismiss {
   flex: none;
   min-height: var(--tz-target);
@@ -237,6 +238,7 @@ body:has(.tz-app) {
   cursor: pointer;
 }
 
+.tz-banner__action:hover,
 .tz-banner__dismiss:hover {
   background: rgb(30 41 51 / 8%);
 }

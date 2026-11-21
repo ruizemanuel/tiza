@@ -7,6 +7,7 @@ import { useT } from '../i18n/i18n';
 import { Banner } from './components/ui';
 import { ReadingContext, useEngine } from './reading/useEngine';
 import { useSession } from './session';
+import { useUpdateNotice } from './useUpdateNotice';
 
 /** Los usuarios con los que ya corrió la retención en esta carga de la página. */
 const retained = new Set<string>();
@@ -33,15 +34,17 @@ function useRetention(uid: string | null, online: boolean, config: TizaConfig): 
 
 /**
  * El marco de toda página del producto: la barra con la marca y la navegación, los avisos de todo el proyecto (sin
- * conexión, imágenes en la nube apagadas, un cambio que el servidor rechazó, la demo mientras el usuario es anónimo)
- * y el contenido. Con un usuario, arranca la lectura de este equipo (useEngine: la capacidad local, el latido y el
- * motor, en una sola pestaña por navegador) y la ofrece a las páginas en ReadingContext, y corre la retención.
+ * conexión, imágenes en la nube apagadas, un cambio que el servidor rechazó, la demo mientras el usuario es anónimo,
+ * una versión nueva de la app esperando) y el contenido. Con un usuario, arranca la lectura de este equipo (useEngine:
+ * la capacidad local, el latido y el motor, en una sola pestaña por navegador) y la ofrece a las páginas en
+ * ReadingContext, y corre la retención.
  */
 export function Shell({ children }: { children: ReactNode }) {
   const t = useT();
   const { user, config, online } = useSession();
   const [writeFailed, setWriteFailed] = useState(false);
   const reading = useEngine();
+  const update = useUpdateNotice();
   useRetention(user?.uid ?? null, online, config);
 
   useEffect(
@@ -84,6 +87,11 @@ export function Shell({ children }: { children: ReactNode }) {
         {user?.isAnonymous && <Banner tone="info">{t('shell.demo')}</Banner>}
         {!online && <Banner tone="info">{t('shell.offline')}</Banner>}
         {!config.cloudImagesEnabled && <Banner tone="warning">{t('shell.cloudImagesOff')}</Banner>}
+        {update.ready && (
+          <Banner tone="info" action={{ label: t('shell.updateReload'), onClick: update.reload }} onDismiss={update.dismiss}>
+            {t('shell.updateReady')}
+          </Banner>
+        )}
         {writeFailed && (
           <Banner tone="error" alert onDismiss={() => setWriteFailed(false)}>
             {t('shell.writeError')}

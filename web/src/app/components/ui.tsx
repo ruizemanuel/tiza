@@ -22,14 +22,31 @@ export function ButtonLink({ to, variant = 'primary', children }: { to: string; 
 }
 
 /**
- * Un aviso de ancho completo. `alert` lo anuncia enseguida (un error); si no, es una región `status`. Con `onDismiss`
- * lleva un botón para cerrarlo.
+ * Un aviso de ancho completo. `alert` lo anuncia enseguida (un error); si no, es una región `status`. Con `action`
+ * lleva un botón con esa acción (por ejemplo, recargar) y con `onDismiss`, otro para cerrarlo.
  */
-export function Banner({ tone, alert = false, onDismiss, children }: { tone: 'info' | 'warning' | 'error'; alert?: boolean; onDismiss?: () => void; children: ReactNode }) {
+export function Banner({
+  tone,
+  alert = false,
+  action,
+  onDismiss,
+  children,
+}: {
+  tone: 'info' | 'warning' | 'error';
+  alert?: boolean;
+  action?: { label: string; onClick: () => void };
+  onDismiss?: () => void;
+  children: ReactNode;
+}) {
   const t = useT();
   return (
     <div className={`tz-banner tz-banner--${tone}`} role={alert ? 'alert' : 'status'}>
       <p className="tz-banner__text">{children}</p>
+      {action && (
+        <button type="button" className="tz-banner__action" onClick={action.onClick}>
+          {action.label}
+        </button>
+      )}
       {onDismiss && (
         <button type="button" className="tz-banner__dismiss" onClick={onDismiss}>
           {t('common.dismiss')}

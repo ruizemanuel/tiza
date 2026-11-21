@@ -74,10 +74,16 @@ function firebaseChunk(id: string): string | null {
  * Remote Config y AI Logic son de otro origen y tienen su propio manejo sin conexión.
  */
 const PWA = VitePWA({
-  // autoUpdate sin código en la app: `registerSW.js` solo registra el service worker y no hay `onNeedRefresh`. Una
-  // versión nueva se activa sola y se ve en la carga siguiente; nunca recarga una página en plena captura.
-  registerType: 'autoUpdate',
-  injectRegister: 'script',
+  // 'prompt', no 'autoUpdate': con skipWaiting y clientsClaim, el service worker nuevo se activa en la primera carga
+  // tras un despliegue, borra de la precarga los chunks viejos y toma la pestaña abierta, que sigue corriendo la
+  // versión vieja: su próximo chunk perezoso (con otro hash) lo pide a la red, Hosting responde con index.html y la
+  // importación dinámica falla. Con 'prompt' el nuevo espera: la pestaña abierta conserva su versión, servida desde la
+  // precarga vieja, hasta que el usuario pulsa Recargar en el aviso (src/app/useUpdateNotice.ts) o se cierran todas las
+  // pestañas y la app instalada; entonces sirve la versión nueva. Sin skipWaiting ni clientsClaim: el service worker
+  // solo salta la espera con el mensaje de ese botón.
+  registerType: 'prompt',
+  // El registro lo hace `virtual:pwa-register/react` en la app: sin segundo script `registerSW.js`.
+  injectRegister: false,
   // Sin service worker en `vite` dev: /lab, HMR y las comprobaciones siguen como antes.
   devOptions: { enabled: false },
   manifest: {
@@ -97,9 +103,6 @@ const PWA = VitePWA({
     ],
   },
   workbox: {
-    // `autoUpdate` solo fuerza estos dos con `injectRegister: 'auto'`; con 'script' hay que pedirlos.
-    skipWaiting: true,
-    clientsClaim: true,
     globPatterns: ['**/*.{js,css,html,svg,wasm}'],
     globIgnores: ['demo/photos/**'],
     // Una navegación sin red abre la app; las URL reservadas de Firebase Hosting (`/__/auth/handler`,
