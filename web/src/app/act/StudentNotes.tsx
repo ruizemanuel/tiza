@@ -246,15 +246,32 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
           </p>
         </div>
         {skipped && <p className="tz-hint">{t('act.notes.skipped')}</p>}
-        {blocked && (
-          <Banner tone="error" alert onDismiss={() => setBlocked(null)}>
-            {t(`failure.${blocked}`)}
+        {blocked === 'demo_limit' ? (
+          // Pasado el tope, otro intento no saldría hasta el día siguiente: un solo aviso, sin "Probá de nuevo".
+          <Banner
+            tone="error"
+            alert
+            onDismiss={() => {
+              setBlocked(null);
+              setFailed(0);
+            }}
+          >
+            {t('failure.demo_limit')}
+            {failed > 0 && ` ${t(failed === 1 ? 'act.notes.notWritten.one' : 'act.notes.notWritten.other', { count: failed })}`}
           </Banner>
-        )}
-        {failed > 0 && (
-          <Banner tone="error" alert onDismiss={() => setFailed(0)}>
-            {t(failed === 1 ? 'act.notes.failed.one' : 'act.notes.failed.other', { count: failed })}
-          </Banner>
+        ) : (
+          <>
+            {blocked && (
+              <Banner tone="error" alert onDismiss={() => setBlocked(null)}>
+                {t(`failure.${blocked}`)}
+              </Banner>
+            )}
+            {failed > 0 && (
+              <Banner tone="error" alert onDismiss={() => setFailed(0)}>
+                {t(failed === 1 ? 'act.notes.failed.one' : 'act.notes.failed.other', { count: failed })}
+              </Banner>
+            )}
+          </>
         )}
       </>
     );

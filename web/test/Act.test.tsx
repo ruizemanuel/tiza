@@ -441,6 +441,26 @@ describe('notas por alumno', () => {
     expect(savedNotes().map((n) => n.seat)).toEqual([2]);
   });
 
+  it('pasado el tope de la demo: un solo aviso, sin "Try again", con las notas que faltaron, y el botón espera hasta cerrarlo', async () => {
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: DEMO_LIMIT_DETAIL, ms: 0, tried: ['model-a'] });
+    start({ capability: 'unavailable' });
+    const notes = await screen.findByRole('region', { name: 'Notes for each student' });
+    const write = () => within(notes).getByRole<HTMLButtonElement>('button', { name: 'Write templates by group (in the cloud, without names)' });
+    fireEvent.click(await within(notes).findByRole('button', { name: 'Write templates by group (in the cloud, without names)' }));
+
+    const alert = await within(notes).findByRole('alert');
+    await waitFor(() => expect(alert.textContent).toContain('2 notes were not written.'));
+    expect(within(notes).getAllByRole('alert')).toHaveLength(1);
+    expect(alert.textContent).toContain("You reached the demo's daily limit of cloud calls.");
+    expect(alert.textContent).not.toContain('Try again');
+    expect(h.saveNote).not.toHaveBeenCalled();
+    expect(write().disabled).toBe(true);
+
+    fireEvent.click(within(alert).getByRole('button', { name: 'Dismiss' }));
+    expect(within(notes).queryByRole('alert')).toBeNull();
+    expect(write().disabled).toBe(false);
+  });
+
   it('sin la lectura local, escribe una plantilla por grupo en la nube sin nombres y completa cada nombre en el equipo', async () => {
     h.runTextTask.mockImplementation(async (_client: unknown, _taskId: string, input: { groupKind: string }) => ({
       ok: true,
