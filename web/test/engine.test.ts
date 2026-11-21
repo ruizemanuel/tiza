@@ -289,6 +289,7 @@ interface Setup {
   config?: Partial<TizaConfig>;
   isDemo?: boolean;
   recorded?: RecordedReadings | null;
+  forced?: boolean; // "leer ahora en la nube" para todas las tiras
   reply?: ReplyFn;
   prepare?: (store: MemoryStore) => void;
   onLocal?: (event: 'failure' | 'success', engine: { stop(): void }) => void;
@@ -305,7 +306,7 @@ function setup(o: Setup = {}) {
   const store = new MemoryStore(DEVICE, events);
   const ids = (o.slips ?? [slipDoc(1)]).map((s, i) => store.add(s, o.images ? o.images[i] : imagesOf(s)));
   o.prepare?.(store);
-  const state = { config: { ...CONFIG_DEFAULTS, ...o.config }, routing: o.routing ?? CLOUD_ROUTING, localFailures: 0, local: [] as string[] };
+  const state = { config: { ...CONFIG_DEFAULTS, ...o.config }, routing: o.routing ?? CLOUD_ROUTING, forced: o.forced ?? false, localFailures: 0, local: [] as string[] };
   const holder: { engine?: { stop(): void } } = {};
   const { client, calls } = scriptedClient(clock, events, o.reply ?? (() => VALUES));
   const progress: EngineProgress[] = [];
@@ -315,7 +316,7 @@ function setup(o: Setup = {}) {
     clock,
     config: () => state.config,
     routing: () => state.routing,
-    forceCloud: () => false,
+    forceCloud: () => state.forced,
     deviceId: DEVICE,
     isDemo: o.isDemo ?? false,
     recorded: o.recorded ?? null,
@@ -765,6 +766,104 @@ describe('startEngine', () => {
     expect(h.store.saves).toHaveLength(0);
     expect(h.events.at(-1)).toBe(`release ${h.id}`);
     expect(statuses(h.states())).toEqual(accepted);
+  });
+});
+
+describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
+  /** Los lotes de una lectura local que resuelve la tira: las dos lecturas de Nano coinciden en cada casillero. */
+  function localBatches(seat: number, roles: readonly ('nano:per_box' | 'nano:boxes_view')[] = ['nano:per_box', 'nano:boxes_view']): ReadingBatchDoc[] {
+    return roles.map((readerId) => ({
+      ticketId: TICKET,
+      seat,
+      captureId: `cap-${seat}`,
+      deviceId: 'dev-b',
+      readings: VALUES.map((raw, i): BoxReading => ({
+        box: i + 1,
+        readerId,
+        kind: readerId === 'nano:per_box' ? 'per_box' : 'boxes_view',
+        source: 'ON_DEVICE',
+        model: ON_DEVICE_MODEL,
+        raw,
+        at: T0 - 5000 + i,
+      })),
+    }));
+  }
+  const NANO_ROLES = [...[1, 2, 3, 4, 5].map(() => ['nano:per_box', ON_DEVICE_MODEL]), ['nano:boxes_view', ON_DEVICE_MODEL]];
+  const CLOUD_ROLES = [
+    ['cloud:boxes_view', M31],
+    ['cloud:boxes_view_reversed', M35],
+  ];
+
+  /** Lo que el motor hizo con las tiras: llamadas, reclamos, lotes y registros guardados. */
+  const work = (h: ReturnType<typeof setup>) => [h.calls.length, h.store.claims.length, h.store.batches.length, h.store.saves.length];
+
+  it.each([
+    ['local → nube', LOCAL_ROUTING, CLOUD_ROUTING, NANO_ROLES],
+    ['nube → local', CLOUD_ROUTING, LOCAL_ROUTING, CLOUD_ROLES],
+  ] as const)('cambia la receta (%s) con la tira resuelta: ninguna llamada, ningún reclamo', async (_what, first, then, firstRoles) => {
+    const h = setup({ routing: first });
+    await h.clock.run();
+    expect(roles(h.calls)).toEqual(firstRoles);
+    expect(statuses(h.states())).toEqual(accepted);
+    const before = work(h);
+
+    h.state.routing = then;
+    h.engine.poke();
+    await h.clock.run(2_000_000);
+    expect(work(h)).toEqual(before);
+    expect(statuses(h.states())).toEqual(accepted);
+    expect(h.progress.at(-1)).toMatchObject({ done: 1, total: 1 });
+  });
+
+  it('"leer ahora en la nube" con la tira resuelta en el equipo: ninguna llamada, ningún reclamo', async () => {
+    const h = setup({ routing: LOCAL_ROUTING });
+    await h.clock.run();
+    expect(roles(h.calls)).toEqual(NANO_ROLES);
+    const before = work(h);
+
+    h.state.forced = true;
+    h.engine.poke();
+    await h.clock.run(2_000_000);
+    expect(work(h)).toEqual(before);
+    expect(statuses(h.states())).toEqual(accepted);
+  });
+
+  it('"leer ahora en la nube" con la tira abierta (una sola lectura local): se lee en la nube, como hasta ahora', async () => {
+    const h = setup({ routing: LOCAL_ROUTING, forced: true, prepare: (store) => store.batches.push(...localBatches(1, ['nano:per_box'])) });
+    expect(statuses(h.states())).toEqual(TYPES.map(() => ['pending', null]));
+    await h.clock.run();
+    expect(roles(h.calls)).toEqual(CLOUD_ROLES);
+    expect(h.progress[0]).toMatchObject({ slipId: h.id, recipe: 'cloud' });
+  });
+
+  it('una captura nueva de una tira resuelta es otra tira: se lee con la receta del momento', async () => {
+    const h = setup({ routing: LOCAL_ROUTING });
+    await h.clock.run();
+    h.state.forced = true;
+    h.store.recapture(h.id, 'cap-1b');
+    await h.clock.run();
+    expect(h.calls.slice(NANO_ROLES.length).map((c) => [c.role, c.model, c.captureId])).toEqual(CLOUD_ROLES.map(([role, model]) => [role, model, 'cap-1b']));
+    expect(statuses(h.states())).toEqual(accepted);
+  });
+
+  it('demo: una tira de ejemplo resuelta en el equipo no cuenta ninguna llamada de nube, con la receta de nube o forzada', async () => {
+    const recorded: RecordedReadings = {
+      ticketId: TICKET,
+      slips: { '1': VALUES.map((raw, i): BoxReading => ({ box: i + 1, readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: M31, raw, at: 50 })) },
+    };
+    for (const [routing, forced] of [
+      [CLOUD_ROUTING, false],
+      [LOCAL_ROUTING, true],
+    ] as const) {
+      const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, routing, forced, prepare: (store) => store.batches.push(...localBatches(1)) });
+      expect(statuses(h.states())).toEqual(accepted);
+      await h.clock.run(2_000_000);
+      expect(h.store.cloudCalls).toBe(0);
+      expect(h.calls).toHaveLength(0);
+      expect(h.store.claims).toHaveLength(0);
+      expect(h.store.batches).toHaveLength(2);
+      h.engine.stop();
+    }
   });
 });
 

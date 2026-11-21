@@ -6,7 +6,7 @@ import { arbitrateBox, readPerBox, readView } from '../ai/readSlip';
 import type { RoleRun, SlipToRead } from '../ai/readSlip';
 import type { TizaConfig } from '../data/remoteConfig';
 import type { ReadingBatchDoc } from '../data/schema';
-import { slipStates, storedAttempts } from './boxStates';
+import { readingOpen, slipStates, storedAttempts } from './boxStates';
 import { createPacer } from './pacer';
 import { recordedBatch } from './recorded';
 import type { RecordedReadings } from './recorded';
@@ -155,12 +155,18 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     return withState(q, readings, mergeLogs(storedAttempts(q.slip).log, mine.log));
   }
 
-  /** El plan de una tira de la cola, con la configuración y la conexión del momento. */
+  /**
+   * El plan de una tira de la cola, con la configuración y la conexión del momento. Una tira resuelta (readingOpen
+   * false: cada casillero aceptado, en blanco, desempatado, a revisión o revisado) no tiene llamadas con ninguna
+   * receta ni con "leer ahora en la nube": planSlip pediría las lecturas de los roles de la receta nueva, que no
+   * cambian nada (tarea 18, F3). Una captura nueva no tiene lecturas, así que se lee.
+   */
   function planOne(source: QueueSlip, now: number): Slot {
     const cfg = deps.config();
     const routing = routingNow();
     const q = withWritten(source);
     const decision = chooseRecipe({ ...routing, forceCloud: deps.forceCloud(source.id) });
+    if (!readingOpen(q)) return { source, q, decision, calls: [], wakeAt: null, done: true };
     const { states, plan } = slipStates(q, decision, cfg.models, { arbiterAutoAccept: cfg.arbiterAutoAccept }, routing.online, now);
     // Demo: con la lectura grabada ya agregada, la tira no vuelve a la nube.
     const recorded = q.readings.some((r) => r.source === 'RECORDED');
