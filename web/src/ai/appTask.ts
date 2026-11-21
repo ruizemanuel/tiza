@@ -1,6 +1,7 @@
 import type { TizaUser } from '../data/auth';
 import { incrementUsage, localDay } from '../data/repo';
 import type { TizaConfig } from '../data/remoteConfig';
+import { isOffline } from '../data/writes';
 import { appModelClient } from './appClient';
 import { DEMO_LIMIT_DETAIL } from './modelClient';
 import type { ModelCall, ModelClient } from './modelClient';
@@ -46,29 +47,32 @@ export function isDemoFailure(failure: string): failure is DemoFailure {
 }
 
 /**
- * El cliente, contando cada llamada que puede llegar a la nube antes de hacerla: `cloud` y también `prefer_on_device`,
- * que puede terminar respondiendo en el dispositivo; contarla igual es lo prudente, porque cuál responde se sabe recién
- * después. Una llamada que no sale lanza, y runTask la devuelve como `model_error` con ese mensaje en `detail`. Pasado
- * el tope, o si no se pudo contar, el resto de la tarea tampoco sale y ya no vuelve a contar.
+ * El cliente, contando antes de hacerla cada llamada que puede llegar a la nube. Contar necesita el servidor.
+ * - `cloud` se cuenta siempre. Sin conexión no se puede contar: falla enseguida, como "hace falta conexión".
+ * - `prefer_on_device` con conexión también se cuenta, aunque después pueda responder el dispositivo: cuál responde se
+ *   sabe recién después, y contarla igual es lo prudente. Sin conexión sale sin contar: el SDK solo puede usar el
+ *   dispositivo, así que ninguna llamada llega a la nube sin contar (si el dispositivo no puede, la llamada falla).
+ * Una llamada que no sale lanza, y runTask la devuelve como `model_error` con ese mensaje en `detail`. Pasado el tope,
+ * o si no se pudo contar, el resto de la tarea tampoco sale a la nube y ya no vuelve a contar.
  */
 function countedClient(client: ModelClient, budget: DemoBudget): ModelClient {
   let blocked: string | null = null;
   return {
     initDeviceModel: (onProgress) => client.initDeviceModel(onProgress),
     async generate(call: ModelCall) {
-      if (call.route !== 'on_device') {
-        if (blocked !== null) throw new Error(blocked);
-        let calls: number;
-        try {
-          calls = await budget.count();
-        } catch (error) {
-          blocked = `${UNCOUNTED_DETAIL}: ${error instanceof Error ? error.message : String(error)}`;
-          throw new Error(blocked);
-        }
-        if (calls > budget.limit) {
-          blocked = DEMO_LIMIT_DETAIL;
-          throw new Error(blocked);
-        }
+      if (call.route === 'on_device' || (call.route === 'prefer_on_device' && isOffline())) return client.generate(call);
+      if (blocked !== null) throw new Error(blocked);
+      let calls: number;
+      try {
+        if (isOffline()) throw new Error('sin conexión');
+        calls = await budget.count();
+      } catch (error) {
+        blocked = `${UNCOUNTED_DETAIL}: ${error instanceof Error ? error.message : String(error)}`;
+        throw new Error(blocked);
+      }
+      if (calls > budget.limit) {
+        blocked = DEMO_LIMIT_DETAIL;
+        throw new Error(blocked);
       }
       return client.generate(call);
     },

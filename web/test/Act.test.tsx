@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Reading } from '@tiza/shared';
+import { DEMO_LIMIT_DETAIL } from '../src/ai/modelClient';
 import { ClassKeysContext, classKeys } from '../src/app/classes/roster';
 import { ReadingContext } from '../src/app/reading/useEngine';
 import type { ReadingSession } from '../src/app/reading/useEngine';
@@ -497,6 +498,18 @@ describe('mensaje del curso', () => {
     });
     expect(within(message).getByRole('button', { name: /On this device/ })).toBeTruthy();
     expect(within(message).queryByRole('button', { name: /In the cloud/ })).toBeNull();
+  });
+
+  it('pasado el tope de la demo: el aviso de la demo, y el botón espera hasta cerrarlo', async () => {
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: DEMO_LIMIT_DETAIL, ms: 0, tried: ['model-a'] });
+    start();
+    const message = await screen.findByRole('region', { name: 'Message for the families' });
+    fireEvent.click(await enabled(message, 'Write the message'));
+    const alert = await within(message).findByRole('alert');
+    expect(alert.textContent).toContain("You reached the demo's daily limit of cloud calls.");
+    expect(within(message).getByRole<HTMLButtonElement>('button', { name: 'Write the message' }).disabled).toBe(true);
+    fireEvent.click(within(alert).getByRole('button', { name: 'Dismiss' }));
+    expect(within(message).getByRole<HTMLButtonElement>('button', { name: 'Write the message' }).disabled).toBe(false);
   });
 
   it('si respondió la nube, la etiqueta dice "In the cloud"', async () => {

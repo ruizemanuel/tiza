@@ -7,7 +7,7 @@ import { boxSources } from '../../reading/boxStates';
 import { displayName } from '../classes/roster';
 import { SourceBadges, SuggestionBadge } from '../components/SourceBadge';
 import { Banner, Button } from '../components/ui';
-import type { TicketSlip } from '../reading/useTicketSlips';
+import type { TicketSlip } from '../../reading/ticketSlips';
 import { Crop } from '../review/Crop';
 import { ReviewControls } from '../review/ReviewControls';
 import { reviewItem, reviewItemKey, toReviewSlip } from '../review/reviewQueue';

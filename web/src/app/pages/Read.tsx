@@ -13,7 +13,7 @@ import { Banner, Button, ButtonLink } from '../components/ui';
 import { useReading } from '../reading/useEngine';
 import type { ReadingSession } from '../reading/useEngine';
 import { useTicketSlips } from '../reading/useTicketSlips';
-import type { TicketSlip } from '../reading/useTicketSlips';
+import type { TicketSlip } from '../../reading/ticketSlips';
 import { useSession } from '../session';
 
 /**

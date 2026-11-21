@@ -118,7 +118,10 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
     navigate(`/ticket/${ticketId}/edit`);
   }
 
-  const canGenerate = online && roster.state !== 'loading' && busy === null;
+  // Pasado el tope diario de la demo, generar no puede salir hasta el día siguiente, y cada intento contaría una llamada
+  // más: el botón espera. "Empezar en blanco" sigue.
+  const canGenerate = online && roster.state !== 'loading' && busy === null && failure !== 'demo_limit';
+  const retry = failure !== null && failure !== 'save' && !isDemoFailure(failure);
 
   async function generate(e?: FormEvent) {
     e?.preventDefault();
@@ -255,7 +258,7 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
       <div>
         <div className="tz-actions">
           <Button type="submit" disabled={!canGenerate} aria-describedby={fieldId('generate-note')}>
-            {busy === 'generate' ? t('ticketNew.generating') : failure && failure !== 'save' ? t('ticketNew.retry') : t('ticketNew.generate')}
+            {busy === 'generate' ? t('ticketNew.generating') : retry ? t('ticketNew.retry') : t('ticketNew.generate')}
           </Button>
           <Button variant="secondary" onClick={() => void startBlank()} disabled={busy !== null}>
             {t('ticketNew.blank')}

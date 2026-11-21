@@ -5,8 +5,10 @@ import { subscribeSuggestions } from '../../data/repo';
 import type { Entry } from '../../data/repo';
 import type { ClassDoc, ReadingBatchDoc, SlipDoc, SlipImagesDoc, SuggestionDoc, TicketDoc } from '../../data/schema';
 import { useSlipImages } from '../reading/useSlipImages';
-import { current, ticketSlips, useTicketFeeds } from '../reading/useTicketSlips';
-import type { Feed, TicketSlip } from '../reading/useTicketSlips';
+import { ticketSlips } from '../../reading/ticketSlips';
+import type { TicketSlip } from '../../reading/ticketSlips';
+import { current, useTicketFeeds } from '../reading/useTicketSlips';
+import type { Feed } from '../reading/useTicketSlips';
 import { useSession } from '../session';
 
 /** Todo lo que muestran los resultados de un ticket. */

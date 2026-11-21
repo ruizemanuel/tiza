@@ -124,7 +124,8 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
   const names = roster.state === 'ok' ? roster.names : null;
   const onDevice = capability === 'ready';
   const sealKey = key instanceof Uint8Array && (roster.state === 'ok' || roster.state === 'empty') ? key : null;
-  const canWrite = sealKey !== null && phase.kind === 'idle' && seats.length > 0 && (onDevice || online);
+  // Pasado el tope diario de la demo, otro intento no saldría y contaría más llamadas: espera hasta cerrar el aviso.
+  const canWrite = sealKey !== null && phase.kind === 'idle' && seats.length > 0 && (onDevice || online) && blocked !== 'demo_limit';
 
   /** El nombre que va en la nota: el de la lista abierta o, sin él, el número, en el idioma del curso. */
   const nameOf = (seat: number) => names?.[seat] ?? displayName(seat, null, ticket.language);

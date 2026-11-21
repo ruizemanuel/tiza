@@ -1,7 +1,7 @@
 import { TEACHER_MODEL, normalizeAnswer } from '@tiza/shared';
 import type { AnswerType, BoxState, Normalized, Reading } from '@tiza/shared';
 import type { SlipImagesDoc } from '../../data/schema';
-import type { TicketSlip } from '../reading/useTicketSlips';
+import type { TicketSlip } from '../../reading/ticketSlips';
 
 /*
  * La revisión de un toque (spec §6.5): qué casilleros le llegan al docente y la lectura que guarda cada respuesta.

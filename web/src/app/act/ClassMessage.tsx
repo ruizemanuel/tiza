@@ -29,7 +29,8 @@ export function ClassMessage({ data, roster }: { data: TicketResults; roster: Ro
   const [failure, setFailure] = useState<TaskFailure | DemoFailure | null>(null);
 
   const hasGroups = settledGroups(data.diagnosis).length > 0;
-  const canWrite = roster.state !== 'loading' && !busy && hasGroups;
+  // Pasado el tope diario de la demo, otro intento no saldría y contaría una llamada más: espera hasta cerrar el aviso.
+  const canWrite = roster.state !== 'loading' && !busy && hasGroups && failure !== 'demo_limit';
 
   async function write() {
     if (!canWrite) return;

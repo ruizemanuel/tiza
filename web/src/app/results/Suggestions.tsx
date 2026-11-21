@@ -46,7 +46,8 @@ export function Suggestions({ uid, ticketId, ticket, diagnosis, suggestions, ros
   const input = withoutNames(buildClassifyInput(ticket, diagnosis, suggestions.map((s) => s.doc)), names);
   const count = input?.questions.reduce((sum, q) => sum + q.answers.length, 0) ?? 0;
   const pending = suggestions.filter((s) => s.doc.status === 'suggested');
-  const canClassify = online && roster.state !== 'loading' && !busy;
+  // Pasado el tope diario de la demo, otro intento no saldría y contaría una llamada más: espera hasta cerrar el aviso.
+  const canClassify = online && roster.state !== 'loading' && !busy && failure !== 'demo_limit';
 
   async function classify() {
     if (input === null || !canClassify) return;

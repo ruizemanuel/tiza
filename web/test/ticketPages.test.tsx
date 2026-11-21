@@ -249,6 +249,22 @@ describe('nuevo ticket', () => {
     expect(screen.getByRole('alert').textContent).toBe("You reached the demo's daily limit of cloud calls.");
     expect(h.usage).toEqual([['anon', '2026-11-21']]);
     expect(h.saveTicket).not.toHaveBeenCalled();
+    // Sin "Try again": hasta mañana no saldría, y cada intento contaría una llamada más. "Start blank" sigue.
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(button('Generate').disabled).toBe(true);
+    expect(button('Start blank').disabled).toBe(false);
+  });
+
+  it('en la demo, si no se pudo contar la llamada, dice que hace falta conexión y deja volver a generar, sin "Try again"', async () => {
+    h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: 'tiza demo: no se pudo contar la llamada: offline', ms: 0, tried: ['model-a'] });
+    start('/ticket/new', await storeWithKey('C1'));
+    type('Topic', 'fracciones');
+    await waitFor(() => expect(button('Generate').disabled).toBe(false));
+    await act(async () => fireEvent.click(button('Generate')));
+    expect(screen.getByRole('alert').textContent).toBe('The demo counts each cloud call, and counting needs a connection. Try again when you are online.');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(button('Generate').disabled).toBe(false);
   });
 
   it('una privacy_violation en un campo que el docente no escribió no culpa al tema ni al grado', async () => {

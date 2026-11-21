@@ -99,6 +99,27 @@ describe('runWithAppClient y el tope de la demo', () => {
     expect(!r.ok && demoFailure(r)).toBe('demo_offline');
   });
 
+  it('sin conexión: prefer_on_device sale sin contar (solo puede responder el dispositivo); cloud falla enseguida', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    try {
+      const b = budget(80, 80);
+      h.generate.mockResolvedValue({ text: JSON.stringify({ text: 'Dear families…' }), source: 'ON_DEVICE' } satisfies ModelResponse);
+      const message = { language: 'en' as const, topic: 'Fractions', submitted: 10, total: 12, groups: [{ label: 'Ready', size: 10 }] };
+      const r = await runWithAppClient('x', b, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
+      expect(r).toMatchObject({ ok: true, source: 'ON_DEVICE' });
+      expect(h.generate).toHaveBeenCalledTimes(1);
+      expect(b.count).not.toHaveBeenCalled();
+
+      h.generate.mockClear();
+      const cloud = await runWithAppClient('x', b, (client) => runTextTask(client, 'generate_ticket', INPUT, MODELS, []));
+      expect(h.generate).not.toHaveBeenCalled();
+      expect(b.count).not.toHaveBeenCalled();
+      expect(!cloud.ok && demoFailure(cloud)).toBe('demo_offline');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('demoFailure no confunde otras fallas', () => {
     expect(demoFailure({ ok: false, failure: 'model_error', detail: '[429] GenerateRequestsPerDayPerProjectPerModel-FreeTier', ms: 0 })).toBeNull();
     expect(demoFailure({ ok: false, failure: 'bad_json', detail: DEMO_LIMIT_DETAIL, ms: 0 })).toBeNull();

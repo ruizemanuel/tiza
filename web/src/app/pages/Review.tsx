@@ -7,7 +7,7 @@ import { SourceBadges } from '../components/SourceBadge';
 import { Banner, Button } from '../components/ui';
 import { useSlipImages } from '../reading/useSlipImages';
 import { useTicketSlips } from '../reading/useTicketSlips';
-import type { TicketSlip } from '../reading/useTicketSlips';
+import type { TicketSlip } from '../../reading/ticketSlips';
 import { Crop } from '../review/Crop';
 import { ReviewControls } from '../review/ReviewControls';
 import { reviewItemKey, reviewQueue, toReviewSlip } from '../review/reviewQueue';

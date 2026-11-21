@@ -9,7 +9,7 @@ import { useT } from '../../i18n/i18n';
 import { storedAttempts } from '../../reading/boxStates';
 import { useRoster } from '../classes/roster';
 import { SuggestionBadge } from '../components/SourceBadge';
-import type { TicketSlip } from '../reading/useTicketSlips';
+import type { TicketSlip } from '../../reading/ticketSlips';
 import { EvidenceGrid } from '../results/EvidenceGrid';
 import { Groups } from '../results/Groups';
 import { Suggestions } from '../results/Suggestions';

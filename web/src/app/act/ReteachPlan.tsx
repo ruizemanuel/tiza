@@ -81,7 +81,8 @@ export function ReteachPlan({ uid, ticketId, data, roster }: Props): JSX.Element
 
   const { ticket, classDoc, diagnosis } = data;
   const hasGroups = settledGroups(diagnosis).length > 0;
-  const canWrite = online && roster.state !== 'loading' && !busy && hasGroups;
+  // Pasado el tope diario de la demo, otro intento no saldría y contaría una llamada más: espera hasta cerrar el aviso.
+  const canWrite = online && roster.state !== 'loading' && !busy && hasGroups && failure !== 'demo_limit';
   const plan = stored ? readPlan(stored.plan) : null;
   const labelOf = (key: string) => (isGroupKey(key) ? groupLabel(key, ticket, t) : key);
 

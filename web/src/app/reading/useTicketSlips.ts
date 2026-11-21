@@ -1,20 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { AnswerType, BoxState, ConsensusPolicy, Reading } from '@tiza/shared';
 import { subscribeClasses, subscribeReadings, subscribeSlips, subscribeTicket } from '../../data/repo';
 import type { Entry, SlipEntry } from '../../data/repo';
-import type { ClassDoc, ReadingBatchDoc, SlipDoc, TicketDoc } from '../../data/schema';
-import { displayStates } from '../../reading/boxStates';
-import { queueSlip } from '../../reading/store';
+import type { ClassDoc, ReadingBatchDoc, TicketDoc } from '../../data/schema';
+import { ticketSlips } from '../../reading/ticketSlips';
+import type { TicketSlip } from '../../reading/ticketSlips';
 import { useSession } from '../session';
-
-/** Una tira del ticket con las lecturas de su captura vigente y el estado de cada casillero. */
-export interface TicketSlip {
-  id: string;
-  doc: SlipDoc;
-  types: AnswerType[]; // el casillero i es la pregunta i + 1
-  readings: (Reading & { box: number })[];
-  states: BoxState[];
-}
 
 export type TicketSlips =
   | { status: 'loading' }
@@ -38,17 +28,6 @@ export type Feed<T> = { key: string; value: T | 'failed' } | null;
 /** Lo leído vale solo para la clave con que se pidió: al cambiar de ticket o de usuario, se espera la primera lectura. */
 export function current<T>(feed: Feed<T>, key: string): T | 'failed' | undefined {
   return feed && feed.key === key ? feed.value : undefined;
-}
-
-/**
- * Los estados de las tiras para las pantallas: las lecturas de la captura vigente de cada una y `displayStates` con el
- * `exhaustedBoxes` guardado, así todos los equipos ven lo mismo, tengan o no una receta.
- */
-export function ticketSlips(ticket: TicketDoc, slips: readonly Entry<SlipDoc>[], batches: readonly ReadingBatchDoc[], policy: ConsensusPolicy): TicketSlip[] {
-  return slips.map((entry): TicketSlip => {
-    const q = queueSlip(entry.id, entry.doc, ticket, batches);
-    return { id: entry.id, doc: entry.doc, types: q.types, readings: q.readings, states: displayStates(entry.doc, q.readings, q.types, policy) };
-  });
 }
 
 /** El ticket, sus tiras, sus lotes de lecturas y el curso, de Firestore o, sin conexión, de su caché. */

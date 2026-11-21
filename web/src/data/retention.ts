@@ -1,6 +1,5 @@
 import type { BoxState, ConsensusPolicy } from '@tiza/shared';
-import { displayStates } from '../reading/boxStates';
-import { queueSlip } from '../reading/store';
+import { ticketSlips } from '../reading/ticketSlips';
 import { deleteExpiredImages, getAllSlips, getReadings, getTicket, scheduleImagesDeletion } from './repo';
 import type { Entry, ScheduleResult } from './repo';
 import type { ReadingBatchDoc, SlipDoc, TicketDoc } from './schema';
@@ -51,12 +50,14 @@ const memoKey = (slipId: string, captureId: string) => `${slipId}@${captureId}`;
 /** Lo que basta recordar: ya tiene fecha (de este equipo o de otro) o ya no tiene imágenes. */
 const SETTLED: readonly ScheduleResult[] = ['scheduled', 'already_scheduled', 'missing'];
 
-/** Las tiras de un ticket cuya captura vigente quedó resuelta, con los estados que ven las pantallas. */
+/**
+ * Las tiras de un ticket cuya captura vigente quedó resuelta. Los estados son los de `ticketSlips`, la misma función
+ * de las pantallas: nunca se programa el borrado de una tira que las pantallas muestran sin resolver.
+ */
 function resolvedSlips(ticket: TicketDoc, slips: readonly Entry<SlipDoc>[], batches: readonly ReadingBatchDoc[], policy: ConsensusPolicy): Entry<SlipDoc>[] {
-  return slips.filter(({ id, doc }) => {
-    const q = queueSlip(id, doc, ticket, batches);
-    return resolvedForRetention(displayStates(doc, q.readings, q.types, policy));
-  });
+  return ticketSlips(ticket, slips, batches, policy)
+    .filter((s) => resolvedForRetention(s.states))
+    .map(({ id, doc }) => ({ id, doc }));
 }
 
 /**

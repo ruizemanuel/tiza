@@ -425,15 +425,50 @@ describe('página de captura', () => {
     }
     expect((h.captureSlip.mock.calls[0][0] as File).name).toBe('iphone16-1.jpg');
     expect(h.putCapture).toHaveBeenCalledTimes(1);
-    // La más nueva arriba: la foto 4 es la novena tarjeta, la 5 la octava.
-    expect(cardText(8)).toContain('This sample photo could not be downloaded. Try again.');
-    expect(cardText(7)).toContain('This sample photo could not be downloaded. Try again.');
+    // La más nueva arriba: la foto 4 es la novena tarjeta, la 5 la octava. Cada una ofrece bajarla de nuevo, sola.
+    expect(cardText(8)).toContain('This sample photo could not be downloaded.');
+    expect(cardText(7)).toContain('This sample photo could not be downloaded.');
+    expect(cardText(8)).not.toContain('Try again');
     expect(cardText(0)).toContain('Both QR codes have to be visible');
+    expect(screen.getAllByRole('button', { name: 'Download it again' })).toHaveLength(2);
 
     // Una foto elegida después sigue con sample: false.
     await choose(photo('mine.jpg'));
     await waitFor(() => expect(h.captureSlip).toHaveBeenCalledTimes(11));
     expect((h.captureSlip.mock.calls[10][1] as CaptureContext).sample).toBe(false);
+  });
+
+  it('"Download it again" vuelve a bajar solo esa foto de ejemplo, en la misma tarjeta, sin tocar las demás', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    h.user = { uid: 'anon', isAnonymous: true, displayName: null };
+    const fetched: string[] = [];
+    let fourFails = true;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        fetched.push(url);
+        if (url.endsWith('-4.jpg') && fourFails) throw new TypeError('Failed to fetch');
+        return { ok: true, status: 200, blob: async () => new Blob(['jpg'], { type: 'image/jpeg' }) };
+      }),
+    );
+    h.captureSlip.mockResolvedValue(rejected('no_qr'));
+    start(memoryKeyStore(), 'en', 'DEM00001');
+    await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Use sample photos' })));
+    await waitFor(() => expect(fetched).toHaveLength(12));
+    await waitFor(() => expect(cardText(8)).toContain('This sample photo could not be downloaded.'));
+    expect(h.captureSlip).toHaveBeenCalledTimes(11);
+
+    fourFails = false;
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Download it again' })));
+    await waitFor(() => expect(h.captureSlip).toHaveBeenCalledTimes(12));
+    expect(fetched.slice(12)).toEqual(['/demo/photos/motog32-4.jpg']);
+    const [file, ctx] = h.captureSlip.mock.calls[11] as [File, CaptureContext];
+    expect([file.name, ctx.sample]).toEqual(['motog32-4.jpg', true]);
+    // La misma tarjeta (Photo 4), ahora con el resultado de la captura; siguen siendo 12.
+    expect(cards()).toHaveLength(12);
+    await waitFor(() => expect(cardText(8)).toContain('Both QR codes have to be visible'));
+    expect(cardText(8)).toContain('Photo 4');
+    expect(screen.queryByRole('button', { name: 'Download it again' })).toBeNull();
   });
 
   it('al salir, revoca las URLs de los recortes', async () => {

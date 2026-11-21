@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BoxState, BoxStatus, Reading } from '@tiza/shared';
 import type { Entry, ScheduleResult } from '../src/data/repo';
 import type { ReadingBatchDoc, SlipDoc, TicketDoc } from '../src/data/schema';
+import { ticketSlips } from '../src/reading/ticketSlips';
 
 /*
  * La retención de imágenes (spec §8): qué tiras quedan resueltas, a cuáles se les fija la fecha de borrado y qué se
@@ -205,6 +206,31 @@ describe('applyRetention: qué tiras se programan', () => {
     expect(calls.ticket).toEqual(['T1', 'T9']);
     expect(calls.readings).toEqual(['T1']);
     expect(calls.deleteExpired).toEqual([NOW]);
+  });
+
+  it('programa exactamente las tiras que las pantallas (ticketSlips) muestran resueltas, con cada política', async () => {
+    const slips = [1, 2, 3, 4, 5, 6].map((seat) => slipDoc('T1', seat, `c${seat}`));
+    const batches = [
+      batch(slips[0], [...pair(1, '5'), ...pair(2, '8')]),
+      batch(slips[1], [...pair(1, '5', '6'), arbiter(1, '5'), ...pair(2, '8')]),
+      batch(slips[2], [...pair(1, '5', '6'), ...pair(2, '8')]),
+      batch(slips[3], [...pair(1, '5'), cloud(2, '8', false, A)]),
+      batch(slips[4], [...pair(1, '5', '6'), teacher(1, '6'), ...pair(2, '')]),
+      batch(slips[5], [...pair(1, '5'), ...pair(2, '8')], 'old'),
+    ];
+    for (const policy of [{ arbiterAutoAccept: false }, { arbiterAutoAccept: true }]) {
+      const shown = ticketSlips(TICKET, slips.map(entry), batches, policy);
+      const expected = shown.filter((s) => resolvedForRetention(s.states)).map((s) => s.id);
+      const { store, calls } = fakeStore({ slips: slips.map(entry), tickets: { T1: TICKET }, batches });
+      await applyRetention(store, memoryMemo([]), NOW, { retentionDays: 7, policy });
+      expect(calls.schedule.map(([id]) => id)).toEqual(expected);
+    }
+    // Con las dos políticas hay tiras resueltas y sin resolver: la comparación dice algo.
+    expect(ticketSlips(TICKET, slips.map(entry), batches, { arbiterAutoAccept: true }).filter((s) => resolvedForRetention(s.states)).map((s) => s.id)).toEqual([
+      'T1-1',
+      'T1-2',
+      'T1-5',
+    ]);
   });
 
   it('un ticket con todas sus tiras recordadas no se vuelve a leer', async () => {

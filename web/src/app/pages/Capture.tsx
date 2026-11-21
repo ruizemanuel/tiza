@@ -114,8 +114,8 @@ type CardState =
   | { status: 'rejected'; reason: CaptureRejection; detail: string }
   | { status: 'failed'; what: 'fetch' | 'process' | 'save' };
 
-/** Una foto agregada: `n` es su número en esta página, desde 1; `sample`, una foto de ejemplo de la demo. */
-type Card = { id: number; n: number; sample: boolean } & CardState;
+/** Una foto agregada: `n` es su número en esta página, desde 1; `url`, la ruta de una foto de ejemplo (null: una propia). */
+type Card = { id: number; n: number; url: string | null } & CardState;
 
 /** Cuánto se espera cada foto de ejemplo (unos 350 KB): una que no llega no traba la cola. */
 const SAMPLE_PHOTO_TIMEOUT_MS = 60_000;
@@ -130,7 +130,7 @@ interface QueueInput { uid: string; ticketId: string; boxCount: number; seatCoun
  * teléfono: cada foto se decodifica, se endereza, se codifica y se guarda (putCapture) antes de abrir la siguiente.
  * Las fotos de ejemplo de la demo (`addSamples`) entran en la misma cola: cada una se baja en su turno y se captura
  * con `sample: true`, la marca que deja usar la lectura grabada; las demás llevan `sample: false`. Una foto de ejemplo
- * que no baja es una tarjeta fallida.
+ * que no baja es una tarjeta fallida, y `retryDownload` vuelve a poner en la cola solo esa foto, en la misma tarjeta.
  * putCapture se cumple cuando el lote quedó en la caché local, sin esperar al servidor: sin conexión, la tarjeta queda
  * "guardada en este equipo" igual. "Reemplaza" quiere decir que, al capturarla, ya había una tira de ese número (en la
  * suscripción, o guardada antes en esta página). Los recortes se muestran con URLs de objeto, que se revocan al salir.
@@ -159,7 +159,7 @@ function useCaptureQueue(input: QueueInput) {
   }, []);
 
   function update(id: number, state: CardState) {
-    setCards((cs) => cs.map((c) => (c.id === id ? { id: c.id, n: c.n, sample: c.sample, ...state } : c)));
+    setCards((cs) => cs.map((c) => (c.id === id ? { id: c.id, n: c.n, url: c.url, ...state } : c)));
   }
 
   /** La foto de ejemplo, bajada de Hosting; null si no llega o no es una imagen. */
@@ -220,7 +220,7 @@ function useCaptureQueue(input: QueueInput) {
   function enqueue(items: QueueItem[]) {
     if (items.length === 0) return;
     // La más nueva, arriba.
-    setCards((cs) => [...items.map((item): Card => ({ id: item.id, n: item.id, sample: item.sample, status: 'waiting' })).reverse(), ...cs]);
+    setCards((cs) => [...items.map((item): Card => ({ id: item.id, n: item.id, url: item.sample ? item.url : null, status: 'waiting' })).reverse(), ...cs]);
     queue.current.push(...items);
     void pump();
   }
@@ -232,7 +232,15 @@ function useCaptureQueue(input: QueueInput) {
     setCards((cs) => cs.map((c) => (c.id === id && c.status === 'saved' ? { ...c, kept: true } : c)));
   }
 
-  return { cards, add, addSamples, keep };
+  /** Vuelve a bajar la foto de ejemplo de una tarjeta que no bajó, en la misma tarjeta; las demás no se tocan. */
+  function retryDownload(card: Card) {
+    if (card.url === null || card.status !== 'failed' || card.what !== 'fetch') return;
+    update(card.id, { status: 'waiting' });
+    queue.current.push({ id: card.id, sample: true, url: card.url });
+    void pump();
+  }
+
+  return { cards, add, addSamples, keep, retryDownload };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -259,9 +267,9 @@ function CaptureView({ uid, ticketId, ticket, classId, c }: { uid: string; ticke
   const slips = useTicketSlips(uid, ticketId);
   const list = slips.state === 'ready' ? slips.list : [];
   const ready = slips.state === 'ready';
-  const { cards, add, addSamples, keep } = useCaptureQueue({ uid, ticketId, boxCount: ticket.questions.length, seatCount: c.seatCount, deviceId, slips: list });
+  const { cards, add, addSamples, keep, retryDownload } = useCaptureQueue({ uid, ticketId, boxCount: ticket.questions.length, seatCount: c.seatCount, deviceId, slips: list });
   const samples = user?.isAnonymous === true && ticketId === DEMO_TICKET_ID;
-  const sampling = cards.some((card) => card.sample && (card.status === 'waiting' || card.status === 'processing'));
+  const sampling = cards.some((card) => card.url !== null && (card.status === 'waiting' || card.status === 'processing'));
 
   function onFiles(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
@@ -333,7 +341,15 @@ function CaptureView({ uid, ticketId, ticket, classId, c }: { uid: string; ticke
           <ol className="tz-capture__cards">
             {cards.map((card) => (
               <li key={card.id}>
-                <CaptureCard card={card} slips={list} names={names} lang={lang} onRetake={retake} onKeep={() => keep(card.id)} />
+                <CaptureCard
+                  card={card}
+                  slips={list}
+                  names={names}
+                  lang={lang}
+                  onRetake={retake}
+                  onKeep={() => keep(card.id)}
+                  onDownloadAgain={() => retryDownload(card)}
+                />
               </li>
             ))}
           </ol>
@@ -410,10 +426,11 @@ interface CardProps {
   lang: Lang;
   onRetake: () => void;
   onKeep: () => void;
+  onDownloadAgain: () => void;
 }
 
 /** La tarjeta de una foto: sus recortes, el número y el nombre, y su estado. */
-function CaptureCard({ card, slips, names, lang, onRetake, onKeep }: CardProps) {
+function CaptureCard({ card, slips, names, lang, onRetake, onKeep, onDownloadAgain }: CardProps) {
   const t = useT();
   if (card.status !== 'saved') {
     const tag = {
@@ -433,6 +450,13 @@ function CaptureCard({ card, slips, names, lang, onRetake, onKeep }: CardProps) 
           </span>
         </div>
         {message && <p className="tz-capture-card__advice">{message}</p>}
+        {card.status === 'failed' && card.what === 'fetch' && card.url !== null && (
+          <div className="tz-actions">
+            <Button variant="secondary" onClick={onDownloadAgain}>
+              {t('capture.card.downloadAgain')}
+            </Button>
+          </div>
+        )}
       </article>
     );
   }
