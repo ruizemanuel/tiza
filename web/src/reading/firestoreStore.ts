@@ -1,4 +1,4 @@
-import { appendReadings, claimSlip, getSlipImages, incrementUsage, releaseClaim, renewClaim, saveAttempts } from '../data/repo';
+import { appendReadings, claimSlip, getSlipImages, incrementUsage, localDay, releaseClaim, renewClaim, saveAttempts } from '../data/repo';
 import { subscribeClasses, subscribeReadings, subscribeSlipImages, subscribeSlips, subscribeTickets } from '../data/repo';
 import type { SlipEntry } from '../data/repo';
 import type { ReadingBatchDoc, SlipImagesDoc, TicketDoc } from '../data/schema';
@@ -20,13 +20,6 @@ import type { QueueSlip, ReadingStore } from './store';
 
 export interface FirestoreStoreOptions {
   demo?: { limit: number };
-}
-
-/** El día local del equipo, como `YYYY-MM-DD`. */
-export function localDay(now: number): string {
-  const d = new Date(now);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 interface ImageWatch {

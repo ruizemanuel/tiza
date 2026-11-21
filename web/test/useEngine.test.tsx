@@ -21,6 +21,9 @@ const h = vi.hoisted(() => ({
   devices: [] as unknown[],
   emitQueue: null as null | ((slips: unknown[]) => void),
   init: (async () => {}) as (onProgress?: (fraction: number) => void) => Promise<void>,
+  storeArgs: [] as unknown[][],
+  recorded: null as unknown,
+  recordedLoads: 0,
 }));
 
 vi.mock('../src/app/session', () => ({ useSession: () => h.session }));
@@ -32,12 +35,21 @@ vi.mock('../src/reading/engine', () => ({
   },
 }));
 vi.mock('../src/reading/firestoreStore', () => ({
-  createFirestoreStore: () => ({
-    subscribeQueue: (cb: (slips: unknown[]) => void) => {
-      h.emitQueue = cb;
-      return () => {};
-    },
-  }),
+  createFirestoreStore: (...args: unknown[]) => {
+    h.storeArgs.push(args);
+    return {
+      subscribeQueue: (cb: (slips: unknown[]) => void) => {
+        h.emitQueue = cb;
+        return () => {};
+      },
+    };
+  },
+}));
+vi.mock('../src/demo/demoAssets', () => ({
+  loadRecordedReadings: async () => {
+    h.recordedLoads++;
+    return h.recorded;
+  },
 }));
 vi.mock('../src/data/device', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/data/device')>()),
@@ -123,6 +135,9 @@ beforeEach(() => {
   h.devices = [];
   h.emitQueue = null;
   h.init = async () => {};
+  h.storeArgs = [];
+  h.recorded = null;
+  h.recordedLoads = 0;
   localStorage.clear();
   Object.defineProperty(navigator, 'locks', { value: memoryLocks(), configurable: true });
 });
@@ -145,6 +160,25 @@ describe('useEngine', () => {
     expect(h.heartbeats).toEqual(['u1:true']);
     expect(depsOf(0).routing().deviceCanReadLocal).toBe(true);
     expect(depsOf(0)).toMatchObject({ deviceId: 'dev-1', isDemo: false, recorded: null });
+  });
+
+  it('con Google: el motor de siempre, sin tope ni lectura grabada', async () => {
+    const { result } = renderHook(() => useEngine());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    expect(depsOf(0)).toMatchObject({ isDemo: false, recorded: null });
+    expect(h.storeArgs).toEqual([['u1', 'dev-1', {}]]);
+    expect(h.recordedLoads).toBe(0);
+  });
+
+  it('con la cuenta anónima: el motor de la demo, con la lectura grabada y el tope de la configuración al arrancar', async () => {
+    const recorded = { ticketId: 'DEM00001', slips: {} };
+    h.recorded = recorded;
+    h.session = { ...(h.session as object), user: { uid: 'anon', isAnonymous: true, displayName: null }, config: { ...CONFIG_DEFAULTS, demoDailyCallLimit: 12 } };
+    const { result } = renderHook(() => useEngine());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    expect(depsOf(0).isDemo).toBe(true);
+    expect(depsOf(0).recorded).toBe(recorded);
+    expect(h.storeArgs).toEqual([['anon', 'dev-1', { demo: { limit: 12 } }]]);
   });
 
   it('una sola pestaña corre el motor: la otra lo dice, y lo toma cuando la primera se cierra', async () => {

@@ -6,6 +6,7 @@ import { subscribeDevices } from '../../data/repo';
 import type { Entry } from '../../data/repo';
 import type { DeviceDoc, SettingsDoc } from '../../data/schema';
 import type { TizaConfig } from '../../data/remoteConfig';
+import { loadRecordedReadings } from '../../demo/demoAssets';
 import type { EngineProgress } from '../../reading/engine';
 import type { ReadingStore } from '../../reading/store';
 import { useSession } from '../session';
@@ -31,6 +32,9 @@ import type { LocalCapability } from './capability';
  *   cambio de lo que decide la receta (preferencia, Remote Config, capacidad, equipos).
  * - Tres fallas locales seguidas borran la marca y dejan la capacidad `unavailable`; el enrutador decide de nuevo.
  * - "Leer ahora en la nube" marca un ticket, en memoria, mientras dure la sesión.
+ * - Con la cuenta anónima, el motor es el de la demo: cada llamada de nube cuenta en el tope diario del visitante
+ *   (`demoDailyCallLimit` de la configuración al arrancar el motor) y, si se agota ese tope o la cuota diaria de la
+ *   nube, las tiras de "Usar fotos de ejemplo" reciben la lectura grabada (/demo/recorded.json, si está).
  */
 
 /** El lock de Web Locks que tiene la pestaña que corre el motor. */
@@ -107,6 +111,7 @@ export function useEngine(): ReadingSession {
   const { user, config, settings, online, deviceId } = useSession();
   const uid = user?.uid ?? null;
   const signedIn = uid !== null;
+  const demo = user?.isAnonymous === true;
 
   // `unknown` hasta que termina restoreLocalReading; mientras corre, con un usuario, se muestra `checking`.
   const [capability, setCapability] = useState<LocalCapability>('unknown');
@@ -181,8 +186,9 @@ export function useEngine(): ReadingSession {
     /** Carga el motor y lo arranca, salvo que esta corrida haya terminado mientras se cargaba. */
     const run = async () => {
       const [{ startEngine }, { createFirestoreStore }] = await Promise.all([import('../../reading/engine'), import('../../reading/firestoreStore')]);
+      const recorded = demo ? await loadRecordedReadings() : null;
       if (closed) return;
-      const base = createFirestoreStore(uid, deviceId);
+      const base = createFirestoreStore(uid, deviceId, demo ? { demo: { limit: latest.current.config.demoDailyCallLimit } } : {});
       let captures = '';
       const store: ReadingStore = {
         ...base,
@@ -207,8 +213,8 @@ export function useEngine(): ReadingSession {
         routing: () => routingOf(latest.current, capRef.current, Date.now()),
         forceCloud: (slipId) => forcedRef.current.has(ticketOf.get(slipId) ?? ''),
         deviceId,
-        isDemo: false,
-        recorded: null,
+        isDemo: demo,
+        recorded,
         onProgress: setProgress,
         onLocalFailure: () => failures.failure(),
         onLocalSuccess: () => failures.success(),
@@ -266,7 +272,7 @@ export function useEngine(): ReadingSession {
       setHolding(false);
       setProgress(null);
     };
-  }, [uid, known, deviceId, changeCapability]);
+  }, [uid, demo, known, deviceId, changeCapability]);
 
   const at = mine?.at ?? 0;
   const routing = useMemo(

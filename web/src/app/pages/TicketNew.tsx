@@ -2,7 +2,8 @@ import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { GenerateTicketInput } from '@tiza/shared';
-import { runWithAppClient } from '../../ai/appTask';
+import { demoBudget, demoFailure, isDemoFailure, runWithAppClient } from '../../ai/appTask';
+import type { DemoFailure } from '../../ai/appTask';
 import { runTextTask } from '../../ai/textTask';
 import { privacyViolationField } from '../../ai/runTask';
 import type { TaskFailure } from '../../ai/runTask';
@@ -61,8 +62,11 @@ export function TicketNew() {
   );
 }
 
-/** `privacy_other`: un nombre en un campo que el docente no escribió; el texto no culpa al tema ni al grado. */
-type Failure = TaskFailure | 'privacy_other' | 'save';
+/**
+ * `privacy_other`: un nombre en un campo que el docente no escribió; el texto no culpa al tema ni al grado. Las de la
+ * demo (DemoFailure) tienen su propio texto, el mismo en todas las páginas.
+ */
+type Failure = TaskFailure | 'privacy_other' | 'save' | DemoFailure;
 
 /** Los campos de la entrada que el docente escribe en esta página. */
 const TYPED_FIELDS: readonly string[] = ['input.topic', 'input.grade'];
@@ -77,7 +81,7 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
   const t = useT();
   const id = useId();
   const navigate = useNavigate();
-  const { config, online } = useSession();
+  const { user, config, online } = useSession();
   const [classId, setClassId] = useState(() => (classes.some((c) => c.id === initialClassId) ? initialClassId! : classes[0].id));
   // Grado e idioma siguen al curso elegido hasta que el docente los cambia; al elegir otro curso, vuelven a los suyos.
   const [edited, setEdited] = useState<{ classId: string; grade?: string; language?: Lang }>({ classId });
@@ -124,11 +128,11 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
     setBusy('generate');
     setFailure(null);
     try {
-      const r = await runWithAppClient('No se pudo generar el ticket', (client) =>
+      const r = await runWithAppClient('No se pudo generar el ticket', demoBudget(user, config), (client) =>
         runTextTask(client, 'generate_ticket', input, config.textModels, forbiddenNames(roster)),
       );
       if (!r.ok) {
-        setFailure(shownFailure(r.failure, r.detail));
+        setFailure(demoFailure(r) ?? shownFailure(r.failure, r.detail));
         return;
       }
       await create(draftFromOutput(r.json, input), { source: 'IN_CLOUD', model: r.model });
@@ -245,7 +249,7 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
 
       {failure && (
         <Banner tone="error" alert>
-          {t(failure === 'save' ? 'ticketNew.saveError' : `ticketNew.failure.${failure}`)}
+          {t(failure === 'save' ? 'ticketNew.saveError' : isDemoFailure(failure) ? `failure.${failure}` : `ticketNew.failure.${failure}`)}
         </Banner>
       )}
       <div>

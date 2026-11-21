@@ -115,6 +115,13 @@ export function withNewMisconception(
   return { id, misconceptions: [...misconceptions, { ...m, id }] };
 }
 
+/** El día local del equipo, como `YYYY-MM-DD`: el `day` con que se cuenta el uso de la demo. */
+export function localDay(now: number): string {
+  const d = new Date(now);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 /** El uso de la demo después de una llamada más en `day`: suma si es el mismo día; si no, empieza en 1. */
 export function nextUsage(stored: UsageDoc | null, day: string): UsageDoc {
   const sameDay = stored !== null && stored.day === day && Number.isInteger(stored.calls) && stored.calls >= 0;

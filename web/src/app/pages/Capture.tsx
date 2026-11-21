@@ -7,6 +7,8 @@ import { deviceKind } from '../../data/device';
 import { putCapture, subscribeClasses, subscribeSlips, subscribeTicket } from '../../data/repo';
 import type { SlipEntry } from '../../data/repo';
 import type { ClassDoc, TicketDoc } from '../../data/schema';
+import { DEMO_PHOTOS } from '../../demo/demoAssets';
+import { DEMO_TICKET_ID } from '../../demo/demoTicket';
 import { useLang, useT } from '../../i18n/i18n';
 import type { Lang, StringKey } from '../../i18n/strings';
 import { displayName, useRoster } from '../classes/roster';
@@ -110,16 +112,25 @@ type CardState =
   | { status: 'processing' }
   | { status: 'saved'; seat: number; captureId: string; capturedAt: number; replaced: boolean; refined: boolean; crops: string[]; kept: boolean }
   | { status: 'rejected'; reason: CaptureRejection; detail: string }
-  | { status: 'failed'; what: 'process' | 'save' };
+  | { status: 'failed'; what: 'fetch' | 'process' | 'save' };
 
-/** Una foto agregada: `n` es su número en esta página, desde 1. */
-type Card = { id: number; n: number } & CardState;
+/** Una foto agregada: `n` es su número en esta página, desde 1; `sample`, una foto de ejemplo de la demo. */
+type Card = { id: number; n: number; sample: boolean } & CardState;
+
+/** Cuánto se espera cada foto de ejemplo (unos 350 KB): una que no llega no traba la cola. */
+const SAMPLE_PHOTO_TIMEOUT_MS = 60_000;
+
+/** Lo que espera en la cola: una foto elegida, o la ruta de una foto de ejemplo, que se baja recién en su turno. */
+type QueueItem = { id: number; sample: false; file: File } | { id: number; sample: true; url: string };
 
 interface QueueInput { uid: string; ticketId: string; boxCount: number; seatCount: number; deviceId: string; slips: readonly SlipEntry[] }
 
 /**
  * La cola de fotos de la página. Se procesan de a una, en el orden en que llegan, para no agotar la memoria del
  * teléfono: cada foto se decodifica, se endereza, se codifica y se guarda (putCapture) antes de abrir la siguiente.
+ * Las fotos de ejemplo de la demo (`addSamples`) entran en la misma cola: cada una se baja en su turno y se captura
+ * con `sample: true`, la marca que deja usar la lectura grabada; las demás llevan `sample: false`. Una foto de ejemplo
+ * que no baja es una tarjeta fallida.
  * putCapture se cumple cuando el lote quedó en la caché local, sin esperar al servidor: sin conexión, la tarjeta queda
  * "guardada en este equipo" igual. "Reemplaza" quiere decir que, al capturarla, ya había una tira de ese número (en la
  * suscripción, o guardada antes en esta página). Los recortes se muestran con URLs de objeto, que se revocan al salir.
@@ -127,7 +138,7 @@ interface QueueInput { uid: string; ticketId: string; boxCount: number; seatCoun
 function useCaptureQueue(input: QueueInput) {
   const [cards, setCards] = useState<Card[]>([]);
   const latest = useRef(input);
-  const queue = useRef<{ id: number; file: File }[]>([]);
+  const queue = useRef<QueueItem[]>([]);
   const running = useRef(false);
   const added = useRef(0);
   const savedSeats = useRef(new Set<number>());
@@ -148,12 +159,27 @@ function useCaptureQueue(input: QueueInput) {
   }, []);
 
   function update(id: number, state: CardState) {
-    setCards((cs) => cs.map((c) => (c.id === id ? { id: c.id, n: c.n, ...state } : c)));
+    setCards((cs) => cs.map((c) => (c.id === id ? { id: c.id, n: c.n, sample: c.sample, ...state } : c)));
   }
 
-  async function processOne(file: File): Promise<CardState> {
+  /** La foto de ejemplo, bajada de Hosting; null si no llega o no es una imagen. */
+  async function download(url: string): Promise<File | null> {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(SAMPLE_PHOTO_TIMEOUT_MS) });
+      const blob = response.ok ? await response.blob() : null;
+      if (!blob?.type.startsWith('image/')) throw new Error(`${url}: ${response.status} ${blob?.type ?? ''}`);
+      return new File([blob], url.slice(url.lastIndexOf('/') + 1), { type: blob.type });
+    } catch (error) {
+      console.error('No se pudo bajar la foto de ejemplo', error);
+      return null;
+    }
+  }
+
+  async function processOne(item: QueueItem): Promise<CardState> {
+    const file = item.sample ? await download(item.url) : item.file;
+    if (!file) return { status: 'failed', what: 'fetch' };
     const { uid, ticketId, boxCount, seatCount, deviceId } = latest.current;
-    const ctx: CaptureContext = { ticketId, boxCount, seatCount, deviceId, now: Date.now(), newId: () => crypto.randomUUID(), sample: false };
+    const ctx: CaptureContext = { ticketId, boxCount, seatCount, deviceId, now: Date.now(), newId: () => crypto.randomUUID(), sample: item.sample };
     let result: CaptureResult;
     try {
       result = await captureSlip(file, ctx);
@@ -184,27 +210,29 @@ function useCaptureQueue(input: QueueInput) {
     try {
       for (let item = queue.current.shift(); item; item = queue.current.shift()) {
         update(item.id, { status: 'processing' });
-        update(item.id, await processOne(item.file));
+        update(item.id, await processOne(item));
       }
     } finally {
       running.current = false;
     }
   }
 
-  function add(files: File[]) {
-    if (files.length === 0) return;
-    const items = files.map((file) => ({ id: ++added.current, file }));
+  function enqueue(items: QueueItem[]) {
+    if (items.length === 0) return;
     // La más nueva, arriba.
-    setCards((cs) => [...items.map((item): Card => ({ id: item.id, n: item.id, status: 'waiting' })).reverse(), ...cs]);
+    setCards((cs) => [...items.map((item): Card => ({ id: item.id, n: item.id, sample: item.sample, status: 'waiting' })).reverse(), ...cs]);
     queue.current.push(...items);
     void pump();
   }
+
+  const add = (files: File[]) => enqueue(files.map((file) => ({ id: ++added.current, sample: false, file })));
+  const addSamples = (urls: readonly string[]) => enqueue(urls.map((url) => ({ id: ++added.current, sample: true, url })));
 
   function keep(id: number) {
     setCards((cs) => cs.map((c) => (c.id === id && c.status === 'saved' ? { ...c, kept: true } : c)));
   }
 
-  return { cards, add, keep };
+  return { cards, add, addSamples, keep };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -213,14 +241,15 @@ function useCaptureQueue(input: QueueInput) {
 /**
  * Arriba, cuántos entregaron y quiénes faltan, con las tiras del ticket (sirve sin conexión, con la caché de
  * Firestore). En la compu, una zona para soltar fotos y un selector múltiple; en el teléfono, "Sacar foto" (la cámara,
- * una por vez) y "Elegir fotos". Debajo, una tarjeta por foto. Los nombres salen de la lista solo si abre en este
- * equipo; si no, solo números.
+ * una por vez) y "Elegir fotos". En la demo, con el ticket de la demo (los QR de otros tickets no son los de las
+ * fotos), también "Usar fotos de ejemplo", que no se vuelve a ofrecer mientras sus fotos esperan. Debajo, una tarjeta
+ * por foto. Los nombres salen de la lista solo si abre en este equipo; si no, solo números.
  */
 function CaptureView({ uid, ticketId, ticket, classId, c }: { uid: string; ticketId: string; ticket: TicketDoc; classId: string; c: ClassDoc }) {
   const t = useT();
   const [lang] = useLang();
   const id = useId();
-  const { deviceId } = useSession();
+  const { user, deviceId } = useSession();
   const roster = useRoster(classId, c.roster);
   const names = roster.state === 'ok' ? roster.names : null;
   const [phone] = useState(() => deviceKind() === 'web_mobile');
@@ -230,7 +259,9 @@ function CaptureView({ uid, ticketId, ticket, classId, c }: { uid: string; ticke
   const slips = useTicketSlips(uid, ticketId);
   const list = slips.state === 'ready' ? slips.list : [];
   const ready = slips.state === 'ready';
-  const { cards, add, keep } = useCaptureQueue({ uid, ticketId, boxCount: ticket.questions.length, seatCount: c.seatCount, deviceId, slips: list });
+  const { cards, add, addSamples, keep } = useCaptureQueue({ uid, ticketId, boxCount: ticket.questions.length, seatCount: c.seatCount, deviceId, slips: list });
+  const samples = user?.isAnonymous === true && ticketId === DEMO_TICKET_ID;
+  const sampling = cards.some((card) => card.sample && (card.status === 'waiting' || card.status === 'processing'));
 
   function onFiles(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
@@ -280,6 +311,19 @@ function CaptureView({ uid, ticketId, ticket, classId, c }: { uid: string; ticke
         </div>
       )}
       <input ref={chooseInput} type="file" accept="image/*" multiple hidden onChange={onFiles} />
+
+      {samples && (
+        <div>
+          <div className="tz-actions">
+            <Button variant="secondary" onClick={() => addSamples(DEMO_PHOTOS)} disabled={!ready || sampling} aria-describedby={`${id}-sample`}>
+              {t('capture.sample')}
+            </Button>
+          </div>
+          <p className="tz-hint" id={`${id}-sample`}>
+            {t('capture.sampleHint')}
+          </p>
+        </div>
+      )}
 
       {cards.length > 0 && (
         <section className="tz-section" aria-labelledby={`${id}-photos`}>
@@ -342,6 +386,8 @@ function advice(t: Translate, reason: CaptureRejection, detail: string): string 
   return t(ADVICE[reason]);
 }
 
+const FAILED_TEXT = { fetch: 'capture.card.fetchError', process: 'capture.card.processError', save: 'capture.card.saveError' } as const;
+
 type Sync = 'local' | 'synced' | 'superseded';
 
 const SYNC_TEXT: Record<Sync, StringKey> = { local: 'capture.card.local', synced: 'capture.card.synced', superseded: 'capture.card.superseded' };
@@ -377,7 +423,7 @@ function CaptureCard({ card, slips, names, lang, onRetake, onKeep }: CardProps) 
       failed: { text: t('capture.card.rejected'), tone: ' tz-tag--error' },
     }[card.status];
     const message =
-      card.status === 'rejected' ? advice(t, card.reason, card.detail) : card.status === 'failed' ? t(card.what === 'save' ? 'capture.card.saveError' : 'capture.card.processError') : null;
+      card.status === 'rejected' ? advice(t, card.reason, card.detail) : card.status === 'failed' ? t(FAILED_TEXT[card.what]) : null;
     return (
       <article className={`tz-card tz-capture-card${message ? ' tz-capture-card--rejected' : ''}`}>
         <div className="tz-card__head">

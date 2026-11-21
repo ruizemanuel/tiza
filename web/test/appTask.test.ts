@@ -1,0 +1,127 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ModelCall, ModelResponse } from '../src/ai/modelClient';
+import { DEMO_LIMIT_DETAIL } from '../src/ai/modelClient';
+import { runTask } from '../src/ai/runTask';
+import { runTextTask } from '../src/ai/textTask';
+import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
+
+/*
+ * Una tarea de modelo desde una página (runWithAppClient) y el tope de la demo: con la cuenta anónima, cada llamada
+ * que puede llegar a la nube se cuenta antes de salir. El motor de lectura cuenta las suyas por su cuenta (con su
+ * almacén), así que acá no entra.
+ */
+const h = vi.hoisted(() => ({
+  generate: vi.fn(),
+  incrementUsage: vi.fn(),
+}));
+vi.mock('../src/ai/appClient', () => ({
+  appModelClient: async () => ({ initDeviceModel: async () => {}, generate: h.generate }),
+}));
+vi.mock('../src/data/repo', async () => ({
+  incrementUsage: h.incrementUsage,
+  localDay: (await import('../src/data/codec')).localDay,
+}));
+
+const { demoBudget, demoFailure, isDemoFailure, runWithAppClient } = await import('../src/ai/appTask');
+
+const INPUT = { topic: 'Fractions', grade: '5', language: 'en' as const, questionCount: 4 as const };
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+
+/** Un presupuesto que cuenta en memoria: la cuenta del día después de cada llamada. */
+function budget(limit: number, start = 0) {
+  let calls = start;
+  const count = vi.fn(async () => ++calls);
+  return { limit, count };
+}
+
+const onDeviceCall = { route: 'on_device', system: 's', userText: 'u', schema: {}, inputLanguages: ['en'] } as unknown as ModelCall;
+
+let warn: ReturnType<typeof vi.spyOn>;
+beforeEach(() => {
+  h.generate.mockReset();
+  h.generate.mockResolvedValue({ text: 'no es JSON', source: 'IN_CLOUD' } satisfies ModelResponse);
+  h.incrementUsage.mockReset();
+  warn?.mockRestore();
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+describe('runWithAppClient y el tope de la demo', () => {
+  it('sin presupuesto (con Google): la llamada sale sin contar', async () => {
+    const r = await runWithAppClient('x', null, (client) => runTask(client, 'generate_ticket', INPUT, { route: 'cloud', cloudModel: MODELS[0] }));
+    expect(h.generate).toHaveBeenCalledTimes(1);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.failure).toBe('bad_json');
+  });
+
+  it('con presupuesto: cada llamada que puede ir a la nube se cuenta antes de salir; las locales no', async () => {
+    const b = budget(80);
+    const order: string[] = [];
+    b.count.mockImplementation(async () => {
+      order.push('count');
+      return 1;
+    });
+    h.generate.mockImplementation(async (call: ModelCall) => {
+      order.push(`generate ${call.route}`);
+      return { text: 'no es JSON', source: call.route === 'on_device' ? 'ON_DEVICE' : 'IN_CLOUD' };
+    });
+    await runWithAppClient('x', b, async (client) => {
+      await client.generate(onDeviceCall);
+      return runTask(client, 'generate_ticket', INPUT, { route: 'cloud', cloudModel: MODELS[0] });
+    });
+    // `prefer_on_device` se cuenta aunque después responda el dispositivo: no se sabe antes.
+    const message = { language: 'en' as const, topic: 'Fractions', submitted: 10, total: 12, groups: [{ label: 'Ready', size: 10 }] };
+    await runWithAppClient('x', b, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
+    expect(order).toEqual(['generate on_device', 'count', 'generate cloud', 'count', 'generate prefer_on_device']);
+  });
+
+  it('pasado el tope: la llamada no sale, falla con model_error y DEMO_LIMIT_DETAIL, y el resto de la tarea no vuelve a contar', async () => {
+    const b = budget(80, 80);
+    const r = await runWithAppClient('x', b, (client) => runTextTask(client, 'generate_ticket', INPUT, MODELS, []));
+    expect(h.generate).not.toHaveBeenCalled();
+    expect(b.count).toHaveBeenCalledTimes(1);
+    expect(r).toMatchObject({ ok: false, failure: 'model_error', detail: DEMO_LIMIT_DETAIL, tried: MODELS });
+    expect(!r.ok && demoFailure(r)).toBe('demo_limit');
+  });
+
+  it('justo en el tope todavía sale', async () => {
+    const b = budget(80, 79);
+    await runWithAppClient('x', b, (client) => runTask(client, 'generate_ticket', INPUT, { route: 'cloud', cloudModel: MODELS[0] }));
+    expect(h.generate).toHaveBeenCalledTimes(1);
+  });
+
+  it('si no se puede contar (sin conexión): la llamada no sale y la falla dice que hace falta conexión', async () => {
+    const b = budget(80);
+    b.count.mockRejectedValue(new Error('Failed to get document because the client is offline.'));
+    const r = await runWithAppClient('x', b, (client) => runTextTask(client, 'generate_ticket', INPUT, MODELS, []));
+    expect(h.generate).not.toHaveBeenCalled();
+    expect(b.count).toHaveBeenCalledTimes(1);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && demoFailure(r)).toBe('demo_offline');
+  });
+
+  it('demoFailure no confunde otras fallas', () => {
+    expect(demoFailure({ ok: false, failure: 'model_error', detail: '[429] GenerateRequestsPerDayPerProjectPerModel-FreeTier', ms: 0 })).toBeNull();
+    expect(demoFailure({ ok: false, failure: 'bad_json', detail: DEMO_LIMIT_DETAIL, ms: 0 })).toBeNull();
+    expect(isDemoFailure('demo_limit')).toBe(true);
+    expect(isDemoFailure('demo_offline')).toBe(true);
+    expect(isDemoFailure('model_error')).toBe(false);
+  });
+});
+
+describe('demoBudget', () => {
+  it('solo la cuenta anónima tiene tope: el de Remote Config, contado en el día local con incrementUsage', async () => {
+    expect(demoBudget(null, CONFIG_DEFAULTS)).toBeNull();
+    expect(demoBudget({ uid: 'g1', isAnonymous: false, displayName: 'Ema' }, CONFIG_DEFAULTS)).toBeNull();
+    const b = demoBudget({ uid: 'anon', isAnonymous: true, displayName: null }, { ...CONFIG_DEFAULTS, demoDailyCallLimit: 12 });
+    expect(b?.limit).toBe(12);
+    h.incrementUsage.mockResolvedValue(5);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 21, 23, 30));
+    try {
+      expect(await b!.count()).toBe(5);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(h.incrementUsage).toHaveBeenCalledWith('anon', '2026-11-21');
+  });
+});

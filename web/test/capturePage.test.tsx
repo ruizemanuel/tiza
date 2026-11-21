@@ -9,6 +9,7 @@ import { memoryKeyStore } from '../src/crypto/keyStore';
 import type { KeyStore } from '../src/crypto/keyStore';
 import type { SlipEntry } from '../src/data/repo';
 import type { ClassDoc, SlipDoc, TicketDoc } from '../src/data/schema';
+import { DEMO_PHOTOS } from '../src/demo/demoAssets';
 import { I18nProvider } from '../src/i18n/i18n';
 
 /*
@@ -24,9 +25,10 @@ const h = vi.hoisted(() => ({
   kind: 'web_desktop' as 'web_desktop' | 'web_mobile',
   captureSlip: vi.fn(),
   putCapture: vi.fn(),
+  user: { uid: 'u1', isAnonymous: false, displayName: null },
 }));
 
-vi.mock('../src/app/session', () => ({ useSession: () => ({ user: { uid: 'u1', isAnonymous: false, displayName: null }, deviceId: 'device-1' }) }));
+vi.mock('../src/app/session', () => ({ useSession: () => ({ user: h.user, deviceId: 'device-1' }) }));
 vi.mock('../src/data/device', () => ({ deviceKind: () => h.kind }));
 vi.mock('../src/capture/captureSlip', () => ({ captureSlip: h.captureSlip }));
 vi.mock('../src/data/repo', () => ({
@@ -128,11 +130,11 @@ async function storeWith(key: Uint8Array | null): Promise<KeyStore> {
   return store;
 }
 
-function start(store: KeyStore, lang: 'en' | 'es' = 'en') {
+function start(store: KeyStore, lang: 'en' | 'es' = 'en', ticketId = TICKET_ID) {
   return render(
     <I18nProvider lang={lang} onLangChange={() => {}}>
       <ClassKeysContext value={classKeys(store)}>
-        <MemoryRouter initialEntries={[`/ticket/${TICKET_ID}/capture`]}>
+        <MemoryRouter initialEntries={[`/ticket/${ticketId}/capture`]}>
           <Routes>
             <Route path="/ticket/:ticketId/capture" element={<Capture />} />
           </Routes>
@@ -155,6 +157,7 @@ async function choose(...files: File[]) {
 let objectUrls = 0;
 
 beforeEach(async () => {
+  h.user = { uid: 'u1', isAnonymous: false, displayName: null };
   h.ticket = ticket();
   h.classes = [{ id: CLASS_ID, doc: await classDoc() }];
   h.slips = [];
@@ -169,6 +172,7 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('página de captura', () => {
@@ -368,6 +372,68 @@ describe('página de captura', () => {
     await waitFor(() => expect(cardText(0)).toContain('This slip could not be saved. Try again.'));
     expect(cardText(1)).toContain('This photo could not be processed. Try again.');
     expect(screen.getByText('0 of 4 handed in.')).toBeTruthy();
+  });
+
+  it('"Use sample photos" solo en la demo y con el ticket de la demo', async () => {
+    start(memoryKeyStore(), 'en', 'DEM00001');
+    await screen.findByText('0 of 4 handed in.');
+    expect(screen.queryByRole('button', { name: 'Use sample photos' })).toBeNull();
+    cleanup();
+    h.user = { uid: 'anon', isAnonymous: true, displayName: null };
+    start(memoryKeyStore());
+    await screen.findByText('0 of 4 handed in.');
+    expect(screen.queryByRole('button', { name: 'Use sample photos' })).toBeNull();
+    cleanup();
+    start(memoryKeyStore(), 'en', 'DEM00001');
+    expect(await screen.findByRole('button', { name: 'Use sample photos' })).toBeTruthy();
+  });
+
+  it('"Use sample photos" baja las 12 fotos de a una, cada una en su turno, y las captura con sample: true', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    h.user = { uid: 'anon', isAnonymous: true, displayName: null };
+    const fetched: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        fetched.push(url);
+        // La 4 no está en Hosting (la app contesta su página), y la 5 no llega.
+        if (url.endsWith('-4.jpg')) return { ok: true, status: 200, blob: async () => new Blob(['<html>'], { type: 'text/html' }) };
+        if (url.endsWith('-5.jpg')) return { ok: false, status: 404, blob: async () => new Blob([]) };
+        return { ok: true, status: 200, blob: async () => new Blob(['jpg'], { type: 'image/jpeg' }) };
+      }),
+    );
+    const first = deferred<CaptureResult>();
+    h.captureSlip.mockReturnValueOnce(first.promise).mockResolvedValue(rejected('no_qr'));
+    start(memoryKeyStore(), 'en', 'DEM00001');
+    const button = await screen.findByRole('button', { name: 'Use sample photos' });
+    await act(async () => fireEvent.click(button));
+    // Una sola foto bajada mientras la primera se procesa; el botón espera.
+    expect(fetched).toEqual(['/demo/photos/iphone16-1.jpg']);
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(cards()).toHaveLength(12);
+
+    await act(async () => first.resolve(captured(1, 'new-1', 50, { sample: true })));
+    await waitFor(() => expect(fetched).toHaveLength(12));
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    expect(fetched).toEqual(DEMO_PHOTOS);
+    // Diez llegaron a captureSlip, cada una como un archivo de imagen y con sample: true.
+    expect(h.captureSlip).toHaveBeenCalledTimes(10);
+    for (const [file, ctx] of h.captureSlip.mock.calls as [File, CaptureContext][]) {
+      expect(file).toBeInstanceOf(File);
+      expect(file.type).toBe('image/jpeg');
+      expect(ctx.sample).toBe(true);
+    }
+    expect((h.captureSlip.mock.calls[0][0] as File).name).toBe('iphone16-1.jpg');
+    expect(h.putCapture).toHaveBeenCalledTimes(1);
+    // La más nueva arriba: la foto 4 es la novena tarjeta, la 5 la octava.
+    expect(cardText(8)).toContain('This sample photo could not be downloaded. Try again.');
+    expect(cardText(7)).toContain('This sample photo could not be downloaded. Try again.');
+    expect(cardText(0)).toContain('Both QR codes have to be visible');
+
+    // Una foto elegida después sigue con sample: false.
+    await choose(photo('mine.jpg'));
+    await waitFor(() => expect(h.captureSlip).toHaveBeenCalledTimes(11));
+    expect((h.captureSlip.mock.calls[10][1] as CaptureContext).sample).toBe(false);
   });
 
   it('al salir, revoca las URLs de los recortes', async () => {

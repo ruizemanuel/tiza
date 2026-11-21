@@ -23,6 +23,11 @@ const h = vi.hoisted(() => ({
   ticketIds: [] as string[],
   heartbeats: [] as string[],
   nextGoogleUser: null as TizaUser | null,
+  demoSignIns: 0,
+  signOuts: 0,
+  seeded: [] as string[],
+  seedFails: false,
+  retention: [] as unknown[][],
 }));
 
 vi.mock('../src/firebase', () => ({ getTizaApp: () => ({}) }));
@@ -33,8 +38,35 @@ vi.mock('../src/data/auth', () => ({
     return () => {};
   },
   signInWithGoogle: async () => h.userCb?.(h.nextGoogleUser),
-  signInForDemo: async () => h.userCb?.({ uid: 'anon', isAnonymous: true, displayName: null }),
-  signOutUser: async () => h.userCb?.(null),
+  signInForDemo: async () => {
+    h.demoSignIns++;
+    h.userCb?.({ uid: 'anon', isAnonymous: true, displayName: null });
+    return 'anon';
+  },
+  signOutUser: async () => {
+    h.signOuts++;
+    h.userCb?.(null);
+  },
+}));
+// Sembrar la demo lo prueba seedDemo.test.ts: acá solo se anota para qué cuenta se sembró.
+vi.mock('../src/demo/seedDemo', () => ({
+  ensureDemoSeeded: async (uid: string) => {
+    if (h.seedFails) throw new Error('sin red');
+    h.seeded.push(uid);
+    return { classId: 'demo', ticketId: 'DEM00001' };
+  },
+}));
+// El motor de la demo busca la lectura grabada: acá no hay servidor que la sirva.
+vi.mock('../src/demo/demoAssets', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/demo/demoAssets')>()),
+  loadRecordedReadings: async () => null,
+}));
+// La retención la prueba retention.test.ts: acá, cuándo la pide el marco.
+vi.mock('../src/data/retention', () => ({
+  runRetention: async (...args: unknown[]) => {
+    h.retention.push(args);
+    return 0;
+  },
 }));
 vi.mock('../src/data/remoteConfig', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/data/remoteConfig')>()),
@@ -147,6 +179,11 @@ beforeEach(() => {
   h.ticketCbs.clear();
   h.ticketIds = [];
   h.heartbeats = [];
+  h.demoSignIns = 0;
+  h.signOuts = 0;
+  h.seeded = [];
+  h.seedFails = false;
+  h.retention = [];
   setNavigator('language', 'en-US');
   setNavigator('onLine', true);
 });
@@ -165,8 +202,9 @@ describe('sesión: ajustes', () => {
   });
 
   it('la preferencia de imágenes de una cuenta no pasa a la siguiente en la misma pestaña', async () => {
-    start('/signin');
-    await act(async () => fireEvent.click(screen.getByText('Try the demo')));
+    start('/demo');
+    await act(async () => fireEvent.click(screen.getByText('Try Tiza without an account')));
+    await waitFor(() => expect(where()).toBe('/ticket/DEM00001/capture'));
     act(() => {
       fireEvent.click(screen.getByText('Settings'));
     });
@@ -227,6 +265,40 @@ describe('sesión: ajustes', () => {
   });
 });
 
+describe('marco: retención', () => {
+  it('corre una vez por usuario y carga de la página, con los días y la política de la configuración', async () => {
+    h.firstUser = { uid: 'ret-1', isAnonymous: false, displayName: null };
+    start('/');
+    await waitFor(() => expect(h.retention).toHaveLength(1));
+    const [uid, now, opts] = h.retention[0];
+    expect([uid, typeof now, opts]).toEqual(['ret-1', 'number', { retentionDays: 7, policy: { arbiterAutoAccept: false } }]);
+    cleanup();
+    start('/settings');
+    await act(async () => {});
+    expect(h.retention).toHaveLength(1);
+    // Otra cuenta en la misma carga: también.
+    act(() => h.userCb?.({ uid: 'ret-2', isAnonymous: true, displayName: null }));
+    await waitFor(() => expect(h.retention.map(([u]) => u)).toEqual(['ret-1', 'ret-2']));
+  });
+
+  it('sin usuario no corre; sin conexión espera a que vuelva', async () => {
+    start('/signin');
+    await act(async () => {});
+    expect(h.retention).toEqual([]);
+    cleanup();
+    setNavigator('onLine', false);
+    h.firstUser = { uid: 'ret-3', isAnonymous: false, displayName: null };
+    start('/');
+    await act(async () => {});
+    expect(h.retention).toEqual([]);
+    setNavigator('onLine', true);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() => expect(h.retention.map(([u]) => u)).toEqual(['ret-3']));
+  });
+});
+
 describe('rutas', () => {
   it('sin usuario, una ruta del producto va a /signin; /lab y /demo no piden ingreso', () => {
     start('/settings');
@@ -240,13 +312,57 @@ describe('rutas', () => {
     expect(screen.getByRole('heading', { name: 'Demo' })).toBeTruthy();
   });
 
-  it('"Probar la demo" entra con la cuenta anónima y va a /demo; el latido arranca sin lectura local', async () => {
+  it('"Probar la demo" solo lleva a /demo; ahí un botón entra con la cuenta anónima, siembra y abre la captura del ticket de la demo', async () => {
     start('/signin');
-    await act(async () => fireEvent.click(screen.getByText('Try the demo')));
+    fireEvent.click(screen.getByText('Try the demo'));
     expect(where()).toBe('/demo');
+    expect(h.demoSignIns).toBe(0);
+    expect(screen.getByText(/A sample class of 14 students with fictional names/)).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Tiza without an account' })));
+    await waitFor(() => expect(where()).toBe('/ticket/DEM00001/capture'));
+    expect(h.demoSignIns).toBe(1);
+    expect(h.seeded).toEqual(['anon']);
     // Sin la marca de lectura local, la capacidad se conoce enseguida: no disponible.
     await waitFor(() => expect(h.heartbeats).toContain('anon:false'));
     expect(h.heartbeats).not.toContain('anon:true');
+  });
+
+  it('/demo con la cuenta anónima ya abierta sigue con ella, sin otro ingreso', async () => {
+    h.firstUser = { uid: 'anon-2', isAnonymous: true, displayName: null };
+    start('/demo');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Continue the demo' })));
+    await waitFor(() => expect(where()).toBe('/ticket/DEM00001/capture'));
+    expect(h.demoSignIns).toBe(0);
+    expect(h.seeded).toEqual(['anon-2']);
+  });
+
+  it('/demo con Google: lo dice, sale de la cuenta y siembra solo en la de invitado', async () => {
+    h.firstUser = { uid: 'g1', isAnonymous: false, displayName: 'Ema Ruiz' };
+    start('/demo');
+    expect(screen.getByText(/The demo runs in a separate guest session/)).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign out and start the demo' })));
+    await waitFor(() => expect(where()).toBe('/ticket/DEM00001/capture'));
+    expect([h.signOuts, h.demoSignIns]).toEqual([1, 1]);
+    expect(h.seeded).toEqual(['anon']);
+  });
+
+  it('/demo sin conexión o si falla la siembra: un aviso en llano y el detalle en la consola', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    setNavigator('onLine', false);
+    start('/demo');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Tiza without an account' })));
+    expect(screen.getByRole('alert').textContent).toBe('The demo needs a connection to start.');
+    expect(h.demoSignIns).toBe(0);
+    setNavigator('onLine', true);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    h.seedFails = true;
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Tiza without an account' })));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('The sample class could not be prepared. Try again.'));
+    expect(where()).toBe('/demo');
+    expect(String(consoleError.mock.calls.at(-1)?.[0])).toContain('No se pudo preparar el curso de la demo');
+    consoleError.mockRestore();
   });
 
   it('pestañas del ticket: un borrador muestra solo edit, uno aprobado todas; revisar se carga al abrirla', async () => {
@@ -276,6 +392,18 @@ describe('rutas', () => {
 });
 
 describe('marco: avisos', () => {
+  it('el aviso de la demo, en toda la app, solo con la cuenta anónima', () => {
+    h.firstUser = { uid: 'anon-3', isAnonymous: true, displayName: null };
+    start('/');
+    const banner = screen.getByText(/^Demo: a sample class with fictional names/);
+    expect(banner.textContent).toContain('when your daily limit or the shared daily quota runs out');
+    expect(banner.textContent).toContain("labelled 'Recorded reading'. You can also create a new ticket.");
+    cleanup();
+    h.firstUser = { uid: 'g2', isAnonymous: false, displayName: null };
+    start('/');
+    expect(screen.queryByText(/^Demo: a sample class/)).toBeNull();
+  });
+
   it('imágenes en la nube apagadas para todo el proyecto', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');

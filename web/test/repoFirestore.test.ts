@@ -8,6 +8,7 @@ import {
   createClass,
   renewClaim,
   saveSettings,
+  scheduleImagesDeletion,
   setImagesDeleteAfter,
   subscribeWriteErrors,
   type WriteError,
@@ -251,6 +252,57 @@ describe('setImagesDeleteAfter: espera las escrituras pendientes, sin colgarse',
     cacheHas(images('c2'));
     sdk.runTransaction.mockRejectedValue(firestoreError('unavailable'));
     expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(false);
+  });
+});
+
+describe('scheduleImagesDeletion: fija la fecha solo si falta, como setImagesDeleteAfter', () => {
+  const images = (captureId: string, deleteAfter: number | null = null): Data => ({ ticketId: 'TICKET01', seat: 3, captureId, deleteAfter });
+
+  it('sin fecha y de la captura pedida: la fija', async () => {
+    cacheHas(images('c2'));
+    const tx = serverHas(images('c2'));
+    expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('scheduled');
+    expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slipImages/TICKET01-3' }), { deleteAfter: 5000 });
+  });
+
+  it('con una fecha ya fijada (otro equipo): no la corre', async () => {
+    cacheHas(images('c2', 9000));
+    const tx = serverHas(images('c2', 9000));
+    expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('already_scheduled');
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+
+  it('sin imágenes, o de otra captura: no escribe', async () => {
+    cacheHas('missing');
+    const none = serverHas(null);
+    expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('missing');
+    expect(none.update).not.toHaveBeenCalled();
+    cacheHas(images('c3'));
+    const other = serverHas(images('c3'));
+    expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('other_capture');
+    expect(other.update).not.toHaveBeenCalled();
+  });
+
+  it('sin conexión, con la captura pendiente que no llega, o con unavailable: not_now', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('not_now');
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    cacheHas(images('c2'), true);
+    sdk.waitForPendingWrites.mockRejectedValue(new Error('cambió el usuario'));
+    expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('not_now');
+    expect(sdk.runTransaction).not.toHaveBeenCalled();
+    cacheHas(images('c2'));
+    sdk.runTransaction.mockRejectedValue(firestoreError('unavailable'));
+    expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('not_now');
+  });
+
+  it('con la captura pendiente en la caché: espera que llegue y después fija la fecha', async () => {
+    cacheHas(images('c2'), true);
+    sdk.waitForPendingWrites.mockResolvedValue(undefined);
+    serverHas(images('c2'));
+    expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('scheduled');
+    expect(sdk.waitForPendingWrites).toHaveBeenCalled();
   });
 });
 

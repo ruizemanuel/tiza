@@ -1,23 +1,48 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
+import type { TizaConfig } from '../data/remoteConfig';
 import { subscribeWriteErrors } from '../data/repo';
 import { useT } from '../i18n/i18n';
 import { Banner } from './components/ui';
 import { ReadingContext, useEngine } from './reading/useEngine';
 import { useSession } from './session';
 
+/** Los usuarios con los que ya corrió la retención en esta carga de la página. */
+const retained = new Set<string>();
+
+/**
+ * La retención de imágenes (spec §8), una vez por usuario y carga de la página, al conocerse el usuario y con conexión
+ * (sin ella no haría nada): con los días y la política de la configuración de ese momento. El código se carga aparte;
+ * una falla va solo a la consola.
+ */
+function useRetention(uid: string | null, online: boolean, config: TizaConfig): void {
+  const latest = useRef(config);
+  useEffect(() => {
+    latest.current = config;
+  });
+  useEffect(() => {
+    if (!uid || !online || retained.has(uid)) return;
+    retained.add(uid);
+    const { retentionDays, arbiterAutoAccept } = latest.current;
+    import('../data/retention')
+      .then(({ runRetention }) => runRetention(uid, Date.now(), { retentionDays, policy: { arbiterAutoAccept } }))
+      .catch((error: unknown) => console.error('La retención de imágenes falló', error));
+  }, [uid, online]);
+}
+
 /**
  * El marco de toda página del producto: la barra con la marca y la navegación, los avisos de todo el proyecto (sin
- * conexión, imágenes en la nube apagadas, un cambio que el servidor rechazó) y el contenido. Con un usuario, arranca la
- * lectura de este equipo (useEngine: la capacidad local, el latido y el motor, en una sola pestaña por navegador) y la
- * ofrece a las páginas en ReadingContext.
+ * conexión, imágenes en la nube apagadas, un cambio que el servidor rechazó, la demo mientras el usuario es anónimo)
+ * y el contenido. Con un usuario, arranca la lectura de este equipo (useEngine: la capacidad local, el latido y el
+ * motor, en una sola pestaña por navegador) y la ofrece a las páginas en ReadingContext, y corre la retención.
  */
 export function Shell({ children }: { children: ReactNode }) {
   const t = useT();
   const { user, config, online } = useSession();
   const [writeFailed, setWriteFailed] = useState(false);
   const reading = useEngine();
+  useRetention(user?.uid ?? null, online, config);
 
   useEffect(
     () =>
@@ -56,6 +81,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <div className="tz-notices">
+        {user?.isAnonymous && <Banner tone="info">{t('shell.demo')}</Banner>}
         {!online && <Banner tone="info">{t('shell.offline')}</Banner>}
         {!config.cloudImagesEnabled && <Banner tone="warning">{t('shell.cloudImagesOff')}</Banner>}
         {writeFailed && (

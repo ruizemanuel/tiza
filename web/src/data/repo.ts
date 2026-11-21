@@ -27,15 +27,16 @@ import { NeedsConnectionError, cachedSnapshot, isOffline, isUnavailable, localWr
  *   no ven lo que este equipo escribió y el servidor todavía no confirmó (una captura recién hecha, un ticket recién
  *   guardado). Regla: antes de una transacción, mirar la caché local. Los reclamos devuelven `offline` si la caché ya
  *   muestra la captura pedida y el servidor muestra otra o ninguna; otras escrituras pendientes de la tira (un
- *   saveAttempts sin confirmar) no impiden reclamar ni renovar. `addMisconception` y `setImagesDeleteAfter` esperan a
- *   que lleguen las escrituras pendientes de su documento, con un tope, y sin conexión fallan enseguida con el
- *   resultado que documenta cada una. `deleteExpiredImages` saltea las imágenes con escrituras pendientes.
- *   `incrementUsage` no lo necesita: `meta/usage` solo se escribe por transacción.
- * - Consultas: filtran por un solo campo, sin orderBy (alcanzan los índices automáticos), y se ordenan acá.
+ *   saveAttempts sin confirmar) no impiden reclamar ni renovar. `addMisconception`, `setImagesDeleteAfter` y
+ *   `scheduleImagesDeletion` esperan a que lleguen las escrituras pendientes de su documento, con un tope, y sin
+ *   conexión fallan enseguida con el resultado que documenta cada una. `deleteExpiredImages` saltea las imágenes con
+ *   escrituras pendientes. `incrementUsage` no lo necesita: `meta/usage` solo se escribe por transacción.
+ * - Consultas: filtran por un solo campo, sin orderBy (alcanzan los índices automáticos), y se ordenan acá. Las
+ *   lecturas de una vez (get*) traen lo del servidor o, sin conexión, lo de la caché, y fallan si no está ahí.
  * - Cada subscribe* devuelve la función para cancelar. Sus errores van a console.error y a `onError`, si se pasa.
  */
 
-export { MAX_MISCONCEPTIONS, SLIP_IMAGES_MAX_BYTES, captureDocs, classFromData, classToData, fromBytes, nextUsage } from './codec';
+export { MAX_MISCONCEPTIONS, SLIP_IMAGES_MAX_BYTES, captureDocs, classFromData, classToData, fromBytes, localDay, nextUsage } from './codec';
 export { noteFromData, noteToData, slipImagesByteSize, slipImagesFromData, slipImagesToData, toBytes, withNewMisconception } from './codec';
 export type { CaptureImages, CaptureSlip } from './codec';
 export { NeedsConnectionError, PENDING_WRITES_TIMEOUT_MS, subscribeWriteErrors } from './writes';
@@ -124,6 +125,12 @@ export function subscribeClasses(uid: string, cb: (classes: Entry<ClassDoc>[]) =
   return onSnapshot(userCollection(uid, 'classes'), (snap) => cb(entries(snap, classFromData).sort(newestFirst)), reportTo('subscribeClasses', onError));
 }
 
+/** El curso, una vez; null si no existe. */
+export async function getClass(uid: string, classId: string): Promise<ClassDoc | null> {
+  const snap = await getDoc(userDoc(uid, 'classes', classId));
+  return snap.exists() ? classFromData(snap.data()) : null;
+}
+
 export async function updateClassRoster(uid: string, classId: string, roster: Uint8Array | null): Promise<void> {
   const ref = userDoc(uid, 'classes', classId);
   await writtenLocally(updateDoc(ref, { roster: roster ? toBytes(roster) : null }), ref, 'updateClassRoster');
@@ -146,6 +153,12 @@ export function subscribeTickets(uid: string, classId: string, cb: (tickets: Ent
 
 export function subscribeTicket(uid: string, ticketId: string, cb: (ticket: TicketDoc | null) => void, onError?: OnError): () => void {
   return subscribeDoc(userDoc(uid, 'tickets', ticketId), asIs<TicketDoc>, cb, 'subscribeTicket', onError);
+}
+
+/** El ticket, una vez; null si no existe. */
+export async function getTicket(uid: string, ticketId: string): Promise<TicketDoc | null> {
+  const snap = await getDoc(userDoc(uid, 'tickets', ticketId));
+  return snap.exists() ? (snap.data() as TicketDoc) : null;
 }
 
 export async function approveTicket(uid: string, ticketId: string, now: number = Date.now()): Promise<void> {
@@ -216,6 +229,17 @@ export function subscribeSlips(uid: string, ticketId: string, cb: (slips: SlipEn
   );
 }
 
+/** Las tiras del ticket, una vez, por número de lista. */
+export async function getSlips(uid: string, ticketId: string): Promise<Entry<SlipDoc>[]> {
+  const snap = await getDocs(query(userCollection(uid, 'slips'), where('ticketId', '==', ticketId)));
+  return entries(snap, asIs<SlipDoc>).sort(bySeat);
+}
+
+/** Todas las tiras del usuario, una vez, por id: solo los metadatos (las imágenes van en otro documento). */
+export async function getAllSlips(uid: string): Promise<Entry<SlipDoc>[]> {
+  return entries(await getDocs(userCollection(uid, 'slips')), asIs<SlipDoc>).sort(byId);
+}
+
 /** Las imágenes de la tira, del servidor o, sin conexión, de la caché; null si no existen o están rotas. */
 export async function getSlipImages(uid: string, slipId: string): Promise<SlipImagesDoc | null> {
   const snap = await getDoc(userDoc(uid, 'slipImages', slipId));
@@ -242,30 +266,44 @@ function firstAt(batch: ReadingBatchDoc): number {
 }
 
 /**
- * Los lotes de lecturas del ticket, de todas las capturas, ordenados por su lectura más temprana. `dropped` cuenta
- * las lecturas descartadas por parseReadingBatch; un lote mal formado entero cuenta como una.
+ * Los lotes de la consulta, ordenados por su lectura más temprana. `dropped` cuenta las lecturas descartadas por
+ * parseReadingBatch; un lote mal formado entero cuenta como una.
  */
+function readingBatches(snap: QuerySnapshot): { batches: ReadingBatchDoc[]; dropped: number } {
+  let dropped = 0;
+  const kept: { id: string; batch: ReadingBatchDoc; at: number }[] = [];
+  for (const d of snap.docs) {
+    const parsed = parseReadingBatch(d.data());
+    if (!parsed) {
+      dropped++;
+      continue;
+    }
+    dropped += parsed.dropped;
+    kept.push({ id: d.id, batch: parsed.batch, at: firstAt(parsed.batch) });
+  }
+  kept.sort((a, b) => (a.at === b.at ? byId(a, b) : a.at < b.at ? -1 : 1));
+  return { batches: kept.map((k) => k.batch), dropped };
+}
+
+function ticketReadings(uid: string, ticketId: string) {
+  return query(userCollection(uid, 'readings'), where('ticketId', '==', ticketId));
+}
+
+/** Los lotes de lecturas del ticket, de todas las capturas, como los arma readingBatches. */
 export function subscribeReadings(uid: string, ticketId: string, cb: (batches: ReadingBatchDoc[], dropped: number) => void, onError?: OnError): () => void {
-  const q = query(userCollection(uid, 'readings'), where('ticketId', '==', ticketId));
   return onSnapshot(
-    q,
+    ticketReadings(uid, ticketId),
     (snap) => {
-      let dropped = 0;
-      const kept: { id: string; batch: ReadingBatchDoc; at: number }[] = [];
-      for (const d of snap.docs) {
-        const parsed = parseReadingBatch(d.data());
-        if (!parsed) {
-          dropped++;
-          continue;
-        }
-        dropped += parsed.dropped;
-        kept.push({ id: d.id, batch: parsed.batch, at: firstAt(parsed.batch) });
-      }
-      kept.sort((a, b) => (a.at === b.at ? byId(a, b) : a.at < b.at ? -1 : 1));
-      cb(kept.map((k) => k.batch), dropped);
+      const { batches, dropped } = readingBatches(snap);
+      cb(batches, dropped);
     },
     reportTo('subscribeReadings', onError),
   );
+}
+
+/** Los lotes de lecturas del ticket, una vez, en el mismo orden que subscribeReadings. */
+export async function getReadings(uid: string, ticketId: string): Promise<ReadingBatchDoc[]> {
+  return readingBatches(await getDocs(ticketReadings(uid, ticketId))).batches;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -464,6 +502,37 @@ export async function setImagesDeleteAfter(uid: string, slipId: string, captureI
     });
   } catch (error) {
     if (isUnavailable(error)) return false;
+    throw error;
+  }
+}
+
+/**
+ * Lo que hizo scheduleImagesDeletion. `scheduled`: fijó la fecha. `already_scheduled`: ya tenía una (de este equipo o
+ * de otro) y no la tocó. `missing`: las imágenes ya no están. `other_capture`: son de otra captura. `not_now`: sin
+ * conexión, o el servidor no respondió a tiempo; no escribió nada y hay que volver a intentar más tarde.
+ */
+export type ScheduleResult = 'scheduled' | 'already_scheduled' | 'missing' | 'other_capture' | 'not_now';
+
+/**
+ * Fija la fecha desde la que se pueden borrar las imágenes de la tira en `when`, solo si son de la captura `captureId`
+ * y todavía no tienen una: nunca corre una fecha que ya fijó otro equipo. Espera las escrituras pendientes del
+ * documento y se porta sin conexión como setImagesDeleteAfter. La transacción baja el documento entero (hasta 1 MiB):
+ * quien la llama recuerda lo ya resuelto para no volver a pedirlo.
+ */
+export async function scheduleImagesDeletion(uid: string, slipId: string, captureId: string, when: number): Promise<ScheduleResult> {
+  const ref = userDoc(uid, 'slipImages', slipId);
+  if (!(await localWritesReachedServer(ref))) return 'not_now';
+  try {
+    return await runTransaction<ScheduleResult>(getTizaDb(), async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return 'missing';
+      if (snap.get('captureId') !== captureId) return 'other_capture';
+      if (typeof snap.get('deleteAfter') === 'number') return 'already_scheduled';
+      tx.update(ref, { deleteAfter: when });
+      return 'scheduled';
+    });
+  } catch (error) {
+    if (isUnavailable(error)) return 'not_now';
     throw error;
   }
 }

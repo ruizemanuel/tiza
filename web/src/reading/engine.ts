@@ -1,5 +1,6 @@
 import { attemptKey, chooseRecipe, imagesToCloud, recordAttempt } from '@tiza/shared';
 import type { AttemptLog, PlannedCall, RecipeDecision, Reading, RoutingInput } from '@tiza/shared';
+import { DEMO_LIMIT_DETAIL, isDailyQuotaError } from '../ai/modelClient';
 import type { ModelClient } from '../ai/modelClient';
 import { arbitrateBox, readPerBox, readView } from '../ai/readSlip';
 import type { RoleRun, SlipToRead } from '../ai/readSlip';
@@ -50,13 +51,8 @@ export interface EngineDeps {
   onLocalSuccess(): void; // una llamada local que agregó lecturas: la sesión reinicia su cuenta de fallas seguidas
 }
 
-/** El `detail` de una llamada que no salió porque la demo llegó a su tope diario. `isDailyQuotaError` lo reconoce. */
-export const DEMO_LIMIT_DETAIL = 'tiza demo daily limit (429 PerDay)';
-
-/** Si una falla es la cuota diaria: el error de la nube (o DEMO_LIMIT_DETAIL) contiene "429" y "PerDay". */
-export function isDailyQuotaError(detail: string): boolean {
-  return detail.includes('429') && detail.includes('PerDay');
-}
+// Viven en ai/modelClient (sin dependencias) para que las páginas las usen sin cargar el motor.
+export { DEMO_LIMIT_DETAIL, isDailyQuotaError };
 
 type BoxReading = Reading & { box: number };
 type Outcome = { ok: true; readings: BoxReading[] } | { ok: false; failure: string; detail: string };

@@ -7,6 +7,7 @@ import { ClassKeysContext, classKeys } from '../src/app/classes/roster';
 import { generateClassKey, sealRoster } from '../src/crypto/envelope';
 import { memoryKeyStore } from '../src/crypto/keyStore';
 import type { KeyStore } from '../src/crypto/keyStore';
+import type { ModelClient } from '../src/ai/modelClient';
 import type { ClassDoc, TicketDoc } from '../src/data/schema';
 import { I18nProvider } from '../src/i18n/i18n';
 
@@ -21,10 +22,12 @@ const h = vi.hoisted(() => ({
   ticketCb: null as null | ((ticket: unknown) => void),
   saveTicket: vi.fn(),
   runTextTask: vi.fn(),
+  user: { uid: 'u1', isAnonymous: false, displayName: null },
+  usage: [] as [string, string][],
 }));
 
 vi.mock('../src/app/session', () => ({
-  useSession: () => ({ user: { uid: 'u1', isAnonymous: false, displayName: null }, config: { textModels: ['model-a', 'model-b'] }, online: h.online }),
+  useSession: () => ({ user: h.user, config: { textModels: ['model-a', 'model-b'], demoDailyCallLimit: 80 }, online: h.online }),
 }));
 vi.mock('../src/data/repo', () => ({
   subscribeClasses: (_uid: string, cb: (classes: unknown[]) => void) => {
@@ -39,6 +42,12 @@ vi.mock('../src/data/repo', () => ({
     };
   },
   saveTicket: (...args: unknown[]) => h.saveTicket(...args),
+  // El uso de la demo: esta cuenta ya hizo 80 llamadas hoy.
+  incrementUsage: async (uid: string, day: string) => {
+    h.usage.push([uid, day]);
+    return 81;
+  },
+  localDay: () => '2026-11-21',
 }));
 vi.mock('../src/ai/textTask', () => ({ runTextTask: (...args: unknown[]) => h.runTextTask(...args) }));
 vi.mock('../src/ai/firebaseModelClient', () => ({ createFirebaseModelClient: () => ({ fake: true }) }));
@@ -102,6 +111,8 @@ const OUTPUT: GenerateTicketOutput = {
 
 beforeEach(() => {
   h.online = true;
+  h.user = { uid: 'u1', isAnonymous: false, displayName: null };
+  h.usage = [];
   h.classes = [];
   h.ticket = null;
   h.ticketCb = null;
@@ -216,6 +227,27 @@ describe('nuevo ticket', () => {
     expect(screen.getByRole('alert').textContent).toContain('contains the name of a student of this class, so nothing was sent');
     expect(button('Try again')).toBeTruthy();
     expect(button('Start blank')).toBeTruthy();
+    expect(h.saveTicket).not.toHaveBeenCalled();
+  });
+
+  it('en la demo, pasado el tope diario, la llamada no sale y la página lo dice', async () => {
+    h.user = { uid: 'anon', isAnonymous: true, displayName: null };
+    h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
+    // Como runTextTask: una llamada de nube al cliente que recibe; si lanza, model_error con el mensaje.
+    h.runTextTask.mockImplementation(async (client: ModelClient) => {
+      try {
+        await client.generate({ route: 'cloud', cloudModel: 'model-a', system: 's', userText: 'u', schema: {}, inputLanguages: ['en'] });
+      } catch (error) {
+        return { ok: false, failure: 'model_error', detail: (error as Error).message, ms: 0, tried: ['model-a'] };
+      }
+      throw new Error('la llamada no tenía que salir');
+    });
+    start('/ticket/new', await storeWithKey('C1'));
+    type('Topic', 'fracciones');
+    await waitFor(() => expect(button('Generate').disabled).toBe(false));
+    await act(async () => fireEvent.click(button('Generate')));
+    expect(screen.getByRole('alert').textContent).toBe("You reached the demo's daily limit of cloud calls.");
+    expect(h.usage).toEqual([['anon', '2026-11-21']]);
     expect(h.saveTicket).not.toHaveBeenCalled();
   });
 

@@ -44,9 +44,9 @@ export async function signInWithGoogle(): Promise<void> {
   }
 }
 
-/** La cuenta anónima del modo demo. */
-export async function signInForDemo(): Promise<void> {
-  await signInAnonymously(getTizaAuth());
+/** La cuenta anónima del modo demo; devuelve su uid. Si ya hay una cuenta anónima abierta, es esa. */
+export async function signInForDemo(): Promise<string> {
+  return (await signInAnonymously(getTizaAuth())).user.uid;
 }
 
 export async function signOutUser(): Promise<void> {

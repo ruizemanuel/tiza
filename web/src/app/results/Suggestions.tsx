@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import type { FormEvent, JSX } from 'react';
 import type { Diagnosis } from '@tiza/shared';
-import { runWithAppClient } from '../../ai/appTask';
+import { demoBudget, demoFailure, isDemoFailure, runWithAppClient } from '../../ai/appTask';
+import type { DemoFailure } from '../../ai/appTask';
 import type { TaskFailure } from '../../ai/runTask';
 import { runTextTask } from '../../ai/textTask';
 import { MAX_MISCONCEPTIONS, NeedsConnectionError, addMisconception, addSuggestions, setSuggestionStatus } from '../../data/repo';
@@ -24,8 +25,8 @@ interface Props {
   roster: RosterView;
 }
 
-/** `empty`: el modelo contestó, pero nada de lo que dio se puede guardar. */
-type ClassifyFailure = TaskFailure | 'empty' | 'save';
+/** `empty`: el modelo contestó, pero nada de lo que dio se puede guardar. Las de la demo tienen su propio texto. */
+type ClassifyFailure = TaskFailure | 'empty' | 'save' | DemoFailure;
 
 /**
  * Las respuestas imprevistas (spec §6.6). "Clasificar N respuestas imprevistas" manda las respuestas sin clasificar a
@@ -37,7 +38,7 @@ type ClassifyFailure = TaskFailure | 'empty' | 'save';
 export function Suggestions({ uid, ticketId, ticket, diagnosis, suggestions, roster }: Props): JSX.Element | null {
   const t = useT();
   const id = useId();
-  const { config, online } = useSession();
+  const { user, config, online } = useSession();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ClassifyFailure | null>(null);
 
@@ -52,11 +53,11 @@ export function Suggestions({ uid, ticketId, ticket, diagnosis, suggestions, ros
     setBusy(true);
     setFailure(null);
     try {
-      const r = await runWithAppClient('No se pudieron clasificar las respuestas', (client) =>
+      const r = await runWithAppClient('No se pudieron clasificar las respuestas', demoBudget(user, config), (client) =>
         runTextTask(client, 'classify_errors', input, config.textModels, names),
       );
       if (!r.ok) {
-        setFailure(r.failure);
+        setFailure(demoFailure(r) ?? r.failure);
         return;
       }
       const docs = suggestionDocs(ticketId, ticket, input, r.json, r.model);
@@ -96,7 +97,7 @@ export function Suggestions({ uid, ticketId, ticket, diagnosis, suggestions, ros
       )}
       {failure && (
         <Banner tone="error" alert onDismiss={() => setFailure(null)}>
-          {t(`results.classify.failure.${failure}`)}
+          {t(isDemoFailure(failure) ? `failure.${failure}` : `results.classify.failure.${failure}`)}
         </Banner>
       )}
       {pending.length > 0 && (

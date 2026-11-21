@@ -3,7 +3,8 @@ import type { JSX } from 'react';
 import { useNavigate } from 'react-router';
 import { TASKS } from '@tiza/shared';
 import type { GroupKey, PlanReteachOutput } from '@tiza/shared';
-import { runWithAppClient } from '../../ai/appTask';
+import { demoBudget, demoFailure, isDemoFailure, runWithAppClient } from '../../ai/appTask';
+import type { DemoFailure } from '../../ai/appTask';
 import type { TaskFailure } from '../../ai/runTask';
 import { runTextTask } from '../../ai/textTask';
 import { savePlan, subscribePlan } from '../../data/repo';
@@ -60,11 +61,11 @@ export function ReteachPlan({ uid, ticketId, data, roster }: Props): JSX.Element
   const t = useT();
   const id = useId();
   const navigate = useNavigate();
-  const { config, online } = useSession();
+  const { user, config, online } = useSession();
   const [stored, setStored] = useState<PlanDoc | null | undefined>(undefined);
   const [includeNext, setIncludeNext] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<TaskFailure | 'save' | null>(null);
+  const [failure, setFailure] = useState<TaskFailure | DemoFailure | 'save' | null>(null);
   const [opening, setOpening] = useState<'busy' | 'broken' | 'save' | null>(null);
 
   useEffect(
@@ -91,11 +92,11 @@ export function ReteachPlan({ uid, ticketId, data, roster }: Props): JSX.Element
     setOpening(null);
     const input = planReteachInput(ticket, diagnosis, includeNext);
     try {
-      const r = await runWithAppClient('No se pudo escribir el plan de refuerzo', (client) =>
+      const r = await runWithAppClient('No se pudo escribir el plan de refuerzo', demoBudget(user, config), (client) =>
         runTextTask(client, 'plan_reteach', input, config.textModels, forbiddenNames(roster)),
       );
       if (!r.ok) {
-        setFailure(r.failure);
+        setFailure(demoFailure(r) ?? r.failure);
         return;
       }
       // Por la ruta de nube, runTask solo acepta una respuesta IN_CLOUD.
@@ -202,7 +203,7 @@ export function ReteachPlan({ uid, ticketId, data, roster }: Props): JSX.Element
       </div>
       {failure && (
         <Banner tone="error" alert onDismiss={() => setFailure(null)}>
-          {t(`act.failure.${failure}`)}
+          {t(isDemoFailure(failure) ? `failure.${failure}` : `act.failure.${failure}`)}
         </Banner>
       )}
     </section>

@@ -21,3 +21,15 @@ export interface ModelClient {
   initDeviceModel(onProgress?: (fraction: number) => void): Promise<void>;
   generate(call: ModelCall): Promise<ModelResponse>;
 }
+
+/**
+ * El `detail` de una llamada que no salió porque la demo llegó a su tope diario: la falla es `model_error`. Lo usan
+ * el motor de lectura (su almacén cuenta las lecturas) y runWithAppClient (las demás tareas). `isDailyQuotaError` lo
+ * reconoce como una cuota diaria agotada.
+ */
+export const DEMO_LIMIT_DETAIL = 'tiza demo daily limit (429 PerDay)';
+
+/** Si una falla es la cuota diaria: el error de la nube (o DEMO_LIMIT_DETAIL) contiene "429" y "PerDay". */
+export function isDailyQuotaError(detail: string): boolean {
+  return detail.includes('429') && detail.includes('PerDay');
+}

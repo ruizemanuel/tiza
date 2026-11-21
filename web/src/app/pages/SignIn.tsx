@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { signInForDemo, signInWithGoogle } from '../../data/auth';
+import { signInWithGoogle } from '../../data/auth';
 import { useLang, useT } from '../../i18n/i18n';
 import { LANGUAGE_NAMES } from '../../i18n/strings';
 import type { Lang } from '../../i18n/strings';
-import { Button } from '../components/ui';
+import { Button, ButtonLink } from '../components/ui';
 import { useSession } from '../session';
 
 /** Cuando el docente cierra la ventana de Google o abre otra: no es un error que haya que mostrar. */
@@ -13,8 +13,8 @@ const CANCELLED = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-re
 const LANGS: readonly Lang[] = ['en', 'es'];
 
 /**
- * Ingreso con Google o con la cuenta anónima de la demo. Con un usuario, vuelve a la ruta que pidió ingreso (o al
- * inicio); la demo va a /demo.
+ * Ingreso con Google. Con un usuario, vuelve a la ruta que pidió ingreso (o al inicio). "Probar la demo" solo lleva a
+ * /demo, que abre la cuenta anónima con su único botón: así el juez pulsa una sola vez.
  */
 export function SignIn() {
   const t = useT();
@@ -22,16 +22,14 @@ export function SignIn() {
   const { user } = useSession();
   const location = useLocation();
   const [state, setState] = useState<'idle' | 'working' | 'error'>('idle');
-  const [target, setTarget] = useState<string | null>(null);
 
   const from = (location.state as { from?: unknown } | null)?.from;
-  if (user) return <Navigate to={target ?? (typeof from === 'string' ? from : '/')} replace />;
+  if (user) return <Navigate to={typeof from === 'string' ? from : '/'} replace />;
 
-  async function run(signIn: () => Promise<void>, after: string | null) {
+  async function google() {
     setState('working');
-    setTarget(after);
     try {
-      await signIn();
+      await signInWithGoogle();
     } catch (error) {
       const code = (error as { code?: unknown }).code;
       if (typeof code === 'string' && CANCELLED.has(code)) {
@@ -56,13 +54,13 @@ export function SignIn() {
         <span />
       </div>
       <div className="tz-signin__actions">
-        <Button onClick={() => void run(signInWithGoogle, null)} disabled={state === 'working'}>
+        <Button onClick={() => void google()} disabled={state === 'working'}>
           {t('signin.google')}
         </Button>
         <div className="tz-signin__demo">
-          <Button variant="secondary" onClick={() => void run(signInForDemo, '/demo')} disabled={state === 'working'}>
+          <ButtonLink to="/demo" variant="secondary">
             {t('signin.demo')}
-          </Button>
+          </ButtonLink>
           <p className="tz-muted">{t('signin.demoHint')}</p>
         </div>
       </div>

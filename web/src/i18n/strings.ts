@@ -21,6 +21,8 @@ export const EN = {
   'shell.offline': 'Offline: changes stay on this device until you reconnect.',
   'shell.cloudImagesOff': "Cloud images are off for the whole project: the app works as 'Only my devices'",
   'shell.writeError': 'A change could not be saved. Sign in again or reload the page.',
+  'shell.demo':
+    "Demo: a sample class with fictional names. Cloud calls have a per-visitor limit; when your daily limit or the shared daily quota runs out, you see a recorded reading of these same sample slips, labelled 'Recorded reading'. You can also create a new ticket.",
 
   'signin.title': 'Exit tickets on paper',
   'signin.lead': 'Print a short ticket, photograph the answers and review what your class wrote.',
@@ -41,6 +43,23 @@ export const EN = {
   'page.classNew': 'New class',
   'page.class': 'Class',
   'page.ticketNew': 'New ticket',
+
+  'demo.lead':
+    "A sample class of 14 students with fictional names, and an approved ticket on adding and comparing fractions. The demo starts on the ticket's Capture page, where 'Use sample photos' brings in 12 slips filled in by hand.",
+  'demo.guest': 'It runs in a guest session on this browser, with no account. After you sign out of it, its data can no longer be opened.',
+  'demo.start': 'Try Tiza without an account',
+  'demo.continue': 'Continue the demo',
+  'demo.google':
+    'You are signed in with Google. The demo runs in a separate guest session, so its sample class never goes into your account; your data stays there for when you sign in again.',
+  'demo.switch': 'Sign out and start the demo',
+  'demo.working': 'Preparing the demo…',
+  'demo.error.offline': 'The demo needs a connection to start.',
+  'demo.error.signin': 'The guest session could not be opened. Try again.',
+  'demo.error.signout': 'Could not sign out. Try again.',
+  'demo.error.seed': 'The sample class could not be prepared. Try again.',
+
+  'failure.demo_limit': "You reached the demo's daily limit of cloud calls.",
+  'failure.demo_offline': 'The demo counts each cloud call, and counting needs a connection. Try again when you are online.',
 
   'class.grade': 'Grade: {grade}',
   'class.students.one': '{count} student',
@@ -258,6 +277,8 @@ export const EN = {
   'capture.lead': 'One slip per photo, flat, with both QR codes in view.',
   'capture.takePhoto': 'Take a photo',
   'capture.choose': 'Choose photos',
+  'capture.sample': 'Use sample photos',
+  'capture.sampleHint': 'The 12 slips of the sample class, photographed beforehand. They go through the same steps as your own photos.',
   'capture.drop': 'Drop the photos of the slips here',
   'capture.dropping': 'Release to add the photos',
   'capture.photos': 'Photos',
@@ -276,6 +297,7 @@ export const EN = {
   'capture.card.keep': 'Keep it',
   'capture.card.processError': 'This photo could not be processed. Try again.',
   'capture.card.saveError': 'This slip could not be saved. Try again.',
+  'capture.card.fetchError': 'This sample photo could not be downloaded. Try again.',
   'capture.reject.qrs': 'Both QR codes have to be visible',
   'capture.reject.multiple': 'One slip per photo',
   'capture.reject.notTiza': 'This is not a Tiza slip',
@@ -524,7 +546,8 @@ export const EN = {
   'source.model': 'Model',
   'source.why.ON_DEVICE': 'Gemini Nano is available in this browser',
   'source.why.IN_CLOUD': 'There is no local model, or you chose the cloud',
-  'source.why.RECORDED': "The cloud's daily quota ran out: you are seeing a reading recorded earlier with these same slips",
+  'source.why.RECORDED':
+    "The daily limit of cloud calls ran out (yours as a demo visitor, or the cloud's shared quota): you are seeing a reading recorded earlier with these same slips",
   'source.why.generate': 'Writing a ticket always uses a cloud model',
   'source.why.classify': 'Classifying answers always uses a cloud model',
   'source.why.plan': 'Writing a reteach plan always uses a cloud model',
@@ -557,6 +580,8 @@ export const ES: Record<StringKey, string> = {
   'shell.offline': 'Sin conexión: los cambios quedan en este equipo hasta que vuelvas a conectarte.',
   'shell.cloudImagesOff': "Las imágenes en la nube están apagadas para todo el proyecto: la app funciona como 'Solo mis dispositivos'",
   'shell.writeError': 'No se pudo guardar un cambio. Volvé a ingresar o recargá la página.',
+  'shell.demo':
+    "Demo: curso de ejemplo con nombres ficticios. Las llamadas a la nube tienen un límite por visitante; cuando se agota tu límite diario o la cuota diaria compartida, ves una lectura grabada de estas mismas tiras de ejemplo, con la etiqueta 'Lectura grabada'. También podés crear un ticket nuevo.",
 
   'signin.title': 'Tickets de salida en papel',
   'signin.lead': 'Imprimí un ticket corto, fotografiá las respuestas y revisá qué escribió tu curso.',
@@ -577,6 +602,23 @@ export const ES: Record<StringKey, string> = {
   'page.classNew': 'Nuevo curso',
   'page.class': 'Curso',
   'page.ticketNew': 'Nuevo ticket',
+
+  'demo.lead':
+    "Un curso de ejemplo de 14 alumnos con nombres ficticios y un ticket aprobado sobre sumar y comparar fracciones. La demo empieza en la página de captura del ticket, donde 'Usar fotos de ejemplo' trae 12 tiras llenadas a mano.",
+  'demo.guest': 'Corre en una sesión de invitado en este navegador, sin cuenta. Después de salir de ella, sus datos ya no se pueden abrir.',
+  'demo.start': 'Probar Tiza sin cuenta',
+  'demo.continue': 'Seguir con la demo',
+  'demo.google':
+    'Ingresaste con Google. La demo corre en una sesión de invitado aparte, así su curso de ejemplo nunca entra en tu cuenta; tus datos quedan ahí para cuando vuelvas a ingresar.',
+  'demo.switch': 'Salir y empezar la demo',
+  'demo.working': 'Preparando la demo…',
+  'demo.error.offline': 'La demo necesita conexión para empezar.',
+  'demo.error.signin': 'No se pudo abrir la sesión de invitado. Probá de nuevo.',
+  'demo.error.signout': 'No se pudo salir. Probá de nuevo.',
+  'demo.error.seed': 'No se pudo preparar el curso de ejemplo. Probá de nuevo.',
+
+  'failure.demo_limit': 'Llegaste al límite diario de llamadas a la nube de la demo.',
+  'failure.demo_offline': 'La demo cuenta cada llamada a la nube, y para contarla necesita conexión. Probá de nuevo con conexión.',
 
   'class.grade': 'Grado: {grade}',
   'class.students.one': '{count} alumno',
@@ -794,6 +836,8 @@ export const ES: Record<StringKey, string> = {
   'capture.lead': 'Una tira por foto, plana y con los dos códigos QR a la vista.',
   'capture.takePhoto': 'Sacar foto',
   'capture.choose': 'Elegir fotos',
+  'capture.sample': 'Usar fotos de ejemplo',
+  'capture.sampleHint': 'Las 12 tiras del curso de ejemplo, fotografiadas antes. Pasan por los mismos pasos que tus fotos.',
   'capture.drop': 'Soltá acá las fotos de las tiras',
   'capture.dropping': 'Soltalas para agregarlas',
   'capture.photos': 'Fotos',
@@ -812,6 +856,7 @@ export const ES: Record<StringKey, string> = {
   'capture.card.keep': 'Dejarla',
   'capture.card.processError': 'No se pudo procesar esta foto. Probá de nuevo.',
   'capture.card.saveError': 'No se pudo guardar esta tira. Probá de nuevo.',
+  'capture.card.fetchError': 'No se pudo bajar esta foto de ejemplo. Probá de nuevo.',
   'capture.reject.qrs': 'Tienen que verse los dos códigos QR',
   'capture.reject.multiple': 'Una tira por foto',
   'capture.reject.notTiza': 'No es una tira de Tiza',
@@ -1060,7 +1105,8 @@ export const ES: Record<StringKey, string> = {
   'source.model': 'Modelo',
   'source.why.ON_DEVICE': 'Gemini Nano está disponible en este navegador',
   'source.why.IN_CLOUD': 'No hay modelo local, o elegiste la nube',
-  'source.why.RECORDED': 'Se agotó la cuota diaria de la nube: ves una lectura grabada antes con estas mismas tiras',
+  'source.why.RECORDED':
+    'Se agotó el límite diario de llamadas a la nube (el tuyo como visitante de la demo, o la cuota compartida): ves una lectura grabada antes con estas mismas tiras',
   'source.why.generate': 'Escribir un ticket siempre usa un modelo en la nube',
   'source.why.classify': 'Clasificar respuestas siempre usa un modelo en la nube',
   'source.why.plan': 'Escribir un plan de refuerzo siempre usa un modelo en la nube',

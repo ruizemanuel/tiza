@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { JSX } from 'react';
-import { runWithAppClient } from '../../ai/appTask';
+import { demoBudget, demoFailure, isDemoFailure, runWithAppClient } from '../../ai/appTask';
+import type { DemoFailure } from '../../ai/appTask';
 import type { TaskFailure } from '../../ai/runTask';
 import { runTextTask } from '../../ai/textTask';
 import { useT } from '../../i18n/i18n';
@@ -22,10 +23,10 @@ import { ShareText } from './ShareText';
 export function ClassMessage({ data, roster }: { data: TicketResults; roster: RosterView }): JSX.Element {
   const t = useT();
   const id = useId();
-  const { config } = useSession();
+  const { user, config } = useSession();
   const [message, setMessage] = useState<{ text: string; source: 'ON_DEVICE' | 'IN_CLOUD'; model: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<TaskFailure | null>(null);
+  const [failure, setFailure] = useState<TaskFailure | DemoFailure | null>(null);
 
   const hasGroups = settledGroups(data.diagnosis).length > 0;
   const canWrite = roster.state !== 'loading' && !busy && hasGroups;
@@ -35,11 +36,11 @@ export function ClassMessage({ data, roster }: { data: TicketResults; roster: Ro
     setBusy(true);
     setFailure(null);
     const input = classMessageInput(data.ticket, data.diagnosis, data.classDoc.seatCount);
-    const r = await runWithAppClient('No se pudo escribir el mensaje del curso', (client) =>
+    const r = await runWithAppClient('No se pudo escribir el mensaje del curso', demoBudget(user, config), (client) =>
       runTextTask(client, 'class_message', input, config.textModels, forbiddenNames(roster), 'prefer_on_device'),
     );
     setBusy(false);
-    if (!r.ok) setFailure(r.failure);
+    if (!r.ok) setFailure(demoFailure(r) ?? r.failure);
     else setMessage({ text: r.json.text, source: r.source, model: r.model });
   }
 
@@ -74,7 +75,7 @@ export function ClassMessage({ data, roster }: { data: TicketResults; roster: Ro
       </div>
       {failure && (
         <Banner tone="error" alert onDismiss={() => setFailure(null)}>
-          {t(`act.failure.${failure}`)}
+          {t(isDemoFailure(failure) ? `failure.${failure}` : `act.failure.${failure}`)}
         </Banner>
       )}
     </section>

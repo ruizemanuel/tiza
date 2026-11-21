@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { JSX } from 'react';
 import type { StudentNoteInput } from '@tiza/shared';
-import { runWithAppClient } from '../../ai/appTask';
+import { demoBudget, demoFailure, runWithAppClient } from '../../ai/appTask';
+import type { DemoFailure, TaskFailed } from '../../ai/appTask';
 import { runTask } from '../../ai/runTask';
 import { runTextTask } from '../../ai/textTask';
 import { noteAad, open, seal } from '../../crypto/envelope';
@@ -99,13 +100,15 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
   const t = useT();
   const [lang] = useLang();
   const id = useId();
-  const { config, online } = useSession();
+  const { user, config, online } = useSession();
   const { capability } = useReading();
   const { ticket, classDoc, diagnosis } = data;
   const key = useClassKey(classDoc.id);
   const notes = useOpenedNotes(uid, classDoc.id, ticketId, key ?? null);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [failed, setFailed] = useState(0);
+  // Si la demo no dejó salir alguna llamada: su tope diario o, sin conexión, la cuenta.
+  const [blocked, setBlocked] = useState<DemoFailure | null>(null);
   const alive = useRef(true);
 
   useEffect(() => {
@@ -142,48 +145,57 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
   const progress = (done: number) => {
     if (alive.current) setPhase({ kind: 'writing', done, total: seats.length });
   };
-  const finish = (failures: number) => {
+  const finish = (failures: number, demo: DemoFailure | null = null) => {
     if (!alive.current) return;
     setFailed(failures);
+    setBlocked(demo);
     setPhase({ kind: 'idle' });
   };
+  const budget = demoBudget(user, config);
+  /** La falla de la demo de `r`, si la hubo, o la que ya se tenía. */
+  const demoOf = (r: { ok: true } | TaskFailed, current: DemoFailure | null) => (r.ok ? current : (demoFailure(r) ?? current));
 
   async function writePersonal(k: Uint8Array, previous: TicketDiagnosis[]) {
     const current = { ticket, diagnosis };
     let failures = 0;
+    let demo: DemoFailure | null = null;
     progress(0);
     for (const [i, seat] of seats.entries()) {
       if (!alive.current) return;
       const input: StudentNoteInput = { language: ticket.language, studentName: nameOf(seat), facts: noteFacts(current, previous, seat) };
-      const r = await runWithAppClient('No se pudo escribir la nota de un alumno en este equipo', (client) =>
+      const r = await runWithAppClient('No se pudo escribir la nota de un alumno en este equipo', budget, (client) =>
         runTask(client, 'student_note', input, { route: 'on_device' }),
       );
+      demo = demoOf(r, demo);
       if (!r.ok || !(await saveSealed(k, seat, r.json.text, 'personal', r.source))) failures++;
       progress(i + 1);
     }
-    finish(failures);
+    finish(failures, demo);
   }
 
   async function writeTemplates(k: Uint8Array) {
     let failures = 0;
     let done = 0;
+    let demo: DemoFailure | null = null;
     progress(0);
     for (const g of groups) {
       if (!alive.current) return;
-      const r = await runWithAppClient('No se pudo escribir la plantilla de un grupo', (client) =>
+      const r = await runWithAppClient('No se pudo escribir la plantilla de un grupo', budget, (client) =>
         runTextTask(client, 'note_template', noteTemplateInput(ticket, g.key), config.textModels, forbiddenNames(roster)),
       );
+      demo = demoOf(r, demo);
       for (const seat of g.seats) {
         if (!r.ok || !(await saveSealed(k, seat, fillTemplate(r.json.text, nameOf(seat)), 'template', r.source))) failures++;
         progress(++done);
       }
     }
-    finish(failures);
+    finish(failures, demo);
   }
 
   function start() {
     if (!canWrite) return;
     setFailed(0);
+    setBlocked(null);
     if (onDevice) setPhase({ kind: 'history' });
     else void writeTemplates(sealKey);
   }
@@ -233,6 +245,11 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
           </p>
         </div>
         {skipped && <p className="tz-hint">{t('act.notes.skipped')}</p>}
+        {blocked && (
+          <Banner tone="error" alert onDismiss={() => setBlocked(null)}>
+            {t(`failure.${blocked}`)}
+          </Banner>
+        )}
         {failed > 0 && (
           <Banner tone="error" alert onDismiss={() => setFailed(0)}>
             {t(failed === 1 ? 'act.notes.failed.one' : 'act.notes.failed.other', { count: failed })}

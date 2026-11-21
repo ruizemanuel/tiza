@@ -2,10 +2,9 @@ import { Suspense, lazy } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { useT } from '../i18n/i18n';
-import type { StringKey } from '../i18n/strings';
-import { PageHeader } from './components/ui';
 import { Capture } from './pages/Capture';
 import { ClassPage } from './pages/ClassPage';
+import { Demo } from './pages/Demo';
 import { Home } from './pages/Home';
 import { NewClass } from './pages/NewClass';
 import { Settings } from './pages/Settings';
@@ -29,12 +28,6 @@ function OnDemand({ children }: { children: ReactNode }) {
   return <Suspense fallback={<p className="tz-muted">{t('common.loading')}</p>}>{children}</Suspense>;
 }
 
-/** Una página que todavía no existe: solo su título. Cada tarea de página reemplaza su marcador en AppRoutes. */
-function Placeholder({ title }: { title: StringKey }) {
-  const t = useT();
-  return <PageHeader title={t(title)} />;
-}
-
 /**
  * Las rutas del producto (Global Constraints). Fuera de /signin y /demo (la entrada de los jueces, que ingresa con la
  * cuenta anónima por su cuenta), todas piden un usuario. /lab/* no pasa por acá en desarrollo: la atiende main.tsx, sin
@@ -45,7 +38,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/signin" element={<SignIn />} />
-      <Route path="/demo" element={<Placeholder title="page.demo" />} />
+      <Route path="/demo" element={<Demo />} />
       <Route element={<RequireUser />}>
         <Route path="/" element={<Home />} />
         <Route path="/settings" element={<Settings />} />
