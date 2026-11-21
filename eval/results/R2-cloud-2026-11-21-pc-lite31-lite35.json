@@ -1,0 +1,4288 @@
+{
+  "set": "R2",
+  "recipe": "cloud",
+  "arbiter": false,
+  "models": {
+    "readerA": "gemini-3.1-flash-lite",
+    "readerB": "gemini-3.5-flash-lite",
+    "arbiter": "gemini-3.5-flash-lite"
+  },
+  "equivalence": {
+    "acceptEquivalentFractions": false
+  },
+  "device": "pc-lite31-lite35",
+  "startedAt": "2026-11-21T19:25:48.769Z",
+  "boxCount": 5,
+  "images": {
+    "boxes_view": "vista real de la tira enderezada (boxesView): casilleros con sus rótulos y bordes impresos, en orden 1..n",
+    "boxes_view_reversed": "montaje sin rótulos de los recortes en orden n..1 (composeMontage), como en el conjunto A",
+    "per_box": "recorte de cada casillero, cropInset 1,5 mm hacia adentro del borde",
+    "arbiter": "recorte del casillero en disputa, cropInset 1,5 mm hacia adentro del borde"
+  },
+  "rectification": "refined",
+  "photos": [
+    "iphone16-buena-1.jpg",
+    "iphone16-buena-2.jpg",
+    "iphone16-buena-3.jpg",
+    "iphone16-buena-4.jpg",
+    "iphone16-buena-5.jpg",
+    "iphone16-buena-6.jpg",
+    "iphone16-mala-1.jpg",
+    "iphone16-mala-2.jpg",
+    "iphone16-mala-3.jpg",
+    "iphone16-mala-4.jpg",
+    "iphone16-mala-5.jpg",
+    "iphone16-mala-6.jpg",
+    "motog32-buena-1.jpg",
+    "motog32-buena-2.jpg",
+    "motog32-buena-3.jpg",
+    "motog32-buena-4.jpg",
+    "motog32-buena-5.jpg",
+    "motog32-buena-6.jpg",
+    "motog32-mala-1.jpg",
+    "motog32-mala-2.jpg",
+    "motog32-mala-3.jpg",
+    "motog32-mala-4.jpg",
+    "motog32-mala-5.jpg",
+    "motog32-mala-6.jpg"
+  ],
+  "readWithQrHomography": [],
+  "skipped": [],
+  "finishedAt": "2026-11-21T19:31:00.462Z",
+  "error": null,
+  "pauseS": 5,
+  "calls": 48,
+  "rows": [
+    {
+      "sheet": "iphone16-buena-1.jpg",
+      "boxId": "N1-C1",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "7",
+          "ms": 5546.5,
+          "at": 1795289154494
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "7",
+          "ms": 2639.600000143051,
+          "at": 1795289157134
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-1.jpg",
+      "boxId": "N1-C2",
+      "type": "fraction",
+      "expected": "3/4",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "3/4",
+          "ms": 5546.5,
+          "at": 1795289154494
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "3/4",
+          "ms": 2639.600000143051,
+          "at": 1795289157134
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3/4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-1.jpg",
+      "boxId": "N1-C3",
+      "type": "decimal",
+      "expected": "0,5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0,5",
+          "ms": 5546.5,
+          "at": 1795289154494
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0,5",
+          "ms": 2639.600000143051,
+          "at": 1795289157134
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-1.jpg",
+      "boxId": "N1-C4",
+      "type": "percent",
+      "expected": "25%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "25%",
+          "ms": 5546.5,
+          "at": 1795289154494
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "25%",
+          "ms": 2639.600000143051,
+          "at": 1795289157134
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-1.jpg",
+      "boxId": "N1-C5",
+      "type": "choice",
+      "expected": "A",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "A",
+          "ms": 5546.5,
+          "at": 1795289154494
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "A",
+          "ms": 2639.600000143051,
+          "at": 1795289157134
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "A",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-2.jpg",
+      "boxId": "N2-C1",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "48",
+          "ms": 18982.60000014305,
+          "at": 1795289181131
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "48",
+          "ms": 2436.600000143051,
+          "at": 1795289183567
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "48",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-2.jpg",
+      "boxId": "N2-C2",
+      "type": "fraction",
+      "expected": "1/2",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "1/2",
+          "ms": 18982.60000014305,
+          "at": 1795289181131
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "1/2",
+          "ms": 2436.600000143051,
+          "at": 1795289183567
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-2.jpg",
+      "boxId": "N2-C3",
+      "type": "decimal",
+      "expected": "3,25",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "3,25",
+          "ms": 18982.60000014305,
+          "at": 1795289181131
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "3,25",
+          "ms": 2436.600000143051,
+          "at": 1795289183567
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3.25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-2.jpg",
+      "boxId": "N2-C4",
+      "type": "percent",
+      "expected": "50%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "50%",
+          "ms": 18982.60000014305,
+          "at": 1795289181131
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "50%",
+          "ms": 2436.600000143051,
+          "at": 1795289183567
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "50",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-2.jpg",
+      "boxId": "N2-C5",
+      "type": "choice",
+      "expected": "C",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "C",
+          "ms": 18982.60000014305,
+          "at": 1795289181131
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "C",
+          "ms": 2436.600000143051,
+          "at": 1795289183567
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "C",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-3.jpg",
+      "boxId": "N3-C1",
+      "type": "integer",
+      "expected": "105",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "105",
+          "ms": 3212.2000000476837,
+          "at": 1795289191793
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "105",
+          "ms": 2191,
+          "at": 1795289193984
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "105",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-3.jpg",
+      "boxId": "N3-C2",
+      "type": "fraction",
+      "expected": "2/5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "2/5",
+          "ms": 3212.2000000476837,
+          "at": 1795289191793
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "2/5",
+          "ms": 2191,
+          "at": 1795289193984
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2/5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-3.jpg",
+      "boxId": "N3-C3",
+      "type": "decimal",
+      "expected": "12,5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "12,5",
+          "ms": 3212.2000000476837,
+          "at": 1795289191793
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "12,5",
+          "ms": 2191,
+          "at": 1795289193984
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-3.jpg",
+      "boxId": "N3-C4",
+      "type": "percent",
+      "expected": "8%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "8%",
+          "ms": 3212.2000000476837,
+          "at": 1795289191793
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "8%",
+          "ms": 2191,
+          "at": 1795289193984
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-3.jpg",
+      "boxId": "N3-C5",
+      "type": "choice",
+      "expected": "D",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "D",
+          "ms": 3212.2000000476837,
+          "at": 1795289191793
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "D",
+          "ms": 2191,
+          "at": 1795289193984
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "D",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-4.jpg",
+      "boxId": "N4-C1",
+      "type": "integer",
+      "expected": "12",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "12",
+          "ms": 28602.099999904633,
+          "at": 1795289227591
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "12",
+          "ms": 3026.7000000476837,
+          "at": 1795289230617
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-4.jpg",
+      "boxId": "N4-C2",
+      "type": "fraction",
+      "expected": "10/12",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "10/12",
+          "ms": 28602.099999904633,
+          "at": 1795289227591
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "10/12",
+          "ms": 3026.7000000476837,
+          "at": 1795289230617
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10/12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-4.jpg",
+      "boxId": "N4-C3",
+      "type": "decimal",
+      "expected": "0,75",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0,75",
+          "ms": 28602.099999904633,
+          "at": 1795289227591
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0,75",
+          "ms": 3026.7000000476837,
+          "at": 1795289230617
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-4.jpg",
+      "boxId": "N4-C4",
+      "type": "percent",
+      "expected": "100%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "100%",
+          "ms": 28602.099999904633,
+          "at": 1795289227591
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "100%",
+          "ms": 3026.7000000476837,
+          "at": 1795289230617
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "100",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-4.jpg",
+      "boxId": "N4-C5",
+      "type": "word",
+      "expected": "gato",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "gato",
+          "ms": 28602.099999904633,
+          "at": 1795289227591
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "gato",
+          "ms": 3026.7000000476837,
+          "at": 1795289230617
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "gato",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-5.jpg",
+      "boxId": "N5-C1",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "9",
+          "ms": 12144,
+          "at": 1795289247770
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "9",
+          "ms": 2840.2999999523163,
+          "at": 1795289250610
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-5.jpg",
+      "boxId": "N5-C2",
+      "type": "fraction",
+      "expected": "1 1/2",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "1 1/2",
+          "ms": 12144,
+          "at": 1795289247770
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "1 1/2",
+          "ms": 2840.2999999523163,
+          "at": 1795289250610
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1 1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-5.jpg",
+      "boxId": "N5-C3",
+      "type": "decimal",
+      "expected": "2,05",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "2,05",
+          "ms": 12144,
+          "at": 1795289247770
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "2,05",
+          "ms": 2840.2999999523163,
+          "at": 1795289250610
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2.05",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-5.jpg",
+      "boxId": "N5-C4",
+      "type": "percent",
+      "expected": "33%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "33%",
+          "ms": 12144,
+          "at": 1795289247770
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "33%",
+          "ms": 2840.2999999523163,
+          "at": 1795289250610
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "33",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-5.jpg",
+      "boxId": "N5-C5",
+      "type": "word",
+      "expected": "rojo",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "rojo",
+          "ms": 12144,
+          "at": 1795289247770
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "rojo",
+          "ms": 2840.2999999523163,
+          "at": 1795289250610
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "rojo",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-6.jpg",
+      "boxId": "N6-C1",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0",
+          "ms": 3315.100000143051,
+          "at": 1795289258940
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0",
+          "ms": 2890.7999999523163,
+          "at": 1795289261831
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-6.jpg",
+      "boxId": "N6-C2",
+      "type": "fraction",
+      "expected": "5/8",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "5/8",
+          "ms": 3315.100000143051,
+          "at": 1795289258940
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "5/8",
+          "ms": 2890.7999999523163,
+          "at": 1795289261831
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5/8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-6.jpg",
+      "boxId": "N6-C3",
+      "type": "decimal",
+      "expected": "10,1",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "10,1",
+          "ms": 3315.100000143051,
+          "at": 1795289258940
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "10,1",
+          "ms": 2890.7999999523163,
+          "at": 1795289261831
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10.1",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-6.jpg",
+      "boxId": "N6-C4",
+      "type": "percent",
+      "expected": "75%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "75%",
+          "ms": 3315.100000143051,
+          "at": 1795289258940
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "75%",
+          "ms": 2890.7999999523163,
+          "at": 1795289261831
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-buena-6.jpg",
+      "boxId": "N6-C5",
+      "type": "word",
+      "expected": "sí",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "Si",
+          "ms": 3315.100000143051,
+          "at": 1795289258940
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "si",
+          "ms": 2890.7999999523163,
+          "at": 1795289261831
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "si",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-1.jpg",
+      "boxId": "N1-C1",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "7",
+          "ms": 3892.0999999046326,
+          "at": 1795289270738
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "7",
+          "ms": 2372.5,
+          "at": 1795289273110
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-1.jpg",
+      "boxId": "N1-C2",
+      "type": "fraction",
+      "expected": "3/4",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "3/4",
+          "ms": 3892.0999999046326,
+          "at": 1795289270738
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "3/4",
+          "ms": 2372.5,
+          "at": 1795289273110
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3/4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-1.jpg",
+      "boxId": "N1-C3",
+      "type": "decimal",
+      "expected": "0,5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0,5",
+          "ms": 3892.0999999046326,
+          "at": 1795289270738
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0,5",
+          "ms": 2372.5,
+          "at": 1795289273110
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-1.jpg",
+      "boxId": "N1-C4",
+      "type": "percent",
+      "expected": "25%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "25%",
+          "ms": 3892.0999999046326,
+          "at": 1795289270738
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "25%",
+          "ms": 2372.5,
+          "at": 1795289273110
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-1.jpg",
+      "boxId": "N1-C5",
+      "type": "choice",
+      "expected": "A",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "A",
+          "ms": 3892.0999999046326,
+          "at": 1795289270738
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "A",
+          "ms": 2372.5,
+          "at": 1795289273110
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "A",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-2.jpg",
+      "boxId": "N2-C1",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "48",
+          "ms": 2919.2999999523163,
+          "at": 1795289281040
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "48",
+          "ms": 3039,
+          "at": 1795289284079
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "48",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-2.jpg",
+      "boxId": "N2-C2",
+      "type": "fraction",
+      "expected": "1/2",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "1/2",
+          "ms": 2919.2999999523163,
+          "at": 1795289281040
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "1/2",
+          "ms": 3039,
+          "at": 1795289284079
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-2.jpg",
+      "boxId": "N2-C3",
+      "type": "decimal",
+      "expected": "3,25",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "3,25",
+          "ms": 2919.2999999523163,
+          "at": 1795289281040
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "3,25",
+          "ms": 3039,
+          "at": 1795289284079
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3.25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-2.jpg",
+      "boxId": "N2-C4",
+      "type": "percent",
+      "expected": "50%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "50%",
+          "ms": 2919.2999999523163,
+          "at": 1795289281040
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "50%",
+          "ms": 3039,
+          "at": 1795289284079
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "50",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-2.jpg",
+      "boxId": "N2-C5",
+      "type": "choice",
+      "expected": "C",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "C",
+          "ms": 2919.2999999523163,
+          "at": 1795289281040
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "C",
+          "ms": 3039,
+          "at": 1795289284079
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "C",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-3.jpg",
+      "boxId": "N3-C1",
+      "type": "integer",
+      "expected": "105",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "105",
+          "ms": 4219.199999809265,
+          "at": 1795289293307
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "105",
+          "ms": 2872.5,
+          "at": 1795289296180
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "105",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-3.jpg",
+      "boxId": "N3-C2",
+      "type": "fraction",
+      "expected": "2/5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "2/5",
+          "ms": 4219.199999809265,
+          "at": 1795289293307
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "2/5",
+          "ms": 2872.5,
+          "at": 1795289296180
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2/5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-3.jpg",
+      "boxId": "N3-C3",
+      "type": "decimal",
+      "expected": "12,5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "12,5",
+          "ms": 4219.199999809265,
+          "at": 1795289293307
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "12,5",
+          "ms": 2872.5,
+          "at": 1795289296180
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-3.jpg",
+      "boxId": "N3-C4",
+      "type": "percent",
+      "expected": "8%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "8%",
+          "ms": 4219.199999809265,
+          "at": 1795289293307
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "8%",
+          "ms": 2872.5,
+          "at": 1795289296180
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-3.jpg",
+      "boxId": "N3-C5",
+      "type": "choice",
+      "expected": "D",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "D",
+          "ms": 4219.199999809265,
+          "at": 1795289293307
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "D",
+          "ms": 2872.5,
+          "at": 1795289296180
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "D",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-4.jpg",
+      "boxId": "N4-C1",
+      "type": "integer",
+      "expected": "12",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "12",
+          "ms": 3278.5,
+          "at": 1795289304462
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "12",
+          "ms": 2402.2000000476837,
+          "at": 1795289306864
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-4.jpg",
+      "boxId": "N4-C2",
+      "type": "fraction",
+      "expected": "10/12",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "10/12",
+          "ms": 3278.5,
+          "at": 1795289304462
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "10/12",
+          "ms": 2402.2000000476837,
+          "at": 1795289306864
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10/12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-4.jpg",
+      "boxId": "N4-C3",
+      "type": "decimal",
+      "expected": "0,75",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0,75",
+          "ms": 3278.5,
+          "at": 1795289304462
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0,75",
+          "ms": 2402.2000000476837,
+          "at": 1795289306864
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-4.jpg",
+      "boxId": "N4-C4",
+      "type": "percent",
+      "expected": "100%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "100%",
+          "ms": 3278.5,
+          "at": 1795289304462
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "100%",
+          "ms": 2402.2000000476837,
+          "at": 1795289306864
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "100",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-4.jpg",
+      "boxId": "N4-C5",
+      "type": "word",
+      "expected": "gato",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "gato",
+          "ms": 3278.5,
+          "at": 1795289304462
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "gato",
+          "ms": 2402.2000000476837,
+          "at": 1795289306864
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "gato",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-5.jpg",
+      "boxId": "N5-C1",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "9",
+          "ms": 3227.7000000476837,
+          "at": 1795289315106
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "9",
+          "ms": 2327.5,
+          "at": 1795289317434
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-5.jpg",
+      "boxId": "N5-C2",
+      "type": "fraction",
+      "expected": "1 1/2",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "1 1/2",
+          "ms": 3227.7000000476837,
+          "at": 1795289315106
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "1 1/2",
+          "ms": 2327.5,
+          "at": 1795289317434
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1 1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-5.jpg",
+      "boxId": "N5-C3",
+      "type": "decimal",
+      "expected": "2,05",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "2,05",
+          "ms": 3227.7000000476837,
+          "at": 1795289315106
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "2,05",
+          "ms": 2327.5,
+          "at": 1795289317434
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2.05",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-5.jpg",
+      "boxId": "N5-C4",
+      "type": "percent",
+      "expected": "33%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "33%",
+          "ms": 3227.7000000476837,
+          "at": 1795289315106
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "33%",
+          "ms": 2327.5,
+          "at": 1795289317434
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "33",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-5.jpg",
+      "boxId": "N5-C5",
+      "type": "word",
+      "expected": "rojo",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "rojo",
+          "ms": 3227.7000000476837,
+          "at": 1795289315106
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "rojo",
+          "ms": 2327.5,
+          "at": 1795289317434
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "rojo",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-6.jpg",
+      "boxId": "N6-C1",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0",
+          "ms": 3363.0999999046326,
+          "at": 1795289325813
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0",
+          "ms": 2429.800000190735,
+          "at": 1795289328242
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-6.jpg",
+      "boxId": "N6-C2",
+      "type": "fraction",
+      "expected": "5/8",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "5/8",
+          "ms": 3363.0999999046326,
+          "at": 1795289325813
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "5/8",
+          "ms": 2429.800000190735,
+          "at": 1795289328242
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5/8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-6.jpg",
+      "boxId": "N6-C3",
+      "type": "decimal",
+      "expected": "10,1",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "10,1",
+          "ms": 3363.0999999046326,
+          "at": 1795289325813
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "10,1",
+          "ms": 2429.800000190735,
+          "at": 1795289328242
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10.1",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-6.jpg",
+      "boxId": "N6-C4",
+      "type": "percent",
+      "expected": "75%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "75%",
+          "ms": 3363.0999999046326,
+          "at": 1795289325813
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "75%",
+          "ms": 2429.800000190735,
+          "at": 1795289328242
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "iphone16-mala-6.jpg",
+      "boxId": "N6-C5",
+      "type": "word",
+      "expected": "sí",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "SI",
+          "ms": 3363.0999999046326,
+          "at": 1795289325813
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "Si",
+          "ms": 2429.800000190735,
+          "at": 1795289328242
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "si",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-1.jpg",
+      "boxId": "N1-C1",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "7",
+          "ms": 4451.200000047684,
+          "at": 1795289337710
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "7",
+          "ms": 2483.899999856949,
+          "at": 1795289340194
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-1.jpg",
+      "boxId": "N1-C2",
+      "type": "fraction",
+      "expected": "3/4",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "3/4",
+          "ms": 4451.200000047684,
+          "at": 1795289337710
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "3/4",
+          "ms": 2483.899999856949,
+          "at": 1795289340194
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3/4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-1.jpg",
+      "boxId": "N1-C3",
+      "type": "decimal",
+      "expected": "0,5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0,5",
+          "ms": 4451.200000047684,
+          "at": 1795289337710
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0,5",
+          "ms": 2483.899999856949,
+          "at": 1795289340194
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-1.jpg",
+      "boxId": "N1-C4",
+      "type": "percent",
+      "expected": "25%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "25%",
+          "ms": 4451.200000047684,
+          "at": 1795289337710
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "25%",
+          "ms": 2483.899999856949,
+          "at": 1795289340194
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-1.jpg",
+      "boxId": "N1-C5",
+      "type": "choice",
+      "expected": "A",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "A",
+          "ms": 4451.200000047684,
+          "at": 1795289337710
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "A",
+          "ms": 2483.899999856949,
+          "at": 1795289340194
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "A",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-2.jpg",
+      "boxId": "N2-C1",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "48",
+          "ms": 3035.5999999046326,
+          "at": 1795289348244
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "48",
+          "ms": 2630.7999999523163,
+          "at": 1795289350875
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "48",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-2.jpg",
+      "boxId": "N2-C2",
+      "type": "fraction",
+      "expected": "1/2",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "1/2",
+          "ms": 3035.5999999046326,
+          "at": 1795289348244
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "1/2",
+          "ms": 2630.7999999523163,
+          "at": 1795289350875
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-2.jpg",
+      "boxId": "N2-C3",
+      "type": "decimal",
+      "expected": "3,25",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "3,25",
+          "ms": 3035.5999999046326,
+          "at": 1795289348244
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "3,25",
+          "ms": 2630.7999999523163,
+          "at": 1795289350875
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3.25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-2.jpg",
+      "boxId": "N2-C4",
+      "type": "percent",
+      "expected": "50%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "50%",
+          "ms": 3035.5999999046326,
+          "at": 1795289348244
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "50%",
+          "ms": 2630.7999999523163,
+          "at": 1795289350875
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "50",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-2.jpg",
+      "boxId": "N2-C5",
+      "type": "choice",
+      "expected": "C",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "C",
+          "ms": 3035.5999999046326,
+          "at": 1795289348244
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "C",
+          "ms": 2630.7999999523163,
+          "at": 1795289350875
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "C",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-3.jpg",
+      "boxId": "N3-C1",
+      "type": "integer",
+      "expected": "105",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "105",
+          "ms": 2814.0999999046326,
+          "at": 1795289358701
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "105",
+          "ms": 2324.5,
+          "at": 1795289361026
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "105",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-3.jpg",
+      "boxId": "N3-C2",
+      "type": "fraction",
+      "expected": "2/5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "2/5",
+          "ms": 2814.0999999046326,
+          "at": 1795289358701
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "2/5",
+          "ms": 2324.5,
+          "at": 1795289361026
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2/5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-3.jpg",
+      "boxId": "N3-C3",
+      "type": "decimal",
+      "expected": "12,5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "12,5",
+          "ms": 2814.0999999046326,
+          "at": 1795289358701
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "12,5",
+          "ms": 2324.5,
+          "at": 1795289361026
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-3.jpg",
+      "boxId": "N3-C4",
+      "type": "percent",
+      "expected": "8%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "8%",
+          "ms": 2814.0999999046326,
+          "at": 1795289358701
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "8%",
+          "ms": 2324.5,
+          "at": 1795289361026
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-3.jpg",
+      "boxId": "N3-C5",
+      "type": "choice",
+      "expected": "D",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "D",
+          "ms": 2814.0999999046326,
+          "at": 1795289358701
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "D",
+          "ms": 2324.5,
+          "at": 1795289361026
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "D",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-4.jpg",
+      "boxId": "N4-C1",
+      "type": "integer",
+      "expected": "12",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "12",
+          "ms": 2466.899999856949,
+          "at": 1795289368502
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "12",
+          "ms": 2709.600000143051,
+          "at": 1795289371212
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-4.jpg",
+      "boxId": "N4-C2",
+      "type": "fraction",
+      "expected": "10/12",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "10/12",
+          "ms": 2466.899999856949,
+          "at": 1795289368502
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "10/12",
+          "ms": 2709.600000143051,
+          "at": 1795289371212
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10/12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-4.jpg",
+      "boxId": "N4-C3",
+      "type": "decimal",
+      "expected": "0,75",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0,75",
+          "ms": 2466.899999856949,
+          "at": 1795289368502
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0,75",
+          "ms": 2709.600000143051,
+          "at": 1795289371212
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-4.jpg",
+      "boxId": "N4-C4",
+      "type": "percent",
+      "expected": "100%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "100%",
+          "ms": 2466.899999856949,
+          "at": 1795289368502
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "100%",
+          "ms": 2709.600000143051,
+          "at": 1795289371212
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "100",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-4.jpg",
+      "boxId": "N4-C5",
+      "type": "word",
+      "expected": "gato",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "gato",
+          "ms": 2466.899999856949,
+          "at": 1795289368502
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "gato",
+          "ms": 2709.600000143051,
+          "at": 1795289371212
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "gato",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-5.jpg",
+      "boxId": "N5-C1",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "9",
+          "ms": 2960.100000143051,
+          "at": 1795289379178
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "9",
+          "ms": 3022.7000000476837,
+          "at": 1795289382200
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-5.jpg",
+      "boxId": "N5-C2",
+      "type": "fraction",
+      "expected": "1 1/2",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "1 1/2",
+          "ms": 2960.100000143051,
+          "at": 1795289379178
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "1 1/2",
+          "ms": 3022.7000000476837,
+          "at": 1795289382200
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1 1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-5.jpg",
+      "boxId": "N5-C3",
+      "type": "decimal",
+      "expected": "2,05",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "2,05",
+          "ms": 2960.100000143051,
+          "at": 1795289379178
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "2,05",
+          "ms": 3022.7000000476837,
+          "at": 1795289382200
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2.05",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-5.jpg",
+      "boxId": "N5-C4",
+      "type": "percent",
+      "expected": "33%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "33%",
+          "ms": 2960.100000143051,
+          "at": 1795289379178
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "33%",
+          "ms": 3022.7000000476837,
+          "at": 1795289382200
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "33",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-5.jpg",
+      "boxId": "N5-C5",
+      "type": "word",
+      "expected": "rojo",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "rojo",
+          "ms": 2960.100000143051,
+          "at": 1795289379178
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "rojo",
+          "ms": 3022.7000000476837,
+          "at": 1795289382200
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "rojo",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-6.jpg",
+      "boxId": "N6-C1",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0",
+          "ms": 3251.300000190735,
+          "at": 1795289390459
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0",
+          "ms": 2406.9000000953674,
+          "at": 1795289392866
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-6.jpg",
+      "boxId": "N6-C2",
+      "type": "fraction",
+      "expected": "5/8",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "5/8",
+          "ms": 3251.300000190735,
+          "at": 1795289390459
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "5/8",
+          "ms": 2406.9000000953674,
+          "at": 1795289392866
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5/8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-6.jpg",
+      "boxId": "N6-C3",
+      "type": "decimal",
+      "expected": "10,1",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "10,1",
+          "ms": 3251.300000190735,
+          "at": 1795289390459
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "10,1",
+          "ms": 2406.9000000953674,
+          "at": 1795289392866
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10.1",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-6.jpg",
+      "boxId": "N6-C4",
+      "type": "percent",
+      "expected": "75%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "75%",
+          "ms": 3251.300000190735,
+          "at": 1795289390459
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "75%",
+          "ms": 2406.9000000953674,
+          "at": 1795289392866
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-buena-6.jpg",
+      "boxId": "N6-C5",
+      "type": "word",
+      "expected": "sí",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "Si",
+          "ms": 3251.300000190735,
+          "at": 1795289390459
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "si",
+          "ms": 2406.9000000953674,
+          "at": 1795289392866
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "si",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-1.jpg",
+      "boxId": "N1-C1",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "7",
+          "ms": 3262.899999856949,
+          "at": 1795289401132
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "7",
+          "ms": 2788.2999999523163,
+          "at": 1795289403921
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-1.jpg",
+      "boxId": "N1-C2",
+      "type": "fraction",
+      "expected": "3/4",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "3/4",
+          "ms": 3262.899999856949,
+          "at": 1795289401132
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "3/4",
+          "ms": 2788.2999999523163,
+          "at": 1795289403921
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3/4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-1.jpg",
+      "boxId": "N1-C3",
+      "type": "decimal",
+      "expected": "0,5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0,5",
+          "ms": 3262.899999856949,
+          "at": 1795289401132
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0,5",
+          "ms": 2788.2999999523163,
+          "at": 1795289403921
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-1.jpg",
+      "boxId": "N1-C4",
+      "type": "percent",
+      "expected": "25%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "25%",
+          "ms": 3262.899999856949,
+          "at": 1795289401132
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "25%",
+          "ms": 2788.2999999523163,
+          "at": 1795289403921
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-1.jpg",
+      "boxId": "N1-C5",
+      "type": "choice",
+      "expected": "A",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "A",
+          "ms": 3262.899999856949,
+          "at": 1795289401132
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "A",
+          "ms": 2788.2999999523163,
+          "at": 1795289403921
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "A",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-2.jpg",
+      "boxId": "N2-C1",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "4-8",
+          "ms": 5390.099999904633,
+          "at": 1795289414327
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "48",
+          "ms": 3945.300000190735,
+          "at": 1795289418272
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "48"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "motog32-mala-2.jpg",
+      "boxId": "N2-C2",
+      "type": "fraction",
+      "expected": "1/2",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "1/2",
+          "ms": 5390.099999904633,
+          "at": 1795289414327
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "1/2",
+          "ms": 3945.300000190735,
+          "at": 1795289418272
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-2.jpg",
+      "boxId": "N2-C3",
+      "type": "decimal",
+      "expected": "3,25",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "3,25",
+          "ms": 5390.099999904633,
+          "at": 1795289414327
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "3,25",
+          "ms": 3945.300000190735,
+          "at": 1795289418272
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3.25",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-2.jpg",
+      "boxId": "N2-C4",
+      "type": "percent",
+      "expected": "50%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "50%",
+          "ms": 5390.099999904633,
+          "at": 1795289414327
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "50%",
+          "ms": 3945.300000190735,
+          "at": 1795289418272
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "50",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-2.jpg",
+      "boxId": "N2-C5",
+      "type": "choice",
+      "expected": "C",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "C",
+          "ms": 5390.099999904633,
+          "at": 1795289414327
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "C",
+          "ms": 3945.300000190735,
+          "at": 1795289418272
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "C",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-3.jpg",
+      "boxId": "N3-C1",
+      "type": "integer",
+      "expected": "105",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "105",
+          "ms": 2528.100000143051,
+          "at": 1795289425803
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "105",
+          "ms": 2185.7999999523163,
+          "at": 1795289427989
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "105",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-3.jpg",
+      "boxId": "N3-C2",
+      "type": "fraction",
+      "expected": "2/5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "2/5",
+          "ms": 2528.100000143051,
+          "at": 1795289425803
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "2/5",
+          "ms": 2185.7999999523163,
+          "at": 1795289427989
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2/5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-3.jpg",
+      "boxId": "N3-C3",
+      "type": "decimal",
+      "expected": "12,5",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "12,5",
+          "ms": 2528.100000143051,
+          "at": 1795289425803
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "12,5",
+          "ms": 2185.7999999523163,
+          "at": 1795289427989
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12.5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-3.jpg",
+      "boxId": "N3-C4",
+      "type": "percent",
+      "expected": "8%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "8%",
+          "ms": 2528.100000143051,
+          "at": 1795289425803
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "8%",
+          "ms": 2185.7999999523163,
+          "at": 1795289427989
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-3.jpg",
+      "boxId": "N3-C5",
+      "type": "choice",
+      "expected": "D",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "D",
+          "ms": 2528.100000143051,
+          "at": 1795289425803
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "D",
+          "ms": 2185.7999999523163,
+          "at": 1795289427989
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "D",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-4.jpg",
+      "boxId": "N4-C1",
+      "type": "integer",
+      "expected": "12",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "12",
+          "ms": 3614.2999999523163,
+          "at": 1795289436610
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "12",
+          "ms": 3117.5,
+          "at": 1795289439728
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-4.jpg",
+      "boxId": "N4-C2",
+      "type": "fraction",
+      "expected": "10/12",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "10/12",
+          "ms": 3614.2999999523163,
+          "at": 1795289436610
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "10/12",
+          "ms": 3117.5,
+          "at": 1795289439728
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10/12",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-4.jpg",
+      "boxId": "N4-C3",
+      "type": "decimal",
+      "expected": "0,75",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0,75",
+          "ms": 3614.2999999523163,
+          "at": 1795289436610
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0,75",
+          "ms": 3117.5,
+          "at": 1795289439728
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0.75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-4.jpg",
+      "boxId": "N4-C4",
+      "type": "percent",
+      "expected": "100%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "100%",
+          "ms": 3614.2999999523163,
+          "at": 1795289436610
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "100%",
+          "ms": 3117.5,
+          "at": 1795289439728
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "100",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-4.jpg",
+      "boxId": "N4-C5",
+      "type": "word",
+      "expected": "gato",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "gato",
+          "ms": 3614.2999999523163,
+          "at": 1795289436610
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "gato",
+          "ms": 3117.5,
+          "at": 1795289439728
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "gato",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-5.jpg",
+      "boxId": "N5-C1",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "9",
+          "ms": 3024.4000000953674,
+          "at": 1795289447756
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "9",
+          "ms": 2297,
+          "at": 1795289450053
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-5.jpg",
+      "boxId": "N5-C2",
+      "type": "fraction",
+      "expected": "1 1/2",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "1 1/2",
+          "ms": 3024.4000000953674,
+          "at": 1795289447756
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "1 1/2",
+          "ms": 2297,
+          "at": 1795289450053
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1 1/2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-5.jpg",
+      "boxId": "N5-C3",
+      "type": "decimal",
+      "expected": "2,05",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "2,05",
+          "ms": 3024.4000000953674,
+          "at": 1795289447756
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "2,05",
+          "ms": 2297,
+          "at": 1795289450053
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2.05",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-5.jpg",
+      "boxId": "N5-C4",
+      "type": "percent",
+      "expected": "33%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "33%",
+          "ms": 3024.4000000953674,
+          "at": 1795289447756
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "33%",
+          "ms": 2297,
+          "at": 1795289450053
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "33",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-5.jpg",
+      "boxId": "N5-C5",
+      "type": "word",
+      "expected": "rojo",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "rojo",
+          "ms": 3024.4000000953674,
+          "at": 1795289447756
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "rojo",
+          "ms": 2297,
+          "at": 1795289450053
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "rojo",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-6.jpg",
+      "boxId": "N6-C1",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "0",
+          "ms": 2924,
+          "at": 1795289457978
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "0",
+          "ms": 2482,
+          "at": 1795289460460
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-6.jpg",
+      "boxId": "N6-C2",
+      "type": "fraction",
+      "expected": "5/8",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "5/8",
+          "ms": 2924,
+          "at": 1795289457978
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "5/8",
+          "ms": 2482,
+          "at": 1795289460460
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5/8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-6.jpg",
+      "boxId": "N6-C3",
+      "type": "decimal",
+      "expected": "10,1",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "10,1",
+          "ms": 2924,
+          "at": 1795289457978
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "10,1",
+          "ms": 2482,
+          "at": 1795289460460
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "10.1",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-6.jpg",
+      "boxId": "N6-C4",
+      "type": "percent",
+      "expected": "75%",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "75%",
+          "ms": 2924,
+          "at": 1795289457978
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "75%",
+          "ms": 2482,
+          "at": 1795289460460
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "75",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "motog32-mala-6.jpg",
+      "boxId": "N6-C5",
+      "type": "word",
+      "expected": "sí",
+      "readings": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.1-flash-lite",
+          "raw": "Si",
+          "ms": 2924,
+          "at": 1795289457978
+        },
+        {
+          "readerId": "cloud:boxes_view_reversed",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "Si",
+          "ms": 2482,
+          "at": 1795289460460
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "si",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    }
+  ],
+  "summary": {
+    "n": 120,
+    "autoAccepted": 119,
+    "silentErrors": [],
+    "byStatus": {
+      "pending": 0,
+      "accepted": 119,
+      "blank": 0,
+      "disputed": 1,
+      "arbitrated": 0,
+      "needs_review": 0,
+      "reviewed": 0
+    },
+    "autoAcceptRate": 0.9916666666666667,
+    "perReader": {
+      "cloud:boxes_view|gemini-3.1-flash-lite": {
+        "n": 120,
+        "correct": 119,
+        "avgMs": 5517.7249999940395
+      },
+      "cloud:boxes_view_reversed|gemini-3.5-flash-lite": {
+        "n": 120,
+        "correct": 120,
+        "avgMs": 2660.9500000278153
+      }
+    },
+    "sharedWrongValues": 0
+  },
+  "failures": []
+}

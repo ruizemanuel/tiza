@@ -22,8 +22,8 @@ describe('parseConfig', () => {
       arbiterAutoAccept: false,
       localReading2: 'nano',
       models: {
-        reader1: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
-        reader2: ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'],
+        reader1: ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'],
+        reader2: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
         arbiter: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
       },
       textModels: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
@@ -128,7 +128,7 @@ describe('configValues', () => {
   });
 
   it('las listas van como JSON compacto', () => {
-    expect(configValues(CONFIG_DEFAULTS).cloud_reader1_models).toBe('["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]');
+    expect(configValues(CONFIG_DEFAULTS).cloud_reader1_models).toBe('["gemini-3.1-flash-lite","gemini-3.5-flash-lite"]');
   });
 });
 

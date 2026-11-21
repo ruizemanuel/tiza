@@ -348,12 +348,12 @@ const accepted = TYPES.map(() => ['accepted', null]);
 // ---------------------------------------------------------------------------------------------------------------
 
 describe('startEngine', () => {
-  it('1. receta de nube, camino feliz: 3.5-lite y después 3.1-lite, dos lotes, todo aceptado y los intentos guardados', async () => {
+  it('1. receta de nube, camino feliz: 3.1-lite y después 3.5-lite, dos lotes, todo aceptado y los intentos guardados', async () => {
     const h = setup();
     await h.clock.run();
     expect(roles(h.calls)).toEqual([
-      ['cloud:boxes_view', M35],
-      ['cloud:boxes_view_reversed', M31],
+      ['cloud:boxes_view', M31],
+      ['cloud:boxes_view_reversed', M35],
     ]);
     expect(h.store.batches).toHaveLength(2);
     expect(h.store.batches.map((b) => [b.captureId, b.deviceId, b.readings.length])).toEqual([
@@ -364,18 +364,18 @@ describe('startEngine', () => {
     expect(h.store.saves).toHaveLength(1);
     const saved = h.store.saves[0];
     expect(saved).toMatchObject({ slipId: h.id, captureId: 'cap-1', exhaustedBoxes: [] });
-    expect(saved.log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 0, models: [M35] });
-    expect(saved.log['cloud:boxes_view_reversed']).toMatchObject({ count: 1, failures: 0, models: [M31] });
+    expect(saved.log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 0, models: [M31] });
+    expect(saved.log['cloud:boxes_view_reversed']).toMatchObject({ count: 1, failures: 0, models: [M35] });
     expect(h.events.at(-1)).toBe(`release ${h.id}`);
     expect(h.progress[0]).toEqual({ slipId: h.id, done: 1, total: 1, recipe: 'cloud' });
   });
 
-  it('2. la lectura 2 falla una vez con model_error: sin lectura de ese rol, nextAt + 60 s, y se reintenta con 3.1-lite', async () => {
+  it('2. la lectura 2 falla una vez con model_error: sin lectura de ese rol, nextAt + 60 s, y se reintenta con 3.5-lite', async () => {
     const h = setup({ reply: (c, { calls }) => (c.role === 'cloud:boxes_view_reversed' && calls.filter((x) => x.role === c.role).length === 1 ? new Error('model overloaded') : VALUES) });
     await h.clock.run();
     expect(roles(h.calls)).toEqual([
-      ['cloud:boxes_view', M35],
-      ['cloud:boxes_view_reversed', M31],
+      ['cloud:boxes_view', M31],
+      ['cloud:boxes_view_reversed', M35],
     ]);
     expect(allReadings(h.store).some((r) => r.readerId === 'cloud:boxes_view_reversed')).toBe(false);
     expect(h.store.saves[0].log['cloud:boxes_view_reversed']).toMatchObject({ count: 1, failures: 1, nextAt: T0 + 60_000, lastFailure: 'model_error' });
@@ -384,31 +384,31 @@ describe('startEngine', () => {
     await h.clock.run(59_999);
     expect(h.calls).toHaveLength(2);
     await h.clock.run(1);
-    expect(roles(h.calls).slice(2)).toEqual([['cloud:boxes_view_reversed', M31]]);
+    expect(roles(h.calls).slice(2)).toEqual([['cloud:boxes_view_reversed', M35]]);
     expect(h.calls[2].at).toBe(T0 + 60_000);
     expect(statuses(h.states())).toEqual(accepted);
   });
 
-  it('3. 3.5-lite no responde en tres intentos de la lectura 1, que sale con 3.1-lite; el par del mismo modelo se relee con 3.5-lite', async () => {
+  it('3. 3.1-lite no responde en tres intentos de la lectura 1, que sale con 3.5-lite; el par del mismo modelo se relee con 3.1-lite', async () => {
     const seenPending: unknown[] = [];
     const h = setup({
       reply: (c) => {
-        if (c.role === 'cloud:boxes_view' && c.model === M35) return new Error('deadline exceeded');
-        if (c.role === 'cloud:boxes_view_reversed' && c.model === M35) seenPending.push(statuses(h.states()));
+        if (c.role === 'cloud:boxes_view' && c.model === M31) return new Error('deadline exceeded');
+        if (c.role === 'cloud:boxes_view_reversed' && c.model === M31) seenPending.push(statuses(h.states()));
         return VALUES;
       },
     });
     await h.clock.run(1_200_000);
     expect(roles(h.calls)).toEqual([
-      ['cloud:boxes_view', M35],
-      ['cloud:boxes_view_reversed', M31],
-      ['cloud:boxes_view', M35],
-      ['cloud:boxes_view', M35],
       ['cloud:boxes_view', M31],
       ['cloud:boxes_view_reversed', M35],
+      ['cloud:boxes_view', M31],
+      ['cloud:boxes_view', M31],
+      ['cloud:boxes_view', M35],
+      ['cloud:boxes_view_reversed', M31],
     ]);
     expect(h.calls.map((c) => c.at - T0)).toEqual([0, 0, 60_000, 300_000, 1_200_000, 1_200_000]);
-    // Antes de la relectura: las dos lecturas con 3.1-lite coinciden y quedan pendientes por ser del mismo modelo.
+    // Antes de la relectura: las dos lecturas con 3.5-lite coinciden y quedan pendientes por ser del mismo modelo.
     expect(seenPending).toEqual([TYPES.map(() => ['pending', 'same_model'])]);
     expect(statuses(h.states())).toEqual(accepted);
   });
@@ -436,8 +436,8 @@ describe('startEngine', () => {
       ['claimed', 120_000],
     ]);
     expect(roles(h.calls)).toEqual([
-      ['cloud:boxes_view', M35],
-      ['cloud:boxes_view_reversed', M31],
+      ['cloud:boxes_view', M31],
+      ['cloud:boxes_view_reversed', M35],
     ]);
   });
 
@@ -459,7 +459,7 @@ describe('startEngine', () => {
     h.state.routing = { ...routing, online: true };
     h.engine.poke();
     await h.clock.run();
-    expect(roles(h.calls).slice(5)).toEqual([['cloud:boxes_view', M35]]);
+    expect(roles(h.calls).slice(5)).toEqual([['cloud:boxes_view', M31]]);
     expect(h.store.claims.map((c) => c.result)).toEqual(['claimed']);
   });
 
@@ -497,8 +497,8 @@ describe('startEngine', () => {
       ticketId: TICKET,
       slips: {
         '1': [
-          ...VALUES.map((raw, i): BoxReading => ({ box: i + 1, readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: M35, raw, ms: 900, at: 50 })),
-          ...VALUES.map((raw, i): BoxReading => ({ box: i + 1, readerId: 'cloud:boxes_view_reversed', kind: 'boxes_view', source: 'IN_CLOUD', model: M31, raw, ms: 800, at: 70 })),
+          ...VALUES.map((raw, i): BoxReading => ({ box: i + 1, readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: M31, raw, ms: 900, at: 50 })),
+          ...VALUES.map((raw, i): BoxReading => ({ box: i + 1, readerId: 'cloud:boxes_view_reversed', kind: 'boxes_view', source: 'IN_CLOUD', model: M35, raw, ms: 800, at: 70 })),
         ],
       },
     };
@@ -507,7 +507,7 @@ describe('startEngine', () => {
     it('con una tira de ejemplo: un lote RECORDED y ninguna llamada de nube más para esa tira', async () => {
       const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, reply: quota });
       await h.clock.run();
-      expect(roles(h.calls)).toEqual([['cloud:boxes_view', M35]]);
+      expect(roles(h.calls)).toEqual([['cloud:boxes_view', M31]]);
       const recordedBatches = h.store.batches.filter((b) => b.readings.every((r) => r.source === 'RECORDED'));
       expect(recordedBatches).toHaveLength(1);
       expect(h.store.batches).toHaveLength(1);
@@ -538,8 +538,8 @@ describe('startEngine', () => {
       await h.clock.run(60_000);
       // Las dos fallaron una vez: cada lectura pasa al modelo de respaldo de su lista.
       expect(roles(h.calls)).toEqual([
-        ['cloud:boxes_view', M31],
-        ['cloud:boxes_view_reversed', M35],
+        ['cloud:boxes_view', M35],
+        ['cloud:boxes_view_reversed', M31],
       ]);
       expect(statuses(h.states())).toEqual(accepted);
     });
@@ -549,9 +549,9 @@ describe('startEngine', () => {
       await h.clock.run(60_000);
       expect(allReadings(h.store).some((r) => r.source === 'RECORDED')).toBe(false);
       expect(roles(h.calls)).toEqual([
-        ['cloud:boxes_view', M35],
-        ['cloud:boxes_view_reversed', M31],
-        ['cloud:boxes_view', M35],
+        ['cloud:boxes_view', M31],
+        ['cloud:boxes_view_reversed', M35],
+        ['cloud:boxes_view', M31],
       ]);
     });
 
@@ -629,7 +629,7 @@ describe('startEngine', () => {
   it('onLocalSuccess solo con una llamada local que agrega lecturas, nunca con una de nube', async () => {
     const h = setup({ routing: { ...LOCAL_ROUTING, localReading2: 'cloud' } });
     await h.clock.run();
-    expect(roles(h.calls)).toEqual([...[1, 2, 3, 4, 5].map(() => ['nano:per_box', ON_DEVICE_MODEL]), ['cloud:boxes_view', M35]]);
+    expect(roles(h.calls)).toEqual([...[1, 2, 3, 4, 5].map(() => ['nano:per_box', ON_DEVICE_MODEL]), ['cloud:boxes_view', M31]]);
     expect(h.state.local).toEqual(['success', 'success', 'success', 'success', 'success']);
   });
 
@@ -646,7 +646,7 @@ describe('startEngine', () => {
     });
     ref.h = h;
     await h.clock.run(2_000_000);
-    expect(roles(h.calls)).toEqual([['cloud:boxes_view', M35]]);
+    expect(roles(h.calls)).toEqual([['cloud:boxes_view', M31]]);
     expect(Object.keys(h.store.saves[0].log)).toEqual(['cloud:boxes_view']);
     expect(h.store.batches).toHaveLength(1);
   });
@@ -754,8 +754,8 @@ describe('startEngine', () => {
         // La cola todavía estaba cargando: los lotes de esta tira llegan mientras el reclamo va al servidor.
         store.onClaim = () => {
           store.onClaim = null;
-          void store.append(other('cloud:boxes_view', M35));
-          void store.append(other('cloud:boxes_view_reversed', M31));
+          void store.append(other('cloud:boxes_view', M31));
+          void store.append(other('cloud:boxes_view_reversed', M35));
         };
       },
     });
@@ -800,7 +800,7 @@ describe('recordedBatch', () => {
     ms: 500,
     at,
   });
-  const rec: RecordedReadings = { ticketId: TICKET, slips: { '1': [r(1, 900, 'cloud:boxes_view_reversed', M31), r(1, 100, 'cloud:boxes_view', M35), r(2, 100, 'cloud:boxes_view', M35)] } };
+  const rec: RecordedReadings = { ticketId: TICKET, slips: { '1': [r(1, 900, 'cloud:boxes_view_reversed', M35), r(1, 100, 'cloud:boxes_view', M31), r(2, 100, 'cloud:boxes_view', M31)] } };
 
   it('null con otro ticket, con una tira que no es de ejemplo o sin lecturas para ese número de lista', () => {
     expect(recordedBatch(rec, slipDoc(1, { sample: true, ticketId: 'OTRO0001' }), DEVICE, T0)).toBeNull();
@@ -817,9 +817,9 @@ describe('recordedBatch', () => {
       captureId: 'cap-9',
       deviceId: DEVICE,
       readings: [
-        { ...r(1, 900, 'cloud:boxes_view_reversed', M31), source: 'RECORDED', at: T0 + 1 },
-        { ...r(1, 100, 'cloud:boxes_view', M35), source: 'RECORDED', at: T0 },
-        { ...r(2, 100, 'cloud:boxes_view', M35), source: 'RECORDED', at: T0 },
+        { ...r(1, 900, 'cloud:boxes_view_reversed', M35), source: 'RECORDED', at: T0 + 1 },
+        { ...r(1, 100, 'cloud:boxes_view', M31), source: 'RECORDED', at: T0 },
+        { ...r(2, 100, 'cloud:boxes_view', M31), source: 'RECORDED', at: T0 },
       ],
     });
   });

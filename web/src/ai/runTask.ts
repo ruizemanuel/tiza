@@ -15,12 +15,13 @@ export type TaskResult<O> =
   | { ok: false; failure: TaskFailure; detail: string; ms: number };
 
 /**
- * El par de nube del producto (spec §6.4, 20 nov): lectura A con la vista, lectura B con la vista invertida.
+ * El par de nube del producto (spec §6.4, 20 nov; vistas intercambiadas el 21 nov): lectura A con la vista,
+ * `gemini-3.1-flash-lite`; lectura B con la vista invertida, `gemini-3.5-flash-lite`.
  * El árbitro es un valor provisional del laboratorio: plan 2 fija el inicial del producto con Remote Config.
  */
 export const CLOUD_MODELS = {
-  readerA: 'gemini-3.5-flash-lite',
-  readerB: 'gemini-3.1-flash-lite',
+  readerA: 'gemini-3.1-flash-lite',
+  readerB: 'gemini-3.5-flash-lite',
   arbiter: 'gemini-3.5-flash-lite',
 } as const;
 

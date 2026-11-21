@@ -16,12 +16,12 @@
       "valueType": "STRING"
     },
     "cloud_reader1_models": {
-      "defaultValue": { "value": "[\"gemini-3.5-flash-lite\",\"gemini-3.1-flash-lite\"]" },
+      "defaultValue": { "value": "[\"gemini-3.1-flash-lite\",\"gemini-3.5-flash-lite\"]" },
       "description": "Ordered fallback list of cloud models for reading 1 (the boxes view). JSON array of model ids.",
       "valueType": "JSON"
     },
     "cloud_reader2_models": {
-      "defaultValue": { "value": "[\"gemini-3.1-flash-lite\",\"gemini-3.5-flash-lite\"]" },
+      "defaultValue": { "value": "[\"gemini-3.5-flash-lite\",\"gemini-3.1-flash-lite\"]" },
       "description": "Ordered fallback list of cloud models for reading 2 (the reversed boxes view). JSON array of model ids.",
       "valueType": "JSON"
     },

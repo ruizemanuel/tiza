@@ -112,6 +112,6 @@ it('reparte los casilleros en tiras equilibradas, las más grandes primero y en 
 
 it('los selectores de modelos de los bancos ofrecen el par del producto y los extras opcionales', () => {
   expect(MODEL_CHOICES).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite']);
-  // El par del 20 nov: lectura A con la vista, lectura B con la vista invertida. El árbitro es provisional (plan 2).
-  expect(CLOUD_MODELS).toEqual({ readerA: 'gemini-3.5-flash-lite', readerB: 'gemini-3.1-flash-lite', arbiter: 'gemini-3.5-flash-lite' });
+  // El par del 20 nov, con las vistas intercambiadas el 21 nov: lectura A con la vista, lectura B con la vista invertida. El árbitro es provisional (plan 2).
+  expect(CLOUD_MODELS).toEqual({ readerA: 'gemini-3.1-flash-lite', readerB: 'gemini-3.5-flash-lite', arbiter: 'gemini-3.5-flash-lite' });
 });

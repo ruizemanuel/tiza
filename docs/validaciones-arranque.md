@@ -4,7 +4,7 @@ These are the startup risks of plan 1. Each one decides whether the design stays
 
 ## Summary
 
-The evidence files are in `eval/results/`. "Spec's pair" is `gemini-3.8-flash` + `gemini-3.5-flash-lite`. "New pair" is `gemini-3.5-flash-lite` on the boxes view + `gemini-3.1-flash-lite` on the reversed view, the cloud pair chosen on 2026-11-20.
+The evidence files are in `eval/results/`. "Spec's pair" is `gemini-3.8-flash` + `gemini-3.5-flash-lite`. "New pair" is `gemini-3.5-flash-lite` on the boxes view + `gemini-3.1-flash-lite` on the reversed view, the cloud pair chosen on 2026-11-20. On 2026-11-21 the views were swapped, so that `gemini-3.1-flash-lite` reads the boxes view and `gemini-3.5-flash-lite` the reversed view (see "Cloud pair revisited (2026-11-21)"); the table keeps the 2026-11-20 history.
 
 | Risk | Evidence | Numbers | Verdict | Consequence |
 |---|---|---|---|---|
@@ -150,7 +150,7 @@ Risk: the two readings of the cloud recipe are really independent, so they make 
 - **Evidence file:** `eval/results/A-cloud-2026-11-17-pc-litelite.json` (candidate pair).
 - **Also measured:** the pair of two different models, `gemini-3.5-flash-lite` + `gemini-3.1-flash-lite` (`eval/results/A-cloud-2026-11-17-pc-lite35-lite31.json`, and R2's cloud run). It had 0 `sharedWrongValues` on set A, where 24 of 42 boxes had two readings (18 pending), and on the printed slips, where 110 of 120 had two. On set A its only wrong reading (B17 "gato" read "poto") was caught, because the other reader had it right.
 - **Verdict:** the spec's pair was not measured: on the free tier, `gemini-3.8-flash` gave no reading in any attempt on 2026-11-16, 2026-11-17 or 2026-11-20. Both candidate pairs meet the criterion: neither showed a shared mistake (0 `sharedWrongValues`), on samples where the readers made very few mistakes, so independence is shown only weakly. Whether the same model twice shares mistakes more often than two models was not measured. Set B has to show it.
-- **Design change:** decided on 2026-11-20 (Emanuel): the cloud recipe uses the two different models, `gemini-3.5-flash-lite` on the boxes view and `gemini-3.1-flash-lite` on the reversed view (see R10). Their independence is shown only weakly; set B is to measure it (plan 4).
+- **Design change:** decided on 2026-11-20 (Emanuel): the cloud recipe uses the two different models, `gemini-3.5-flash-lite` on the boxes view and `gemini-3.1-flash-lite` on the reversed view (see R10). Their independence is shown only weakly; set B is to measure it (plan 4). On 2026-11-21 the views were swapped: `gemini-3.1-flash-lite` on the boxes view and `gemini-3.5-flash-lite` on the reversed view (see "Cloud pair revisited (2026-11-21)").
 - **Observation, 2026-11-16 (a data point, not a verdict):** the first live check of `gemini-3.8-flash`, described under R10.
 
 ## R10: Cloud recipe accuracy
@@ -175,11 +175,26 @@ Risk: the cloud recipe meets the reading acceptance criterion. Before this plan 
   - `gemini-3.5-flash-lite` as both readers: 42 of 42 accepted on set A, which admits an error rate of up to about 7% (95% bound for 0 errors in 42 accepted boxes, taking the boxes as independent; the two sheets repeat the same 21 expected answers).
   - `gemini-3.5-flash-lite` + `gemini-3.1-flash-lite`: 23 accepted on set A and 109 on the printed slips. Its acceptance rate depends on how many calls fail.
   - On 2026-11-20 Emanuel chose the second pair, with the handling of failed calls under "Design change".
-- **Design change:** decided on 2026-11-20 (Emanuel). Reading 1 uses `gemini-3.5-flash-lite` on the boxes view and reading 2 `gemini-3.1-flash-lite` on the reversed view. The arbiter starts off (see "Arbiter" above). Each reading has an ordered list of fallback models, which keeps the two readings on different models when it can; failed calls go to a retry queue, and the box shows "pending, retrying". This handling of failures has not been measured. No billing. `gemini-3.8-flash` and `gemini-4-hydrogen` stay as optional extras, outside the critical path. Approved by Emanuel on 2026-11-20 (from task 12), not measured:
+- **Design change:** decided on 2026-11-20 (Emanuel). Reading 1 uses `gemini-3.5-flash-lite` on the boxes view and reading 2 `gemini-3.1-flash-lite` on the reversed view. On 2026-11-21 the views were swapped (see "Cloud pair revisited (2026-11-21)"). The arbiter starts off (see "Arbiter" above). Each reading has an ordered list of fallback models, which keeps the two readings on different models when it can; failed calls go to a retry queue, and the box shows "pending, retrying". This handling of failures has not been measured. No billing. `gemini-3.8-flash` and `gemini-4-hydrogen` stay as optional extras, outside the critical path. Approved by Emanuel on 2026-11-20 (from task 12), not measured:
   - A cloud box is accepted on its own only if its two readings come from different models; the same model twice was measured only with `gemini-3.5-flash-lite` on set A (R9). If the fallback list leaves both readings on one model, the box stays "pending, retrying" for a reading from another model, and goes to review with both readings if the retries run out.
   - A failed reading (no answer in 60 s, the starting timeout, or 429 or 500) is retried with growing waits along the fallback list, up to a cap that plan 2 sets. "Pending, retrying" is how a box that does not yet have two readings from different models, and has retries left, is shown, not a new stored state; if it already has two readings from the same model, the retry asks another model of the list (plan 2 sets how that starts); when the retries run out, the box goes to the teacher's review with the readings it has.
   - When images may go to the cloud, a disputed box of the local recipe still gets the third cloud reading; with the arbiter off, that reading only orders the options the teacher sees. Its model comes from Remote Config; plan 2 sets the initial one from the cloud pair.
 - **Observation, 2026-11-16 (a data point, not a verdict):** during the first live check, `gemini-3.8-flash` (reader A and arbiter) answered HTTP 500 "This model is currently experiencing high demand…" after 27 s on a streaming call, and gave no answer within 150 s on a non-streaming call. At the same time, `gemini-3.5-flash-lite` (reader B) answered the same probe (the crop of a handwritten 48) in 3 s and read "48".
+
+## Cloud pair revisited (2026-11-21)
+
+- **Why:** on 2026-11-21, reading two blank slips of a test ticket in the cloud, `gemini-3.1-flash-lite` on the reversed view returned a value for every blank box (5 of 5 calls, e.g. "1/2 C 3/4 12 lunes"), while `gemini-3.5-flash-lite` read them blank. The reversed view of a blank slip is a white image with no box borders. Readings disagreed, so every box went to review; no silent error.
+- **Blank-slip probes (console, same day):** `gemini-3.5-flash-lite` all blank in 6 of 6 calls (boxes view 2, reversed view 4); `gemini-3.1-flash-lite` on the reversed view invented values in 5 of 5; `gemini-3.1-flash-lite` on the boxes view all blank in 3 of 4, invented in 1 of 4. `gemini-4-hydrogen` all blank in 3 of 3 but took 37 to 57 s per call (free quota 20 per day). `gemini-3.8-flash` again gave no answer within 60 s. Small samples (n = 1 to 6 per case).
+- **Same-day comparison** (cloud recipe, no arbiter, 5 s pause, free tier):
+
+  | pair (reading 1 boxes view / reading 2 reversed view) | set A (42 boxes) | R2 (120 boxes) | silent errors | reader failures |
+  |---|---|---|---|---|
+  | `gemini-3.5-flash-lite` / `gemini-3.1-flash-lite` (previous) | 41 accepted (97.6 %), 1 disputed | 119 (99.2 %), 1 disputed | 0 | 0 |
+  | `gemini-3.1-flash-lite` / `gemini-3.5-flash-lite` (new) | 41 (97.6 %), 1 disputed | 119 (99.2 %), 1 disputed | 0 | 0 |
+
+  Average ms per call, previous pair: reading 1 about 2.1 to 2.3 s, reading 2 about 2.3 to 4.0 s; new pair: reading 1 about 5.5 to 9.1 s, reading 2 about 2.6 to 2.7 s. Files: `A-cloud-2026-11-21-pc-lite31-lite35.json`, `R2-cloud-2026-11-21-pc-lite31-lite35.json`, `R2-cloud-2026-11-21-pc-lite35-lite31-same-day.json`. The previous pair's set A run of that day was not saved to a file (the browser blocked the second download); its numbers are the ones in the table.
+- **Reading of the 2026-11-17 runs:** the previous pair's failures that day (set A 23 of 42 accepted, R2 109 of 120, with `gemini-3.1-flash-lite` missing 13 and 10 readings) did not recur on 2026-11-21, so they were that day's, not the pair's.
+- **Design change:** decided on 2026-11-21 (Emanuel): reading 1 uses `gemini-3.1-flash-lite` on the boxes view and reading 2 uses `gemini-3.5-flash-lite` on the reversed view. On written slips the two orders tie; on all-blank slips the new order sends fewer boxes to review. Cost: reading 1 takes a few seconds more per slip. Blank boxes among written ones are measured with set B (plan 4).
 
 ## R11: Offline local inference
 
