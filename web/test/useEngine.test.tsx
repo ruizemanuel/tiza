@@ -1,0 +1,244 @@
+// @vitest-environment happy-dom
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LOCAL_READING_FLAG } from '../src/app/reading/capability';
+import { ENGINE_LOCK, useEngine } from '../src/app/reading/useEngine';
+import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
+import type { EngineDeps } from '../src/reading/engine';
+import type { QueueSlip } from '../src/reading/store';
+
+/*
+ * La lectura de este equipo en el Shell, con el motor, la cola, el latido y el cliente de AI Logic simulados: lo que se
+ * prueba es cuándo arranca cada cosa, el lock entre pestañas y lo que el hook le pasa al motor. Dos `renderHook` en la
+ * misma ventana hacen de dos pestañas del mismo navegador; el LockManager es uno en memoria, con cola.
+ */
+const h = vi.hoisted(() => ({
+  session: null as unknown,
+  engines: [] as { deps: unknown; stop: ReturnType<typeof vi.fn>; poke: ReturnType<typeof vi.fn> }[],
+  heartbeats: [] as string[],
+  emitQueue: null as null | ((slips: unknown[]) => void),
+  init: (async () => {}) as (onProgress?: (fraction: number) => void) => Promise<void>,
+}));
+
+vi.mock('../src/app/session', () => ({ useSession: () => h.session }));
+vi.mock('../src/reading/engine', () => ({
+  startEngine: (deps: unknown) => {
+    const engine = { deps, stop: vi.fn(), poke: vi.fn() };
+    h.engines.push(engine);
+    return engine;
+  },
+}));
+vi.mock('../src/reading/firestoreStore', () => ({
+  createFirestoreStore: () => ({
+    subscribeQueue: (cb: (slips: unknown[]) => void) => {
+      h.emitQueue = cb;
+      return () => {};
+    },
+  }),
+}));
+vi.mock('../src/data/device', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/data/device')>()),
+  startHeartbeat: (uid: string, canReadLocal: () => boolean) => {
+    h.heartbeats.push(`${uid}:${canReadLocal()}`);
+    return () => {};
+  },
+}));
+vi.mock('../src/data/repo', () => ({
+  subscribeDevices: (_uid: string, cb: (devices: unknown[]) => void) => {
+    cb([]);
+    return () => {};
+  },
+}));
+vi.mock('../src/ai/firebaseModelClient', () => ({
+  createFirebaseModelClient: () => ({ initDeviceModel: (p?: (fraction: number) => void) => h.init(p), generate: vi.fn() }),
+}));
+
+/** Web Locks en memoria: un lock exclusivo con su cola, `signal` que saca de la cola y `query`. */
+function memoryLocks() {
+  let held = false;
+  const queue: (() => void)[] = [];
+  return {
+    async request(name: string, opts: { signal?: AbortSignal }, cb: (lock: unknown) => unknown) {
+      if (held) {
+        await new Promise<void>((resolve, reject) => {
+          const go = () => resolve();
+          opts.signal?.addEventListener('abort', () => {
+            const i = queue.indexOf(go);
+            if (i < 0) return;
+            queue.splice(i, 1);
+            reject(new DOMException('aborted', 'AbortError'));
+          });
+          queue.push(go);
+        });
+      }
+      held = true;
+      try {
+        return await cb({ name, mode: 'exclusive' });
+      } finally {
+        held = false;
+        queue.shift()?.();
+      }
+    },
+    async query() {
+      return { held: held ? [{ name: ENGINE_LOCK, mode: 'exclusive' }] : [], pending: [] };
+    },
+  };
+}
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+const depsOf = (i: number) => h.engines[i].deps as EngineDeps;
+
+function queueSlip(id: string, ticketId: string, captureId: string): QueueSlip {
+  return { id, slip: { ticketId, captureId } as QueueSlip['slip'], types: [], language: 'es', readings: [] };
+}
+
+beforeEach(() => {
+  h.session = {
+    user: { uid: 'u1', isAnonymous: false, displayName: null },
+    config: CONFIG_DEFAULTS,
+    settings: { imagePreference: 'auto', uiLanguage: 'en' },
+    online: true,
+    deviceId: 'dev-1',
+  };
+  h.engines = [];
+  h.heartbeats = [];
+  h.emitQueue = null;
+  h.init = async () => {};
+  localStorage.clear();
+  Object.defineProperty(navigator, 'locks', { value: memoryLocks(), configurable: true });
+});
+afterEach(cleanup);
+
+describe('useEngine', () => {
+  it('el latido y el motor arrancan recién cuando se conoce la capacidad', async () => {
+    localStorage.setItem(LOCAL_READING_FLAG, '1');
+    const init = deferred();
+    h.init = () => init.promise;
+    const { result } = renderHook(() => useEngine());
+    await act(async () => {});
+    expect(result.current.capability).toBe('checking');
+    expect(h.heartbeats).toEqual([]);
+    expect(h.engines).toEqual([]);
+
+    await act(async () => init.resolve());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    expect(result.current.capability).toBe('ready');
+    expect(h.heartbeats).toEqual(['u1:true']);
+    expect(depsOf(0).routing().deviceCanReadLocal).toBe(true);
+    expect(depsOf(0)).toMatchObject({ deviceId: 'dev-1', isDemo: false, recorded: null });
+  });
+
+  it('una sola pestaña corre el motor: la otra lo dice, y lo toma cuando la primera se cierra', async () => {
+    const first = renderHook(() => useEngine());
+    await waitFor(() => expect(first.result.current.engine).toBe('running'));
+    const second = renderHook(() => useEngine());
+    await waitFor(() => expect(second.result.current.engine).toBe('other_tab'));
+    expect(h.engines).toHaveLength(1);
+
+    first.unmount();
+    expect(h.engines[0].stop).toHaveBeenCalled();
+    await waitFor(() => expect(second.result.current.engine).toBe('running'));
+    expect(h.engines).toHaveLength(2);
+  });
+
+  it('sin navigator.locks, la pestaña corre el motor sin lock', async () => {
+    Object.defineProperty(navigator, 'locks', { value: undefined, configurable: true });
+    const { result } = renderHook(() => useEngine());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    expect(h.engines).toHaveLength(1);
+  });
+
+  it('tres fallas locales seguidas: borran la marca, la capacidad queda no disponible, el latido lo avisa y el motor vuelve a decidir', async () => {
+    localStorage.setItem(LOCAL_READING_FLAG, '1');
+    const { result } = renderHook(() => useEngine());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    const deps = depsOf(0);
+    act(() => {
+      deps.onLocalFailure();
+      deps.onLocalFailure();
+      deps.onLocalSuccess();
+      deps.onLocalFailure();
+      deps.onLocalFailure();
+    });
+    expect(result.current.capability).toBe('ready');
+    h.engines[0].poke.mockClear();
+    act(() => deps.onLocalFailure());
+    expect(result.current.capability).toBe('unavailable');
+    expect(localStorage.getItem(LOCAL_READING_FLAG)).toBeNull();
+    expect(deps.routing().deviceCanReadLocal).toBe(false);
+    expect(h.engines[0].poke).toHaveBeenCalled();
+    expect(h.heartbeats.at(-1)).toBe('u1:false');
+    // El motor no se vuelve a arrancar: sigue el mismo.
+    expect(h.engines).toHaveLength(1);
+  });
+
+  it('"Leer ahora en la nube" marca las tiras del ticket; una captura nueva y la conexión despiertan al motor', async () => {
+    const { result } = renderHook(() => useEngine());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    const deps = depsOf(0);
+    const { poke } = h.engines[0];
+    const engineSaw: unknown[][] = [];
+    deps.store.subscribeQueue((slips) => engineSaw.push(slips));
+
+    h.emitQueue?.([queueSlip('T1-1', 'T1', 'c1'), queueSlip('T2-1', 'T2', 'c1')]);
+    expect(engineSaw).toHaveLength(1);
+    expect(poke).toHaveBeenCalledTimes(1);
+    h.emitQueue?.([queueSlip('T1-1', 'T1', 'c1'), queueSlip('T2-1', 'T2', 'c1')]);
+    expect(poke).toHaveBeenCalledTimes(1);
+    h.emitQueue?.([queueSlip('T1-1', 'T1', 'c2'), queueSlip('T2-1', 'T2', 'c1')]);
+    expect(poke).toHaveBeenCalledTimes(2);
+
+    expect(deps.forceCloud('T1-1')).toBe(false);
+    act(() => result.current.forceCloud('T1'));
+    expect(deps.forceCloud('T1-1')).toBe(true);
+    expect(deps.forceCloud('T2-1')).toBe(false);
+    expect(result.current.isForced('T1')).toBe(true);
+    expect(poke).toHaveBeenCalledTimes(3);
+
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(poke).toHaveBeenCalledTimes(4);
+  });
+
+  it('activar la lectura: el progreso de la descarga, la capacidad lista y el latido con la lectura local', async () => {
+    const download = deferred();
+    let report: ((fraction: number) => void) | undefined;
+    h.init = (onProgress) => {
+      report = onProgress;
+      return download.promise;
+    };
+    const { result } = renderHook(() => useEngine());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    expect(result.current.capability).toBe('unavailable');
+    expect(h.heartbeats).toEqual(['u1:false']);
+
+    await act(async () => result.current.enable());
+    expect(result.current.enabling).toBe(0);
+    await waitFor(() => expect(report).toBeDefined());
+    act(() => report?.(0.4));
+    expect(result.current.enabling).toBe(0.4);
+    await act(async () => download.resolve());
+    expect(result.current.enabling).toBeNull();
+    expect(result.current.capability).toBe('ready');
+    expect(localStorage.getItem(LOCAL_READING_FLAG)).not.toBeNull();
+    expect(h.heartbeats.at(-1)).toBe('u1:true');
+    expect(h.engines).toHaveLength(1);
+  });
+
+  it('al salir de la cuenta, el motor para', async () => {
+    const { result, rerender } = renderHook(() => useEngine());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    h.session = { ...(h.session as object), user: null };
+    rerender();
+    expect(h.engines[0].stop).toHaveBeenCalled();
+    expect(result.current.engine).toBe('off');
+  });
+});

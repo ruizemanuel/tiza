@@ -1165,6 +1165,206 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
+ * Lectura: los conteos por estado, el panel "Este equipo" y la lista de tiras */
+
+.tz-read {
+  display: grid;
+  gap: 16px;
+  max-width: 46rem;
+}
+
+.tz-read .tz-section {
+  margin-top: 16px;
+}
+
+.tz-read-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tz-read-counts__item {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--tz-line);
+  border-radius: var(--tz-radius);
+  background: var(--tz-card);
+}
+
+.tz-read-counts__n {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tz-read-counts__label {
+  color: var(--tz-slate);
+  font-size: 0.875rem;
+}
+
+.tz-read-device {
+  display: grid;
+  gap: 8px;
+}
+
+.tz-read-device .tz-actions {
+  margin-top: 4px;
+}
+
+.tz-read-device__enabling progress {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.tz-read-slip {
+  gap: 10px;
+}
+
+.tz-read-slip__boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tz-read-slip__box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tz-tag--review {
+  background: var(--tz-warn-soft);
+  color: var(--tz-ink);
+  box-shadow: inset 0 0 0 1px rgb(183 121 31 / 45%);
+}
+
+.tz-read-slip__n {
+  color: var(--tz-slate);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.tz-sources {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Revisión de un toque: el recorte grande y las opciones, con sus teclas */
+
+.tz-review {
+  display: grid;
+  gap: 16px;
+  max-width: 46rem;
+}
+
+.tz-review-card {
+  gap: 16px;
+}
+
+/* El recorte mide 29 x 19 mm: se ve grande sin pasar del ancho de la columna. */
+.tz-review-card__crop {
+  display: block;
+  width: 100%;
+  max-width: 29rem;
+  height: auto;
+  aspect-ratio: 29 / 19;
+  object-fit: contain;
+  border: 1px solid var(--tz-line);
+  border-radius: var(--tz-radius);
+  background: #fff;
+}
+
+.tz-review-card__nocrop {
+  padding: 24px 16px;
+  border: 1px dashed var(--tz-line-strong);
+  border-radius: var(--tz-radius);
+  text-align: center;
+}
+
+.tz-review-controls {
+  display: grid;
+  gap: 10px;
+}
+
+.tz-review-controls__ask {
+  font-weight: 650;
+}
+
+.tz-review-controls__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tz-review-option {
+  justify-content: center;
+  gap: 10px;
+  min-width: 4.5rem;
+}
+
+.tz-review-option__value {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.tz-review-option__key {
+  padding: 0 6px;
+  border: 1px solid var(--tz-line-strong);
+  border-radius: 4px;
+  color: var(--tz-slate);
+  font-family: var(--tz-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.tz-review-other {
+  display: grid;
+  gap: 6px;
+  max-width: 24rem;
+}
+
+.tz-review-other__row {
+  display: flex;
+  gap: 8px;
+}
+
+.tz-review__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* En pantalla táctil: botones grandes y sin las teclas. */
+@media (pointer: coarse) {
+  .tz-review-controls__options {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  }
+
+  .tz-review-option,
+  .tz-review__nav .tz-button {
+    min-height: 56px;
+    font-size: 1.0625rem;
+  }
+
+  .tz-review-option__key {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
  * Código de recuperación y QR de vínculo */
 
 .tz-code {

@@ -1,3 +1,5 @@
+import { Suspense, lazy } from 'react';
+import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { useT } from '../i18n/i18n';
 import type { StringKey } from '../i18n/strings';
@@ -13,6 +15,16 @@ import { TicketNew } from './pages/TicketNew';
 import { TicketPrint } from './pages/TicketPrint';
 import { RequireUser } from './RequireUser';
 import { TicketLayout } from './TicketLayout';
+
+// Leer y Revisar se cargan al abrirlas: con ellas adentro, el chunk principal pasaba los 500 kB del aviso de Vite.
+const Read = lazy(() => import('./pages/Read').then((m) => ({ default: m.Read })));
+const Review = lazy(() => import('./pages/Review').then((m) => ({ default: m.Review })));
+
+/** Una página que se carga al abrirla: mientras llega su código, "Cargando…". */
+function OnDemand({ children }: { children: ReactNode }) {
+  const t = useT();
+  return <Suspense fallback={<p className="tz-muted">{t('common.loading')}</p>}>{children}</Suspense>;
+}
 
 /** Una página que todavía no existe: solo su título. Cada tarea de página reemplaza su marcador en AppRoutes. */
 function Placeholder({ title }: { title: StringKey }) {
@@ -48,8 +60,22 @@ export function AppRoutes() {
           <Route path="edit" element={<TicketEdit />} />
           <Route path="print" element={<TicketPrint />} />
           <Route path="capture" element={<Capture />} />
-          <Route path="read" element={<TicketPlaceholder title="ticket.page.read" />} />
-          <Route path="review" element={<TicketPlaceholder title="ticket.page.review" />} />
+          <Route
+            path="read"
+            element={
+              <OnDemand>
+                <Read />
+              </OnDemand>
+            }
+          />
+          <Route
+            path="review"
+            element={
+              <OnDemand>
+                <Review />
+              </OnDemand>
+            }
+          />
           <Route path="results" element={<TicketPlaceholder title="ticket.page.results" />} />
           <Route path="act" element={<TicketPlaceholder title="ticket.page.act" />} />
         </Route>

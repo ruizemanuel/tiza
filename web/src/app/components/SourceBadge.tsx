@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import type { JSX } from 'react';
+import type { Reading } from '@tiza/shared';
 import { useT } from '../../i18n/i18n';
+import type { ReadingSource } from '../../reading/boxStates';
 
 export type SourceTask = 'read' | 'generate' | 'classify' | 'plan' | 'note' | 'template' | 'message';
 
@@ -51,6 +53,23 @@ export function SourceBadge({ source, task, model }: { source: 'ON_DEVICE' | 'IN
           )}
         </span>
       )}
+    </span>
+  );
+}
+
+/**
+ * Una etiqueta por cada fuente real de unas lecturas: `summary` es `boxSources` o `slipSources` de `readings`, nunca
+ * la receta en curso (Global Constraints). La de la nube lleva los modelos de nube de esas lecturas. Sin lecturas de
+ * máquina, nada.
+ */
+export function SourceBadges({ readings, summary }: { readings: readonly Reading[]; summary: { sources: ReadingSource[]; models: string[] } }): JSX.Element | null {
+  if (summary.sources.length === 0) return null;
+  const cloudModels = summary.models.filter((m) => readings.some((r) => r.source === 'IN_CLOUD' && r.model === m)).join(', ');
+  return (
+    <span className="tz-sources">
+      {summary.sources.map((source) => (
+        <SourceBadge key={source} source={source} task="read" model={source === 'IN_CLOUD' && cloudModels ? cloudModels : undefined} />
+      ))}
     </span>
   );
 }

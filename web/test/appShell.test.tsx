@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TizaUser } from '../src/data/auth';
@@ -43,7 +43,8 @@ vi.mock('../src/data/remoteConfig', async (importOriginal) => ({
     return () => {};
   },
 }));
-vi.mock('../src/data/device', () => ({
+vi.mock('../src/data/device', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/data/device')>()),
   getDeviceId: () => 'dev-1',
   startHeartbeat: (uid: string, canReadLocal: () => boolean) => {
     h.heartbeats.push(`${uid}:${canReadLocal()}`);
@@ -66,8 +67,22 @@ vi.mock('../src/data/repo', () => ({
     h.writeErrCb = cb;
     return () => {};
   },
-  // El inicio lista los cursos: acá, ninguno.
+  // El inicio lista los cursos (y la cola del motor de lectura parte de ellos): acá, ninguno.
   subscribeClasses: (_uid: string, cb: (classes: unknown[]) => void) => {
+    cb([]);
+    return () => {};
+  },
+  // Las tiras y las lecturas de un ticket: ninguna.
+  subscribeSlips: (_uid: string, _ticketId: string, cb: (slips: unknown[]) => void) => {
+    cb([]);
+    return () => {};
+  },
+  subscribeReadings: (_uid: string, _ticketId: string, cb: (batches: unknown[], dropped: number) => void) => {
+    cb([], 0);
+    return () => {};
+  },
+  // Los equipos del docente, para el enrutador: ninguno todavía.
+  subscribeDevices: (_uid: string, cb: (devices: unknown[]) => void) => {
     cb([]);
     return () => {};
   },
@@ -229,10 +244,12 @@ describe('rutas', () => {
     start('/signin');
     await act(async () => fireEvent.click(screen.getByText('Try the demo')));
     expect(where()).toBe('/demo');
-    expect(h.heartbeats).toContain('anon:false');
+    // Sin la marca de lectura local, la capacidad se conoce enseguida: no disponible.
+    await waitFor(() => expect(h.heartbeats).toContain('anon:false'));
+    expect(h.heartbeats).not.toContain('anon:true');
   });
 
-  it('pestañas del ticket: un borrador muestra solo edit, uno aprobado todas', () => {
+  it('pestañas del ticket: un borrador muestra solo edit, uno aprobado todas; revisar se carga al abrirla', async () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/ticket/ABCD1234');
     deliverTicket({ topic: 'Fractions', grade: '5', status: 'draft' });
@@ -244,7 +261,7 @@ describe('rutas', () => {
     expect(tabs().map((a) => a.textContent)).toEqual(['Edit', 'Print', 'Capture', 'Read', 'Review', 'Results', 'Act']);
     fireEvent.click(tabs()[4]);
     expect(where()).toBe('/ticket/ABCD1234/review');
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Review');
+    expect(await screen.findByText('Nothing left to review.')).toBeTruthy();
   });
 
   it('/ticket/new no es un ticket, y una ruta desconocida vuelve al inicio', () => {

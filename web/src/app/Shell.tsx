@@ -1,27 +1,23 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
-import { startHeartbeat } from '../data/device';
 import { subscribeWriteErrors } from '../data/repo';
 import { useT } from '../i18n/i18n';
 import { Banner } from './components/ui';
+import { ReadingContext, useEngine } from './reading/useEngine';
 import { useSession } from './session';
-
-/** Si este navegador puede leer tiras en local. El latido lo consulta en cada aviso. */
-const canReadLocal = (): boolean => false;
 
 /**
  * El marco de toda página del producto: la barra con la marca y la navegación, los avisos de todo el proyecto (sin
- * conexión, imágenes en la nube apagadas, un cambio que el servidor rechazó) y el contenido. Con un usuario, avisa
- * cada tanto que este equipo está activo.
+ * conexión, imágenes en la nube apagadas, un cambio que el servidor rechazó) y el contenido. Con un usuario, arranca la
+ * lectura de este equipo (useEngine: la capacidad local, el latido y el motor, en una sola pestaña por navegador) y la
+ * ofrece a las páginas en ReadingContext.
  */
 export function Shell({ children }: { children: ReactNode }) {
   const t = useT();
   const { user, config, online } = useSession();
   const [writeFailed, setWriteFailed] = useState(false);
-  const uid = user?.uid;
-
-  useEffect(() => (uid ? startHeartbeat(uid, canReadLocal) : undefined), [uid]);
+  const reading = useEngine();
 
   useEffect(
     () =>
@@ -34,7 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <>
+    <ReadingContext value={reading}>
       <a className="tz-skip-link" href="#tz-main">
         {t('common.skipToContent')}
       </a>
@@ -71,6 +67,6 @@ export function Shell({ children }: { children: ReactNode }) {
       <main id="tz-main" className="tz-main" tabIndex={-1}>
         {children}
       </main>
-    </>
+    </ReadingContext>
   );
 }

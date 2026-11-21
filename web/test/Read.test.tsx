@@ -1,0 +1,218 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Reading } from '@tiza/shared';
+import { ClassKeysContext, classKeys } from '../src/app/classes/roster';
+import { ReadingContext } from '../src/app/reading/useEngine';
+import type { ReadingSession, Routing } from '../src/app/reading/useEngine';
+import { memoryKeyStore } from '../src/crypto/keyStore';
+import type { SlipEntry } from '../src/data/repo';
+import type { ReadingBatchDoc, SlipDoc, TicketDoc } from '../src/data/schema';
+import { I18nProvider } from '../src/i18n/i18n';
+
+/*
+ * La página de lectura con la capa de datos simulada y la lectura de este equipo (ReadingContext) puesta por la prueba:
+ * lo que se prueba es lo que muestra. El motor, el lock y la capacidad los prueba useEngine.test.tsx.
+ */
+const h = vi.hoisted(() => ({
+  ticket: null as unknown,
+  slips: [] as unknown[],
+  batches: [] as unknown[],
+}));
+
+vi.mock('../src/app/session', () => ({
+  useSession: () => ({ user: { uid: 'u1', isAnonymous: false, displayName: null }, deviceId: 'device-1', config: { arbiterAutoAccept: false } }),
+}));
+vi.mock('../src/ai/firebaseModelClient', () => ({ createFirebaseModelClient: () => ({}) }));
+vi.mock('../src/data/repo', () => ({
+  subscribeTicket: (_uid: string, _id: string, cb: (ticket: unknown) => void) => {
+    cb(h.ticket);
+    return () => {};
+  },
+  subscribeClasses: (_uid: string, cb: (classes: unknown[]) => void) => {
+    cb([]);
+    return () => {};
+  },
+  subscribeSlips: (_uid: string, _ticketId: string, cb: (slips: unknown[]) => void) => {
+    cb(h.slips);
+    return () => {};
+  },
+  subscribeReadings: (_uid: string, _ticketId: string, cb: (batches: unknown[], dropped: number) => void) => {
+    cb(h.batches, 0);
+    return () => {};
+  },
+}));
+
+const { Read } = await import('../src/app/pages/Read');
+
+const TICKET_ID = 'K7M2Q9XA';
+
+function ticket(): TicketDoc {
+  return {
+    topic: 'Fracciones',
+    grade: '5',
+    language: 'es',
+    questions: [
+      { n: 1, prompt: '3 × 4 =', type: 'integer', key: '12', acceptEquivalentFractions: false },
+      { n: 2, prompt: '1/2 = ?/4', type: 'fraction', key: '2/4', acceptEquivalentFractions: false },
+      { n: 3, prompt: '3 en letras', type: 'word', key: 'tres', acceptEquivalentFractions: false },
+      { n: 4, prompt: 'Mayor: A) 1/2 B) 1/3', type: 'choice', key: 'A', acceptEquivalentFractions: false },
+    ],
+    misconceptions: [],
+    errorMap: [],
+    classId: 'c1',
+    status: 'approved',
+    layoutId: 'T1',
+    createdAt: 1,
+    approvedAt: 2,
+    generatedBy: null,
+    groupOverrides: {},
+    demo: false,
+  };
+}
+
+function slipEntry(seat: number): SlipEntry {
+  const captureId = `cap-${seat}`;
+  const doc: SlipDoc = {
+    ticketId: TICKET_ID,
+    seat,
+    captureId,
+    capturedAt: seat,
+    capturedBy: 'device-9',
+    boxCount: 4,
+    refined: true,
+    cropFlags: [false, false, false, false],
+    boxFit: ['box', 'box', 'box', 'box'],
+    sample: false,
+    claim: null,
+    attempts: { captureId, log: {}, exhaustedBoxes: [] },
+  };
+  return { id: `${TICKET_ID}-${seat}`, doc, hasPendingWrites: false };
+}
+
+const nano = (box: number, readerId: 'nano:per_box' | 'nano:boxes_view', raw: string, at: number): Reading & { box: number } => ({
+  box,
+  readerId,
+  kind: readerId === 'nano:per_box' ? 'per_box' : 'boxes_view',
+  source: 'ON_DEVICE',
+  model: 'gemini-nano',
+  raw,
+  at,
+});
+
+function nanoBatch(seat: number, raws: [string, string][]): ReadingBatchDoc {
+  const readings = raws.flatMap(([a, b], i) => [nano(i + 1, 'nano:per_box', a, 10 + i), nano(i + 1, 'nano:boxes_view', b, 20 + i)]);
+  return { ticketId: TICKET_ID, seat, captureId: `cap-${seat}`, deviceId: 'device-9', readings };
+}
+
+const ROUTING: Routing = { preference: 'auto', cloudImagesEnabled: true, localReading2: 'nano', deviceCanReadLocal: true, localReaderActiveWithin24h: true, online: true };
+
+function session(over: Partial<ReadingSession> = {}): ReadingSession {
+  return {
+    capability: 'ready',
+    enabling: null,
+    enableFailed: false,
+    enable: vi.fn(),
+    engine: 'running',
+    progress: null,
+    routing: ROUTING,
+    isForced: () => false,
+    forceCloud: vi.fn(),
+    ...over,
+  };
+}
+
+function start(reading: ReadingSession) {
+  return render(
+    <I18nProvider lang="en" onLangChange={() => {}}>
+      <ClassKeysContext value={classKeys(memoryKeyStore())}>
+        <ReadingContext value={reading}>
+          <MemoryRouter initialEntries={[`/ticket/${TICKET_ID}/read`]}>
+            <Routes>
+              <Route path="/ticket/:ticketId/read" element={<Read />} />
+            </Routes>
+          </MemoryRouter>
+        </ReadingContext>
+      </ClassKeysContext>
+    </I18nProvider>,
+  );
+}
+
+const counts = () => within(screen.getByRole('list', { name: 'Boxes by state' })).getAllByRole('listitem').map((li) => li.textContent);
+
+beforeEach(() => {
+  h.ticket = ticket();
+  // N.º 1: la 1 en disputa, la 2 y la 4 aceptadas, la 3 (palabra con Nano) a revisión. N.º 2: sin lecturas.
+  h.slips = [slipEntry(1), slipEntry(2)];
+  h.batches = [
+    nanoBatch(1, [
+      ['3', '8'],
+      ['2/4', '2/4'],
+      ['tres', 'tres'],
+      ['A', 'A'],
+    ]),
+  ];
+});
+afterEach(cleanup);
+
+describe('página de lectura', () => {
+  it('cuántos casilleros hay en cada estado, y cada tira con el estado de sus casilleros y la fuente de sus lecturas', () => {
+    start(session());
+    expect(counts()).toEqual(['2Accepted', '0Blank', '4Pending', '0Pending, retrying', '2To review', '0Reviewed']);
+    const [first, second] = [...document.querySelectorAll<HTMLElement>('.tz-read-slip')];
+    expect(within(first).getByRole('heading').textContent).toBe('No. 1');
+    expect(within(first).getAllByText(/^(Accepted|To review)$/).map((e) => e.textContent)).toEqual(['To review', 'Accepted', 'To review', 'Accepted']);
+    expect(within(first).getByRole('button', { name: /On this device/ })).toBeTruthy();
+    expect(within(second).getAllByText('Pending')).toHaveLength(4);
+    expect(within(second).queryByRole('button', { name: /On this device|In the cloud/ })).toBeNull();
+  });
+
+  it('"Este equipo": lee en local, la receta que sigue y "Leyendo 12 de 36 en este equipo"', () => {
+    start(session({ progress: { slipId: `${TICKET_ID}-1`, done: 12, total: 36, recipe: 'local' } }));
+    expect(screen.getByText('This device reads slips with Gemini Nano.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Turn on reading on this device' })).toBeNull();
+    expect(screen.getByText('Next readings: on this device')).toBeTruthy();
+    expect(screen.getByText('Reading 12 of 36 on this device')).toBeTruthy();
+  });
+
+  it('sin lectura local: el botón para activarla; con la compu activa en 24 h, el aviso; "Leer ahora en la nube" marca el ticket', () => {
+    const reading = session({ capability: 'unavailable', routing: { ...ROUTING, deviceCanReadLocal: false } });
+    start(reading);
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on reading on this device' }));
+    expect(reading.enable).toHaveBeenCalled();
+    expect(screen.getByText('Your computer was active in the last 24 hours: it will read these slips')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Read now in the cloud' }));
+    expect(reading.forceCloud).toHaveBeenCalledWith(TICKET_ID);
+  });
+
+  it('un ticket marcado para la nube lo dice, y la receta que sigue es la nube', () => {
+    start(session({ capability: 'unavailable', routing: { ...ROUTING, deviceCanReadLocal: false }, isForced: (id) => id === TICKET_ID }));
+    expect(screen.queryByRole('button', { name: 'Read now in the cloud' })).toBeNull();
+    expect(screen.getByText("This ticket's slips are read in the cloud now.")).toBeTruthy();
+    expect(screen.getByText('Next readings: in the cloud')).toBeTruthy();
+  });
+
+  it('ningún equipo puede leer: el aviso y "Cargar a mano", que abre la revisión con ?manual=1; sin la nube no hay "Leer ahora"', () => {
+    start(session({ capability: 'unavailable', routing: { ...ROUTING, preference: 'devices_only', deviceCanReadLocal: false, localReaderActiveWithin24h: false } }));
+    expect(screen.getByText(/No device can read: turn on reading on a computer with Gemini Nano/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Enter by hand' }).getAttribute('href')).toBe(`/ticket/${TICKET_ID}/review?manual=1`);
+    expect(screen.queryByRole('button', { name: 'Read now in the cloud' })).toBeNull();
+  });
+
+  it('sin conexión: las tiras esperan', () => {
+    start(session({ routing: { ...ROUTING, preference: 'cloud', online: false } }));
+    expect(screen.getByText('Offline: the slips wait')).toBeTruthy();
+  });
+
+  it('el motor corre en otra pestaña: los conteos y las tiras se ven, y los dos botones quedan apagados con el motivo', () => {
+    start(session({ engine: 'other_tab', capability: 'unavailable', routing: { ...ROUTING, deviceCanReadLocal: false } }));
+    expect(counts()).toHaveLength(6);
+    const reason = screen.getByText('Reading runs in another tab of this browser');
+    for (const name of ['Read now in the cloud', 'Turn on reading on this device']) {
+      const button = screen.getByRole('button', { name }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-describedby')).toBe(reason.id);
+    }
+  });
+});
