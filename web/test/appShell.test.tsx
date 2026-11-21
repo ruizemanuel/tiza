@@ -29,7 +29,8 @@ const h = vi.hoisted(() => ({
   seedFails: false,
   retention: [] as unknown[][],
   swWaiting: null as null | ((waiting: boolean) => void),
-  swOptions: null as null | { immediate?: boolean; onRegisterError?: (error: unknown) => void },
+  swOptions: null as null | { immediate?: boolean; onNeedReload?: () => void; onRegisterError?: (error: unknown) => void },
+  resultsChunkFails: false,
   swUpdates: [] as unknown[],
 }));
 
@@ -87,6 +88,17 @@ vi.mock('virtual:pwa-register/react', async () => {
           h.swUpdates.push(reload);
         },
       };
+    },
+  };
+});
+// Resultados se carga al abrirla (import dinámico): acá la prueba hace que su código no llegue, como en una pestaña
+// vieja cuando otra activó la versión nueva y el service worker borró los chunks viejos.
+vi.mock('../src/app/pages/Results', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/app/pages/Results')>();
+  return {
+    get Results() {
+      if (h.resultsChunkFails) throw new TypeError('Failed to fetch dynamically imported module: /assets/Results-old.js');
+      return real.Results;
     },
   };
 });
@@ -209,6 +221,7 @@ beforeEach(() => {
   h.swWaiting = null;
   h.swOptions = null;
   h.swUpdates = [];
+  h.resultsChunkFails = false;
   setNavigator('language', 'en-US');
   setNavigator('onLine', true);
 });
@@ -517,4 +530,78 @@ describe('marco: una versión nueva de la app', () => {
     expect(screen.queryByText(NOTICE)).toBeNull();
     consoleError.mockRestore();
   });
+
+  it('varias pestañas: onNeedReload recarga solo la pestaña donde se pulsó Recargar', () => {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    act(() => h.swWaiting?.(true));
+    // El complemento llama a onNeedReload cuando la versión nueva toma el control, sin que nadie lo pida en esta pestaña.
+    expect(h.swOptions?.onNeedReload).toBeTypeOf('function');
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(h.swUpdates).toEqual([true]);
+    expect(reload).not.toHaveBeenCalled();
+    act(() => h.swOptions?.onNeedReload?.());
+    expect(reload).toHaveBeenCalledTimes(1);
+    reload.mockRestore();
+  });
+
+  it('varias pestañas: sin haber pulsado Recargar acá, no se recarga y el aviso vuelve aunque se haya cerrado', () => {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    act(() => h.swWaiting?.(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    // Otra pestaña activó la versión nueva.
+    act(() => h.swOptions?.onNeedReload?.());
+    expect(reload).not.toHaveBeenCalled();
+    expect(screen.getByText(NOTICE)).toBeTruthy();
+    // Cerrarlo vale hasta que otra pestaña vuelva a cambiar algo.
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    // Y si el aviso reaparece, Recargar recarga sin pedir nada al service worker (ya no hay uno esperando).
+    act(() => h.swOptions?.onNeedReload?.());
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(h.swUpdates).toEqual([]);
+    reload.mockRestore();
+  });
+
+  it('varias pestañas: una pestaña que nunca vio la versión esperando también muestra el aviso', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    act(() => h.swOptions?.onNeedReload?.());
+    expect(screen.getByText(NOTICE)).toBeTruthy();
+  });
+
+  it('una pestaña vieja que abre una página cuyo código ya no está: el aviso de la otra pestaña en lugar de la página, y el marco sigue', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/ticket/ABCD1234');
+    deliverTicket({ topic: 'Fractions', grade: '5', status: 'approved' });
+    h.resultsChunkFails = true;
+    const tabs = () => [...document.querySelectorAll('.tz-tabs a')];
+    fireEvent.click(tabs()[5]);
+    expect(where()).toBe('/ticket/ABCD1234/results');
+    const notice = await screen.findByText('Tiza was updated in another tab. Reload to continue.');
+    expect(notice.closest('[role="alert"]')).toBeTruthy();
+    // El marco, el título del ticket y las pestañas siguen montados.
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Fractions');
+    expect(tabs()).toHaveLength(7);
+    expect(screen.getByText('Settings')).toBeTruthy();
+    // Nada se recarga solo; Recargar lo hace a mano.
+    expect(reload).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(reload).toHaveBeenCalledTimes(1);
+    // Otra pestaña del ticket carga: la falla de una página no sigue en la siguiente.
+    h.resultsChunkFails = false;
+    fireEvent.click(tabs()[4]);
+    expect(await screen.findByText('Nothing left to review.')).toBeTruthy();
+    expect(screen.queryByText(/updated in another tab/)).toBeNull();
+    consoleError.mockRestore();
+    reload.mockRestore();
+  });
+
 });

@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react';
 import type { ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { useT } from '../i18n/i18n';
 import { Capture } from './pages/Capture';
 import { ClassPage } from './pages/ClassPage';
@@ -12,6 +12,7 @@ import { SignIn } from './pages/SignIn';
 import { TicketEdit } from './pages/TicketEdit';
 import { TicketNew } from './pages/TicketNew';
 import { TicketPrint } from './pages/TicketPrint';
+import { PageBoundary } from './PageBoundary';
 import { RequireUser } from './RequireUser';
 import { TicketLayout } from './TicketLayout';
 
@@ -22,10 +23,19 @@ const Review = lazy(() => import('./pages/Review').then((m) => ({ default: m.Rev
 const Results = lazy(() => import('./pages/Results').then((m) => ({ default: m.Results })));
 const Act = lazy(() => import('./pages/Act').then((m) => ({ default: m.Act })));
 
-/** Una página que se carga al abrirla: mientras llega su código, "Cargando…". */
+/**
+ * Una página que se carga al abrirla: mientras llega su código, "Cargando…". Si el código no llega (una versión nueva
+ * de la app borró el de esta pestaña) o la página falla al dibujarse, PageBoundary pone un aviso con Recargar en su
+ * lugar y el resto de la app sigue.
+ */
 function OnDemand({ children }: { children: ReactNode }) {
   const t = useT();
-  return <Suspense fallback={<p className="tz-muted">{t('common.loading')}</p>}>{children}</Suspense>;
+  const { pathname } = useLocation();
+  return (
+    <PageBoundary key={pathname}>
+      <Suspense fallback={<p className="tz-muted">{t('common.loading')}</p>}>{children}</Suspense>
+    </PageBoundary>
+  );
 }
 
 /**

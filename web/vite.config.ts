@@ -81,6 +81,10 @@ const PWA = VitePWA({
   // precarga vieja, hasta que el usuario pulsa Recargar en el aviso (src/app/useUpdateNotice.ts) o se cierran todas las
   // pestañas y la app instalada; entonces sirve la versión nueva. Sin skipWaiting ni clientsClaim: el service worker
   // solo salta la espera con el mensaje de ese botón.
+  // Con varias pestañas: pulsar Recargar recarga solo esa pestaña (useUpdateNotice cambia el `location.reload()` que
+  // el complemento haría en todas). Las otras muestran el aviso otra vez, aunque lo hayan cerrado, y siguen con su
+  // versión; si una abre una página cuyo código cambió, PageBoundary muestra "Tiza se actualizó en otra pestaña" en
+  // lugar de la página. Cerrar el aviso vale hasta la próxima carga de esa pestaña.
   registerType: 'prompt',
   // El registro lo hace `virtual:pwa-register/react` en la app: sin segundo script `registerSW.js`.
   injectRegister: false,
