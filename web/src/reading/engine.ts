@@ -12,7 +12,7 @@ import { createPacer } from './pacer';
 import { recordedBatch } from './recorded';
 import type { RecordedReadings } from './recorded';
 import { slipToRead } from './slipToRead';
-import { LEASE_MS, RENEW_MS } from './store';
+import { CLAIM_TIMEOUT_MS, LEASE_MS, RENEW_MS } from './store';
 import type { QueueSlip } from './store';
 import type { ReadingStore } from './store';
 
@@ -261,6 +261,17 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     }
   }
 
+  /**
+   * El reclamo, u `offline` si la transacción no termina en CLAIM_TIMEOUT_MS: el motor lee sin reclamo, como sin
+   * conexión, y no la espera más. Un reclamo que la transacción toma después queda a su plazo, sin soltarlo: vence a
+   * LEASE_MS del pedido (su `until` sale de `now`), este equipo lo vuelve a tomar cuando quiera (claimDecision deja
+   * tomar un reclamo propio) y otro equipo espera como mucho eso. Soltarlo podría soltar uno nuevo de este mismo equipo.
+   */
+  function claimWithin(id: string, captureId: string): Promise<Awaited<ReturnType<ReadingStore['claim']>>> {
+    const deadline = clock.sleep(CLAIM_TIMEOUT_MS).then(() => 'offline' as const);
+    return Promise.race([store.claim(id, captureId, clock.now()), deadline]);
+  }
+
   /** Renueva el reclamo cada RENEW_MS hasta `stop()`. */
   function keepClaim(id: string): { stop(): void } {
     let on = true;
@@ -470,7 +481,7 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     let lease: { stop(): void } | null = null;
     try {
       if (deps.routing().online) {
-        const result = await store.claim(id, captureId, clock.now());
+        const result = await claimWithin(id, captureId);
         if (result === 'taken') {
           const claim = current(id)?.slip.claim;
           const now = clock.now();

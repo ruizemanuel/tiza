@@ -13,7 +13,7 @@ import { DEMO_LIMIT_DETAIL, isDailyQuotaError, startEngine } from '../src/readin
 import type { EngineDeps, EngineProgress } from '../src/reading/engine';
 import { recordedBatch } from '../src/reading/recorded';
 import type { RecordedReadings } from '../src/reading/recorded';
-import { LEASE_MS, RENEW_MS, queueSlip } from '../src/reading/store';
+import { CLAIM_TIMEOUT_MS, LEASE_MS, RENEW_MS, queueSlip } from '../src/reading/store';
 import type { QueueSlip, ReadingStore } from '../src/reading/store';
 
 // remoteConfig.ts importa el módulo de Firebase; acá solo hacen falta sus valores por defecto.
@@ -184,8 +184,11 @@ class MemoryStore implements ReadingStore {
     return images && images.captureId === captureId ? images : null;
   }
 
+  claimHold: Promise<void> | null = null; // mientras no se cumple, la transacción del reclamo no termina
+
   async claim(slipId: string, captureId: string, now: number): Promise<ClaimResult> {
     this.events.push(`claim ${slipId}`);
+    if (this.claimHold) await this.claimHold;
     this.onClaim?.(slipId);
     const slip = this.slips.get(slipId);
     let result = this.forcedClaim?.(slipId);
@@ -1072,6 +1075,44 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
       expect(h.store.batches).toHaveLength(2);
       h.engine.stop();
     }
+  });
+});
+
+describe('el reclamo tiene un plazo (M5)', () => {
+  const leaseEvents = (h: ReturnType<typeof setup>) => h.events.filter((e) => /^(claim|renew|release)/.test(e));
+
+  it('una transacción de reclamo que nunca termina: a los 20 s el motor lee sin reclamo, como sin conexión, y sigue con la tira siguiente', async () => {
+    const h = setup({ slips: [slipDoc(1), slipDoc(2)], prepare: (s) => (s.claimHold = new Promise(() => {})) });
+    await h.clock.run(CLAIM_TIMEOUT_MS - 1);
+    expect(h.calls).toHaveLength(0);
+    await h.clock.run(1);
+    expect(h.calls.filter((c) => c.seat === 1).map((c) => c.at - T0)).toEqual([20_000, 20_000]);
+    await h.clock.run(CLAIM_TIMEOUT_MS + 10_000);
+    expect(h.calls.filter((c) => c.seat === 2).map((c) => c.at - T0)).toEqual([40_000, 40_000]);
+    // Sin reclamo tomado no hay nada que renovar ni soltar.
+    expect(leaseEvents(h)).toEqual([`claim ${h.ids[0]}`, `claim ${h.ids[1]}`]);
+    expect(statuses(h.states(h.ids[0]))).toEqual(accepted);
+    expect(statuses(h.states(h.ids[1]))).toEqual(accepted);
+    expect(CLAIM_TIMEOUT_MS).toBe(20_000);
+  });
+
+  it('un reclamo que se toma tarde queda a su plazo: vence a LEASE_MS del pedido, el motor no lo renueva ni lo suelta, y este equipo lo vuelve a tomar', async () => {
+    let settle = () => {};
+    const h = setup({ prepare: (s) => (s.claimHold = new Promise<void>((resolve) => (settle = resolve))) });
+    void h.clock.sleep(25_000).then(() => settle());
+    await h.clock.run(30_000);
+    expect(h.calls.map((c) => c.at - T0)).toEqual([20_000, 20_000]);
+    expect(h.store.claims.map((c) => [c.result, c.at - T0])).toEqual([['claimed', 0]]);
+    expect(h.store.slips.get(h.id)!.claim).toEqual({ deviceId: DEVICE, until: T0 + LEASE_MS });
+    await h.clock.run(200_000);
+    expect(leaseEvents(h)).toEqual([`claim ${h.id}`]);
+
+    // Una captura nueva de la tira: este equipo la reclama aunque el reclamo tardío siguiera vigente.
+    h.store.claimHold = null;
+    h.store.update(h.id, { claim: { deviceId: DEVICE, until: h.clock.now() + LEASE_MS } });
+    h.store.recapture(h.id, 'cap-1b');
+    await h.clock.run(10_000);
+    expect(h.store.claims.at(-1)!.result).toBe('claimed');
   });
 });
 

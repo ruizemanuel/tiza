@@ -34,6 +34,8 @@ export interface ReadingStore {
 export const LEASE_MS = 120_000;
 /** Cada cuánto el motor renueva el reclamo de la tira que está leyendo. */
 export const RENEW_MS = 30_000;
+/** Cuánto espera el motor la transacción de un reclamo: si no termina, lee sin reclamo, como sin conexión. */
+export const CLAIM_TIMEOUT_MS = 20_000;
 
 /**
  * La tira tal como la ve la cola: los tipos en el orden de las preguntas del ticket, el idioma del ticket y las
