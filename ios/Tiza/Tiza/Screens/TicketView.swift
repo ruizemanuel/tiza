@@ -4,13 +4,16 @@ import SwiftUI
 import TizaCore
 
 /// The page of a ticket, as the ticket pages of the web (web/src/app/pages/TicketLayout.tsx): its heading (topic,
-/// class, grade, status) and the sections Capture, Read, Review, Results and Act. On the iPhone only Capture works
-/// yet; the other four hold their place until their tasks.
+/// class, grade, status) and the sections Capture, Read, Review, Results and Act. On the iPhone Capture and Read work;
+/// the other three hold their place until their tasks. "Enter by hand" on the read page comes back here, to Review,
+/// until task 14 opens the real review.
 struct TicketView: View {
     let ticketId: String
 
     @Environment(Session.self) private var session
     @State private var model = TicketModel()
+    /// The read page asked for the review: scroll to it.
+    @State private var showReview = false
 
     var body: some View {
         Group {
@@ -41,6 +44,19 @@ struct TicketView: View {
     }
 
     private func content(_ ticket: TicketDoc) -> some View {
+        ScrollViewReader { proxy in
+            sections(ticket)
+                .onChange(of: showReview) {
+                    guard showReview else { return }
+                    withAnimation { proxy.scrollTo(Self.reviewSection, anchor: .top) }
+                    showReview = false
+                }
+        }
+    }
+
+    private static let reviewSection = "review"
+
+    private func sections(_ ticket: TicketDoc) -> some View {
         List {
             Section {
                 heading(ticket)
@@ -60,14 +76,33 @@ struct TicketView: View {
             } header: {
                 sectionTitle(tr("ticket.page.capture"))
             }
-            let later = [tr("ticket.page.read"), tr("ticket.page.review"), tr("ticket.page.results"), tr("ticket.page.act")]
-            ForEach(later, id: \.self) { title in
+            Section {
+                if ticket.status == .approved {
+                    NavigationLink {
+                        ReadView(ticketId: ticketId, ticket: ticket) { showReview = true }
+                    } label: {
+                        Text(tr("read.open.ios"))
+                            .foregroundStyle(Theme.ink)
+                            .frame(minHeight: Theme.target, alignment: .leading)
+                    }
+                } else {
+                    Text(tr("home.ticket.draft")).foregroundStyle(Theme.slate)
+                }
+            } header: {
+                sectionTitle(tr("ticket.page.read"))
+            }
+            let later = [
+                (id: Self.reviewSection, title: tr("ticket.page.review")), (id: "results", title: tr("ticket.page.results")),
+                (id: "act", title: tr("ticket.page.act")),
+            ]
+            ForEach(later, id: \.id) { section in
                 Section {
                     Text(tr("ticket.later.ios"))
                         .font(.subheadline)
                         .foregroundStyle(Theme.slate)
+                        .id(section.id)
                 } header: {
-                    sectionTitle(title)
+                    sectionTitle(section.title)
                 }
             }
         }

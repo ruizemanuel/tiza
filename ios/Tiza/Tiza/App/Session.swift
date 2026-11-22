@@ -13,6 +13,8 @@ import TizaCore
 ///   again if it fails. The image preference never carries over from one account to another.
 /// - What was read belongs to the user who read it: a change of account drops it before listening again, the names
 ///   opened on this iPhone included.
+/// - `engine` reads the slip queue in the cloud while there is a user, their settings and the config have arrived, and
+///   the app is in the foreground: every change of what it follows goes to it (`syncEngine`).
 @MainActor @Observable final class Session {
     private(set) var user: User?
     /// Auth has reported the first user (or that there is none): until then the app shows nothing, so no screen sees a
@@ -21,6 +23,8 @@ import TizaCore
     private(set) var settings = SettingsDoc(imagePreference: .auto)
     private(set) var settingsLoaded = false
     private(set) var config = TizaConfig.defaults
+    /// Remote Config has announced its first config (the last activated values or the defaults).
+    private(set) var configLoaded = false
     private(set) var online = true
     /// The teacher's devices, by id.
     private(set) var devices: [String: DeviceDoc] = [:]
@@ -31,11 +35,16 @@ import TizaCore
     let deviceId: String
     /// The app is in the foreground. The Shell sets it from the scene phase; the heartbeat follows it.
     var scenePhaseActive = false {
-        didSet { heartbeat.update(repo: repo, active: scenePhaseActive) }
+        didSet {
+            heartbeat.update(repo: repo, active: scenePhaseActive)
+            syncEngine()
+        }
     }
 
     let auth = AuthService()
     let connectivity: Connectivity
+    /// This iPhone's reading engine.
+    let engine: EngineHost
 
     /// Whether a device that reads locally was active in the last 24 hours (spec §6.4, "Automatic").
     var localReaderActiveWithin24h: Bool {
@@ -51,6 +60,7 @@ import TizaCore
         deviceId = DeviceHeartbeat.deviceId()
         heartbeat = DeviceHeartbeat(deviceId: deviceId)
         connectivity = Connectivity(projectID: FirebaseApp.app()?.options.projectID)
+        engine = EngineHost(deviceId: deviceId, connectivity: connectivity)
     }
 
     /// Starts listening to Auth, Remote Config and the connection. Once.
@@ -60,11 +70,16 @@ import TizaCore
             self?.userChanged(user)
         }
         configService.start { [weak self] config in
-            guard let self, self.config != config else { return }
-            self.config = config
+            guard let self else { return }
+            configLoaded = true
+            if self.config != config { self.config = config }
+            syncEngine()
         }
         Task { [weak self, connectivity] in
-            for await online in await connectivity.updates() { self?.online = online }
+            for await online in await connectivity.updates() {
+                self?.online = online
+                self?.syncEngine()
+            }
         }
     }
 
@@ -83,6 +98,7 @@ import TizaCore
         roster.reset(uid: newUser?.uid)
         repo = newUser.map { FirestoreRepo(uid: $0.uid) }
         heartbeat.update(repo: repo, active: scenePhaseActive)
+        syncEngine()
         guard let repo else { return }
 
         let uid = repo.uid
@@ -99,15 +115,27 @@ import TizaCore
         let next = SettingsDoc(imagePreference: doc?.imagePreference ?? .auto)
         if settings != next { settings = next }
         settingsLoaded = true
+        syncEngine()
     }
 
     private func settingsFailed(uid: String) {
         guard repo?.uid == uid else { return }
         settingsLoaded = false
+        syncEngine()
     }
 
     private func devicesArrived(_ entries: FirestoreRepo.Entries<DeviceDoc>, uid: String) {
         guard repo?.uid == uid else { return }
         devices = Dictionary(entries.map { ($0.id, $0.doc) }, uniquingKeysWith: { first, _ in first })
+        syncEngine()
+    }
+
+    /// Hands the engine what it follows; it ignores what did not change.
+    private func syncEngine() {
+        engine.update(
+            EngineHost.Inputs(
+                uid: repo?.uid, foreground: scenePhaseActive, settingsLoaded: settingsLoaded,
+                preference: settings.imagePreference ?? .auto, config: config, configLoaded: configLoaded, online: online,
+                devices: devices))
     }
 }

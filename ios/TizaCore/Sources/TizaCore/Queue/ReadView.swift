@@ -72,6 +72,12 @@ private func numberingProblem(_ answers: [(box: Int, text: String)], _ n: Int) -
     return nil
 }
 
+/// The reading role of the model call running in this task, for the app's call log (the client sees only the
+/// `ModelCall`). `readView` sets it around its call; nil outside one.
+public enum ReadingCallContext {
+    @TaskLocal public static var role: ReaderRole?
+}
+
 /// A view read by a cloud role, with `model`. `cloud:boxes_view_reversed` reads `boxesViewReversed`, with the boxes in
 /// order n…1; `cloud:boxes_view` reads `boxesView`.
 ///
@@ -95,7 +101,10 @@ public func readView(
     let input = ReadBoxesViewInput(
         boxes: ordered.enumerated().map { (n: $0.offset + 1, type: $0.element.type) }, language: slip.language)
     let image = reversed ? slip.boxesViewReversed : slip.boxesView
-    switch await runCloud(ReadBoxesViewTask.self, client, input, model: model, image: image) {
+    let result = await ReadingCallContext.$role.withValue(role) {
+        await runCloud(ReadBoxesViewTask.self, client, input, model: model, image: image)
+    }
+    switch result {
     case .failure(let e):
         let failure = ReaderFailure(
             readerId: role, model: model, failure: e.failure.rawValue, detail: e.detail, ms: e.ms, at: now(),

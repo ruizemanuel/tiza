@@ -33,6 +33,12 @@ actor Connectivity {
 
     var online: Bool { pathSatisfied && !unreachable }
 
+    /// `online` as of the last change, readable at once from any thread: the reading engine's `routing()` is
+    /// synchronous, and once `confirmUnreachable()` has returned true this is already false, until the connection is
+    /// back (the engine's contract, ruling R9b). The stream of `updates()` reaches the main actor later.
+    nonisolated var onlineNow: Bool { snapshot.withLock { $0 } }
+    private nonisolated let snapshot = OSAllocatedUnfairLock(initialState: true)
+
     init(projectID: String?) {
         probeURL = projectID.flatMap { URL(string: "https://\($0).web.app/__/firebase/init.json") }
         let configuration = URLSessionConfiguration.ephemeral
@@ -151,6 +157,7 @@ actor Connectivity {
 
     private func announce() {
         let value = online
+        snapshot.withLock { $0 = value }
         guard value != announced else { return }
         announced = value
         for listener in listeners.values { listener.yield(value) }

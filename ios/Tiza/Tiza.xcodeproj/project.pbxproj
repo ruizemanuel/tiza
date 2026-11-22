@@ -16,6 +16,7 @@
 		7B0000000000000000000107 /* TizaCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7B0000000000000000000207 /* TizaCore */; };
 		7B0000000000000000000108 /* demo.json in Resources */ = {isa = PBXBuildFile; fileRef = 7B0000000000000000000007 /* demo.json */; };
 		7B0000000000000000000109 /* photos in Resources */ = {isa = PBXBuildFile; fileRef = 7B0000000000000000000008 /* photos */; };
+		7B0000000000000000000110 /* FirebaseAILogic in Frameworks */ = {isa = PBXBuildFile; productRef = 7B0000000000000000000208 /* FirebaseAILogic */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -59,6 +60,7 @@
 				7B0000000000000000000105 /* FirebaseRemoteConfig in Frameworks */,
 				7B0000000000000000000106 /* GoogleSignIn in Frameworks */,
 				7B0000000000000000000107 /* TizaCore in Frameworks */,
+				7B0000000000000000000110 /* FirebaseAILogic in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -128,6 +130,7 @@
 				7B0000000000000000000205 /* FirebaseRemoteConfig */,
 				7B0000000000000000000206 /* GoogleSignIn */,
 				7B0000000000000000000207 /* TizaCore */,
+				7B0000000000000000000208 /* FirebaseAILogic */,
 			);
 			productName = Tiza;
 			productReference = 7B0000000000000000000001 /* Tiza.app */;
@@ -380,6 +383,11 @@
 		7B0000000000000000000207 /* TizaCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = TizaCore;
+		};
+		7B0000000000000000000208 /* FirebaseAILogic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7B0000000000000000000301 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAILogic;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

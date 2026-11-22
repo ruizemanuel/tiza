@@ -1,0 +1,470 @@
+import Foundation
+import Testing
+@testable import TizaCore
+
+// The pure parts of the iPhone's reading (task 13): the routing the engine host hands the engine (plan D5, ruling
+// R9c), what the read page shows (its status line, "Read now in the cloud", each box's status), the claim
+// transaction's decision and the slip updates the repository writes, the schema the cloud client converts for
+// Firebase AI Logic 12.19.3, how the client surfaces a transport failure for `isNetworkFailure` (ruling R9a), and the
+// role `readView` tells the client for its call log.
+
+private let M31 = "gemini-3.1-flash-lite"
+private let M35 = "gemini-3.5-flash-lite"
+private let VALUES = ["48", "7", "B", "3/4", "12"]
+private let now = T0
+private let hour = 3_600_000.0
+private let policy = ConsensusPolicy(arbiterAutoAccept: false)
+private let lists = TizaConfig.defaults.models
+
+private func computer(activeAgo ms: Double, canReadLocal: Bool = true) -> DeviceDoc {
+    DeviceDoc(kind: .webDesktop, canReadLocal: canReadLocal, lastActiveAt: now - ms)
+}
+
+private func routing(
+    _ preference: ImagePreference?, config: TizaConfig = .defaults, devices: [String: DeviceDoc] = [:],
+    online: Bool = true, forceCloud: Bool = false
+) -> RoutingInput {
+    iosRouting(
+        preference: preference, config: config, devices: devices, deviceId: "iphone", online: online,
+        forceCloud: forceCloud, now: now)
+}
+
+private func queue(_ slip: SlipDoc, _ readings: [BoxReading] = []) -> QueueSlip {
+    QueueSlip(
+        id: slipId(ticketId: testTicketId, seat: slip.seat), slip: slip, types: testTypes, language: .es,
+        readings: readings)
+}
+
+private func cloudReading(_ box: Int, _ role: ReaderRole, _ model: String, _ raw: String) -> BoxReading {
+    BoxReading(
+        reading: Reading(readerId: role, kind: .boxesView, source: .inCloud, model: model, raw: raw, ms: 900, at: now - 5_000),
+        box: box)
+}
+
+/// Both views read every box alike, each with its own model: every box accepted.
+private func settled(_ seat: Int) -> QueueSlip {
+    let readings = VALUES.enumerated().flatMap { i, v in
+        [cloudReading(i + 1, .cloudBoxesView, M31, v), cloudReading(i + 1, .cloudBoxesViewReversed, M35, v)]
+    }
+    return queue(slipDoc(seat), readings)
+}
+
+/// Both cloud views ran out of attempts and read nothing: every box to review, which another request can reread.
+private func exhausted(_ seat: Int) -> QueueSlip {
+    let spent = RoleAttempts(
+        count: 4, failures: 4, nextAt: now - 1_000, exhausted: true, lastFailure: "model_error",
+        models: [M31, M35, M31, M35])
+    let log: AttemptLog = ["cloud:boxes_view": spent, "cloud:boxes_view_reversed": spent]
+    return queue(
+        slipDoc(seat, attempts: SlipAttempts(captureId: "cap-\(seat)", log: log, exhaustedBoxes: [1, 2, 3, 4, 5])))
+}
+
+@Suite struct HostRoutingTests {
+    @Test func theIPhoneNeverReadsLocally() {
+        let r = routing(.auto, devices: ["pc": computer(activeAgo: hour)])
+        #expect(r.deviceCanReadLocal == false)
+        #expect(r.preference == .auto)
+        #expect(r.cloudImagesEnabled == true)
+        #expect(r.localReading2 == .nano)
+        #expect(r.localReaderActiveWithin24h == true)
+        #expect(r.online == true)
+        #expect(r.forceCloud == false)
+    }
+
+    /// D5: whatever the inputs, chooseRecipe gives cloud, wait or none, never the local recipe.
+    @Test func everyInputGivesCloudWaitOrNone() {
+        let preferences: [ImagePreference?] = [nil, .devicesOnly, .auto, .cloud]
+        let deviceSets: [[String: DeviceDoc]] = [
+            [:], ["pc": computer(activeAgo: hour)], ["pc": computer(activeAgo: 25 * hour)], ["iphone": computer(activeAgo: 0)],
+        ]
+        var seen = 0
+        for preference in preferences {
+            for enabled in [true, false] {
+                for devices in deviceSets {
+                    for online in [true, false] {
+                        for force in [true, false] {
+                            var config = TizaConfig.defaults
+                            config.cloudImagesEnabled = enabled
+                            config.localReading2 = enabled ? .cloud : .nano
+                            let r = routing(preference, config: config, devices: devices, online: online, forceCloud: force)
+                            #expect(r.deviceCanReadLocal == false)
+                            if case .local = chooseRecipe(r) {
+                                Issue.record("local recipe for \(String(describing: preference)) \(enabled) \(online) \(force)")
+                            }
+                            seen += 1
+                        }
+                    }
+                }
+            }
+        }
+        #expect(seen == 128)
+    }
+
+    /// Ruling R9c and the web's routingOf: this device's own card counts with what it can do now, not with what it
+    /// says, so an old card that says it reads locally does not leave the iPhone waiting for itself.
+    @Test func aStaleCardOfThisDeviceIsNotAComputer() {
+        let mine = DeviceDoc(kind: .ios, canReadLocal: true, lastActiveAt: now)
+        #expect(routing(.auto, devices: ["iphone": mine]).localReaderActiveWithin24h == false)
+        #expect(routing(.auto, devices: ["iphone": mine, "pc": computer(activeAgo: hour)]).localReaderActiveWithin24h)
+    }
+
+    @Test func aComputerCountsForTwentyFourHoursTheEdgeIncluded() {
+        #expect(routing(.auto, devices: ["pc": computer(activeAgo: 24 * hour)]).localReaderActiveWithin24h)
+        #expect(!routing(.auto, devices: ["pc": computer(activeAgo: 24 * hour + 1)]).localReaderActiveWithin24h)
+        #expect(!routing(.auto, devices: ["pc": computer(activeAgo: hour, canReadLocal: false)]).localReaderActiveWithin24h)
+    }
+
+    /// The web's routingOf: until the saved settings arrive, no image goes to the cloud on an assumed preference.
+    @Test func untilTheSettingsArriveTheImagesStayOnTheDevices() {
+        let r = routing(nil)
+        #expect(r.preference == .devicesOnly)
+        #expect(chooseRecipe(r) == RecipeDecision.none)
+    }
+
+    @Test func theProjectSwitchesPassThrough() {
+        var config = TizaConfig.defaults
+        config.cloudImagesEnabled = false
+        config.localReading2 = .cloud
+        let r = routing(.cloud, config: config, online: false, forceCloud: true)
+        #expect(r.cloudImagesEnabled == false)
+        #expect(r.localReading2 == .cloud)
+        #expect(r.online == false)
+        #expect(r.forceCloud == true)
+    }
+}
+
+@Suite struct ReadStatusLineTests {
+    private let reading = EngineProgress(slipId: "TCKT0001-3", done: 3, total: 12, recipe: .cloud)
+
+    @Test func waitingSlipsSayWhyTheyWait() {
+        #expect(readStatusLine(decision: .wait(.offline), imagesToCloud: true, waiting: true, progress: nil) == .offline)
+        #expect(
+            readStatusLine(decision: .wait(.waitingForComputer), imagesToCloud: true, waiting: true, progress: nil)
+                == .waitingForComputer)
+        #expect(
+            readStatusLine(decision: .wait(.waitingForComputer), imagesToCloud: false, waiting: true, progress: nil)
+                == .waitingForComputerDevicesOnly)
+        #expect(readStatusLine(decision: .none, imagesToCloud: false, waiting: true, progress: nil) == .noReader)
+    }
+
+    /// The wait is about this ticket: it comes before the engine's progress on other slips.
+    @Test func theWaitComesBeforeTheProgress() {
+        #expect(readStatusLine(decision: .wait(.offline), imagesToCloud: true, waiting: true, progress: reading) == .offline)
+        #expect(readStatusLine(decision: .none, imagesToCloud: false, waiting: true, progress: reading) == .noReader)
+    }
+
+    /// As the web's notice: with nothing waiting there is nothing to wait for.
+    @Test func nothingWaitingNoWaitNotice() {
+        #expect(readStatusLine(decision: .wait(.offline), imagesToCloud: true, waiting: false, progress: nil) == nil)
+        #expect(readStatusLine(decision: .none, imagesToCloud: false, waiting: false, progress: nil) == nil)
+    }
+
+    @Test func theCloudRecipeShowsTheProgressOrWhatComesNext() {
+        #expect(readStatusLine(decision: .cloud, imagesToCloud: true, waiting: true, progress: reading) == .reading(done: 3, total: 12))
+        #expect(readStatusLine(decision: .cloud, imagesToCloud: true, waiting: true, progress: nil) == .nextInCloud)
+        #expect(readStatusLine(decision: .cloud, imagesToCloud: true, waiting: false, progress: nil) == .nextInCloud)
+        // The engine has nothing to do (slipId nil): no "Reading".
+        let idle = EngineProgress(slipId: nil, done: 12, total: 12, recipe: nil)
+        #expect(readStatusLine(decision: .cloud, imagesToCloud: true, waiting: false, progress: idle) == .nextInCloud)
+    }
+
+    /// The engine read a slip of another ticket the teacher sent to the cloud: its progress shows here too, as in the
+    /// web's panel.
+    @Test func theProgressShowsWithAnyRecipeOfThisTicket() {
+        #expect(
+            readStatusLine(decision: .wait(.waitingForComputer), imagesToCloud: true, waiting: false, progress: reading)
+                == .reading(done: 3, total: 12))
+    }
+
+    @Test func theLocalRecipeShowsNothing() {
+        #expect(
+            readStatusLine(decision: .local(reading2: .nano, arbiter: false), imagesToCloud: true, waiting: true, progress: nil)
+                == nil)
+    }
+}
+
+@Suite struct CloudOfferTests {
+    @Test func withoutCloudImagesThereIsNoButton() {
+        let offer = cloudOffer([queue(slipDoc(1))], forced: false, pending: [:], imagesToCloud: false, lists: lists, policy: policy)
+        #expect(offer == .hidden)
+    }
+
+    @Test func pendingSlipsOfferTheButtonAndThenSayTheCloudReadsThem() {
+        let slips = [queue(slipDoc(1)), settled(2)]
+        #expect(
+            cloudOffer(slips, forced: false, pending: [:], imagesToCloud: true, lists: lists, policy: policy)
+                == .button(nothingLeft: false))
+        #expect(cloudOffer(slips, forced: true, pending: [:], imagesToCloud: true, lists: lists, policy: policy) == .reading)
+    }
+
+    @Test func settledSlipsOfferNothing() {
+        let slips = [settled(1), settled(2)]
+        #expect(cloudOffer(slips, forced: false, pending: [:], imagesToCloud: true, lists: lists, policy: policy) == .hidden)
+        #expect(cloudOffer(slips, forced: true, pending: [:], imagesToCloud: true, lists: lists, policy: policy) == .hidden)
+    }
+
+    /// The button appears where pressing it gives the cloud something to read: the exhausted cloud keys it re-arms
+    /// (cloudRearmFor) count, so a ticket whose readings all ran out still offers it.
+    @Test func exhaustedSlipsOfferTheButtonThatReArmsThem() throws {
+        let slip = exhausted(1)
+        #expect(!cloudWorkLeft(slip, pending: nil, lists: lists, policy: policy))
+        #expect(
+            cloudOffer([slip], forced: false, pending: [:], imagesToCloud: true, lists: lists, policy: policy)
+                == .button(nothingLeft: false))
+        let mark = try #require(cloudRearmFor(slip.slip))
+        #expect(
+            cloudOffer([slip], forced: true, pending: [slip.id: mark], imagesToCloud: true, lists: lists, policy: policy)
+                == .reading)
+        // Sent before, and the request has nothing left: the page says so and offers a new one.
+        #expect(
+            cloudOffer([slip], forced: true, pending: [:], imagesToCloud: true, lists: lists, policy: policy)
+                == .button(nothingLeft: true))
+    }
+
+    @Test func theMarksAreThoseOfTheOpenSlipsWithExhaustedCloudKeys() {
+        let marks = cloudRearmMarks([exhausted(1), settled(2), queue(slipDoc(3))])
+        #expect(marks.keys.sorted() == ["TCKT0001-1"])
+        #expect(marks["TCKT0001-1"] == cloudRearmFor(exhausted(1).slip))
+    }
+}
+
+@Suite struct ReadPageStateTests {
+    @Test func automaticWithTheComputerActiveWaitsAndOffersTheCloud() {
+        let r = routing(.auto, devices: ["pc": computer(activeAgo: hour)])
+        let page = readPageState(
+            [queue(slipDoc(1)), settled(2)], routing: r, forced: false, pending: [:], progress: nil, config: .defaults)
+        #expect(page.statuses[0] == Array(repeating: .pending, count: 5))
+        #expect(page.statuses[1] == Array(repeating: .accepted, count: 5))
+        #expect(page.line == .waitingForComputer)
+        #expect(page.offer == .button(nothingLeft: false))
+    }
+
+    /// "Read now in the cloud" is rule 2 of chooseRecipe: the ticket goes to the cloud at once.
+    @Test func sentToTheCloudItReadsThere() {
+        let r = routing(.auto, devices: ["pc": computer(activeAgo: hour)])
+        let page = readPageState([queue(slipDoc(1))], routing: r, forced: true, pending: [:], progress: nil, config: .defaults)
+        #expect(page.line == .nextInCloud)
+        #expect(page.offer == .reading)
+    }
+
+    @Test func onlyMyDevicesWithoutAComputerHasNoReader() {
+        let page = readPageState(
+            [queue(slipDoc(1))], routing: routing(.devicesOnly), forced: false, pending: [:], progress: nil,
+            config: .defaults)
+        #expect(page.line == .noReader)
+        #expect(page.offer == .hidden)
+    }
+
+    @Test func onlyMyDevicesWithAComputerWaitsForIt() {
+        let r = routing(.devicesOnly, devices: ["pc": computer(activeAgo: hour)])
+        let page = readPageState([queue(slipDoc(1))], routing: r, forced: false, pending: [:], progress: nil, config: .defaults)
+        #expect(page.line == .waitingForComputerDevicesOnly)
+    }
+
+    @Test func cloudOfflineWaits() {
+        let page = readPageState(
+            [queue(slipDoc(1))], routing: routing(.cloud, online: false), forced: false, pending: [:], progress: nil,
+            config: .defaults)
+        #expect(page.line == .offline)
+    }
+
+    @Test func aFailedAttemptShowsPendingRetrying() {
+        let failed = RoleAttempts(
+            count: 1, failures: 1, nextAt: now + 60_000, exhausted: false, lastFailure: "model_error", models: [M31])
+        let slip = queue(slipDoc(1, attempts: SlipAttempts(captureId: "cap-1", log: ["cloud:boxes_view": failed], exhaustedBoxes: [])))
+        let page = readPageState([slip], routing: routing(.cloud), forced: false, pending: [:], progress: nil, config: .defaults)
+        #expect(page.statuses[0] == Array(repeating: .pendingRetrying, count: 5))
+    }
+}
+
+@Suite struct LeaseTests {
+    @Test func whatTheCacheShowsAndTheServerDoesNotIsOffline() {
+        let other = slipDoc(1, captureId: "older")
+        #expect(leaseDecision(cachedCaptureId: "cap-1", server: nil, captureId: "cap-1", deviceId: "me", now: now).result == .offline)
+        #expect(leaseDecision(cachedCaptureId: "cap-1", server: other, captureId: "cap-1", deviceId: "me", now: now).result == .offline)
+        // A cache without the slip, or with another capture, says nothing: the server decides.
+        for cached in [nil, "older"] {
+            let d = leaseDecision(cachedCaptureId: cached, server: slipDoc(1), captureId: "cap-1", deviceId: "me", now: now)
+            #expect(d.result == .claimed)
+        }
+    }
+
+    @Test func aMissingOrOlderSlipIsStale() {
+        #expect(leaseDecision(cachedCaptureId: nil, server: nil, captureId: "cap-1", deviceId: "me", now: now).result == .stale)
+        let newer = slipDoc(1, captureId: "newer")
+        let d = leaseDecision(cachedCaptureId: "older", server: newer, captureId: "cap-1", deviceId: "me", now: now)
+        #expect(d.result == .stale)
+        #expect(d.claim == nil)
+    }
+
+    @Test func anotherDevicesLiveClaimIsTaken() {
+        let held = slipDoc(1, claim: SlipClaim(deviceId: "pc", until: now + 1))
+        let d = leaseDecision(cachedCaptureId: "cap-1", server: held, captureId: "cap-1", deviceId: "me", now: now)
+        #expect(d.result == .taken)
+        #expect(d.claim == nil)
+    }
+
+    @Test func noClaimAnExpiredOneOrOursIsClaimedForTheLease() {
+        let claims: [SlipClaim?] = [nil, SlipClaim(deviceId: "pc", until: now), SlipClaim(deviceId: "me", until: now + 5)]
+        for claim in claims {
+            let d = leaseDecision(cachedCaptureId: "cap-1", server: slipDoc(1, claim: claim), captureId: "cap-1", deviceId: "me", now: now)
+            #expect(d.result == .claimed)
+            #expect(d.claim == SlipClaim(deviceId: "me", until: now + leaseMs))
+        }
+    }
+
+    /// Ruling R7a: every time the app writes is integer epoch ms.
+    @Test func theLeaseEndIsAnIntegerTime() {
+        let d = leaseDecision(cachedCaptureId: nil, server: slipDoc(1), captureId: "cap-1", deviceId: "me", now: now + 0.6)
+        #expect(d.claim?.until == now + 1 + leaseMs)
+    }
+
+    @Test func onlyOurClaimIsReleased() {
+        #expect(releasesClaim(slipDoc(1, claim: SlipClaim(deviceId: "me", until: now)), deviceId: "me"))
+        #expect(!releasesClaim(slipDoc(1, claim: SlipClaim(deviceId: "pc", until: now)), deviceId: "me"))
+        #expect(!releasesClaim(slipDoc(1), deviceId: "me"))
+        #expect(!releasesClaim(nil, deviceId: "me"))
+    }
+
+    @Test func theSlipUpdatesReadBack() throws {
+        let claim = SlipClaim(deviceId: "me", until: now + leaseMs)
+        let spent = RoleAttempts(count: 2, failures: 1, nextAt: now + 240_000, exhausted: false, lastFailure: "bad_json", models: [M31, M35])
+        let attempts = SlipAttempts(captureId: "cap-1", log: ["cloud:boxes_view": spent], exhaustedBoxes: [3])
+        let rearm = CloudRearm(captureId: "cap-1", keys: ["cloud:boxes_view": RearmKey(count: 4, nextAt: now)])
+        var data = slipDoc(1).data()
+        for update in [SlipDoc.claimUpdate(claim), SlipDoc.attemptsUpdate(attempts), SlipDoc.cloudRearmUpdate(rearm)] {
+            #expect(update.count == 1)
+            data.merge(update) { _, new in new }
+        }
+        let back = try #require(SlipDoc(data: data))
+        #expect(back.claim == claim)
+        #expect(back.attempts == attempts)
+        #expect(back.cloudRearm == rearm)
+        #expect((data["claim"] as? [String: Any])?["until"] as? Int64 == Int64(now + leaseMs))
+        #expect(SlipDoc.claimUpdate(nil)["claim"] is NSNull)
+    }
+}
+
+@Suite struct CloudSchemaTests {
+    @Test func theReadingSchemaKeepsItsShapeAndTheNumberingBecomesAPlainInteger() throws {
+        let input = ReadBoxesViewInput(boxes: [(n: 1, type: .integer), (n: 2, type: .choice), (n: 3, type: .word)], language: .es)
+        let schema = try #require(cloudSchema(ReadBoxesViewTask.schema(input)))
+        let answer = CloudSchema.object([CloudProperty("box", .integer), CloudProperty("text", .string)], optional: [])
+        #expect(schema == .object([CloudProperty("answers", .array(answer))], optional: []))
+    }
+
+    @Test func theTextSchema() {
+        #expect(cloudSchema(textSchema) == .object([CloudProperty("text", .string)], optional: []))
+    }
+
+    @Test func stringEnumsOptionalPropertiesAndTheOtherTypes() {
+        let json: JSONValue = .object([
+            "type": .string("object"),
+            "properties": .object([
+                "pick": .object(["type": .string("string"), "enum": .array([.string("A"), .string(""), .string("B")])]),
+                "ok": .object(["type": .string("boolean")]),
+                "share": .object(["type": .string("number")]),
+            ]),
+            "required": .array([.string("pick")]),
+        ])
+        let expected = CloudSchema.object(
+            [CloudProperty("ok", .boolean), CloudProperty("pick", .enumeration(["A", "", "B"])), CloudProperty("share", .number)],
+            optional: ["ok", "share"])
+        #expect(cloudSchema(json) == expected)
+    }
+
+    /// What the converted subset does not have fails, so the call fails instead of losing a rule.
+    @Test func anythingElseIsNotConverted() {
+        let bad: [JSONValue] = [
+            .object(["anyOf": .array([.object(["type": .string("string")]), .object(["type": .string("null")])])]),
+            .object(["type": .array([.string("string"), .string("null")])]),
+            .object(["type": .string("string"), "minLength": .number(1)]),
+            .object(["type": .string("integer"), "enum": .array([.number(1.5)])]),
+            .object(["type": .string("string"), "enum": .array([.number(1)])]),
+            .object(["type": .string("array")]),
+            .object(["type": .string("object"), "properties": .object([:]), "required": .array([.string("x")])]),
+            .object(["type": .string("null")]),
+            .string("string"),
+        ]
+        for json in bad { #expect(cloudSchema(json) == nil, "\(json)") }
+    }
+}
+
+/// The shape of FirebaseAILogic 12.19.3's GenerateContentError: a Swift enum that is not a CustomNSError, so the NSError
+/// it bridges to has no NSUnderlyingErrorKey, and what `.internalError` wraps is out of `isNetworkFailure`'s reach.
+private enum SDKShapedError: Error {
+    case internalError(underlying: any Error)
+    case promptBlocked
+}
+
+@Suite struct ClientErrorTests {
+    @Test func theSDKWrapperHidesTheCut() {
+        #expect(!isNetworkFailure(SDKShapedError.internalError(underlying: URLError(.notConnectedToInternet))))
+    }
+
+    /// Ruling R9a: the client throws the transport error itself, so the engine probes instead of spending a retry.
+    @Test func aWrappedURLErrorIsThrownItself() throws {
+        for code in [URLError.Code.notConnectedToInternet, .timedOut, .networkConnectionLost, .cannotFindHost] {
+            let cut = URLError(code)
+            let thrown = surfacedNetworkError(SDKShapedError.internalError(underlying: cut), wrapped: cut)
+            #expect(isNetworkFailure(thrown))
+            #expect((try #require(thrown as? URLError)).code == code)
+        }
+    }
+
+    /// Auth refreshing its token offline: FIRAuthErrorDomain 17020 with the URLError under NSUnderlyingErrorKey.
+    @Test func aWrappedChainKeepsItsUnderlyingError() {
+        let auth = NSError(
+            domain: "FIRAuthErrorDomain", code: 17020, userInfo: [NSUnderlyingErrorKey: URLError(.notConnectedToInternet)])
+        let thrown = surfacedNetworkError(SDKShapedError.internalError(underlying: auth), wrapped: auth)
+        #expect(isNetworkFailure(thrown))
+        #expect((thrown as NSError).domain == "FIRAuthErrorDomain")
+    }
+
+    /// A server's answer (BackendError, a CustomNSError with the HTTP code) and the SDK's own errors stay as they are.
+    @Test func anythingElseIsTheSDKsError() {
+        let backend = NSError(domain: "com.google.firebase.firebaseai.BackendError", code: 429)
+        let wrapped = SDKShapedError.internalError(underlying: backend)
+        #expect(surfacedNetworkError(wrapped, wrapped: backend) is SDKShapedError)
+        #expect(surfacedNetworkError(SDKShapedError.promptBlocked, wrapped: nil) is SDKShapedError)
+    }
+
+    @Test func theCallLogOutcome() {
+        #expect(callOutcome(nil) == "ok")
+        #expect(callOutcome(URLError(.timedOut)) == "timeout")
+        let deep = NSError(domain: "FIRAuthErrorDomain", code: 17020, userInfo: [NSUnderlyingErrorKey: URLError(.timedOut)])
+        #expect(callOutcome(deep) == "timeout")
+        #expect(callOutcome(URLError(.notConnectedToInternet)) == "network")
+        #expect(callOutcome(NSError(domain: "FIRFirestoreErrorDomain", code: 14)) == "network")
+        #expect(
+            callOutcome(NSError(domain: "com.google.firebase.firebaseai.BackendError", code: 429))
+                == "error com.google.firebase.firebaseai.BackendError 429")
+        #expect(callOutcome(URLError(.badServerResponse)) == "error \(NSURLErrorDomain) \(URLError.Code.badServerResponse.rawValue)")
+    }
+}
+
+@Suite struct ReadingCallContextTests {
+    /// Keeps the role each call ran with.
+    private final class RoleClient: ModelClient, @unchecked Sendable {
+        private let lock = NSLock()
+        private var seen: [ReaderRole?] = []
+        var roles: [ReaderRole?] { lock.withLock { seen } }
+        func generate(_ call: ModelCall) async throws -> ModelResponse {
+            let role = ReadingCallContext.role
+            lock.withLock { seen.append(role) }
+            return ModelResponse(text: "{\"answers\":[]}", source: .inCloud)
+        }
+    }
+
+    private let slip = SlipToRead(
+        boxes: [(n: 1, type: .integer, jpeg: Data("box 1".utf8)), (n: 2, type: .choice, jpeg: Data("box 2".utf8))],
+        boxesView: Data("view".utf8), boxesViewReversed: Data("reversed".utf8), language: .es)
+
+    @Test func readViewTellsTheClientItsRole() async {
+        let client = RoleClient()
+        _ = await readView(client, role: .cloudBoxesView, slip: slip, model: M31) { 0 }
+        _ = await readView(client, role: .cloudBoxesViewReversed, slip: slip, model: M35) { 0 }
+        #expect(client.roles == [.cloudBoxesView, .cloudBoxesViewReversed])
+        #expect(ReadingCallContext.role == nil)
+    }
+}

@@ -1,0 +1,43 @@
+// The decisions of the claim transactions of web/src/data/repo.ts (lease and releaseClaim), and the slip fields the
+// repository writes outside putCapture, as updates of one field written by the documents' own codecs.
+
+/// What the claim transaction does with the slip the server has (`server`, nil if it does not exist), as the web's
+/// lease: `offline` if this device's cache already shows the capture `captureId` (`cachedCaptureId`, the cached
+/// slip's, nil if it is not in the cache) and the server shows another or none, since the server lacks what this
+/// device wrote; `stale` without a slip or with another capture; `taken` while another device's claim lasts;
+/// otherwise `claimed`, with the claim to write: this device's, until `now + leaseMs`, as an integer time (ruling R7a).
+public func leaseDecision(
+    cachedCaptureId: String?, server: SlipDoc?, captureId: String, deviceId: String, now: Double
+) -> (result: ClaimResult, claim: SlipClaim?) {
+    let cachedIsCurrent = cachedCaptureId.map { codeUnitEqual($0, captureId) } ?? false
+    let serverIsCurrent = server.map { codeUnitEqual($0.captureId, captureId) } ?? false
+    if cachedIsCurrent && !serverIsCurrent { return (.offline, nil) }
+    guard let server else { return (.stale, nil) }
+    switch claimDecision(server, captureId: captureId, deviceId: deviceId, now: now) {
+    case .stale: return (.stale, nil)
+    case .taken: return (.taken, nil)
+    case .claim: return (.claimed, SlipClaim(deviceId: deviceId, until: (now + leaseMs).rounded()))
+    }
+}
+
+/// Whether releasing drops the server's claim: only this device's.
+public func releasesClaim(_ server: SlipDoc?, deviceId: String) -> Bool {
+    server?.claim.map { codeUnitEqual($0.deviceId, deviceId) } ?? false
+}
+
+extension SlipDoc {
+    /// Only `claim`, as `data()` writes it: the claim, or null to release it.
+    public static func claimUpdate(_ claim: SlipClaim?) -> [String: Any] {
+        ["claim": storedNullable(claim) { $0.data() }]
+    }
+
+    /// Only `attempts`, as the web's saveAttempts.
+    public static func attemptsUpdate(_ attempts: SlipAttempts) -> [String: Any] {
+        ["attempts": attempts.data()]
+    }
+
+    /// Only `cloudRearm`, as the web's rearmCloudReads: it replaces the previous mark.
+    public static func cloudRearmUpdate(_ rearm: CloudRearm) -> [String: Any] {
+        ["cloudRearm": rearm.data()]
+    }
+}

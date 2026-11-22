@@ -15,6 +15,9 @@ private let log = Logger(subsystem: "app.tiza", category: "firestore")
 ///   order; one that does not decode is left out and logged. A listener that fails is logged and calls `onError`;
 ///   Firestore does not call it again.
 /// - `Firestore` is not Sendable, so the repository keeps only the uid and asks for the shared instance on each call.
+/// - Transactions (the reading queue's claims) read the server, not the cache, so they do not see what this device
+///   wrote and the server has not confirmed. As the web's repo.ts: a claim looks at the cache first, and a release
+///   waits first for the pending writes of its slip, with a limit. Offline, both give up at once.
 struct FirestoreRepo: Sendable {
     /// Documents with their ids.
     typealias Entries<D> = [(id: String, doc: D)]
@@ -125,6 +128,146 @@ struct FirestoreRepo: Sendable {
         }
     }
 
+    /// The images of the slip, read once: from the server, or from the cache when it cannot be reached; nil if they do
+    /// not exist or do not decode, as the web's getSlipImages. Throws if they can be read from neither.
+    func getSlipImages(_ slipId: String) async throws -> SlipImagesDoc? {
+        decoded(try await document("slipImages", slipId).getDocument(), "slipImages", SlipImagesDoc.init(data:))
+    }
+
+    /// The images of the slip; nil if they do not exist or do not decode. Listening keeps them in the offline cache.
+    func subscribeSlipImages(
+        _ slipId: String, _ cb: @escaping @Sendable (SlipImagesDoc?) -> Void, onError: (@Sendable () -> Void)? = nil
+    ) -> ListenerRegistration {
+        document("slipImages", slipId).addSnapshotListener { snap, error in
+            guard let snap else { return failed("subscribeSlipImages", error, onError) }
+            cb(decoded(snap, "slipImages", SlipImagesDoc.init(data:)))
+        }
+    }
+
+    // MARK: - Readings
+
+    /// A batch that does not hold up as `parseReadingBatch` reads it: it is not written.
+    struct InvalidReadingBatch: Error {}
+
+    /// Adds a batch of readings under an automatic id; it never overwrites another. Throws, before writing, if the
+    /// batch does not hold up whole as `parseReadingBatch` reads it, as the web's appendReadings.
+    func appendReadings(_ batch: ReadingBatchDoc) throws {
+        guard let parsed = parseReadingBatch(batch.data()), parsed.dropped == 0 else { throw InvalidReadingBatch() }
+        let ref = collection("readings").document()
+        ref.setData(parsed.batch.data(), completion: WriteErrors.completion(op: "appendReadings", path: ref.path))
+    }
+
+    /// The reading batches of the ticket, of every capture, as the web's subscribeReadings: each read by
+    /// `parseReadingBatch` (what it drops is logged), ordered by their earliest reading, then by id.
+    func subscribeReadings(
+        ticketId: String, _ cb: @escaping @Sendable ([ReadingBatchDoc]) -> Void, onError: (@Sendable () -> Void)? = nil
+    ) -> ListenerRegistration {
+        collection("readings").whereField("ticketId", isEqualTo: ticketId).addSnapshotListener { snap, error in
+            guard let snap else { return failed("subscribeReadings", error, onError) }
+            cb(readingBatches(snap))
+        }
+    }
+
+    // MARK: - The reading queue
+
+    /// Takes or extends this device's claim on the slip for `leaseMs`, in a transaction, as the web's lease (claimSlip
+    /// and renewClaim). `online` is the session's connection now: without it, `offline` at once. Before the
+    /// transaction it looks at the cache: if the cache already shows the capture `captureId` and the server shows
+    /// another or none, `offline` instead of a false `stale` (TizaCore's leaseDecision). A transaction that fails as
+    /// `unavailable` is `offline` too.
+    func lease(slipId: String, captureId: String, deviceId: String, now: Double, online: Bool) async throws
+        -> ClaimResult
+    {
+        guard online else { return .offline }
+        let ref = document("slips", slipId)
+        let cachedCaptureId = (try? await ref.getDocument(source: .cache))?.data()?["captureId"] as? String
+        do {
+            let value = try await Firestore.firestore().runTransaction { transaction, errorPointer -> Any? in
+                let snap: DocumentSnapshot
+                do {
+                    snap = try transaction.getDocument(ref)
+                } catch {
+                    errorPointer?.pointee = error as NSError
+                    return nil
+                }
+                let decision = leaseDecision(
+                    cachedCaptureId: cachedCaptureId, server: snap.data().flatMap(SlipDoc.init(data:)),
+                    captureId: captureId, deviceId: deviceId, now: now)
+                if let claim = decision.claim { transaction.updateData(SlipDoc.claimUpdate(claim), forDocument: ref) }
+                return decision.result.rawValue
+            }
+            guard let raw = value as? String, let result = ClaimResult(rawValue: raw) else {
+                throw UnexpectedTransactionResult()
+            }
+            return result
+        } catch {
+            if isUnavailable(error) { return .offline }
+            throw error
+        }
+    }
+
+    /// Releases the claim only if it is this device's, as the web's releaseClaim. The transaction reads the server, so
+    /// first it waits for the writes of this slip the server has not confirmed (the saveAttempts the engine has just
+    /// written), at most `pendingWritesTimeout`: otherwise the commit would fail and be retried. Offline, or if those
+    /// writes do not arrive in time, it does nothing and the claim ends at its term. `unavailable` is not an error.
+    func releaseClaim(slipId: String, deviceId: String, online: Bool) async throws {
+        let ref = document("slips", slipId)
+        guard await docWritesReachedServer(ref, online: online) else { return }
+        do {
+            _ = try await Firestore.firestore().runTransaction { transaction, errorPointer -> Any? in
+                do {
+                    let snap = try transaction.getDocument(ref)
+                    if releasesClaim(snap.data().flatMap(SlipDoc.init(data:)), deviceId: deviceId) {
+                        transaction.updateData(SlipDoc.claimUpdate(nil), forDocument: ref)
+                    }
+                } catch {
+                    errorPointer?.pointee = error as NSError
+                }
+                return nil
+            }
+        } catch {
+            if !isUnavailable(error) { throw error }
+        }
+    }
+
+    /// Saves the capture's attempt log and the boxes the engine found exhausted, as the web's saveAttempts. A reader
+    /// drops a log of another capture. It works offline.
+    func saveAttempts(slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int]) {
+        let ref = document("slips", slipId)
+        ref.updateData(
+            SlipDoc.attemptsUpdate(SlipAttempts(captureId: captureId, log: log, exhaustedBoxes: exhaustedBoxes)),
+            completion: WriteErrors.completion(op: "saveAttempts", path: ref.path))
+    }
+
+    /// Saves on the slip the mark of a "Read now in the cloud" (TizaCore's Rearm.swift); it replaces the previous one.
+    /// It works offline. A new capture removes it with the rest of the slip.
+    func rearmCloudReads(slipId: String, rearm: CloudRearm) {
+        let ref = document("slips", slipId)
+        ref.updateData(
+            SlipDoc.cloudRearmUpdate(rearm), completion: WriteErrors.completion(op: "rearmCloudReads", path: ref.path))
+    }
+
+    /// How long a release waits for the pending writes of its slip, as the web's PENDING_WRITES_TIMEOUT_MS.
+    static let pendingWritesTimeout: Duration = .seconds(30)
+
+    /// A transaction's block returned something it never returns.
+    struct UnexpectedTransactionResult: Error {}
+
+    /// As the web's docWritesReachedServer: whether the writes of this device on `ref` that the server has not
+    /// confirmed reached it. True at once if the cache shows none (or does not have the document); otherwise it listens
+    /// to the document with its metadata until a snapshot without pending writes, which comes when the server confirms
+    /// them, at most `pendingWritesTimeout`. False offline, if the listener fails or the time runs out; the listener is
+    /// always removed.
+    private func docWritesReachedServer(_ ref: DocumentReference, online: Bool) async -> Bool {
+        guard online else { return false }
+        guard let cached = try? await ref.getDocument(source: .cache), cached.metadata.hasPendingWrites else {
+            return true
+        }
+        return await withCheckedContinuation { continuation in
+            PendingWritesWait(continuation).start(ref, timeout: Self.pendingWritesTimeout)
+        }
+    }
+
     // MARK: - Settings and devices
 
     /// The settings; nil if the teacher has not saved any yet. A field may be missing: the web saves only what changes.
@@ -217,4 +360,83 @@ private func failed(_ what: String, _ error: (any Error)?, _ onError: (@Sendable
         "\(what, privacy: .public) failed (\(ns?.domain ?? "no error", privacy: .public) \(ns?.code ?? 0)): \(ns?.localizedDescription ?? "", privacy: .private)"
     )
     onError?()
+}
+
+/// The batches of a readings query, as the web's readingBatches: each read by `parseReadingBatch`, ordered by their
+/// earliest reading (a batch without readings last), then by id in code units. What it drops is logged, counted.
+private func readingBatches(_ snap: QuerySnapshot) -> [ReadingBatchDoc] {
+    var dropped = 0
+    var kept: [(id: String, batch: ReadingBatchDoc, at: Double)] = []
+    for d in snap.documents {
+        guard let parsed = parseReadingBatch(d.data()) else {
+            dropped += 1
+            continue
+        }
+        dropped += parsed.dropped
+        kept.append((d.documentID, parsed.batch, parsed.batch.readings.map(\.reading.at).min() ?? .infinity))
+    }
+    if dropped > 0 { log.warning("subscribeReadings: dropped \(dropped) readings that do not hold up") }
+    kept.sort { $0.at != $1.at ? $0.at < $1.at : $0.id.utf16.lexicographicallyPrecedes($1.id.utf16) }
+    return kept.map(\.batch)
+}
+
+/// Firestore's `unavailable`: the server could not be reached.
+private func isUnavailable(_ error: any Error) -> Bool {
+    let ns = error as NSError
+    return ns.domain == FirestoreErrorDomain && ns.code == FirestoreErrorCode.unavailable.rawValue
+}
+
+/// One wait of docWritesReachedServer: the first of the listener and the deadline ends it, once, and removes the
+/// listener and cancels the deadline. Both hold it until then.
+private final class PendingWritesWait: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Bool, Never>?
+    private var registration: (any ListenerRegistration)?
+    private var timer: Task<Void, Never>?
+    private var done = false
+
+    init(_ continuation: CheckedContinuation<Bool, Never>) {
+        self.continuation = continuation
+    }
+
+    func start(_ ref: DocumentReference, timeout: Duration) {
+        let timer = Task {
+            do {
+                try await Task.sleep(for: timeout)
+            } catch {
+                return  // cancelled: the listener answered first
+            }
+            self.finish(false)
+        }
+        let registration = ref.addSnapshotListener(includeMetadataChanges: true) { snap, error in
+            guard let snap, error == nil else { return self.finish(false) }
+            if !snap.metadata.hasPendingWrites { self.finish(true) }
+        }
+        // If it ended before the listener was registered, the listener goes now.
+        let ended: Bool = lock.withLock {
+            self.timer = timer
+            self.registration = registration
+            return done
+        }
+        if ended {
+            registration.remove()
+            timer.cancel()
+        }
+    }
+
+    func finish(_ reached: Bool) {
+        let taken: (CheckedContinuation<Bool, Never>?, (any ListenerRegistration)?, Task<Void, Never>?)? = lock.withLock {
+            guard !done else { return nil }
+            done = true
+            let taken = (continuation, registration, timer)
+            continuation = nil
+            registration = nil
+            timer = nil
+            return taken
+        }
+        guard let (continuation, registration, timer) = taken else { return }
+        registration?.remove()
+        timer?.cancel()
+        continuation?.resume(returning: reached)
+    }
 }
