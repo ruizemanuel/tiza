@@ -1,12 +1,15 @@
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useParams } from 'react-router';
 import { chooseRecipe, imagesToCloud } from '@tiza/shared';
 import type { RecipeDecision } from '@tiza/shared';
 import { preloadAppModelClient } from '../../ai/appClient';
+import { rearmCloudReads } from '../../data/repo';
+import type { CloudRearm } from '../../data/schema';
 import { useLang, useT } from '../../i18n/i18n';
 import type { StringKey } from '../../i18n/strings';
 import { displayStatus, readingOpen, slipSources, storedAttempts } from '../../reading/boxStates';
 import type { DisplayStatus } from '../../reading/boxStates';
+import { cloudRearmFor, cloudWorkLeft } from '../../reading/rearm';
 import { displayName, useRoster } from '../classes/roster';
 import { SourceBadges } from '../components/SourceBadge';
 import { Banner, Button, ButtonLink } from '../components/ui';
@@ -35,7 +38,7 @@ export function Read() {
   if (data.status === 'loading') return <p className="tz-muted">{t('common.loading')}</p>;
   if (data.status === 'failed') return <p className="tz-error-text">{t('read.loadError')}</p>;
   if (data.status === 'missing') return null;
-  return <ReadView ticketId={ticketId} classId={data.ticket.classId} roster={data.classDoc?.roster ?? null} slips={data.slips} />;
+  return <ReadView uid={uid} ticketId={ticketId} classId={data.ticket.classId} roster={data.classDoc?.roster ?? null} slips={data.slips} />;
 }
 
 /** El orden de los conteos. Desempatados aparece solo si hay alguno: con el desempate apagado (así arranca), nunca. */
@@ -59,17 +62,21 @@ function waitNotice(decision: RecipeDecision): StringKey | null {
 }
 
 interface ViewProps {
+  uid: string;
   ticketId: string;
   classId: string;
   roster: Uint8Array | null;
   slips: TicketSlip[];
 }
 
-function ReadView({ ticketId, classId, roster: envelope, slips }: ViewProps) {
+function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps) {
   const t = useT();
   const [lang] = useLang();
   const id = useId();
   const reading = useReading();
+  const { config } = useSession();
+  // Las marcas que pidió esta página, hasta que las tiras las muestren (la escritura tarda un momento en volver).
+  const [rearms, setRearms] = useState<ReadonlyMap<string, CloudRearm>>(new Map());
   const roster = useRoster(classId, envelope);
   const names = roster.state === 'ok' ? roster.names : null;
 
@@ -86,6 +93,35 @@ function ReadView({ ticketId, classId, roster: envelope, slips }: ViewProps) {
   // Con todas las tiras resueltas, la nube no leería nada: ni el botón ni el aviso de que se leen ahí (tarea 18, m1).
   const anyOpen = slips.some((s) => readingOpen({ slip: s.doc, readings: s.readings, types: s.types }));
   const canForce = anyOpen && reading.routing.preference === 'auto' && imagesToCloud(reading.routing);
+  // "Se leen ahora en la nube" solo si la receta de nube tiene algo que leer; si no, lo dice y el botón vuelve.
+  const policy = { arbiterAutoAccept: config.arbiterAutoAccept };
+  const cloudWork = forced && slips.some((s) => cloudWorkLeft({ slip: s.doc, readings: s.readings, types: s.types }, rearms.get(s.id), config.models, policy));
+
+  /**
+   * "Leer ahora en la nube": un pedido nuevo. Marca el ticket para la nube y vuelve a armar una vez las lecturas de nube
+   * agotadas de sus tiras abiertas (la marca de cada una, en Firestore: una recarga no la deshace). Una marca que no se
+   * pudo escribir sale de la cuenta de la página: el motor no la va a ver.
+   */
+  function readInCloud() {
+    const marks = new Map<string, CloudRearm>();
+    for (const s of slips) {
+      if (!readingOpen({ slip: s.doc, readings: s.readings, types: s.types })) continue;
+      const mark = cloudRearmFor(s.doc);
+      if (mark) marks.set(s.id, mark);
+    }
+    setRearms(marks);
+    reading.forceCloud(ticketId);
+    for (const [slipId, mark] of marks) {
+      rearmCloudReads(uid, slipId, mark).catch((error: unknown) => {
+        console.error('No se pudo pedir otra vez la lectura en la nube de una tira', error);
+        setRearms((prev) => {
+          const next = new Map(prev);
+          next.delete(slipId);
+          return next;
+        });
+      });
+    }
+  }
 
   return (
     <div className="tz-read">
@@ -113,14 +149,17 @@ function ReadView({ ticketId, classId, roster: envelope, slips }: ViewProps) {
       )}
 
       {canForce &&
-        (forced ? (
+        (cloudWork ? (
           <p className="tz-status">{t('read.forced')}</p>
         ) : (
-          <div className="tz-actions">
-            <Button variant="secondary" onClick={() => reading.forceCloud(ticketId)} disabled={otherTab} aria-describedby={otherTab ? otherTabId : undefined}>
-              {t('read.forceCloud')}
-            </Button>
-          </div>
+          <>
+            {forced && <p className="tz-status">{t('read.forcedNone')}</p>}
+            <div className="tz-actions">
+              <Button variant="secondary" onClick={readInCloud} disabled={otherTab} aria-describedby={otherTab ? otherTabId : undefined}>
+                {t('read.forceCloud')}
+              </Button>
+            </div>
+          </>
         ))}
 
       <DevicePanel reading={reading} decision={decision} otherTabId={otherTabId} />

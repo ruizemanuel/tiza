@@ -9,6 +9,7 @@ import type { TizaConfig } from '../src/data/remoteConfig';
 import { claimDecision } from '../src/data/schema';
 import type { ReadingBatchDoc, SlipDoc, SlipImagesDoc } from '../src/data/schema';
 import { displayStates, slipStates } from '../src/reading/boxStates';
+import { cloudRearmFor } from '../src/reading/rearm';
 import { DEMO_LIMIT_DETAIL, isDailyQuotaError, startEngine } from '../src/reading/engine';
 import type { EngineDeps, EngineProgress } from '../src/reading/engine';
 import { recordedBatch } from '../src/reading/recorded';
@@ -1075,6 +1076,86 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
       expect(h.store.batches).toHaveLength(2);
       h.engine.stop();
     }
+  });
+});
+
+describe('"leer ahora en la nube" vuelve a armar las lecturas de nube agotadas, una vez por pedido (M3)', () => {
+  const exhaustedStates = TYPES.map(() => ['needs_review', 'retries_exhausted']);
+  /** Lo que hace la página al pedirlo: la marca de las claves de nube agotadas de la captura vigente. */
+  const press = (h: ReturnType<typeof setup>) => h.store.update(h.id, { cloudRearm: cloudRearmFor(h.store.slips.get(h.id)!) });
+  const reversed = (h: ReturnType<typeof setup>) => h.calls.filter((c) => c.role === 'cloud:boxes_view_reversed').map((c) => c.at - T0);
+
+  it('una tira con la lectura 2 agotada recibe una ronda nueva por cada pedido, y solo una; las fallas anteriores siguen contadas', async () => {
+    let fixed = false;
+    const h = setup({ reply: (c) => (c.role === 'cloud:boxes_view_reversed' && !fixed ? new Error('internal') : VALUES) });
+    await h.clock.run(1_200_000);
+    expect(reversed(h)).toEqual([0, 60_000, 300_000, 1_200_000]);
+    expect(statuses(h.states())).toEqual(exhaustedStates);
+    // Sin pedido, nada la reabre.
+    await h.clock.run(1_000_000);
+    expect(reversed(h)).toHaveLength(4);
+
+    press(h);
+    await h.clock.run(1_200_000);
+    expect(reversed(h).slice(4)).toEqual([2_200_000, 2_260_000, 2_500_000, 3_400_000]);
+    expect(h.store.saves.at(-1)!.log['cloud:boxes_view_reversed']).toMatchObject({ count: 4, failures: 8, exhausted: true });
+    expect(statuses(h.states())).toEqual(exhaustedStates);
+    await h.clock.run(10_000_000);
+    expect(reversed(h)).toHaveLength(8);
+
+    fixed = true;
+    press(h);
+    await h.clock.run(10_000);
+    expect(reversed(h)).toHaveLength(9);
+    expect(statuses(h.states())).toEqual(accepted);
+  });
+
+  /** La tira de la captura `cap-1` con la lectura 1 hecha y la lectura 2 agotada (cuatro fallas, la última en T0 − 1 s). */
+  function exhaustedSlip(rearm: SlipDoc['cloudRearm']): Setup & { slips: [SlipDoc] } {
+    const at = T0 - 1000;
+    const log: AttemptLog = {
+      'cloud:boxes_view': { count: 1, failures: 0, nextAt: T0 - 50_000, exhausted: false, lastFailure: null, models: [M31] },
+      'cloud:boxes_view_reversed': { count: 4, failures: 4, nextAt: at, exhausted: true, lastFailure: 'model_error', models: [M35, M31, M35, M31] },
+    };
+    const slip = slipDoc(1, { attempts: { captureId: 'cap-1', log, exhaustedBoxes: [1, 2, 3, 4, 5] }, cloudRearm: rearm });
+    const batch: ReadingBatchDoc = {
+      ticketId: TICKET,
+      seat: 1,
+      captureId: 'cap-1',
+      deviceId: 'dev-b',
+      readings: VALUES.map((raw, i) => ({ box: i + 1, readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: M31, raw, at: T0 - 100_000 })),
+    };
+    return { slips: [slip], prepare: (store) => store.batches.push(batch) };
+  }
+
+  it('la marca queda guardada en la tira: otra carga de la página (un motor nuevo) la aplica', async () => {
+    const h = setup(exhaustedSlip({ captureId: 'cap-1', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: T0 - 1000 } } }));
+    expect(statuses(h.states())).toEqual(exhaustedStates);
+    await h.clock.run();
+    expect(roles(h.calls)).toEqual([['cloud:boxes_view_reversed', M35]]);
+    expect(statuses(h.states())).toEqual(accepted);
+  });
+
+  it.each([
+    ['una marca ya usada (la clave se agotó otra vez después)', { captureId: 'cap-1', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: T0 - 9000 } } }],
+    ['la marca de otra captura', { captureId: 'cap-0', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: T0 - 1000 } } }],
+    ['ninguna marca', null],
+  ] as const)('%s no rearma nada', async (_what, rearm) => {
+    const h = setup(exhaustedSlip(rearm));
+    await h.clock.run(2_000_000);
+    expect(h.calls).toHaveLength(0);
+    expect(statuses(h.states())).toEqual(exhaustedStates);
+  });
+
+  it('cloudRearmFor: las claves de nube agotadas de la captura vigente, con su cuenta y su hora; sin ninguna, null', () => {
+    const [slip] = exhaustedSlip(null).slips;
+    expect(cloudRearmFor(slip)).toEqual({ captureId: 'cap-1', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: T0 - 1000 } } });
+    expect(cloudRearmFor(slipDoc(1))).toBeNull();
+    // Un registro de otra captura no cuenta.
+    expect(cloudRearmFor({ ...slip, captureId: 'cap-2' })).toBeNull();
+    // Las claves locales agotadas no son de la nube.
+    const local: AttemptLog = { 'nano:per_box#1': { count: 1, failures: 1, nextAt: T0, exhausted: true, lastFailure: 'route_violation', models: [ON_DEVICE_MODEL] } };
+    expect(cloudRearmFor(slipDoc(1, { attempts: { captureId: 'cap-1', log: local, exhaustedBoxes: [] } }))).toBeNull();
   });
 });
 

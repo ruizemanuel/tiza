@@ -19,10 +19,16 @@ const h = vi.hoisted(() => ({
   ticket: null as unknown,
   slips: [] as unknown[],
   batches: [] as unknown[],
+  rearms: [] as unknown[][],
 }));
 
+const MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
 vi.mock('../src/app/session', () => ({
-  useSession: () => ({ user: { uid: 'u1', isAnonymous: false, displayName: null }, deviceId: 'device-1', config: { arbiterAutoAccept: false } }),
+  useSession: () => ({
+    user: { uid: 'u1', isAnonymous: false, displayName: null },
+    deviceId: 'device-1',
+    config: { arbiterAutoAccept: false, models: { reader1: MODELS, reader2: [...MODELS].reverse(), arbiter: [...MODELS].reverse() } },
+  }),
 }));
 vi.mock('../src/ai/firebaseModelClient', () => ({ createFirebaseModelClient: () => ({}) }));
 vi.mock('../src/data/repo', () => ({
@@ -41,6 +47,9 @@ vi.mock('../src/data/repo', () => ({
   subscribeReadings: (_uid: string, _ticketId: string, cb: (batches: unknown[], dropped: number) => void) => {
     cb(h.batches, 0);
     return () => {};
+  },
+  rearmCloudReads: async (...args: unknown[]) => {
+    h.rearms.push(args);
   },
 }));
 
@@ -142,6 +151,7 @@ function start(reading: ReadingSession) {
 const counts = () => within(screen.getByRole('list', { name: 'Boxes by state' })).getAllByRole('listitem').map((li) => li.textContent);
 
 beforeEach(() => {
+  h.rearms = [];
   h.ticket = ticket();
   // N.º 1: la 1 en disputa, la 2 y la 4 aceptadas, la 3 (palabra con Nano) a revisión. N.º 2: sin lecturas.
   h.slips = [slipEntry(1), slipEntry(2)];
@@ -240,6 +250,71 @@ describe('página de lectura', () => {
       start(session(noLocal));
       expect(counts()).toEqual(['2Accepted', '0Blank', '0Pending', '0Pending, retrying', '2To review', '0Reviewed']);
       expect(screen.getByRole('button', { name: 'Read now in the cloud' })).toBeTruthy();
+    });
+  });
+
+  describe('"Leer ahora en la nube" con las lecturas de nube agotadas (M3)', () => {
+    const noLocal = { capability: 'unavailable' as const, routing: { ...ROUTING, deviceCanReadLocal: false } };
+    const exhausted = { count: 4, failures: 4, nextAt: 500, exhausted: true, lastFailure: 'model_error', models: ['gemini-3.5-flash-lite'] };
+    /** La tira 1, leída por la lectura 1 de la nube, con la lectura 2 agotada: los cuatro casilleros a revisión. */
+    const exhaustedInCloud = () => {
+      const entry = slipEntry(1);
+      const log = { 'cloud:boxes_view': { ...exhausted, count: 1, failures: 0, nextAt: 100, exhausted: false, lastFailure: null }, 'cloud:boxes_view_reversed': exhausted };
+      entry.doc = { ...entry.doc, attempts: { captureId: 'cap-1', log, exhaustedBoxes: [1, 2, 3, 4] } };
+      h.slips = [entry];
+      const reading = (box: number, raw: string): Reading & { box: number } => ({ box, readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: 'gemini-3.1-flash-lite', raw, at: 50 });
+      h.batches = [{ ticketId: TICKET_ID, seat: 1, captureId: 'cap-1', deviceId: 'device-9', readings: [reading(1, '12'), reading(2, '2/4'), reading(3, 'tres'), reading(4, 'A')] }];
+    };
+    const MARK = { captureId: 'cap-1', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: 500 } } };
+
+    it('marcado sin nada por probar: lo dice y ofrece otra vez el botón; al pulsarlo, escribe la marca de la tira y dice que se lee en la nube', () => {
+      exhaustedInCloud();
+      const reading = session({ ...noLocal, isForced: (id) => id === TICKET_ID });
+      start(reading);
+      expect(counts()).toEqual(['0Accepted', '0Blank', '0Pending', '0Pending, retrying', '4To review', '0Reviewed']);
+      expect(screen.queryByText("This ticket's slips are read in the cloud now.")).toBeNull();
+      expect(screen.getByText("No cloud reading is left to try on this ticket's slips.")).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Read now in the cloud' }));
+      expect(h.rearms).toEqual([['u1', `${TICKET_ID}-1`, MARK]]);
+      expect(reading.forceCloud).toHaveBeenCalledWith(TICKET_ID);
+      expect(screen.getByText("This ticket's slips are read in the cloud now.")).toBeTruthy();
+      expect(screen.queryByText(/No cloud reading is left/)).toBeNull();
+    });
+
+    it('con la marca ya guardada en la tira, el ticket marcado dice que se lee en la nube', () => {
+      exhaustedInCloud();
+      const [entry] = h.slips as SlipEntry[];
+      entry.doc = { ...entry.doc, cloudRearm: MARK };
+      start(session({ ...noLocal, isForced: (id) => id === TICKET_ID }));
+      expect(screen.getByText("This ticket's slips are read in the cloud now.")).toBeTruthy();
+    });
+
+    it('sin marcar: el botón; al pulsarlo, solo las tiras con lecturas de nube agotadas reciben una marca', () => {
+      exhaustedInCloud();
+      h.slips = [...h.slips, slipEntry(2)];
+      const reading = session(noLocal);
+      start(reading);
+      fireEvent.click(screen.getByRole('button', { name: 'Read now in the cloud' }));
+      expect(h.rearms).toEqual([['u1', `${TICKET_ID}-1`, MARK]]);
+      expect(reading.forceCloud).toHaveBeenCalledWith(TICKET_ID);
+    });
+
+    it('en español', () => {
+      exhaustedInCloud();
+      render(
+        <I18nProvider lang="es" onLangChange={() => {}}>
+          <ClassKeysContext value={classKeys(memoryKeyStore())}>
+            <ReadingContext value={session({ ...noLocal, isForced: () => true })}>
+              <MemoryRouter initialEntries={[`/ticket/${TICKET_ID}/read`]}>
+                <Routes>
+                  <Route path="/ticket/:ticketId/read" element={<Read />} />
+                </Routes>
+              </MemoryRouter>
+            </ReadingContext>
+          </ClassKeysContext>
+        </I18nProvider>,
+      );
+      expect(screen.getByText('No queda ninguna lectura en la nube por probar en las tiras de este ticket.')).toBeTruthy();
     });
   });
 

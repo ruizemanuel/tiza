@@ -9,6 +9,7 @@ import type { TizaConfig } from '../data/remoteConfig';
 import type { ReadingBatchDoc } from '../data/schema';
 import { readingOpen, slipStates, storedAttempts } from './boxStates';
 import { createPacer } from './pacer';
+import { applyCloudRearm } from './rearm';
 import { recordedBatch } from './recorded';
 import type { RecordedReadings } from './recorded';
 import { slipToRead } from './slipToRead';
@@ -24,6 +25,9 @@ import type { ReadingStore } from './store';
  * llamadas del plan en orden. Cada éxito deja un lote de lecturas; cada intento, bien o mal, queda en el registro, que
  * se guarda al terminar la tira. Sin nada que hacer, duerme hasta el próximo reintento o el fin de un salteo, un
  * `poke()` o una foto nueva de la cola.
+ *
+ * "Leer ahora en la nube" deja en la tira una marca que vuelve a armar, una vez, sus claves de nube agotadas: el motor
+ * la aplica antes de planear (rearm.ts).
  *
  * La cola puede tardar en mostrar lo que este equipo acaba de escribir. Por eso el motor recuerda las lecturas y el
  * registro que escribió de cada captura y los suma a la foto de la cola: así nunca vuelve a planear una llamada que ya
@@ -180,12 +184,19 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     return recordedBatch(deps.recorded, q.slip, deps.deviceId, now) !== null;
   }
 
+  /**
+   * La tira con lo que este equipo escribió de su captura vigente y la marca de "leer ahora en la nube" aplicada
+   * (rearm.ts). La marca va a cada registro antes de juntarlos: si no, el intento agotado de uno ganaría por su cuenta.
+   */
   function withWritten(q: QueueSlip): QueueSlip {
+    const { captureId, cloudRearm } = q.slip;
+    const stored = storedAttempts(q.slip).log;
+    const armed = applyCloudRearm(stored, cloudRearm, captureId);
     const mine = written.get(q.id);
-    if (!mine || mine.captureId !== q.slip.captureId) return q;
+    if (!mine || mine.captureId !== captureId) return armed === stored ? q : withState(q, q.readings, armed);
     const seen = new Set(q.readings.map(readingKey));
     const readings = [...q.readings, ...mine.readings.filter((r) => !seen.has(readingKey(r)))];
-    return withState(q, readings, mergeLogs(storedAttempts(q.slip).log, mine.log));
+    return withState(q, readings, mergeLogs(armed, applyCloudRearm(mine.log, cloudRearm, captureId)));
   }
 
   /**

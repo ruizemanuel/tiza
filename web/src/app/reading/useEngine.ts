@@ -34,7 +34,8 @@ import type { LocalCapability } from './capability';
  * - La conexión es la de la app (connectivity.ts): una llamada de nube que falla por la red la apaga (`onUnreachable`)
  *   y una que responde la enciende (`onReached`). El motor la lee en cada vuelta, la de ese momento.
  * - Tres fallas locales seguidas borran la marca y dejan la capacidad `unavailable`; el enrutador decide de nuevo.
- * - "Leer ahora en la nube" marca un ticket, en memoria, mientras dure la sesión.
+ * - "Leer ahora en la nube" marca un ticket, en memoria, mientras dure la sesión. La página de lectura, además, vuelve a
+ *   armar las lecturas de nube agotadas de sus tiras (reading/rearm.ts), y eso sí queda guardado.
  * - Con la cuenta anónima, el motor es el de la demo: cada llamada de nube cuenta en el tope diario del visitante
  *   (`demoDailyCallLimit` de la configuración al arrancar el motor) y, si se agota ese tope o la cuota diaria de la
  *   nube, las tiras de "Usar fotos de ejemplo" reciben la lectura grabada (/demo/recorded.json, si está).

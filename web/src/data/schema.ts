@@ -57,6 +57,16 @@ export interface SlipDoc {
   sample: boolean; // capturada con "Usar fotos de ejemplo" (tarea 16)
   claim: { deviceId: string; until: number } | null;
   attempts: { captureId: string; log: AttemptLog; exhaustedBoxes: number[] }; // de otra captura: se descarta
+  cloudRearm?: CloudRearm | null; // el último "Leer ahora en la nube" (reading/rearm.ts); ausente en las tiras de antes
+}
+
+/**
+ * Lo que vuelve a armar un "Leer ahora en la nube": cada clave de nube agotada de la captura `captureId` en el momento
+ * del pedido, con su cuenta y su `nextAt` (la hora del intento que la agotó). Lo escribe la página; el motor lo aplica.
+ */
+export interface CloudRearm {
+  captureId: string;
+  keys: Record<string, { count: number; nextAt: number }>;
 }
 
 export interface SlipImagesDoc {

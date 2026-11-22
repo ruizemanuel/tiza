@@ -7,7 +7,7 @@ import { captureDocs, classFromData, classToData, nextUsage, noteFromData, noteT
 import { slipImagesToData, toBytes, withNewMisconception } from './codec';
 import type { CaptureImages, CaptureSlip } from './codec';
 import { claimDecision, parseReadingBatch, slipId } from './schema';
-import type { ClassDoc, DeviceDoc, NoteDoc, PlanDoc, ReadingBatchDoc, SettingsDoc, SlipDoc } from './schema';
+import type { ClassDoc, CloudRearm, DeviceDoc, NoteDoc, PlanDoc, ReadingBatchDoc, SettingsDoc, SlipDoc } from './schema';
 import type { SlipImagesDoc, SuggestionDoc, TicketDoc, UsageDoc } from './schema';
 import { NeedsConnectionError, cachedSnapshot, docWritesReachedServer, isOffline, isUnavailable, localWritesReachedServer, writtenLocally } from './writes';
 
@@ -384,6 +384,15 @@ export async function releaseClaim(uid: string, slipId: string, deviceId: string
 export async function saveAttempts(uid: string, slipId: string, captureId: string, log: AttemptLog, exhaustedBoxes: number[]): Promise<void> {
   const ref = userDoc(uid, 'slips', slipId);
   await writtenLocally(updateDoc(ref, { attempts: { captureId, log, exhaustedBoxes } }), ref, 'saveAttempts');
+}
+
+/**
+ * Guarda en la tira la marca de un "Leer ahora en la nube" (reading/rearm.ts); reemplaza la anterior. Sirve sin
+ * conexión. Una captura nueva (putCapture) la borra con el resto de la tira.
+ */
+export async function rearmCloudReads(uid: string, slipId: string, rearm: CloudRearm): Promise<void> {
+  const ref = userDoc(uid, 'slips', slipId);
+  await writtenLocally(updateDoc(ref, { cloudRearm: rearm }), ref, 'rearmCloudReads');
 }
 
 // ---------------------------------------------------------------------------------------------------------------

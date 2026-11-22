@@ -5,8 +5,8 @@ import type { QueueSlip } from './store';
 
 /*
  * El estado de los casilleros de una tira. Dos miradas sobre las mismas reglas (resolveBox):
- * - `slipStates`, solo para el motor: arma el plan de este equipo y le pasa a resolveBox los casilleros que ese plan
- *   da por agotados.
+ * - `slipStates`, para el motor: arma el plan de este equipo y le pasa a resolveBox los casilleros que ese plan da
+ *   por agotados.
  * - `displayStates`, para las pantallas: usa el `exhaustedBoxes` que guardó el motor con la captura vigente, así que
  *   no depende de la receta del equipo que mira.
  */
@@ -34,9 +34,12 @@ function resolveAll(boxes: BoxPlanInput[], policy: ConsensusPolicy, exhaustedBox
   return boxes.map((b) => resolveBox(b.type, b.readings, policy, { cropFlagged: b.cropFlagged, retriesExhausted: exhaustedBoxes.includes(b.n) }));
 }
 
-/** Solo el motor: el plan de este equipo (planSlip) y los estados con los agotados de ese plan. */
+/**
+ * El motor: el plan de este equipo (planSlip) y los estados con los agotados de ese plan. También cloudWorkLeft
+ * (rearm.ts), para que la página sepa si la receta de nube tiene algo que leer.
+ */
 export function slipStates(
-  q: QueueSlip,
+  q: Pick<QueueSlip, 'slip' | 'readings' | 'types'>,
   decision: RecipeDecision,
   lists: ModelLists,
   policy: ConsensusPolicy,
