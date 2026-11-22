@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ON_DEVICE_MODEL } from '@tiza/shared';
 import type { AnswerType, AttemptLog, Question, Reading, RoutingInput } from '@tiza/shared';
 import type { ModelClient, ModelResponse } from '../src/ai/modelClient';
+import { transparencyCounts } from '../src/app/results/transparency';
 import { createConnectivity } from '../src/data/connectivity';
 import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
 import type { TizaConfig } from '../src/data/remoteConfig';
@@ -122,6 +123,7 @@ class MemoryStore implements ReadingStore {
   claims: { slipId: string; captureId: string; result: ClaimResult; at: number }[] = [];
   saves: Saved[] = [];
   cloudCalls = 0;
+  countTries = 0; // pedidos de cuenta, también los que fallaron
   cloudLimit = Number.POSITIVE_INFINITY;
   countFails: Error | null = null; // el error con que falla la cuenta de la demo
   forcedClaim: ((slipId: string) => ClaimResult | undefined) | null = null;
@@ -225,6 +227,7 @@ class MemoryStore implements ReadingStore {
   }
 
   async countCloudCall(): Promise<boolean> {
+    this.countTries++;
     if (this.countFails) throw this.countFails;
     this.cloudCalls++;
     return this.cloudCalls <= this.cloudLimit;
@@ -542,13 +545,28 @@ describe('startEngine', () => {
       expect(h.store.batches).toHaveLength(1);
     });
 
-    it('el tope diario de la demo cuenta como esa misma falla, sin llamar al modelo', async () => {
+    it('el tope diario de la demo da la lectura grabada sin llamar al modelo, y no anota ningún intento (M4)', async () => {
       expect(isDailyQuotaError(DEMO_LIMIT_DETAIL)).toBe(true);
       const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, prepare: (s) => (s.cloudLimit = 0) });
       await h.clock.run();
       expect(h.calls).toHaveLength(0);
       expect(h.store.batches.map((b) => b.readings.every((r) => r.source === 'RECORDED'))).toEqual([true]);
-      expect(h.store.saves[0].log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 1, lastFailure: 'model_error' });
+      expect(h.store.saves[0].log).toEqual({});
+      expect(h.store.cloudCalls).toBe(1);
+      expect(statuses(h.states())).toEqual(accepted);
+    });
+
+    it('pasado el tope, cada tira de ejemplo recibe la lectura grabada sin volver a contar; la propia espera sin llamadas', async () => {
+      const own = slipDoc(3);
+      const h = setup({ slips: [slipDoc(1, { sample: true }), own, slipDoc(2, { sample: true })], isDemo: true, recorded: { ...recorded, slips: { ...recorded.slips, '2': recorded.slips['1'] } }, prepare: (s) => (s.cloudLimit = 0) });
+      await h.clock.run(2_000_000);
+      expect(h.calls).toHaveLength(0);
+      expect(h.store.countTries).toBe(1);
+      expect(h.store.batches.map((b) => [b.seat, b.readings.every((r) => r.source === 'RECORDED')])).toEqual([
+        [1, true],
+        [2, true],
+      ]);
+      expect(statuses(h.states(h.ids[1]))).toEqual(TYPES.map(() => ['pending', null]));
     });
 
     it('si la cuenta falla por la red (Firestore unavailable): ningún intento ni lote grabado, la sesión queda sin conexión y la sonda la destraba', async () => {
@@ -679,6 +697,64 @@ describe('startEngine', () => {
     expect(roles(h.calls)).toEqual([['cloud:boxes_view', M31]]);
     expect(Object.keys(h.store.saves[0].log)).toEqual(['cloud:boxes_view']);
     expect(h.store.batches).toHaveLength(1);
+  });
+
+  describe('una llamada que no salió no es una llamada fallida (M4)', () => {
+    /** Lo que muestra el panel de transparencia con los registros guardados de las tiras. */
+    const failed = (h: ReturnType<typeof setup>) => {
+      const logs = h.ids.map((id) => h.store.slip(id).slip.attempts.log);
+      return transparencyCounts([], h.store.batches, logs).calls.failed;
+    };
+
+    it('en el tope de la demo: el panel muestra 0 llamadas fallidas, la cuenta no sigue creciendo y la nube vuelve al día siguiente', async () => {
+      const h = setup({ slips: [slipDoc(1), slipDoc(2)], isDemo: true, prepare: (s) => (s.cloudLimit = 0) });
+      await h.clock.run(2_000_000);
+      expect(h.calls).toHaveLength(0);
+      expect(h.store.countTries).toBe(1);
+      expect(failed(h)).toBe(0);
+      for (const id of h.ids) expect(statuses(h.states(id))).toEqual(TYPES.map(() => ['pending', null]));
+
+      // El día local siguiente, una cuenta más: este almacén sigue pasado del tope, así que la nube espera otro día.
+      const d = new Date(h.clock.now());
+      const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+      await h.clock.run(midnight - h.clock.now() - 1);
+      expect(h.store.countTries).toBe(1);
+      await h.clock.run(10_000);
+      expect(h.store.countTries).toBe(2);
+      expect(h.calls).toHaveLength(0);
+      expect(failed(h)).toBe(0);
+
+      // Con lugar en el tope, se lee.
+      h.store.cloudLimit = Number.POSITIVE_INFINITY;
+      const next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2).getTime();
+      await h.clock.run(next - h.clock.now() + 10_000);
+      expect(h.calls.filter((c) => c.seat === 1)).toHaveLength(2);
+      expect(statuses(h.states())).toEqual(accepted);
+    });
+
+    it('una cuenta que falla por otra cosa que la red: ningún intento, ninguna llamada, y se vuelve a probar al minuto, no antes', async () => {
+      const denied = Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const h = setup({ isDemo: true, prepare: (s) => (s.countFails = denied) });
+        await h.clock.run(59_999);
+        expect(h.store.countTries).toBe(1);
+        expect(h.calls).toHaveLength(0);
+        expect(h.store.saves.at(-1)!.log).toEqual({});
+        expect(h.conn.online()).toBe(true);
+        expect(warn).toHaveBeenCalledWith('motor de lectura: no se pudo contar una llamada de la demo; la nube espera un minuto', denied);
+
+        h.store.countFails = null;
+        await h.clock.run(1);
+        expect(roles(h.calls)).toEqual([
+          ['cloud:boxes_view', M31],
+          ['cloud:boxes_view_reversed', M35],
+        ]);
+        expect(failed(h)).toBe(0);
+      } finally {
+        warn.mockRestore();
+      }
+    });
   });
 
   describe('una falla de red no es una falla del modelo (I1)', () => {

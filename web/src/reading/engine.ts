@@ -1,4 +1,4 @@
-import { attemptKey, chooseRecipe, imagesToCloud, recordAttempt } from '@tiza/shared';
+import { RETRY_WAITS_MS, attemptKey, chooseRecipe, imagesToCloud, recordAttempt } from '@tiza/shared';
 import type { AttemptLog, PlannedCall, RecipeDecision, Reading, RoutingInput } from '@tiza/shared';
 import { DEMO_LIMIT_DETAIL, isDailyQuotaError } from '../ai/modelClient';
 import type { ModelClient } from '../ai/modelClient';
@@ -81,6 +81,21 @@ interface Slot {
 /** Un salteo: hasta una hora, o mientras la tira no cambie (sin contar su reclamo, que cambia este mismo equipo). */
 type Skip = { until: number } | { unchanged: string };
 
+/**
+ * La nube en pausa para todo el motor, porque una llamada no pudo salir: `limit`, la demo llegó a su tope diario (hasta
+ * el día local siguiente, cuando la cuenta vuelve a cero); `uncounted`, la cuenta falló por otra cosa que la red.
+ */
+type CloudPause = { why: 'limit' | 'uncounted'; until: number };
+
+/** Cuánto espera la nube tras una cuenta de la demo que falló por otra cosa que la red: lo mismo que un primer reintento. */
+const UNCOUNTED_PAUSE_MS = RETRY_WAITS_MS[0];
+
+/** El comienzo del día local siguiente a `now`. */
+function nextLocalDay(now: number): number {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+}
+
 const isCloud = (role: PlannedCall['role']) => role.startsWith('cloud:');
 
 /** Lo que cuenta como un cambio de la tira para un salteo: todo menos el reclamo. */
@@ -125,6 +140,7 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
   const written = new Map<string, Written>();
   const images = new Map<string, { captureId: string; toRead: SlipToRead }>();
   const releasing = new Set<string>(); // tiras cuyo reclamo se está soltando en segundo plano
+  let pause: CloudPause | null = null;
   let latest: QueueSlip[] = [];
   let stopped = false;
   let version = 0; // sube con cada foto de la cola y cada poke
@@ -152,6 +168,18 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     return r.online && imagesToCloud(r);
   }
 
+  /** La pausa de la nube, si sigue vigente. */
+  function cloudPause(now: number): CloudPause | null {
+    if (pause && pause.until <= now) pause = null;
+    return pause;
+  }
+
+  /** Demo: si la tira puede recibir la lectura grabada (una tira de ejemplo del ticket grabado que todavía no la tiene). */
+  function recordable(q: QueueSlip, now: number): boolean {
+    if (!deps.isDemo || deps.recorded === null || q.readings.some((r) => r.source === 'RECORDED')) return false;
+    return recordedBatch(deps.recorded, q.slip, deps.deviceId, now) !== null;
+  }
+
   function withWritten(q: QueueSlip): QueueSlip {
     const mine = written.get(q.id);
     if (!mine || mine.captureId !== q.slip.captureId) return q;
@@ -173,9 +201,13 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     const decision = chooseRecipe({ ...routing, forceCloud: deps.forceCloud(source.id) });
     if (!readingOpen(q)) return { source, q, decision, calls: [], wakeAt: null, done: true };
     const { states, plan } = slipStates(q, decision, cfg.models, { arbiterAutoAccept: cfg.arbiterAutoAccept }, routing.online, now);
-    // Demo: con la lectura grabada ya agregada, la tira no vuelve a la nube.
+    // Demo: con la lectura grabada ya agregada, la tira no vuelve a la nube. Con la nube en pausa, sus llamadas no se
+    // planean y la tira espera sin gastar intentos; pasado el tope, una tira de ejemplo igual va a readNow, que le da la
+    // lectura grabada sin volver a contar.
     const recorded = q.readings.some((r) => r.source === 'RECORDED');
-    const calls = recorded ? plan.calls.filter((c) => !isCloud(c.role)) : plan.calls;
+    const paused = cloudPause(now);
+    const offCloud = recorded || (paused !== null && !(paused.why === 'limit' && recordable(q, now)));
+    const calls = offCloud ? plan.calls.filter((c) => !isCloud(c.role)) : plan.calls;
     const done = calls.length === 0 && plan.wakeAt === null && !states.some((s) => s.status === 'pending');
     return { source, q, decision, calls, wakeAt: plan.wakeAt, done };
   }
@@ -302,16 +334,27 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
   }
 
   /**
-   * null si la llamada de nube puede salir. Si no, su falla: pasado el tope de la demo, `model_error` con
-   * DEMO_LIMIT_DETAIL; si no se pudo contar, un `model_error` que se reintenta, salvo que la cuenta haya fallado por la
-   * red (Firestore `unavailable`): eso es una falla de red.
+   * Si una llamada de nube puede salir: `go`, contada (fuera de la demo, siempre). Si no, no sale y no es un intento
+   * (no se anota, no gasta reintentos ni cuenta como fallida en el panel de transparencia):
+   * - `limit`: la demo llegó a su tope, ahora o antes; la nube queda en pausa hasta el día local siguiente, sin volver
+   *   a contar. Una tira de ejemplo recibe la lectura grabada.
+   * - `stop`: la cuenta falló. Por la red (Firestore `unavailable`), la sesión queda sin conexión; por otra cosa, la
+   *   nube queda en pausa UNCOUNTED_PAUSE_MS.
    */
-  async function cloudBudget(): Promise<Outcome | null> {
+  async function admit(): Promise<'go' | 'limit' | 'stop'> {
+    if (cloudPause(clock.now())?.why === 'limit') return 'limit';
     try {
-      return (await store.countCloudCall()) ? null : { ok: false, failure: 'model_error', detail: DEMO_LIMIT_DETAIL, network: false };
+      if (await store.countCloudCall()) return 'go';
+      pause = { why: 'limit', until: nextLocalDay(clock.now()) };
+      return 'limit';
     } catch (error) {
-      const detail = `no se pudo contar la llamada: ${error instanceof Error ? error.message : String(error)}`;
-      return { ok: false, failure: 'model_error', detail, network: isNetworkError(error) };
+      if (isNetworkError(error)) {
+        notify('onUnreachable');
+      } else {
+        console.warn('motor de lectura: no se pudo contar una llamada de la demo; la nube espera un minuto', error);
+        pause = { why: 'uncounted', until: clock.now() + UNCOUNTED_PAUSE_MS };
+      }
+      return 'stop';
     }
   }
 
@@ -343,6 +386,15 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       log = recordAttempt(log, key, outcome, model, clock.now());
       remembered.log = log;
     };
+    /** Demo: agrega la lectura grabada si la tira es de ejemplo y todavía no la tiene. true si la tira la tiene. */
+    const addRecorded = async (): Promise<boolean> => {
+      if (recorded || !deps.isDemo || !deps.recorded) return recorded;
+      const batch = recordedBatch(deps.recorded, q.slip, deps.deviceId, clock.now());
+      if (!batch) return false;
+      await add(batch);
+      recorded = true;
+      return true;
+    };
 
     const abandoned = () => stopped || !isCurrent();
 
@@ -357,7 +409,19 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
         if (abandoned()) return;
         if (!cloudAllowed()) break;
       }
-      const outcome = (cloud ? await cloudBudget() : null) ?? (await invoke(call, toRead));
+      if (cloud) {
+        const admitted = await admit();
+        if (abandoned()) return;
+        if (admitted !== 'go') {
+          // Pasado el tope, una tira de ejemplo sigue con la lectura grabada (y sin más nube); si no, la tira espera.
+          if (admitted === 'limit' && (await addRecorded())) {
+            if (abandoned()) return;
+            continue;
+          }
+          break;
+        }
+      }
+      const outcome = await invoke(call, toRead);
       if (abandoned()) return;
 
       const key = attemptKey(call.role, call.boxes[0]);
@@ -383,13 +447,11 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
         notify('onLocalFailure');
         break;
       }
-      if (deps.isDemo && deps.recorded && !recorded && isDailyQuotaError(outcome.detail)) {
-        const batch = recordedBatch(deps.recorded, q.slip, deps.deviceId, clock.now());
-        if (batch) {
-          await add(batch);
-          if (abandoned()) return;
-          recorded = true;
-        }
+      // La cuota diaria de la nube (un 429 real): la llamada salió y falló, así que se anota; una tira de ejemplo de la
+      // demo recibe la lectura grabada.
+      if (isDailyQuotaError(outcome.detail)) {
+        await addRecorded();
+        if (abandoned()) return;
       }
     }
 
@@ -453,6 +515,8 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     const times: number[] = [];
     for (const s of slots) if (s.wakeAt !== null && s.wakeAt > now) times.push(s.wakeAt);
     for (const s of skips.values()) if ('until' in s && s.until > now) times.push(s.until);
+    const paused = cloudPause(now);
+    if (paused) times.push(paused.until);
     return times.length > 0 ? Math.min(...times) - now : null;
   }
 
