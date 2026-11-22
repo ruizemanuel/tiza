@@ -1,6 +1,7 @@
 import { getDocFromCache, onSnapshot, waitForPendingWrites } from 'firebase/firestore';
 import type { DocumentReference, DocumentSnapshot } from 'firebase/firestore';
 import { getTizaDb } from '../firebase';
+import { isOnline } from './connectivity';
 
 /*
  * Cómo escribe el repositorio y qué mira antes de una transacción. repo.ts usa estas funciones y vuelve a exportar
@@ -80,8 +81,9 @@ export async function writtenLocally(write: Promise<void>, probe: DocumentRefere
   if (local.failed) throw local.error;
 }
 
+/** Sin conexión, según la señal única de la app (connectivity.ts): `navigator.onLine` y lo que la sesión vio de la red. */
 export function isOffline(): boolean {
-  return typeof navigator !== 'undefined' && navigator.onLine === false;
+  return !isOnline();
 }
 
 /**

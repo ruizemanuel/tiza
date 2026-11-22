@@ -14,6 +14,7 @@ import {
   subscribeWriteErrors,
   type WriteError,
 } from '../src/data/repo';
+import { markReachable, markUnreachable } from '../src/data/connectivity';
 
 // Cómo el repositorio usa el SDK, con Firestore simulado: qué lee de la caché antes de una transacción, cómo traduce
 // lo que ve, y adónde van los rechazos del servidor. La conexión real se comprueba en el navegador (tarea 6).
@@ -94,6 +95,17 @@ describe('claimSlip: la caché antes de la transacción', () => {
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
     expect(sdk.getDocFromCache).not.toHaveBeenCalled();
     expect(sdk.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('con navigator.onLine en true pero la sesión sin conexión (una llamada falló por la red): offline, sin tocar Firestore', async () => {
+    markUnreachable();
+    try {
+      expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+      expect(sdk.getDocFromCache).not.toHaveBeenCalled();
+      expect(sdk.runTransaction).not.toHaveBeenCalled();
+    } finally {
+      markReachable();
+    }
   });
 
   it('con escrituras pendientes (un saveAttempts sin confirmar) y la misma captura en el servidor: claimed', async () => {

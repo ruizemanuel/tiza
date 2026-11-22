@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ModelCall, ModelResponse } from '../src/ai/modelClient';
 import { DEMO_LIMIT_DETAIL } from '../src/ai/modelClient';
 import { runTask } from '../src/ai/runTask';
 import { runTextTask } from '../src/ai/textTask';
+import { isOnline, markReachable } from '../src/data/connectivity';
 import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
 
 /*
@@ -44,6 +45,8 @@ beforeEach(() => {
   warn?.mockRestore();
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
+// La conexión de la página es una sola: lo que una prueba deja sin conexión, lo vuelve a encender.
+afterEach(markReachable);
 
 describe('runWithAppClient y el tope de la demo', () => {
   it('sin presupuesto (con Google): la llamada sale sin contar', async () => {
@@ -151,6 +154,31 @@ describe('runWithAppClient y el tope de la demo', () => {
     expect(isDemoFailure('demo_limit')).toBe(true);
     expect(isDemoFailure('demo_offline')).toBe(true);
     expect(isDemoFailure('model_error')).toBe(false);
+  });
+});
+
+describe('runWithAppClient y la conexión de la sesión', () => {
+  it('una llamada de nube que falla por la red deja la sesión sin conexión; una que responde desde la nube la vuelve a encender', async () => {
+    h.generate.mockRejectedValue(new TypeError('Failed to fetch'));
+    const r = await runWithAppClient('x', null, (client) => runTextTask(client, 'generate_ticket', INPUT, MODELS, []));
+    expect(!r.ok && r.failure).toBe('model_error');
+    expect(isOnline()).toBe(false);
+
+    // Una respuesta del dispositivo no dice nada de la red.
+    h.generate.mockResolvedValue({ text: JSON.stringify({ text: 'Dear families…' }), source: 'ON_DEVICE' } satisfies ModelResponse);
+    const message = { language: 'en' as const, topic: 'Fractions', submitted: 10, total: 12, groups: [{ label: 'Ready', size: 10, mistake: false }] };
+    await runWithAppClient('x', null, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
+    expect(isOnline()).toBe(false);
+
+    h.generate.mockResolvedValue({ text: JSON.stringify({ text: 'Dear families…' }), source: 'IN_CLOUD' } satisfies ModelResponse);
+    await runWithAppClient('x', null, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
+    expect(isOnline()).toBe(true);
+  });
+
+  it('otra falla del modelo no toca la conexión', async () => {
+    h.generate.mockRejectedValue(new Error('model overloaded'));
+    await runWithAppClient('x', null, (client) => runTask(client, 'generate_ticket', INPUT, { route: 'cloud', cloudModel: MODELS[0] }));
+    expect(isOnline()).toBe(true);
   });
 });
 

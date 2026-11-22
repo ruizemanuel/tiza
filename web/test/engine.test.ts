@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ON_DEVICE_MODEL } from '@tiza/shared';
 import type { AnswerType, AttemptLog, Question, Reading, RoutingInput } from '@tiza/shared';
 import type { ModelClient, ModelResponse } from '../src/ai/modelClient';
+import { createConnectivity } from '../src/data/connectivity';
 import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
 import type { TizaConfig } from '../src/data/remoteConfig';
 import { claimDecision } from '../src/data/schema';
@@ -122,7 +123,7 @@ class MemoryStore implements ReadingStore {
   saves: Saved[] = [];
   cloudCalls = 0;
   cloudLimit = Number.POSITIVE_INFINITY;
-  countFails = false;
+  countFails: Error | null = null; // el error con que falla la cuenta de la demo
   forcedClaim: ((slipId: string) => ClaimResult | undefined) | null = null;
   onAppend: ((batch: ReadingBatchDoc) => void) | null = null;
   onClaim: ((slipId: string) => void) | null = null;
@@ -224,7 +225,7 @@ class MemoryStore implements ReadingStore {
   }
 
   async countCloudCall(): Promise<boolean> {
-    if (this.countFails) throw new Error('unavailable');
+    if (this.countFails) throw this.countFails;
     this.cloudCalls++;
     return this.cloudCalls <= this.cloudLimit;
   }
@@ -298,6 +299,7 @@ interface Setup {
   reply?: ReplyFn;
   prepare?: (store: MemoryStore) => void;
   onLocal?: (event: 'failure' | 'success', engine: { stop(): void }) => void;
+  probe?: () => boolean; // lo que encuentra la sonda de la conexión; por defecto, el servidor
 }
 
 const running: { stop(): void }[] = [];
@@ -312,15 +314,30 @@ function setup(o: Setup = {}) {
   const ids = (o.slips ?? [slipDoc(1)]).map((s, i) => store.add(s, o.images ? o.images[i] : imagesOf(s)));
   o.prepare?.(store);
   const state = { config: { ...CONFIG_DEFAULTS, ...o.config }, routing: o.routing ?? CLOUD_ROUTING, forced: o.forced ?? false, localFailures: 0, local: [] as string[] };
-  const holder: { engine?: { stop(): void } } = {};
+  const holder: { engine?: { stop(): void; poke(): void } } = {};
   const { client, calls } = scriptedClient(clock, events, o.reply ?? (() => VALUES));
+  // La conexión de la sesión, como la arma useEngine: navigator.onLine en true, la sonda con el reloj falso, y cada
+  // cambio despierta al motor.
+  const conn = createConnectivity({
+    navigatorOnline: () => true,
+    probe: async () => o.probe?.() ?? true,
+    schedule: (run, ms) => {
+      let on = true;
+      void clock.sleep(ms).then(() => on && run());
+      return () => {
+        on = false;
+      };
+    },
+    events: null,
+  });
+  conn.subscribe(() => holder.engine?.poke());
   const progress: EngineProgress[] = [];
   const deps: EngineDeps = {
     store,
     client,
     clock,
     config: () => state.config,
-    routing: () => state.routing,
+    routing: () => ({ ...state.routing, online: state.routing.online && conn.online() }),
     forceCloud: () => state.forced,
     deviceId: DEVICE,
     isDemo: o.isDemo ?? false,
@@ -335,6 +352,8 @@ function setup(o: Setup = {}) {
       state.local.push('success');
       o.onLocal?.('success', holder.engine!);
     },
+    onUnreachable: () => conn.unreachable(),
+    onReached: () => conn.reached(),
   };
   const engine = startEngine(deps);
   holder.engine = engine;
@@ -343,7 +362,7 @@ function setup(o: Setup = {}) {
     const q = store.slip(id);
     return displayStates(q.slip, q.readings, q.types, { arbiterAutoAccept: state.config.arbiterAutoAccept });
   };
-  return { clock, store, calls, events, progress, engine, state, ids, id: ids[0], states };
+  return { clock, store, calls, events, progress, engine, state, ids, id: ids[0], states, conn };
 }
 
 const roles = (calls: Seen[]) => calls.map((c) => [c.role, c.model]);
@@ -532,21 +551,26 @@ describe('startEngine', () => {
       expect(h.store.saves[0].log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 1, lastFailure: 'model_error' });
     });
 
-    it('si no se puede contar la llamada, cuenta como un model_error que se reintenta, sin lote grabado', async () => {
-      const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, prepare: (s) => (s.countFails = true) });
-      await h.clock.run();
+    it('si la cuenta falla por la red (Firestore unavailable): ningún intento ni lote grabado, la sesión queda sin conexión y la sonda la destraba', async () => {
+      const unavailable = Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' });
+      let cut = true;
+      const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, prepare: (s) => (s.countFails = unavailable), probe: () => !cut });
+      await h.clock.run(10_000);
       expect(h.calls).toHaveLength(0);
       expect(h.store.batches).toHaveLength(0);
-      for (const role of ['cloud:boxes_view', 'cloud:boxes_view_reversed']) {
-        expect(h.store.saves[0].log[role]).toMatchObject({ count: 1, failures: 1, lastFailure: 'model_error', nextAt: T0 + 60_000 });
-      }
-      h.store.countFails = false;
-      await h.clock.run(60_000);
-      // Las dos fallaron una vez: cada lectura pasa al modelo de respaldo de su lista.
+      expect(h.store.cloudCalls).toBe(0);
+      expect(h.store.saves.at(-1)!.log).toEqual({});
+      expect(h.conn.online()).toBe(false);
+
+      h.store.countFails = null;
+      cut = false;
+      await h.clock.run(5_000);
+      // Sin intentos anotados, cada lectura sale con el primer modelo de su lista.
       expect(roles(h.calls)).toEqual([
-        ['cloud:boxes_view', M35],
-        ['cloud:boxes_view_reversed', M31],
+        ['cloud:boxes_view', M31],
+        ['cloud:boxes_view_reversed', M35],
       ]);
+      expect(h.calls.map((c) => c.at - T0)).toEqual([15_000, 15_000]);
       expect(statuses(h.states())).toEqual(accepted);
     });
 
@@ -655,6 +679,59 @@ describe('startEngine', () => {
     expect(roles(h.calls)).toEqual([['cloud:boxes_view', M31]]);
     expect(Object.keys(h.store.saves[0].log)).toEqual(['cloud:boxes_view']);
     expect(h.store.batches).toHaveLength(1);
+  });
+
+  describe('una falla de red no es una falla del modelo (I1)', () => {
+    const FETCH_FAILED = 'AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/models/m:generateContent: Failed to fetch (AI/fetch-error)';
+
+    it.each([
+      ['la sonda llega al servidor', (_h: ReturnType<typeof setup>, net: { cut: boolean }) => (net.cut = false), 45_000],
+      ['otra llamada de la sesión llega a la nube', (h: ReturnType<typeof setup>) => h.conn.reached(), 20_000],
+    ] as const)('Failed to fetch con navigator.onLine en true: ningún intento, nada agotado, sin conexión hasta que %s; entonces la tira se lee', async (_what, recover, at) => {
+      const net = { cut: true };
+      const h = setup({ reply: () => (net.cut ? new Error(FETCH_FAILED) : VALUES), probe: () => !net.cut });
+      await h.clock.run(10_000);
+      // Un solo pedido: después el motor no planea más llamadas de nube, ni reclama.
+      expect(roles(h.calls)).toEqual([['cloud:boxes_view', M31]]);
+      expect(h.store.claims).toHaveLength(1);
+      expect(h.store.saves.at(-1)).toMatchObject({ log: {}, exhaustedBoxes: [] });
+      expect(statuses(h.states())).toEqual(TYPES.map(() => ['pending', null]));
+      expect(h.conn.online()).toBe(false);
+
+      // La sonda de los 15 s todavía no llega.
+      await h.clock.run(10_000);
+      expect(h.calls).toHaveLength(1);
+      expect(h.conn.online()).toBe(false);
+
+      recover(h, net);
+      net.cut = false;
+      await h.clock.run(at - 20_000);
+      expect(h.conn.online()).toBe(true);
+      expect(roles(h.calls).slice(1)).toEqual([
+        ['cloud:boxes_view', M31],
+        ['cloud:boxes_view_reversed', M35],
+      ]);
+      expect(h.calls[1].at - T0).toBe(at);
+      expect(statuses(h.states())).toEqual(accepted);
+      expect(h.store.saves.at(-1)!.log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 0 });
+    });
+
+    it('una falla de red en la lectura 2 no anota nada de ella: la lectura 1 queda como estaba', async () => {
+      const net = { cut: false };
+      const h = setup({
+        reply: (c) => {
+          if (c.role === 'cloud:boxes_view') net.cut = true;
+          return net.cut && c.role === 'cloud:boxes_view_reversed' ? new TypeError('Failed to fetch') : VALUES;
+        },
+        probe: () => !net.cut,
+      });
+      await h.clock.run(10_000);
+      expect(Object.keys(h.store.saves.at(-1)!.log)).toEqual(['cloud:boxes_view']);
+      net.cut = false;
+      await h.clock.run(10_000);
+      expect(roles(h.calls).slice(2)).toEqual([['cloud:boxes_view_reversed', M35]]);
+      expect(statuses(h.states())).toEqual(accepted);
+    });
   });
 
   it('imágenes que no cargan: ninguna llamada y un solo reclamo hasta que la tira cambia', async () => {

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TizaUser } from '../src/data/auth';
+import { markReachable, markUnreachable } from '../src/data/connectivity';
 import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
 import type { SettingsDoc } from '../src/data/schema';
 
@@ -225,7 +226,10 @@ beforeEach(() => {
   setNavigator('language', 'en-US');
   setNavigator('onLine', true);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  markReachable();
+});
 
 describe('sesión: ajustes', () => {
   it('sin ajustes guardados: "Automático" y el idioma del navegador, sin escribir nada', () => {
@@ -470,12 +474,30 @@ describe('marco: avisos', () => {
     act(() => {
       window.dispatchEvent(new Event('offline'));
     });
-    expect(screen.getByText(/Offline: changes stay on this device/)).toBeTruthy();
+    expect(screen.getByText('No connection: changes stay on this device until the connection is back.')).toBeTruthy();
     setNavigator('onLine', true);
     act(() => {
       window.dispatchEvent(new Event('online'));
     });
-    expect(screen.queryByText(/Offline: changes stay on this device/)).toBeNull();
+    expect(screen.queryByText(/No connection: changes stay/)).toBeNull();
+  });
+
+  it('un corte que navigator.onLine no ve (una llamada falló por la red) muestra el mismo aviso, hasta que algo llega al servidor', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    act(() => markUnreachable());
+    expect(screen.getByText('No connection: changes stay on this device until the connection is back.')).toBeTruthy();
+    act(() => markReachable());
+    expect(screen.queryByText(/No connection: changes stay/)).toBeNull();
+  });
+
+  it('en español, el aviso sin conexión', () => {
+    setNavigator('language', 'es-AR');
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    start('/');
+    act(() => markUnreachable());
+    expect(screen.getByText('Sin conexión: los cambios quedan en este equipo hasta que vuelva la conexión.')).toBeTruthy();
+    act(() => markReachable());
   });
 });
 

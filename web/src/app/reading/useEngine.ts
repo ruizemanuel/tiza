@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RoutingInput } from '@tiza/shared';
 import { lazyAppClient } from '../../ai/appClient';
+import { isOnline, markReachable, markUnreachable } from '../../data/connectivity';
 import { localReaderActiveWithin24h, startHeartbeat } from '../../data/device';
 import { subscribeDevices } from '../../data/repo';
 import type { Entry } from '../../data/repo';
@@ -29,7 +30,9 @@ import type { LocalCapability } from './capability';
  * - Para el enrutador, la ficha de este equipo dice lo que sabe esta pestaña (`canReadLocal` = capacidad `ready`), no
  *   lo último escrito: una ficha vieja con `canReadLocal: true` no lo deja esperándose a sí mismo (reglas 5 y 6).
  * - El motor vuelve a mirar la cola (`poke`) al volver la conexión, con cada captura nueva de la cola y con cada
- *   cambio de lo que decide la receta (preferencia, Remote Config, capacidad, equipos).
+ *   cambio de lo que decide la receta (preferencia, Remote Config, capacidad, equipos, conexión).
+ * - La conexión es la de la app (connectivity.ts): una llamada de nube que falla por la red la apaga (`onUnreachable`)
+ *   y una que responde la enciende (`onReached`). El motor la lee en cada vuelta, la de ese momento.
  * - Tres fallas locales seguidas borran la marca y dejan la capacidad `unavailable`; el enrutador decide de nuevo.
  * - "Leer ahora en la nube" marca un ticket, en memoria, mientras dure la sesión.
  * - Con la cuenta anónima, el motor es el de la demo: cada llamada de nube cuenta en el tope diario del visitante
@@ -210,7 +213,8 @@ export function useEngine(): ReadingSession {
         client: lazyAppClient,
         clock: CLOCK,
         config: () => latest.current.config,
-        routing: () => routingOf(latest.current, capRef.current, Date.now()),
+        // La conexión, la de este momento: tras onUnreachable el motor deja de planear la nube sin esperar otra vuelta.
+        routing: () => routingOf({ ...latest.current, online: isOnline() }, capRef.current, Date.now()),
         forceCloud: (slipId) => forcedRef.current.has(ticketOf.get(slipId) ?? ''),
         deviceId,
         isDemo: demo,
@@ -218,6 +222,8 @@ export function useEngine(): ReadingSession {
         onProgress: setProgress,
         onLocalFailure: () => failures.failure(),
         onLocalSuccess: () => failures.success(),
+        onUnreachable: markUnreachable,
+        onReached: markReachable,
       });
       engineRef.current = engine;
       setHolder('running');

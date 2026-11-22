@@ -245,7 +245,7 @@ describe('página de lectura', () => {
 
   it('sin conexión: las tiras esperan', () => {
     start(session({ routing: { ...ROUTING, preference: 'cloud', online: false } }));
-    expect(screen.getByText('Offline: the slips wait')).toBeTruthy();
+    expect(screen.getByText('No connection: the slips wait')).toBeTruthy();
   });
 
   it('el motor corre en otra pestaña: los conteos y las tiras se ven, y los dos botones quedan apagados con el motivo', () => {

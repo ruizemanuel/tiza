@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseRecipe } from '@tiza/shared';
 import { LOCAL_READING_FLAG } from '../src/app/reading/capability';
 import { ENGINE_LOCK, useEngine } from '../src/app/reading/useEngine';
+import { isOnline, markReachable } from '../src/data/connectivity';
 import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
 import type { EngineDeps } from '../src/reading/engine';
 import type { QueueSlip } from '../src/reading/store';
@@ -141,7 +142,10 @@ beforeEach(() => {
   localStorage.clear();
   Object.defineProperty(navigator, 'locks', { value: memoryLocks(), configurable: true });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  markReachable();
+});
 
 describe('useEngine', () => {
   it('el latido y el motor arrancan recién cuando se conoce la capacidad', async () => {
@@ -307,6 +311,20 @@ describe('useEngine', () => {
     expect(localStorage.getItem(LOCAL_READING_FLAG)).not.toBeNull();
     expect(h.heartbeats.at(-1)).toBe('u1:true');
     expect(h.engines).toHaveLength(1);
+  });
+
+  it('una falla de red del motor deja la sesión sin conexión, y el enrutador del motor lo ve enseguida; una llamada que responde la enciende', async () => {
+    const { result } = renderHook(() => useEngine());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    const deps = depsOf(0);
+    expect(deps.routing().online).toBe(true);
+    deps.onUnreachable();
+    expect(isOnline()).toBe(false);
+    expect(deps.routing().online).toBe(false);
+    expect(recipeNow(deps)).toBe('wait');
+    deps.onReached();
+    expect(isOnline()).toBe(true);
+    expect(deps.routing().online).toBe(true);
   });
 
   it('al salir de la cuenta, el motor para', async () => {

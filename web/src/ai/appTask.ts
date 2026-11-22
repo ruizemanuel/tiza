@@ -1,6 +1,7 @@
 import type { TizaUser } from '../data/auth';
 import { incrementUsage, localDay } from '../data/repo';
 import type { TizaConfig } from '../data/remoteConfig';
+import { isNetworkFailure, markReachable, markUnreachable } from '../data/connectivity';
 import { isOffline } from '../data/writes';
 import { appModelClient } from './appClient';
 import { DEMO_LIMIT_DETAIL } from './modelClient';
@@ -93,7 +94,8 @@ function countedClient(client: ModelClient, budget: DemoBudget): ModelClient {
  * El motor de lectura no pasa por acá: cuenta sus lecturas con su almacén. Una falla se registra con console.warn
  * bajo `what`, con su `detail` y, si los hay, los modelos probados; el detalle nunca trae un nombre (en
  * `privacy_violation` es solo el campo, y runTask no cita la respuesta de una tarea individual). Qué texto mostrar
- * para cada falla lo decide la página.
+ * para cada falla lo decide la página. Una falla de red deja la sesión sin conexión (connectivity.ts), y una respuesta
+ * de la nube la vuelve a encender.
  */
 export async function runWithAppClient<R extends TaskResult<unknown>>(
   what: string,
@@ -109,5 +111,8 @@ export async function runWithAppClient<R extends TaskResult<unknown>>(
   }
   const r = await run(budget ? countedClient(client, budget) : client);
   if (!r.ok) console.warn(what, { failure: r.failure, detail: r.detail, ...('tried' in r ? { tried: r.tried } : {}) });
+  // La conexión de la sesión: una falla de red la apaga; una respuesta de la nube la enciende.
+  if (!r.ok && isNetworkFailure(r.detail)) markUnreachable();
+  if (r.ok && r.source === 'IN_CLOUD') markReachable();
   return r;
 }

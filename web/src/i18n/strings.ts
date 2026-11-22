@@ -18,7 +18,7 @@ export const EN = {
   'nav.home': 'Home',
   'nav.settings': 'Settings',
 
-  'shell.offline': 'Offline: changes stay on this device until you reconnect.',
+  'shell.offline': 'No connection: changes stay on this device until the connection is back.',
   'shell.updateReady': 'A new version of Tiza is ready.',
   'shell.updateReload': 'Reload',
   'shell.chunkError': 'Tiza was updated in another tab. Reload to continue.',
@@ -346,7 +346,7 @@ export const EN = {
   'read.forceCloud': 'Read now in the cloud',
   'read.forced': "This ticket's slips are read in the cloud now.",
   'read.wait.computer': 'Your computer was active in the last 24 hours: it will read these slips',
-  'read.wait.offline': 'Offline: the slips wait',
+  'read.wait.offline': 'No connection: the slips wait',
   'read.none': 'No device can read: turn on reading on a computer with Gemini Nano, enter the answers by hand or allow the cloud',
   'read.manual': 'Enter by hand',
   'read.slips.title': 'Slips',
@@ -584,7 +584,7 @@ export const ES: Record<StringKey, string> = {
   'nav.home': 'Inicio',
   'nav.settings': 'Ajustes',
 
-  'shell.offline': 'Sin conexión: los cambios quedan en este equipo hasta que vuelvas a conectarte.',
+  'shell.offline': 'Sin conexión: los cambios quedan en este equipo hasta que vuelva la conexión.',
   'shell.updateReady': 'Hay una versión nueva de Tiza.',
   'shell.updateReload': 'Recargar',
   'shell.chunkError': 'Tiza se actualizó en otra pestaña. Recargá para seguir.',

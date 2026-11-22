@@ -4,6 +4,7 @@ import { DEMO_LIMIT_DETAIL, isDailyQuotaError } from '../ai/modelClient';
 import type { ModelClient } from '../ai/modelClient';
 import { arbitrateBox, readPerBox, readView } from '../ai/readSlip';
 import type { RoleRun, SlipToRead } from '../ai/readSlip';
+import { isNetworkError, isNetworkFailure } from '../data/connectivity';
 import type { TizaConfig } from '../data/remoteConfig';
 import type { ReadingBatchDoc } from '../data/schema';
 import { readingOpen, slipStates, storedAttempts } from './boxStates';
@@ -41,7 +42,7 @@ export interface EngineDeps {
   client: ModelClient;
   clock: { now(): number; sleep(ms: number): Promise<void> };
   config(): TizaConfig;
-  routing(): Omit<RoutingInput, 'forceCloud'>;
+  routing(): Omit<RoutingInput, 'forceCloud'>; // `online`, la conexión de la sesión: tiene que pasar a false con onUnreachable
   forceCloud(slipId: string): boolean;
   deviceId: string;
   isDemo: boolean;
@@ -49,13 +50,16 @@ export interface EngineDeps {
   onProgress(p: EngineProgress): void;
   onLocalFailure(): void;
   onLocalSuccess(): void; // una llamada local que agregó lecturas: la sesión reinicia su cuenta de fallas seguidas
+  onUnreachable(): void; // una llamada de nube (o la cuenta de la demo) no llegó al servidor por la red
+  onReached(): void; // una llamada de nube respondió: hay conexión
 }
 
 // Viven en ai/modelClient (sin dependencias) para que las páginas las usen sin cargar el motor.
 export { DEMO_LIMIT_DETAIL, isDailyQuotaError };
 
 type BoxReading = Reading & { box: number };
-type Outcome = { ok: true; readings: BoxReading[] } | { ok: false; failure: string; detail: string };
+/** `network`: la falla es de la red (no llegó al servidor), no del modelo. */
+type Outcome = { ok: true; readings: BoxReading[] } | { ok: false; failure: string; detail: string; network: boolean };
 
 /** Lo que este equipo escribió de una captura: la cola puede todavía no mostrarlo. */
 interface Written {
@@ -216,8 +220,8 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     }
   }
 
-  /** Avisa a la sesión cómo salió una llamada local; una falla de quien escucha no corta la tira. */
-  function notify(hook: 'onLocalFailure' | 'onLocalSuccess'): void {
+  /** Avisa a la sesión cómo salió una llamada; una falla de quien escucha no corta la tira. */
+  function notify(hook: 'onLocalFailure' | 'onLocalSuccess' | 'onUnreachable' | 'onReached'): void {
     try {
       deps[hook]();
     } catch (error) {
@@ -293,19 +297,21 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       run = await readView(deps.client, call.role, toRead, call.role === 'nano:boxes_view' ? null : call.model, now);
     }
     const failure = run.failures[0];
-    if (failure) return { ok: false, failure: failure.failure, detail: failure.detail };
+    if (failure) return { ok: false, failure: failure.failure, detail: failure.detail, network: isNetworkFailure(failure.detail) };
     return { ok: true, readings: [...run.readings].map(([box, reading]) => ({ ...reading, box })) };
   }
 
   /**
    * null si la llamada de nube puede salir. Si no, su falla: pasado el tope de la demo, `model_error` con
-   * DEMO_LIMIT_DETAIL; si no se pudo contar (la cuenta necesita conexión), un `model_error` que se reintenta.
+   * DEMO_LIMIT_DETAIL; si no se pudo contar, un `model_error` que se reintenta, salvo que la cuenta haya fallado por la
+   * red (Firestore `unavailable`): eso es una falla de red.
    */
   async function cloudBudget(): Promise<Outcome | null> {
     try {
-      return (await store.countCloudCall()) ? null : { ok: false, failure: 'model_error', detail: DEMO_LIMIT_DETAIL };
+      return (await store.countCloudCall()) ? null : { ok: false, failure: 'model_error', detail: DEMO_LIMIT_DETAIL, network: false };
     } catch (error) {
-      return { ok: false, failure: 'model_error', detail: `no se pudo contar la llamada: ${error instanceof Error ? error.message : String(error)}` };
+      const detail = `no se pudo contar la llamada: ${error instanceof Error ? error.message : String(error)}`;
+      return { ok: false, failure: 'model_error', detail, network: isNetworkError(error) };
     }
   }
 
@@ -356,6 +362,7 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
 
       const key = attemptKey(call.role, call.boxes[0]);
       if (outcome.ok) {
+        if (cloud) notify('onReached');
         if (outcome.readings.length > 0) {
           await add({ ticketId, seat, captureId, deviceId: deps.deviceId, readings: outcome.readings });
           if (abandoned()) return;
@@ -363,6 +370,12 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
         note(key, { ok: true }, call.model);
         if (!cloud && outcome.readings.length > 0) notify('onLocalSuccess');
         continue;
+      }
+      if (cloud && outcome.network) {
+        // No llegó al servidor: no es un intento, no gasta reintentos ni cuenta como una llamada fallida. La sesión
+        // queda sin conexión (routing().online pasa a false), así que el motor deja de planear la nube hasta que vuelva.
+        notify('onUnreachable');
+        break;
       }
       note(key, { ok: false, failure: outcome.failure }, call.model);
       if (!cloud) {

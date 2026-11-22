@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import type { ReactNode } from 'react';
 import { subscribeUser } from '../data/auth';
 import type { TizaUser } from '../data/auth';
+import { isOnline, subscribeConnectivity } from '../data/connectivity';
 import { getDeviceId } from '../data/device';
 import { CONFIG_DEFAULTS, subscribeConfig } from '../data/remoteConfig';
 import type { TizaConfig } from '../data/remoteConfig';
@@ -15,7 +16,7 @@ export interface Session {
   config: TizaConfig;
   settings: SettingsDoc; // los guardados, o los por defecto si el docente todavía no guardó ninguno
   deviceId: string;
-  online: boolean;
+  online: boolean; // la conexión de la app (connectivity.ts): navigator.onLine y lo que la sesión vio de la red
   saveSettings(patch: Partial<SettingsDoc>): Promise<void>;
 }
 
@@ -40,17 +41,6 @@ function withDefaults(saved: Partial<SettingsDoc> | null, fallbackLang: Settings
     uiLanguage: uiLanguage === 'en' || uiLanguage === 'es' ? uiLanguage : fallbackLang,
   };
 }
-
-function subscribeOnline(cb: () => void): () => void {
-  window.addEventListener('online', cb);
-  window.addEventListener('offline', cb);
-  return () => {
-    window.removeEventListener('online', cb);
-    window.removeEventListener('offline', cb);
-  };
-}
-
-const isOnline = () => navigator.onLine;
 
 /** Inicializa Firebase. Devuelve null, o el motivo por el que no se pudo (falta la configuración de web/.env.local). */
 function startFirebase(): string | null {
@@ -81,7 +71,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [saved, setSaved] = useState<{ uid: string; doc: Partial<SettingsDoc> | null } | null>(null);
   const [localLang, setLocalLang] = useState(browserLanguage);
   const [deviceId] = useState(getDeviceId);
-  const online = useSyncExternalStore(subscribeOnline, isOnline, () => true);
+  const online = useSyncExternalStore(subscribeConnectivity, isOnline, () => true);
 
   useEffect(() => {
     if (startError) return undefined;
