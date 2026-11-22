@@ -346,6 +346,10 @@ export const EN = {
   'read.forceCloud': 'Read now in the cloud',
   'read.forced': "This ticket's slips are read in the cloud now.",
   'read.forcedNone': "No cloud reading is left to try on this ticket's slips.",
+  'read.demoLimit':
+    "You've reached this demo's daily cloud limit for this visitor. Your own photos will be read tomorrow, or turn on reading on this device; the sample photos use the recorded reading.",
+  'read.demoLimit.local':
+    "You've reached this demo's daily cloud limit for this visitor. This device keeps reading your own photos with Gemini Nano, and what needs the cloud waits until tomorrow; the sample photos use the recorded reading.",
   'read.wait.computer': 'Your computer was active in the last 24 hours: it will read these slips',
   'read.wait.offline': 'No connection: the slips wait',
   'read.none': 'No device can read: turn on reading on a computer with Gemini Nano, enter the answers by hand or allow the cloud',
@@ -918,6 +922,10 @@ export const ES: Record<StringKey, string> = {
   'read.forceCloud': 'Leer ahora en la nube',
   'read.forced': 'Las tiras de este ticket se leen ahora en la nube.',
   'read.forcedNone': 'No queda ninguna lectura en la nube por probar en las tiras de este ticket.',
+  'read.demoLimit':
+    'Llegaste al límite diario de la nube de esta demo para este visitante. Tus propias fotos se leen mañana, o activá la lectura en este equipo; las fotos de ejemplo usan la lectura grabada.',
+  'read.demoLimit.local':
+    'Llegaste al límite diario de la nube de esta demo para este visitante. Este equipo sigue leyendo tus propias fotos con Gemini Nano, y lo que necesita la nube espera hasta mañana; las fotos de ejemplo usan la lectura grabada.',
   'read.wait.computer': 'Tu compu estuvo activa en las últimas 24 horas: va a leer estas tiras',
   'read.wait.offline': 'Sin conexión: las tiras esperan',
   'read.none': 'Ningún equipo puede leer: activá la lectura en una compu con Gemini Nano, cargá las respuestas a mano o permití la nube',

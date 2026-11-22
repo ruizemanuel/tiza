@@ -399,7 +399,7 @@ describe('startEngine', () => {
     expect(saved.log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 0, models: [M31] });
     expect(saved.log['cloud:boxes_view_reversed']).toMatchObject({ count: 1, failures: 0, models: [M35] });
     expect(h.events.at(-1)).toBe(`release ${h.id}`);
-    expect(h.progress[0]).toEqual({ slipId: h.id, done: 1, total: 1, recipe: 'cloud' });
+    expect(h.progress[0]).toEqual({ slipId: h.id, done: 1, total: 1, recipe: 'cloud', demoLimit: false });
   });
 
   it('2. la lectura 2 falla una vez con model_error: sin lectura de ese rol, nextAt + 60 s, y se reintenta con 3.5-lite', async () => {
@@ -716,6 +716,8 @@ describe('startEngine', () => {
       expect(h.calls).toHaveLength(0);
       expect(h.store.countTries).toBe(1);
       expect(failed(h)).toBe(0);
+      // La pausa llega a la página por el progreso del motor.
+      expect(h.progress.at(-1)).toMatchObject({ slipId: null, demoLimit: true });
       for (const id of h.ids) expect(statuses(h.states(id))).toEqual(TYPES.map(() => ['pending', null]));
 
       // El día local siguiente, una cuenta más: este almacén sigue pasado del tope, así que la nube espera otro día.
@@ -734,6 +736,7 @@ describe('startEngine', () => {
       await h.clock.run(next - h.clock.now() + 10_000);
       expect(h.calls.filter((c) => c.seat === 1)).toHaveLength(2);
       expect(statuses(h.states())).toEqual(accepted);
+      expect(h.progress.at(-1)).toMatchObject({ demoLimit: false });
     });
 
     it('una cuenta que falla con unavailable pero la sonda llega al servidor: no es un corte; ningún intento y la nube espera un minuto', async () => {

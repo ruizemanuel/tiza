@@ -39,6 +39,7 @@ export interface EngineProgress {
   done: number; // tiras de la cola a las que este equipo ya no les puede agregar nada
   total: number; // tiras de la cola
   recipe: RecipeDecision['recipe'] | null; // la receta con que se leyó `slipId`
+  demoLimit: boolean; // la nube está en pausa por el tope diario del visitante de la demo, hasta el día local siguiente
 }
 
 export interface EngineDeps {
@@ -138,7 +139,7 @@ function byCapture(a: Slot, b: Slot): number {
 }
 
 function sameProgress(a: EngineProgress, b: EngineProgress): boolean {
-  return a.slipId === b.slipId && a.done === b.done && a.total === b.total && a.recipe === b.recipe;
+  return a.slipId === b.slipId && a.done === b.done && a.total === b.total && a.recipe === b.recipe && a.demoLimit === b.demoLimit;
 }
 
 export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
@@ -257,7 +258,8 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
 
   function report(slipId: string | null, recipe: EngineProgress['recipe'], always: boolean): void {
     const slots = survey(clock.now());
-    const p: EngineProgress = { slipId, done: slots.filter((s) => s.done).length, total: slots.length, recipe };
+    const demoLimit = cloudPause(clock.now())?.why === 'limit';
+    const p: EngineProgress = { slipId, done: slots.filter((s) => s.done).length, total: slots.length, recipe, demoLimit };
     if (!always && lastProgress && sameProgress(lastProgress, p)) return;
     lastProgress = p;
     try {

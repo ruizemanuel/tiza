@@ -180,7 +180,7 @@ describe('página de lectura', () => {
   });
 
   it('"Este equipo": lee en local, la receta que sigue y "Leyendo 12 de 36 en este equipo"', () => {
-    start(session({ progress: { slipId: `${TICKET_ID}-1`, done: 12, total: 36, recipe: 'local' } }));
+    start(session({ progress: { slipId: `${TICKET_ID}-1`, done: 12, total: 36, recipe: 'local', demoLimit: false } }));
     expect(screen.getByText('This device reads slips with Gemini Nano.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Turn on reading on this device' })).toBeNull();
     expect(screen.getByText('Next readings: on this device')).toBeTruthy();
@@ -316,6 +316,85 @@ describe('página de lectura', () => {
         </I18nProvider>,
       );
       expect(screen.getByText('No queda ninguna lectura en la nube por probar en las tiras de este ticket.')).toBeTruthy();
+    });
+  });
+
+  describe('el tope diario del visitante de la demo pausa la nube', () => {
+    const noLocal = { capability: 'unavailable' as const, routing: { ...ROUTING, deviceCanReadLocal: false } };
+    const atLimit = { slipId: null, done: 0, total: 2, recipe: null, demoLimit: true };
+    const NOTICE =
+      "You've reached this demo's daily cloud limit for this visitor. Your own photos will be read tomorrow, or turn on reading on this device; the sample photos use the recorded reading.";
+
+    it('lo dice, no dice que las tiras se leen en la nube, y "Leer ahora en la nube" queda apagado con ese motivo', () => {
+      start(session({ ...noLocal, isForced: (id) => id === TICKET_ID, progress: atLimit }));
+      const notice = screen.getByText(NOTICE);
+      expect(screen.queryByText("This ticket's slips are read in the cloud now.")).toBeNull();
+      expect(screen.queryByText(/No cloud reading is left/)).toBeNull();
+      expect(screen.queryByText('Next readings: in the cloud')).toBeNull();
+      const button = screen.getByRole('button', { name: 'Read now in the cloud' }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-describedby')).toBe(notice.id);
+    });
+
+    it('sin marcar el ticket, también', () => {
+      start(session({ ...noLocal, progress: atLimit }));
+      expect(screen.getByText(NOTICE)).toBeTruthy();
+      expect((screen.getByRole('button', { name: 'Read now in the cloud' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('con la lectura local lista, dice que este equipo sigue leyendo', () => {
+      start(session({ progress: atLimit }));
+      expect(
+        screen.getByText(
+          "You've reached this demo's daily cloud limit for this visitor. This device keeps reading your own photos with Gemini Nano, and what needs the cloud waits until tomorrow; the sample photos use the recorded reading.",
+        ),
+      ).toBeTruthy();
+    });
+
+    it('sin la pausa, ni el aviso', () => {
+      start(session({ ...noLocal, progress: { ...atLimit, demoLimit: false } }));
+      expect(screen.queryByText(/daily cloud limit/)).toBeNull();
+      expect((screen.getByRole('button', { name: 'Read now in the cloud' }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('en español', () => {
+      render(
+        <I18nProvider lang="es" onLangChange={() => {}}>
+          <ClassKeysContext value={classKeys(memoryKeyStore())}>
+            <ReadingContext value={session({ ...noLocal, progress: atLimit })}>
+              <MemoryRouter initialEntries={[`/ticket/${TICKET_ID}/read`]}>
+                <Routes>
+                  <Route path="/ticket/:ticketId/read" element={<Read />} />
+                </Routes>
+              </MemoryRouter>
+            </ReadingContext>
+          </ClassKeysContext>
+        </I18nProvider>,
+      );
+      expect(
+        screen.getByText(
+          'Llegaste al límite diario de la nube de esta demo para este visitante. Tus propias fotos se leen mañana, o activá la lectura en este equipo; las fotos de ejemplo usan la lectura grabada.',
+        ),
+      ).toBeTruthy();
+      cleanup();
+      render(
+        <I18nProvider lang="es" onLangChange={() => {}}>
+          <ClassKeysContext value={classKeys(memoryKeyStore())}>
+            <ReadingContext value={session({ progress: atLimit })}>
+              <MemoryRouter initialEntries={[`/ticket/${TICKET_ID}/read`]}>
+                <Routes>
+                  <Route path="/ticket/:ticketId/read" element={<Read />} />
+                </Routes>
+              </MemoryRouter>
+            </ReadingContext>
+          </ClassKeysContext>
+        </I18nProvider>,
+      );
+      expect(
+        screen.getByText(
+          'Llegaste al límite diario de la nube de esta demo para este visitante. Este equipo sigue leyendo tus propias fotos con Gemini Nano, y lo que necesita la nube espera hasta mañana; las fotos de ejemplo usan la lectura grabada.',
+        ),
+      ).toBeTruthy();
     });
   });
 
