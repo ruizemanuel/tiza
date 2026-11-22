@@ -64,7 +64,7 @@ const REREADABLE: readonly BoxReason[] = ['retries_exhausted', 'same_model'];
  * política: `arbiterAutoAccept` solo elige entre `arbitrated` y `needs_review` con `arbiter_unconfirmed`, y los dos
  * están resueltos.
  */
-export function readingOpen(q: QueueSlip): boolean {
+export function readingOpen(q: Pick<QueueSlip, 'slip' | 'readings' | 'types'>): boolean {
   return displayStates(q.slip, q.readings, q.types, { arbiterAutoAccept: false }).some(
     (s) => s.status === 'pending' || s.status === 'disputed' || (s.status === 'needs_review' && s.reason !== null && REREADABLE.includes(s.reason)),
   );

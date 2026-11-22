@@ -5,7 +5,7 @@ import type { RecipeDecision } from '@tiza/shared';
 import { preloadAppModelClient } from '../../ai/appClient';
 import { useLang, useT } from '../../i18n/i18n';
 import type { StringKey } from '../../i18n/strings';
-import { displayStatus, slipSources, storedAttempts } from '../../reading/boxStates';
+import { displayStatus, readingOpen, slipSources, storedAttempts } from '../../reading/boxStates';
 import type { DisplayStatus } from '../../reading/boxStates';
 import { displayName, useRoster } from '../classes/roster';
 import { SourceBadges } from '../components/SourceBadge';
@@ -83,7 +83,9 @@ function ReadView({ ticketId, classId, roster: envelope, slips }: ViewProps) {
   const notice = waiting ? waitNotice(decision) : null;
   const otherTab = reading.engine === 'other_tab';
   const otherTabId = `${id}-other-tab`;
-  const canForce = reading.routing.preference === 'auto' && imagesToCloud(reading.routing);
+  // Con todas las tiras resueltas, la nube no leería nada: ni el botón ni el aviso de que se leen ahí (tarea 18, m1).
+  const anyOpen = slips.some((s) => readingOpen({ slip: s.doc, readings: s.readings, types: s.types }));
+  const canForce = anyOpen && reading.routing.preference === 'auto' && imagesToCloud(reading.routing);
 
   return (
     <div className="tz-read">

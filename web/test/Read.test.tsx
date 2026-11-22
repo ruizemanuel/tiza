@@ -200,6 +200,49 @@ describe('página de lectura', () => {
     expect(screen.queryByRole('button', { name: 'Read now in the cloud' })).toBeNull();
   });
 
+  describe('"Leer ahora en la nube" solo con alguna tira abierta (tarea 18, m1)', () => {
+    /** La tira 1 resuelta: los cuatro casilleros aceptados, salvo la palabra de Nano, a revisión (otra lectura no la cambia). */
+    const settled = () => {
+      h.slips = [slipEntry(1)];
+      h.batches = [
+        nanoBatch(1, [
+          ['3', '3'],
+          ['2/4', '2/4'],
+          ['tres', 'tres'],
+          ['A', 'A'],
+        ]),
+      ];
+    };
+    const noLocal = { capability: 'unavailable' as const, routing: { ...ROUTING, deviceCanReadLocal: false } };
+
+    it('con todas las tiras resueltas: ni el botón ni el aviso de que se leen en la nube', () => {
+      settled();
+      start(session(noLocal));
+      expect(counts()).toEqual(['3Accepted', '0Blank', '0Pending', '0Pending, retrying', '1To review', '0Reviewed']);
+      expect(screen.queryByRole('button', { name: 'Read now in the cloud' })).toBeNull();
+      cleanup();
+      start(session({ ...noLocal, isForced: (id) => id === TICKET_ID }));
+      expect(screen.queryByText("This ticket's slips are read in the cloud now.")).toBeNull();
+    });
+
+    it('una tira con un casillero agotado sigue abierta: el botón está', () => {
+      // El casillero 1 sin lecturas y agotado: a revisión por retries_exhausted, que otra receta puede leer.
+      const entry = slipEntry(1);
+      entry.doc = { ...entry.doc, attempts: { captureId: 'cap-1', log: {}, exhaustedBoxes: [1] } };
+      const batch = nanoBatch(1, [
+        ['3', '3'],
+        ['2/4', '2/4'],
+        ['tres', 'tres'],
+        ['A', 'A'],
+      ]);
+      h.slips = [entry];
+      h.batches = [{ ...batch, readings: batch.readings.filter((r) => r.box !== 1) }];
+      start(session(noLocal));
+      expect(counts()).toEqual(['2Accepted', '0Blank', '0Pending', '0Pending, retrying', '2To review', '0Reviewed']);
+      expect(screen.getByRole('button', { name: 'Read now in the cloud' })).toBeTruthy();
+    });
+  });
+
   it('sin conexión: las tiras esperan', () => {
     start(session({ routing: { ...ROUTING, preference: 'cloud', online: false } }));
     expect(screen.getByText('Offline: the slips wait')).toBeTruthy();
