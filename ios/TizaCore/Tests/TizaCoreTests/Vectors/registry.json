@@ -1,0 +1,4154 @@
+{
+  "tasks": {
+    "read_box": {
+      "privacy": "imagen_anonima",
+      "allowedRoutes": [
+        "on_device",
+        "cloud"
+      ]
+    },
+    "read_boxes_view": {
+      "privacy": "imagen_anonima",
+      "allowedRoutes": [
+        "on_device",
+        "cloud"
+      ]
+    },
+    "arbitrate_box": {
+      "privacy": "imagen_anonima",
+      "allowedRoutes": [
+        "cloud"
+      ]
+    },
+    "generate_ticket": {
+      "privacy": "texto_anonimo",
+      "allowedRoutes": [
+        "cloud"
+      ]
+    },
+    "classify_errors": {
+      "privacy": "texto_anonimo",
+      "allowedRoutes": [
+        "cloud"
+      ]
+    },
+    "plan_reteach": {
+      "privacy": "texto_anonimo",
+      "allowedRoutes": [
+        "cloud"
+      ]
+    },
+    "student_note": {
+      "privacy": "individual",
+      "allowedRoutes": [
+        "on_device"
+      ]
+    },
+    "note_template": {
+      "privacy": "texto_anonimo",
+      "allowedRoutes": [
+        "cloud"
+      ]
+    },
+    "class_message": {
+      "privacy": "texto_anonimo",
+      "allowedRoutes": [
+        "prefer_on_device"
+      ]
+    }
+  },
+  "prompts": [
+    {
+      "name": "read_box, es, integer",
+      "task": "read_box",
+      "input": {
+        "type": "integer",
+        "language": "es"
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "The box contains a whole number written by hand. Transcribe the digits.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "read_box, es, decimal",
+      "task": "read_box",
+      "input": {
+        "type": "decimal",
+        "language": "es"
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "The box contains a decimal number written by hand, with a comma or a point. Transcribe it with the same separator.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "read_box, es, fraction",
+      "task": "read_box",
+      "input": {
+        "type": "fraction",
+        "language": "es"
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "The box contains a fraction written by hand, possibly stacked vertically or with a whole part. Transcribe it as numerator/denominator, for example 3/4 or 1 1/2.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "read_box, es, percent",
+      "task": "read_box",
+      "input": {
+        "type": "percent",
+        "language": "es"
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "The box contains a percentage written by hand. Transcribe the number and the % sign if it is there.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "read_box, es, choice",
+      "task": "read_box",
+      "input": {
+        "type": "choice",
+        "language": "es"
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "The box contains one capital letter: A, B, C or D.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              ""
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "read_box, es, word",
+      "task": "read_box",
+      "input": {
+        "type": "word",
+        "language": "es"
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "The box contains one handwritten word in Spanish. Transcribe it letter by letter.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "read_box, en, word",
+      "task": "read_box",
+      "input": {
+        "type": "word",
+        "language": "en"
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "The box contains one handwritten word in English. Transcribe it letter by letter.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "read_box, en, choice",
+      "task": "read_box",
+      "input": {
+        "type": "choice",
+        "language": "en"
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "The box contains one capital letter: A, B, C or D.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              ""
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "read_boxes_view, es, 4 boxes with a choice and a word",
+      "task": "read_boxes_view",
+      "input": {
+        "language": "es",
+        "boxes": [
+          {
+            "n": 1,
+            "type": "integer"
+          },
+          {
+            "n": 2,
+            "type": "fraction"
+          },
+          {
+            "n": 3,
+            "type": "choice"
+          },
+          {
+            "n": 4,
+            "type": "word"
+          }
+        ]
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "This image shows 4 answer boxes in a row. Box 1 is the leftmost. Number the boxes from 1 to 4. Box 1: The box contains a whole number written by hand. Transcribe the digits. Box 2: The box contains a fraction written by hand, possibly stacked vertically or with a whole part. Transcribe it as numerator/denominator, for example 3/4 or 1 1/2. Box 3: The box contains one capital letter: A, B, C or D. Box 4: The box contains one handwritten word in Spanish. Transcribe it letter by letter. Return one entry per box.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "box": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "box",
+                "text"
+              ]
+            }
+          }
+        },
+        "required": [
+          "answers"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "read_boxes_view, es, 5 boxes with a choice and a word",
+      "task": "read_boxes_view",
+      "input": {
+        "language": "es",
+        "boxes": [
+          {
+            "n": 1,
+            "type": "integer"
+          },
+          {
+            "n": 2,
+            "type": "decimal"
+          },
+          {
+            "n": 3,
+            "type": "percent"
+          },
+          {
+            "n": 4,
+            "type": "choice"
+          },
+          {
+            "n": 5,
+            "type": "word"
+          }
+        ]
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "This image shows 5 answer boxes in a row. Box 1 is the leftmost. Number the boxes from 1 to 5. Box 1: The box contains a whole number written by hand. Transcribe the digits. Box 2: The box contains a decimal number written by hand, with a comma or a point. Transcribe it with the same separator. Box 3: The box contains a percentage written by hand. Transcribe the number and the % sign if it is there. Box 4: The box contains one capital letter: A, B, C or D. Box 5: The box contains one handwritten word in Spanish. Transcribe it letter by letter. Return one entry per box.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "box": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "box",
+                "text"
+              ]
+            }
+          }
+        },
+        "required": [
+          "answers"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "read_boxes_view, es, 2 boxes",
+      "task": "read_boxes_view",
+      "input": {
+        "language": "es",
+        "boxes": [
+          {
+            "n": 1,
+            "type": "integer"
+          },
+          {
+            "n": 2,
+            "type": "choice"
+          }
+        ]
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "This image shows 2 answer boxes in a row. Box 1 is the leftmost. Number the boxes from 1 to 2. Box 1: The box contains a whole number written by hand. Transcribe the digits. Box 2: The box contains one capital letter: A, B, C or D. Return one entry per box.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "box": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "box",
+                "text"
+              ]
+            }
+          }
+        },
+        "required": [
+          "answers"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "read_boxes_view, en, 3 boxes with a word",
+      "task": "read_boxes_view",
+      "input": {
+        "language": "en",
+        "boxes": [
+          {
+            "n": 1,
+            "type": "integer"
+          },
+          {
+            "n": 2,
+            "type": "integer"
+          },
+          {
+            "n": 3,
+            "type": "word"
+          }
+        ]
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "This image shows 3 answer boxes in a row. Box 1 is the leftmost. Number the boxes from 1 to 3. Box 1: The box contains a whole number written by hand. Transcribe the digits. Box 2: The box contains a whole number written by hand. Transcribe the digits. Box 3: The box contains one handwritten word in English. Transcribe it letter by letter. Return one entry per box.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "box": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "box",
+                "text"
+              ]
+            }
+          }
+        },
+        "required": [
+          "answers"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "arbitrate_box, es, fraction",
+      "task": "arbitrate_box",
+      "input": {
+        "type": "fraction",
+        "language": "es"
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "The box contains a fraction written by hand, possibly stacked vertically or with a whole part. Transcribe it as numerator/denominator, for example 3/4 or 1 1/2.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "arbitrate_box, es, word",
+      "task": "arbitrate_box",
+      "input": {
+        "type": "word",
+        "language": "es"
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "The box contains one handwritten word in Spanish. Transcribe it letter by letter.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "arbitrate_box, en, choice",
+      "task": "arbitrate_box",
+      "input": {
+        "type": "choice",
+        "language": "en"
+      },
+      "system": "You read handwriting in photos of school answer boxes. Transcribe exactly what is handwritten inside each box. Keep the original notation. Do not solve, correct, complete or explain anything. Ignore printed borders and printed labels. If a box is empty, answer with an empty string.",
+      "userText": "The box contains one capital letter: A, B, C or D.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              ""
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "generate_ticket, es, 5 questions",
+      "task": "generate_ticket",
+      "input": {
+        "topic": "fracciones equivalentes",
+        "grade": "5.º",
+        "language": "es",
+        "questionCount": 5
+      },
+      "system": "You write short exit tickets for math teachers of grades 4 to 8. An exit ticket has a few quick questions that students answer on paper at the end of a lesson, so the teacher sees what the class understood and which misconceptions to reteach. Answer only with JSON that follows the schema.",
+      "userText": "Write an exit ticket.\nTopic: fracciones equivalentes\nGrade: 5.º\nLanguage: Spanish\nNumber of questions: 5\n\nEach question has one of these answer types:\n- integer: a whole number, such as 12 or -3.\n- decimal: a decimal number, such as 0.75 or 2.5.\n- fraction: a fraction or a mixed number, such as 3/4 or 1 1/2. Set acceptEquivalentFractions to true when an equivalent fraction, such as 6/8 for 3/4, also counts as correct; for every other type it is false.\n- percent: a percentage, such as 25%.\n- choice: one letter from A to D; the prompt itself lists the four options.\n- word: one word, with no spaces or digits.\n\nRules:\n- Each question is answered with a single short value of its type, and its prompt is at most 80 characters long. The answer field holds the correct answer.\n- List from 2 to 6 misconceptions, most frequent first. Each has a short id (such as m1), a short name, a one-line explanation and a hint to reteach it.\n- A choice question lists its four options inside its prompt as \"A) … B) … C) … D) …\", and the whole prompt stays within 80 characters.\n- For each question, give from 1 to 3 predictable wrong answers in errorMap, each linked to one misconception by its id. Questions are numbered from 1, in order.\n- Each predictable wrong answer is a valid value of the question's type and different from the correct answer; for a fraction question that accepts equivalent fractions, it is not equivalent to it either.\n- Write all the content in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "array",
+            "minItems": 5,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "properties": {
+                "prompt": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "integer",
+                    "decimal",
+                    "fraction",
+                    "percent",
+                    "choice",
+                    "word"
+                  ]
+                },
+                "answer": {
+                  "type": "string"
+                },
+                "acceptEquivalentFractions": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "prompt",
+                "type",
+                "answer",
+                "acceptEquivalentFractions"
+              ]
+            }
+          },
+          "misconceptions": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "explanation": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "explanation",
+                "hint"
+              ]
+            }
+          },
+          "errorMap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ]
+                },
+                "answer": {
+                  "type": "string"
+                },
+                "misconceptionId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question",
+                "answer",
+                "misconceptionId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "questions",
+          "misconceptions",
+          "errorMap"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "generate_ticket, en, 4 questions",
+      "task": "generate_ticket",
+      "input": {
+        "topic": "fracciones equivalentes",
+        "grade": "5.º",
+        "language": "en",
+        "questionCount": 4
+      },
+      "system": "You write short exit tickets for math teachers of grades 4 to 8. An exit ticket has a few quick questions that students answer on paper at the end of a lesson, so the teacher sees what the class understood and which misconceptions to reteach. Answer only with JSON that follows the schema.",
+      "userText": "Write an exit ticket.\nTopic: fracciones equivalentes\nGrade: 5.º\nLanguage: English\nNumber of questions: 4\n\nEach question has one of these answer types:\n- integer: a whole number, such as 12 or -3.\n- decimal: a decimal number, such as 0.75 or 2.5.\n- fraction: a fraction or a mixed number, such as 3/4 or 1 1/2. Set acceptEquivalentFractions to true when an equivalent fraction, such as 6/8 for 3/4, also counts as correct; for every other type it is false.\n- percent: a percentage, such as 25%.\n- choice: one letter from A to D; the prompt itself lists the four options.\n- word: one word, with no spaces or digits.\n\nRules:\n- Each question is answered with a single short value of its type, and its prompt is at most 80 characters long. The answer field holds the correct answer.\n- List from 2 to 6 misconceptions, most frequent first. Each has a short id (such as m1), a short name, a one-line explanation and a hint to reteach it.\n- A choice question lists its four options inside its prompt as \"A) … B) … C) … D) …\", and the whole prompt stays within 80 characters.\n- For each question, give from 1 to 3 predictable wrong answers in errorMap, each linked to one misconception by its id. Questions are numbered from 1, in order.\n- Each predictable wrong answer is a valid value of the question's type and different from the correct answer; for a fraction question that accepts equivalent fractions, it is not equivalent to it either.\n- Write all the content in English, the language of the class.\n- Spell every word as English is normally written.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "properties": {
+                "prompt": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "integer",
+                    "decimal",
+                    "fraction",
+                    "percent",
+                    "choice",
+                    "word"
+                  ]
+                },
+                "answer": {
+                  "type": "string"
+                },
+                "acceptEquivalentFractions": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "prompt",
+                "type",
+                "answer",
+                "acceptEquivalentFractions"
+              ]
+            }
+          },
+          "misconceptions": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "explanation": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "explanation",
+                "hint"
+              ]
+            }
+          },
+          "errorMap": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4
+                  ]
+                },
+                "answer": {
+                  "type": "string"
+                },
+                "misconceptionId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "question",
+                "answer",
+                "misconceptionId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "questions",
+          "misconceptions",
+          "errorMap"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "classify_errors, es",
+      "task": "classify_errors",
+      "input": {
+        "language": "es",
+        "questions": [
+          {
+            "n": 2,
+            "prompt": "Mayor: A) 1/2 B) 1/3 C) 1/4 D) 1/5",
+            "type": "choice",
+            "key": "A",
+            "answers": [
+              "C"
+            ]
+          },
+          {
+            "n": 4,
+            "prompt": "10 − 4",
+            "type": "integer",
+            "key": "6",
+            "answers": [
+              "12",
+              "14"
+            ]
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador."
+          },
+          {
+            "id": "m2",
+            "name": "Resta al revés",
+            "explanation": "Resta el mayor del menor."
+          }
+        ]
+      },
+      "system": "You help math teachers of grades 4 to 8 understand the wrong answers on their exit tickets. For each wrong answer, you find the misconception that most likely explains it. Answer only with JSON that follows the schema.",
+      "userText": "Classify the wrong answers that an exit ticket did not foresee.\nLanguage: Spanish\n\nThe misconceptions of the ticket, by id:\n- m1: Suma partes. Suma numerador y denominador.\n- m2: Resta al revés. Resta el mayor del menor.\n\nThe questions, each with its correct answer and the wrong answers to classify:\nQuestion 2 (choice): Mayor: A) 1/2 B) 1/3 C) 1/4 D) 1/5\nCorrect answer: \"A\"\nWrong answers: \"C\"\nQuestion 4 (integer): 10 − 4\nCorrect answer: \"6\"\nWrong answers: \"12\", \"14\"\n\nRules:\n- Return one item for each wrong answer, with the number of its question and the answer exactly as listed, without the quotes.\n- If one of the misconceptions of the ticket explains the answer, set misconceptionId to its id and newMisconception to null.\n- If none of them explains it, set misconceptionId to null and describe in newMisconception the misconception that most likely explains it: a short name, a one-line explanation and a hint to reteach it.\n- Write all the content in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "integer",
+                  "enum": [
+                    2,
+                    4
+                  ]
+                },
+                "answer": {
+                  "type": "string"
+                },
+                "misconceptionId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "m1",
+                        "m2"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "newMisconception": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "explanation": {
+                          "type": "string"
+                        },
+                        "hint": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "explanation",
+                        "hint"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "question",
+                "answer",
+                "misconceptionId",
+                "newMisconception"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "classify_errors, en",
+      "task": "classify_errors",
+      "input": {
+        "language": "en",
+        "questions": [
+          {
+            "n": 2,
+            "prompt": "Mayor: A) 1/2 B) 1/3 C) 1/4 D) 1/5",
+            "type": "choice",
+            "key": "A",
+            "answers": [
+              "C"
+            ]
+          },
+          {
+            "n": 4,
+            "prompt": "10 − 4",
+            "type": "integer",
+            "key": "6",
+            "answers": [
+              "12",
+              "14"
+            ]
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador."
+          },
+          {
+            "id": "m2",
+            "name": "Resta al revés",
+            "explanation": "Resta el mayor del menor."
+          }
+        ]
+      },
+      "system": "You help math teachers of grades 4 to 8 understand the wrong answers on their exit tickets. For each wrong answer, you find the misconception that most likely explains it. Answer only with JSON that follows the schema.",
+      "userText": "Classify the wrong answers that an exit ticket did not foresee.\nLanguage: English\n\nThe misconceptions of the ticket, by id:\n- m1: Suma partes. Suma numerador y denominador.\n- m2: Resta al revés. Resta el mayor del menor.\n\nThe questions, each with its correct answer and the wrong answers to classify:\nQuestion 2 (choice): Mayor: A) 1/2 B) 1/3 C) 1/4 D) 1/5\nCorrect answer: \"A\"\nWrong answers: \"C\"\nQuestion 4 (integer): 10 − 4\nCorrect answer: \"6\"\nWrong answers: \"12\", \"14\"\n\nRules:\n- Return one item for each wrong answer, with the number of its question and the answer exactly as listed, without the quotes.\n- If one of the misconceptions of the ticket explains the answer, set misconceptionId to its id and newMisconception to null.\n- If none of them explains it, set misconceptionId to null and describe in newMisconception the misconception that most likely explains it: a short name, a one-line explanation and a hint to reteach it.\n- Write all the content in English, the language of the class.\n- Spell every word as English is normally written.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "integer",
+                  "enum": [
+                    2,
+                    4
+                  ]
+                },
+                "answer": {
+                  "type": "string"
+                },
+                "misconceptionId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "m1",
+                        "m2"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "newMisconception": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "explanation": {
+                          "type": "string"
+                        },
+                        "hint": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "explanation",
+                        "hint"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "question",
+                "answer",
+                "misconceptionId",
+                "newMisconception"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "classify_errors, es, no misconceptions on the ticket",
+      "task": "classify_errors",
+      "input": {
+        "language": "es",
+        "questions": [
+          {
+            "n": 2,
+            "prompt": "Mayor: A) 1/2 B) 1/3 C) 1/4 D) 1/5",
+            "type": "choice",
+            "key": "A",
+            "answers": [
+              "C"
+            ]
+          },
+          {
+            "n": 4,
+            "prompt": "10 − 4",
+            "type": "integer",
+            "key": "6",
+            "answers": [
+              "12",
+              "14"
+            ]
+          }
+        ],
+        "misconceptions": []
+      },
+      "system": "You help math teachers of grades 4 to 8 understand the wrong answers on their exit tickets. For each wrong answer, you find the misconception that most likely explains it. Answer only with JSON that follows the schema.",
+      "userText": "Classify the wrong answers that an exit ticket did not foresee.\nLanguage: Spanish\n\nThe misconceptions of the ticket, by id:\n\nThe questions, each with its correct answer and the wrong answers to classify:\nQuestion 2 (choice): Mayor: A) 1/2 B) 1/3 C) 1/4 D) 1/5\nCorrect answer: \"A\"\nWrong answers: \"C\"\nQuestion 4 (integer): 10 − 4\nCorrect answer: \"6\"\nWrong answers: \"12\", \"14\"\n\nRules:\n- Return one item for each wrong answer, with the number of its question and the answer exactly as listed, without the quotes.\n- If one of the misconceptions of the ticket explains the answer, set misconceptionId to its id and newMisconception to null.\n- If none of them explains it, set misconceptionId to null and describe in newMisconception the misconception that most likely explains it: a short name, a one-line explanation and a hint to reteach it.\n- Write all the content in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "integer",
+                  "enum": [
+                    2,
+                    4
+                  ]
+                },
+                "answer": {
+                  "type": "string"
+                },
+                "misconceptionId": {
+                  "type": "null"
+                },
+                "newMisconception": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "explanation": {
+                          "type": "string"
+                        },
+                        "hint": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "explanation",
+                        "hint"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "question",
+                "answer",
+                "misconceptionId",
+                "newMisconception"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "plan_reteach, es, three groups, with the next ticket",
+      "task": "plan_reteach",
+      "input": {
+        "language": "es",
+        "topic": "fracciones",
+        "grade": "5.º",
+        "questions": [
+          {
+            "n": 1,
+            "prompt": "1/2 + 1/3"
+          },
+          {
+            "n": 2,
+            "prompt": "3 × 4"
+          },
+          {
+            "n": 3,
+            "prompt": "10 − 4"
+          },
+          {
+            "n": 4,
+            "prompt": "2/4 = ?"
+          }
+        ],
+        "groups": [
+          {
+            "key": "ready",
+            "size": 21,
+            "misconception": null
+          },
+          {
+            "key": "m:m1",
+            "size": 8,
+            "misconception": {
+              "name": "Suma partes",
+              "explanation": "Suma numerador y denominador.",
+              "hint": "Usá tiras."
+            }
+          },
+          {
+            "key": "close_look",
+            "size": 2,
+            "misconception": null
+          }
+        ],
+        "includeNextTicket": true
+      },
+      "system": "You help math teachers of grades 4 to 8 reteach after an exit ticket: for each group of students who share a result, you plan a short activity and exercises for the next class. Answer only with JSON that follows the schema.",
+      "userText": "Write a reteach plan for the next class, after an exit ticket.\nTopic: fracciones\nGrade: 5.º\nLanguage: Spanish\n\nThe questions of the exit ticket:\n- Question 1: 1/2 + 1/3\n- Question 2: 3 × 4\n- Question 3: 10 − 4\n- Question 4: 2/4 = ?\n\nThe groups of students, by key, with how many students are in each:\n- ready (21 students): every answer was correct.\n- m:m1 (8 students): the misconception \"Suma partes\". Suma numerador y denominador. Hint to reteach it: Usá tiras.\n- close_look (2 students): half or more of their answers were blank or illegible, or their errors matched no misconception of the ticket.\n\nRules:\n- Return one entry per group, with its key: an activity of about 10 minutes and exactly two exercises.\n- The ready group's activity moves forward from the topic.\n- Each misconception group's activity reteaches its misconception, building on its hint.\n- The close_look group's activity finds out what each of its students understands.\n- Each exercise is one short task that the students can do on paper.\n- In nextTicket, write the next exit ticket on the same topic, with 4 questions, to check whether the misconceptions of the groups were overcome. It follows the rules of an exit ticket, below.\n- Write all the content in Spanish, the language of the class, the next exit ticket included.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n\nThe next exit ticket:\nEach question has one of these answer types:\n- integer: a whole number, such as 12 or -3.\n- decimal: a decimal number, such as 0.75 or 2.5.\n- fraction: a fraction or a mixed number, such as 3/4 or 1 1/2. Set acceptEquivalentFractions to true when an equivalent fraction, such as 6/8 for 3/4, also counts as correct; for every other type it is false.\n- percent: a percentage, such as 25%.\n- choice: one letter from A to D; the prompt itself lists the four options.\n- word: one word, with no spaces or digits.\n\nIts rules:\n- Each question is answered with a single short value of its type, and its prompt is at most 80 characters long. The answer field holds the correct answer.\n- List from 2 to 6 misconceptions, most frequent first. Each has a short id (such as m1), a short name, a one-line explanation and a hint to reteach it.\n- A choice question lists its four options inside its prompt as \"A) … B) … C) … D) …\", and the whole prompt stays within 80 characters.\n- For each question, give from 1 to 3 predictable wrong answers in errorMap, each linked to one misconception by its id. Questions are numbered from 1, in order.\n- Each predictable wrong answer is a valid value of the question's type and different from the correct answer; for a fraction question that accepts equivalent fractions, it is not equivalent to it either.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "ready",
+                    "m:m1",
+                    "close_look"
+                  ]
+                },
+                "activity": {
+                  "type": "string"
+                },
+                "exercises": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "activity",
+                "exercises"
+              ]
+            }
+          },
+          "nextTicket": {
+            "type": "object",
+            "properties": {
+              "questions": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "integer",
+                        "decimal",
+                        "fraction",
+                        "percent",
+                        "choice",
+                        "word"
+                      ]
+                    },
+                    "answer": {
+                      "type": "string"
+                    },
+                    "acceptEquivalentFractions": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "prompt",
+                    "type",
+                    "answer",
+                    "acceptEquivalentFractions"
+                  ]
+                }
+              },
+              "misconceptions": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 6,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "explanation": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "explanation",
+                    "hint"
+                  ]
+                }
+              },
+              "errorMap": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "integer",
+                      "enum": [
+                        1,
+                        2,
+                        3,
+                        4
+                      ]
+                    },
+                    "answer": {
+                      "type": "string"
+                    },
+                    "misconceptionId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "answer",
+                    "misconceptionId"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "questions",
+              "misconceptions",
+              "errorMap"
+            ]
+          }
+        },
+        "required": [
+          "groups",
+          "nextTicket"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "plan_reteach, es, three groups, without the next ticket",
+      "task": "plan_reteach",
+      "input": {
+        "language": "es",
+        "topic": "fracciones",
+        "grade": "5.º",
+        "questions": [
+          {
+            "n": 1,
+            "prompt": "1/2 + 1/3"
+          },
+          {
+            "n": 2,
+            "prompt": "3 × 4"
+          },
+          {
+            "n": 3,
+            "prompt": "10 − 4"
+          },
+          {
+            "n": 4,
+            "prompt": "2/4 = ?"
+          }
+        ],
+        "groups": [
+          {
+            "key": "ready",
+            "size": 21,
+            "misconception": null
+          },
+          {
+            "key": "m:m1",
+            "size": 8,
+            "misconception": {
+              "name": "Suma partes",
+              "explanation": "Suma numerador y denominador.",
+              "hint": "Usá tiras."
+            }
+          },
+          {
+            "key": "close_look",
+            "size": 2,
+            "misconception": null
+          }
+        ],
+        "includeNextTicket": false
+      },
+      "system": "You help math teachers of grades 4 to 8 reteach after an exit ticket: for each group of students who share a result, you plan a short activity and exercises for the next class. Answer only with JSON that follows the schema.",
+      "userText": "Write a reteach plan for the next class, after an exit ticket.\nTopic: fracciones\nGrade: 5.º\nLanguage: Spanish\n\nThe questions of the exit ticket:\n- Question 1: 1/2 + 1/3\n- Question 2: 3 × 4\n- Question 3: 10 − 4\n- Question 4: 2/4 = ?\n\nThe groups of students, by key, with how many students are in each:\n- ready (21 students): every answer was correct.\n- m:m1 (8 students): the misconception \"Suma partes\". Suma numerador y denominador. Hint to reteach it: Usá tiras.\n- close_look (2 students): half or more of their answers were blank or illegible, or their errors matched no misconception of the ticket.\n\nRules:\n- Return one entry per group, with its key: an activity of about 10 minutes and exactly two exercises.\n- The ready group's activity moves forward from the topic.\n- Each misconception group's activity reteaches its misconception, building on its hint.\n- The close_look group's activity finds out what each of its students understands.\n- Each exercise is one short task that the students can do on paper.\n- Set nextTicket to null.\n- Write all the content in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "ready",
+                    "m:m1",
+                    "close_look"
+                  ]
+                },
+                "activity": {
+                  "type": "string"
+                },
+                "exercises": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "activity",
+                "exercises"
+              ]
+            }
+          },
+          "nextTicket": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "groups",
+          "nextTicket"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "plan_reteach, es, only a misconception group, with the next ticket",
+      "task": "plan_reteach",
+      "input": {
+        "language": "es",
+        "topic": "fracciones",
+        "grade": "5.º",
+        "questions": [
+          {
+            "n": 1,
+            "prompt": "1/2 + 1/3"
+          },
+          {
+            "n": 2,
+            "prompt": "3 × 4"
+          },
+          {
+            "n": 3,
+            "prompt": "10 − 4"
+          },
+          {
+            "n": 4,
+            "prompt": "2/4 = ?"
+          }
+        ],
+        "groups": [
+          {
+            "key": "m:m1",
+            "size": 3,
+            "misconception": {
+              "name": "Suma partes",
+              "explanation": "Suma numerador y denominador.",
+              "hint": "Usá tiras."
+            }
+          }
+        ],
+        "includeNextTicket": true
+      },
+      "system": "You help math teachers of grades 4 to 8 reteach after an exit ticket: for each group of students who share a result, you plan a short activity and exercises for the next class. Answer only with JSON that follows the schema.",
+      "userText": "Write a reteach plan for the next class, after an exit ticket.\nTopic: fracciones\nGrade: 5.º\nLanguage: Spanish\n\nThe questions of the exit ticket:\n- Question 1: 1/2 + 1/3\n- Question 2: 3 × 4\n- Question 3: 10 − 4\n- Question 4: 2/4 = ?\n\nThe groups of students, by key, with how many students are in each:\n- m:m1 (3 students): the misconception \"Suma partes\". Suma numerador y denominador. Hint to reteach it: Usá tiras.\n\nRules:\n- Return one entry per group, with its key: an activity of about 10 minutes and exactly two exercises.\n- Each misconception group's activity reteaches its misconception, building on its hint.\n- Each exercise is one short task that the students can do on paper.\n- In nextTicket, write the next exit ticket on the same topic, with 4 questions, to check whether the misconceptions of the groups were overcome. It follows the rules of an exit ticket, below.\n- Write all the content in Spanish, the language of the class, the next exit ticket included.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n\nThe next exit ticket:\nEach question has one of these answer types:\n- integer: a whole number, such as 12 or -3.\n- decimal: a decimal number, such as 0.75 or 2.5.\n- fraction: a fraction or a mixed number, such as 3/4 or 1 1/2. Set acceptEquivalentFractions to true when an equivalent fraction, such as 6/8 for 3/4, also counts as correct; for every other type it is false.\n- percent: a percentage, such as 25%.\n- choice: one letter from A to D; the prompt itself lists the four options.\n- word: one word, with no spaces or digits.\n\nIts rules:\n- Each question is answered with a single short value of its type, and its prompt is at most 80 characters long. The answer field holds the correct answer.\n- List from 2 to 6 misconceptions, most frequent first. Each has a short id (such as m1), a short name, a one-line explanation and a hint to reteach it.\n- A choice question lists its four options inside its prompt as \"A) … B) … C) … D) …\", and the whole prompt stays within 80 characters.\n- For each question, give from 1 to 3 predictable wrong answers in errorMap, each linked to one misconception by its id. Questions are numbered from 1, in order.\n- Each predictable wrong answer is a valid value of the question's type and different from the correct answer; for a fraction question that accepts equivalent fractions, it is not equivalent to it either.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "m:m1"
+                  ]
+                },
+                "activity": {
+                  "type": "string"
+                },
+                "exercises": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "activity",
+                "exercises"
+              ]
+            }
+          },
+          "nextTicket": {
+            "type": "object",
+            "properties": {
+              "questions": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "integer",
+                        "decimal",
+                        "fraction",
+                        "percent",
+                        "choice",
+                        "word"
+                      ]
+                    },
+                    "answer": {
+                      "type": "string"
+                    },
+                    "acceptEquivalentFractions": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "prompt",
+                    "type",
+                    "answer",
+                    "acceptEquivalentFractions"
+                  ]
+                }
+              },
+              "misconceptions": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 6,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "explanation": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "explanation",
+                    "hint"
+                  ]
+                }
+              },
+              "errorMap": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "integer",
+                      "enum": [
+                        1,
+                        2,
+                        3,
+                        4
+                      ]
+                    },
+                    "answer": {
+                      "type": "string"
+                    },
+                    "misconceptionId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "question",
+                    "answer",
+                    "misconceptionId"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "questions",
+              "misconceptions",
+              "errorMap"
+            ]
+          }
+        },
+        "required": [
+          "groups",
+          "nextTicket"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "plan_reteach, en, ready and one close_look student, without the next ticket",
+      "task": "plan_reteach",
+      "input": {
+        "language": "en",
+        "topic": "fracciones",
+        "grade": "5.º",
+        "questions": [
+          {
+            "n": 1,
+            "prompt": "1/2 + 1/3"
+          },
+          {
+            "n": 2,
+            "prompt": "3 × 4"
+          },
+          {
+            "n": 3,
+            "prompt": "10 − 4"
+          },
+          {
+            "n": 4,
+            "prompt": "2/4 = ?"
+          }
+        ],
+        "groups": [
+          {
+            "key": "ready",
+            "size": 2,
+            "misconception": null
+          },
+          {
+            "key": "close_look",
+            "size": 1,
+            "misconception": null
+          }
+        ],
+        "includeNextTicket": false
+      },
+      "system": "You help math teachers of grades 4 to 8 reteach after an exit ticket: for each group of students who share a result, you plan a short activity and exercises for the next class. Answer only with JSON that follows the schema.",
+      "userText": "Write a reteach plan for the next class, after an exit ticket.\nTopic: fracciones\nGrade: 5.º\nLanguage: English\n\nThe questions of the exit ticket:\n- Question 1: 1/2 + 1/3\n- Question 2: 3 × 4\n- Question 3: 10 − 4\n- Question 4: 2/4 = ?\n\nThe groups of students, by key, with how many students are in each:\n- ready (2 students): every answer was correct.\n- close_look (1 student): half or more of their answers were blank or illegible, or their errors matched no misconception of the ticket.\n\nRules:\n- Return one entry per group, with its key: an activity of about 10 minutes and exactly two exercises.\n- The ready group's activity moves forward from the topic.\n- The close_look group's activity finds out what each of its students understands.\n- Each exercise is one short task that the students can do on paper.\n- Set nextTicket to null.\n- Write all the content in English, the language of the class.\n- Spell every word as English is normally written.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "ready",
+                    "close_look"
+                  ]
+                },
+                "activity": {
+                  "type": "string"
+                },
+                "exercises": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "activity",
+                "exercises"
+              ]
+            }
+          },
+          "nextTicket": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "groups",
+          "nextTicket"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "plan_reteach, en, no groups, without the next ticket",
+      "task": "plan_reteach",
+      "input": {
+        "language": "en",
+        "topic": "fracciones",
+        "grade": "5.º",
+        "questions": [
+          {
+            "n": 1,
+            "prompt": "1/2 + 1/3"
+          },
+          {
+            "n": 2,
+            "prompt": "3 × 4"
+          },
+          {
+            "n": 3,
+            "prompt": "10 − 4"
+          },
+          {
+            "n": 4,
+            "prompt": "2/4 = ?"
+          }
+        ],
+        "groups": [],
+        "includeNextTicket": false
+      },
+      "system": "You help math teachers of grades 4 to 8 reteach after an exit ticket: for each group of students who share a result, you plan a short activity and exercises for the next class. Answer only with JSON that follows the schema.",
+      "userText": "Write a reteach plan for the next class, after an exit ticket.\nTopic: fracciones\nGrade: 5.º\nLanguage: English\n\nThe questions of the exit ticket:\n- Question 1: 1/2 + 1/3\n- Question 2: 3 × 4\n- Question 3: 10 − 4\n- Question 4: 2/4 = ?\n\nThe groups of students, by key, with how many students are in each:\n\nRules:\n- Return one entry per group, with its key: an activity of about 10 minutes and exactly two exercises.\n- Each exercise is one short task that the students can do on paper.\n- Set nextTicket to null.\n- Write all the content in English, the language of the class.\n- Spell every word as English is normally written.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 0,
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "activity": {
+                  "type": "string"
+                },
+                "exercises": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "activity",
+                "exercises"
+              ]
+            }
+          },
+          "nextTicket": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "groups",
+          "nextTicket"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "student_note, es, shown, repeated and overcome",
+      "task": "student_note",
+      "input": {
+        "language": "es",
+        "studentName": "Ava M.",
+        "facts": {
+          "correct": 3,
+          "total": 5,
+          "shown": [
+            "Suma partes",
+            "Resta al revés"
+          ],
+          "repeated": [
+            "Suma partes"
+          ],
+          "overcome": [
+            "No simplifica"
+          ]
+        }
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm notes about an exit ticket for a student and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note about an exit ticket for one student and their family.\nStudent: Ava M.\nLanguage: Spanish\nResult: 3 of 5 questions correct.\nMisconceptions shown on this ticket: \"Suma partes\", \"Resta al revés\"\nMisconceptions repeated from an earlier ticket: \"Suma partes\"\nMisconceptions from an earlier ticket not shown this time: \"No simplifica\"\n\nRules:\n- Call the student by the name given above, and say the result.\n- Name each misconception shown on this ticket, only as something the student will work on correcting.\n- Say that the student is still working to correct each repeated misconception.\n- Say, as progress, that the student no longer showed each misconception from an earlier ticket.\n- A mistake is never a skill, a strategy or an achievement: never present one as such.\n- Name a mistake only as something the student will work on correcting, or no longer makes, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by name or with neutral wording, and never use a word whose form depends on the student's gender, such as él or ella, contento or contenta, or el alumno or la alumna.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences: no brackets, notes to the teacher or blanks to fill in.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "student_note, en, shown, repeated and overcome",
+      "task": "student_note",
+      "input": {
+        "language": "en",
+        "studentName": "Ava M.",
+        "facts": {
+          "correct": 3,
+          "total": 5,
+          "shown": [
+            "Suma partes",
+            "Resta al revés"
+          ],
+          "repeated": [
+            "Suma partes"
+          ],
+          "overcome": [
+            "No simplifica"
+          ]
+        }
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm notes about an exit ticket for a student and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note about an exit ticket for one student and their family.\nStudent: Ava M.\nLanguage: English\nResult: 3 of 5 questions correct.\nMisconceptions shown on this ticket: \"Suma partes\", \"Resta al revés\"\nMisconceptions repeated from an earlier ticket: \"Suma partes\"\nMisconceptions from an earlier ticket not shown this time: \"No simplifica\"\n\nRules:\n- Call the student by the name given above, and say the result.\n- Name each misconception shown on this ticket, only as something the student will work on correcting.\n- Say that the student is still working to correct each repeated misconception.\n- Say, as progress, that the student no longer showed each misconception from an earlier ticket.\n- A mistake is never a skill, a strategy or an achievement: never present one as such.\n- Name a mistake only as something the student will work on correcting, or no longer makes, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by name or as \"they\", and never use he, she, him, her, his or hers for the student.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in English, the language of the class.\n- Spell every word as English is normally written.\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences: no brackets, notes to the teacher or blanks to fill in.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "student_note, es, only correct answers",
+      "task": "student_note",
+      "input": {
+        "language": "es",
+        "studentName": "Ava M.",
+        "facts": {
+          "correct": 5,
+          "total": 5,
+          "shown": [],
+          "repeated": [],
+          "overcome": []
+        }
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm notes about an exit ticket for a student and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note about an exit ticket for one student and their family.\nStudent: Ava M.\nLanguage: Spanish\nResult: 5 of 5 questions correct.\n\nRules:\n- Call the student by the name given above, and say the result.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by name or with neutral wording, and never use a word whose form depends on the student's gender, such as él or ella, contento or contenta, or el alumno or la alumna.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences: no brackets, notes to the teacher or blanks to fill in.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "student_note, en, only correct answers",
+      "task": "student_note",
+      "input": {
+        "language": "en",
+        "studentName": "Ava M.",
+        "facts": {
+          "correct": 5,
+          "total": 5,
+          "shown": [],
+          "repeated": [],
+          "overcome": []
+        }
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm notes about an exit ticket for a student and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note about an exit ticket for one student and their family.\nStudent: Ava M.\nLanguage: English\nResult: 5 of 5 questions correct.\n\nRules:\n- Call the student by the name given above, and say the result.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by name or as \"they\", and never use he, she, him, her, his or hers for the student.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in English, the language of the class.\n- Spell every word as English is normally written.\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences: no brackets, notes to the teacher or blanks to fill in.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "student_note, es, shown and repeated, none overcome",
+      "task": "student_note",
+      "input": {
+        "language": "es",
+        "studentName": "Ava M.",
+        "facts": {
+          "correct": 3,
+          "total": 5,
+          "shown": [
+            "Suma partes",
+            "Resta al revés"
+          ],
+          "repeated": [
+            "Suma partes"
+          ],
+          "overcome": []
+        }
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm notes about an exit ticket for a student and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note about an exit ticket for one student and their family.\nStudent: Ava M.\nLanguage: Spanish\nResult: 3 of 5 questions correct.\nMisconceptions shown on this ticket: \"Suma partes\", \"Resta al revés\"\nMisconceptions repeated from an earlier ticket: \"Suma partes\"\n\nRules:\n- Call the student by the name given above, and say the result.\n- Name each misconception shown on this ticket, only as something the student will work on correcting.\n- Say that the student is still working to correct each repeated misconception.\n- A mistake is never a skill, a strategy or an achievement: never present one as such.\n- Name a mistake only as something the student will work on correcting, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by name or with neutral wording, and never use a word whose form depends on the student's gender, such as él or ella, contento or contenta, or el alumno or la alumna.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences: no brackets, notes to the teacher or blanks to fill in.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "student_note, es, only overcome",
+      "task": "student_note",
+      "input": {
+        "language": "es",
+        "studentName": "Ava M.",
+        "facts": {
+          "correct": 3,
+          "total": 5,
+          "shown": [],
+          "repeated": [],
+          "overcome": [
+            "No simplifica"
+          ]
+        }
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm notes about an exit ticket for a student and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note about an exit ticket for one student and their family.\nStudent: Ava M.\nLanguage: Spanish\nResult: 3 of 5 questions correct.\nMisconceptions from an earlier ticket not shown this time: \"No simplifica\"\n\nRules:\n- Call the student by the name given above, and say the result.\n- Say, as progress, that the student no longer showed each misconception from an earlier ticket.\n- A mistake is never a skill, a strategy or an achievement: never present one as such.\n- Name a mistake only as something the student will work on correcting, or no longer makes, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by name or with neutral wording, and never use a word whose form depends on the student's gender, such as él or ella, contento or contenta, or el alumno or la alumna.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences: no brackets, notes to the teacher or blanks to fill in.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "note_template, es, ready",
+      "task": "note_template",
+      "input": {
+        "language": "es",
+        "groupKind": "ready",
+        "misconception": null,
+        "total": 5
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm note templates about an exit ticket: one template for every student of a group and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note template about an exit ticket for the students of one group and their families.\nLanguage: Spanish\nQuestions on the ticket: 5\nThe group: every student in it answered all 5 questions correctly.\n\nRules:\n- Write {name} wherever the student's name goes, at least once: it is filled in later, on the teacher's device. Use no other placeholder.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by {name} or with neutral wording, and never use a word whose form depends on the student's gender, such as él or ella, contento or contenta, or el alumno or la alumna.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences, with {name} as its only blank: no brackets or notes to the teacher.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "note_template, es, misconception",
+      "task": "note_template",
+      "input": {
+        "language": "es",
+        "groupKind": "misconception",
+        "misconception": {
+          "name": "Suma partes",
+          "explanation": "Suma numerador y denominador.",
+          "hint": "Usá tiras."
+        },
+        "total": 5
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm note templates about an exit ticket: one template for every student of a group and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note template about an exit ticket for the students of one group and their families.\nLanguage: Spanish\nQuestions on the ticket: 5\nThe group: its students showed the misconception \"Suma partes\". Suma numerador y denominador. Hint to reteach it: Usá tiras.\n\nRules:\n- Write {name} wherever the student's name goes, at least once: it is filled in later, on the teacher's device. Use no other placeholder.\n- A mistake is never a skill, a strategy or an achievement: never present one as such.\n- Name a mistake only as something the student will work on correcting, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by {name} or with neutral wording, and never use a word whose form depends on the student's gender, such as él or ella, contento or contenta, or el alumno or la alumna.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences, with {name} as its only blank: no brackets or notes to the teacher.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "note_template, es, close_look",
+      "task": "note_template",
+      "input": {
+        "language": "es",
+        "groupKind": "close_look",
+        "misconception": null,
+        "total": 4
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm note templates about an exit ticket: one template for every student of a group and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note template about an exit ticket for the students of one group and their families.\nLanguage: Spanish\nQuestions on the ticket: 4\nThe group: half or more of the answers of its students were blank or illegible, or their errors matched no misconception of the ticket.\n\nRules:\n- Write {name} wherever the student's name goes, at least once: it is filled in later, on the teacher's device. Use no other placeholder.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by {name} or with neutral wording, and never use a word whose form depends on the student's gender, such as él or ella, contento or contenta, or el alumno or la alumna.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences, with {name} as its only blank: no brackets or notes to the teacher.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "note_template, en, ready",
+      "task": "note_template",
+      "input": {
+        "language": "en",
+        "groupKind": "ready",
+        "misconception": null,
+        "total": 5
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm note templates about an exit ticket: one template for every student of a group and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note template about an exit ticket for the students of one group and their families.\nLanguage: English\nQuestions on the ticket: 5\nThe group: every student in it answered all 5 questions correctly.\n\nRules:\n- Write {name} wherever the student's name goes, at least once: it is filled in later, on the teacher's device. Use no other placeholder.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by {name} or as \"they\", and never use he, she, him, her, his or hers for the student.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in English, the language of the class.\n- Spell every word as English is normally written.\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences, with {name} as its only blank: no brackets or notes to the teacher.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "note_template, en, misconception",
+      "task": "note_template",
+      "input": {
+        "language": "en",
+        "groupKind": "misconception",
+        "misconception": {
+          "name": "Suma partes",
+          "explanation": "Suma numerador y denominador.",
+          "hint": "Usá tiras."
+        },
+        "total": 5
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm note templates about an exit ticket: one template for every student of a group and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note template about an exit ticket for the students of one group and their families.\nLanguage: English\nQuestions on the ticket: 5\nThe group: its students showed the misconception \"Suma partes\". Suma numerador y denominador. Hint to reteach it: Usá tiras.\n\nRules:\n- Write {name} wherever the student's name goes, at least once: it is filled in later, on the teacher's device. Use no other placeholder.\n- A mistake is never a skill, a strategy or an achievement: never present one as such.\n- Name a mistake only as something the student will work on correcting, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by {name} or as \"they\", and never use he, she, him, her, his or hers for the student.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in English, the language of the class.\n- Spell every word as English is normally written.\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences, with {name} as its only blank: no brackets or notes to the teacher.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "note_template, en, close_look",
+      "task": "note_template",
+      "input": {
+        "language": "en",
+        "groupKind": "close_look",
+        "misconception": null,
+        "total": 4
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm note templates about an exit ticket: one template for every student of a group and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note template about an exit ticket for the students of one group and their families.\nLanguage: English\nQuestions on the ticket: 4\nThe group: half or more of the answers of its students were blank or illegible, or their errors matched no misconception of the ticket.\n\nRules:\n- Write {name} wherever the student's name goes, at least once: it is filled in later, on the teacher's device. Use no other placeholder.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by {name} or as \"they\", and never use he, she, him, her, his or hers for the student.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in English, the language of the class.\n- Spell every word as English is normally written.\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences, with {name} as its only blank: no brackets or notes to the teacher.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "note_template, es, misconception without its text",
+      "task": "note_template",
+      "input": {
+        "language": "es",
+        "groupKind": "misconception",
+        "misconception": null,
+        "total": 5
+      },
+      "system": "You help math teachers of grades 4 to 8 write short, warm note templates about an exit ticket: one template for every student of a group and their family. Answer only with JSON that follows the schema.",
+      "userText": "Write a note template about an exit ticket for the students of one group and their families.\nLanguage: Spanish\nQuestions on the ticket: 5\nThe group: its students showed a misconception of the ticket.\n\nRules:\n- Write {name} wherever the student's name goes, at least once: it is filled in later, on the teacher's device. Use no other placeholder.\n- A mistake is never a skill, a strategy or an achievement: never present one as such.\n- Name a mistake only as something the student will work on correcting, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.\n- Write two or three sentences for the student and their family: warm, specific and in plain words.\n- The student's gender is not known, so never guess it: refer to the student by {name} or with neutral wording, and never use a word whose form depends on the student's gender, such as él or ella, contento or contenta, or el alumno or la alumna.\n- Use only the facts listed here: do not invent scores, grades or other students.\n- Write the note in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.\n- Write only the note itself, in plain sentences, with {name} as its only blank: no brackets or notes to the teacher.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "class_message, es, students without a result and a mistake group",
+      "task": "class_message",
+      "input": {
+        "language": "es",
+        "topic": "fracciones",
+        "submitted": 34,
+        "total": 36,
+        "groups": [
+          {
+            "label": "Listos para avanzar",
+            "size": 21,
+            "mistake": false
+          },
+          {
+            "label": "Suma partes",
+            "size": 8,
+            "mistake": true
+          }
+        ]
+      },
+      "system": "You help math teachers of grades 4 to 8 write short messages about an exit ticket for all the families of a class. Answer only with JSON that follows the schema.",
+      "userText": "Write a message about an exit ticket for all the families of a class.\nTopic: fracciones\nLanguage: Spanish\nStudents who submitted the ticket: 34 of 36\nStudents with a result so far: 29\nStudents still being read or reviewed, with no result yet: 5\nThe groups of the students with a result, with how many students are in each:\n- \"Listos para avanzar\": 21\n- \"Suma partes\": 8 (a mistake these students made, not a skill)\n\nRules:\n- Write three to five sentences about the class as a whole: never name or single out a student.\n- Keep to these counts and groups: do not say how well the class, or most of it, understood beyond what they show.\n- The students still being read or reviewed have no result yet: say nothing about how they did.\n- Say what the class will work on next, based on the groups.\n- A mistake is never a skill, a strategy or an achievement: never present one as such.\n- Name a mistake only as something the class will work on correcting, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.\n- Use only the facts listed here: do not invent scores, grades or other numbers.\n- Write the message in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write only the message itself, in plain sentences: no brackets or blanks to fill in.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "class_message, en, students without a result and a mistake group",
+      "task": "class_message",
+      "input": {
+        "language": "en",
+        "topic": "fracciones",
+        "submitted": 34,
+        "total": 36,
+        "groups": [
+          {
+            "label": "Listos para avanzar",
+            "size": 21,
+            "mistake": false
+          },
+          {
+            "label": "Suma partes",
+            "size": 8,
+            "mistake": true
+          }
+        ]
+      },
+      "system": "You help math teachers of grades 4 to 8 write short messages about an exit ticket for all the families of a class. Answer only with JSON that follows the schema.",
+      "userText": "Write a message about an exit ticket for all the families of a class.\nTopic: fracciones\nLanguage: English\nStudents who submitted the ticket: 34 of 36\nStudents with a result so far: 29\nStudents still being read or reviewed, with no result yet: 5\nThe groups of the students with a result, with how many students are in each:\n- \"Listos para avanzar\": 21\n- \"Suma partes\": 8 (a mistake these students made, not a skill)\n\nRules:\n- Write three to five sentences about the class as a whole: never name or single out a student.\n- Keep to these counts and groups: do not say how well the class, or most of it, understood beyond what they show.\n- The students still being read or reviewed have no result yet: say nothing about how they did.\n- Say what the class will work on next, based on the groups.\n- A mistake is never a skill, a strategy or an achievement: never present one as such.\n- Name a mistake only as something the class will work on correcting, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.\n- Use only the facts listed here: do not invent scores, grades or other numbers.\n- Write the message in English, the language of the class.\n- Spell every word as English is normally written.\n- Write only the message itself, in plain sentences: no brackets or blanks to fill in.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en"
+      ]
+    },
+    {
+      "name": "class_message, es, neither students without a result nor a mistake group",
+      "task": "class_message",
+      "input": {
+        "language": "es",
+        "topic": "fracciones",
+        "submitted": 21,
+        "total": 36,
+        "groups": [
+          {
+            "label": "Listos para avanzar",
+            "size": 21,
+            "mistake": false
+          }
+        ]
+      },
+      "system": "You help math teachers of grades 4 to 8 write short messages about an exit ticket for all the families of a class. Answer only with JSON that follows the schema.",
+      "userText": "Write a message about an exit ticket for all the families of a class.\nTopic: fracciones\nLanguage: Spanish\nStudents who submitted the ticket: 21 of 36\nStudents with a result so far: 21\nThe groups of the students with a result, with how many students are in each:\n- \"Listos para avanzar\": 21\n\nRules:\n- Write three to five sentences about the class as a whole: never name or single out a student.\n- Keep to these counts and groups: do not say how well the class, or most of it, understood beyond what they show.\n- Say what the class will work on next, based on the groups.\n- Use only the facts listed here: do not invent scores, grades or other numbers.\n- Write the message in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write only the message itself, in plain sentences: no brackets or blanks to fill in.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "class_message, es, a mistake group, every submitted student with a result",
+      "task": "class_message",
+      "input": {
+        "language": "es",
+        "topic": "fracciones",
+        "submitted": 29,
+        "total": 36,
+        "groups": [
+          {
+            "label": "Listos para avanzar",
+            "size": 21,
+            "mistake": false
+          },
+          {
+            "label": "Suma partes",
+            "size": 8,
+            "mistake": true
+          }
+        ]
+      },
+      "system": "You help math teachers of grades 4 to 8 write short messages about an exit ticket for all the families of a class. Answer only with JSON that follows the schema.",
+      "userText": "Write a message about an exit ticket for all the families of a class.\nTopic: fracciones\nLanguage: Spanish\nStudents who submitted the ticket: 29 of 36\nStudents with a result so far: 29\nThe groups of the students with a result, with how many students are in each:\n- \"Listos para avanzar\": 21\n- \"Suma partes\": 8 (a mistake these students made, not a skill)\n\nRules:\n- Write three to five sentences about the class as a whole: never name or single out a student.\n- Keep to these counts and groups: do not say how well the class, or most of it, understood beyond what they show.\n- Say what the class will work on next, based on the groups.\n- A mistake is never a skill, a strategy or an achievement: never present one as such.\n- Name a mistake only as something the class will work on correcting, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.\n- Use only the facts listed here: do not invent scores, grades or other numbers.\n- Write the message in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write only the message itself, in plain sentences: no brackets or blanks to fill in.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    },
+    {
+      "name": "class_message, es, students without a result, no mistake group",
+      "task": "class_message",
+      "input": {
+        "language": "es",
+        "topic": "fracciones",
+        "submitted": 3,
+        "total": 4,
+        "groups": [
+          {
+            "label": "Listos para avanzar",
+            "size": 2,
+            "mistake": false
+          }
+        ]
+      },
+      "system": "You help math teachers of grades 4 to 8 write short messages about an exit ticket for all the families of a class. Answer only with JSON that follows the schema.",
+      "userText": "Write a message about an exit ticket for all the families of a class.\nTopic: fracciones\nLanguage: Spanish\nStudents who submitted the ticket: 3 of 4\nStudents with a result so far: 2\nStudents still being read or reviewed, with no result yet: 1\nThe groups of the students with a result, with how many students are in each:\n- \"Listos para avanzar\": 2\n\nRules:\n- Write three to five sentences about the class as a whole: never name or single out a student.\n- Keep to these counts and groups: do not say how well the class, or most of it, understood beyond what they show.\n- The students still being read or reviewed have no result yet: say nothing about how they did.\n- Say what the class will work on next, based on the groups.\n- Use only the facts listed here: do not invent scores, grades or other numbers.\n- Write the message in Spanish, the language of the class.\n- Spell every word as Spanish is normally written, with all its accents and ñ (for example: fracción, rectángulo, multiplicación).\n- Write only the message itself, in plain sentences: no brackets or blanks to fill in.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "inputLanguages": [
+        "en",
+        "es"
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "name": "read_box: {}",
+      "task": "read_box",
+      "json": {},
+      "expect": null
+    },
+    {
+      "name": "read_box: {\"text\":null}",
+      "task": "read_box",
+      "json": {
+        "text": null
+      },
+      "expect": null
+    },
+    {
+      "name": "read_box: {\"text\":48}",
+      "task": "read_box",
+      "json": {
+        "text": 48
+      },
+      "expect": null
+    },
+    {
+      "name": "read_box: {\"answer\":\"48\"}",
+      "task": "read_box",
+      "json": {
+        "answer": "48"
+      },
+      "expect": null
+    },
+    {
+      "name": "read_box: text with an extra key",
+      "task": "read_box",
+      "json": {
+        "text": "48",
+        "note": "x"
+      },
+      "expect": {
+        "text": "48",
+        "note": "x"
+      }
+    },
+    {
+      "name": "arbitrate_box: {}",
+      "task": "arbitrate_box",
+      "json": {},
+      "expect": null
+    },
+    {
+      "name": "arbitrate_box: {\"text\":null}",
+      "task": "arbitrate_box",
+      "json": {
+        "text": null
+      },
+      "expect": null
+    },
+    {
+      "name": "arbitrate_box: {\"text\":48}",
+      "task": "arbitrate_box",
+      "json": {
+        "text": 48
+      },
+      "expect": null
+    },
+    {
+      "name": "arbitrate_box: {\"answer\":\"48\"}",
+      "task": "arbitrate_box",
+      "json": {
+        "answer": "48"
+      },
+      "expect": null
+    },
+    {
+      "name": "arbitrate_box: text with an extra key",
+      "task": "arbitrate_box",
+      "json": {
+        "text": "48",
+        "note": "x"
+      },
+      "expect": {
+        "text": "48",
+        "note": "x"
+      }
+    },
+    {
+      "name": "read_boxes_view: {\"answers\":\"x\"}",
+      "task": "read_boxes_view",
+      "json": {
+        "answers": "x"
+      },
+      "expect": null
+    },
+    {
+      "name": "read_boxes_view: {\"answers\":[{\"box\":1,\"text\":8}]}",
+      "task": "read_boxes_view",
+      "json": {
+        "answers": [
+          {
+            "box": 1,
+            "text": 8
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "read_boxes_view: {\"answers\":[{\"box\":1.5,\"text\":\"7\"}]}",
+      "task": "read_boxes_view",
+      "json": {
+        "answers": [
+          {
+            "box": 1.5,
+            "text": "7"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "read_boxes_view: {\"answers\":[null]}",
+      "task": "read_boxes_view",
+      "json": {
+        "answers": [
+          null
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "read_boxes_view: {}",
+      "task": "read_boxes_view",
+      "json": {},
+      "expect": null
+    },
+    {
+      "name": "read_boxes_view: {\"answers\":[]}",
+      "task": "read_boxes_view",
+      "json": {
+        "answers": []
+      },
+      "expect": {
+        "answers": []
+      }
+    },
+    {
+      "name": "read_boxes_view: {\"answers\":[{\"box\":1,\"text\":\"7\"}]}",
+      "task": "read_boxes_view",
+      "json": {
+        "answers": [
+          {
+            "box": 1,
+            "text": "7"
+          }
+        ]
+      },
+      "expect": {
+        "answers": [
+          {
+            "box": 1,
+            "text": "7"
+          }
+        ]
+      }
+    },
+    {
+      "name": "read_boxes_view: well formed, 4 answers",
+      "task": "read_boxes_view",
+      "json": {
+        "answers": [
+          {
+            "box": 1,
+            "text": "12"
+          },
+          {
+            "box": 2,
+            "text": "3/4"
+          },
+          {
+            "box": 3,
+            "text": "B"
+          },
+          {
+            "box": 4,
+            "text": ""
+          }
+        ]
+      },
+      "expect": {
+        "answers": [
+          {
+            "box": 1,
+            "text": "12"
+          },
+          {
+            "box": 2,
+            "text": "3/4"
+          },
+          {
+            "box": 3,
+            "text": "B"
+          },
+          {
+            "box": 4,
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "read_boxes_view: a box that is not an integer",
+      "task": "read_boxes_view",
+      "json": {
+        "answers": [
+          {
+            "box": 1,
+            "text": "7"
+          },
+          {
+            "box": 2.5,
+            "text": "8"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "read_boxes_view: an answer without text",
+      "task": "read_boxes_view",
+      "json": {
+        "answers": [
+          {
+            "box": 1,
+            "text": "7"
+          },
+          {
+            "box": 2
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "generate_ticket: valid",
+      "task": "generate_ticket",
+      "json": {
+        "questions": [
+          {
+            "prompt": "¿1/2 = 2/4?",
+            "type": "fraction",
+            "answer": "2/4",
+            "acceptEquivalentFractions": true
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador.",
+            "hint": "Usá tiras."
+          }
+        ],
+        "errorMap": [
+          {
+            "question": 1,
+            "answer": "3/6",
+            "misconceptionId": "m1"
+          }
+        ]
+      },
+      "expect": {
+        "questions": [
+          {
+            "prompt": "¿1/2 = 2/4?",
+            "type": "fraction",
+            "answer": "2/4",
+            "acceptEquivalentFractions": true
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador.",
+            "hint": "Usá tiras."
+          }
+        ],
+        "errorMap": [
+          {
+            "question": 1,
+            "answer": "3/6",
+            "misconceptionId": "m1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "generate_ticket: odd values and an extra key, any shape-valid ticket",
+      "task": "generate_ticket",
+      "json": {
+        "questions": [
+          {
+            "prompt": "",
+            "type": "nada",
+            "answer": "",
+            "acceptEquivalentFractions": false,
+            "extra": 1
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador.",
+            "hint": "Usá tiras."
+          }
+        ],
+        "errorMap": []
+      },
+      "expect": {
+        "questions": [
+          {
+            "prompt": "",
+            "type": "nada",
+            "answer": "",
+            "acceptEquivalentFractions": false,
+            "extra": 1
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador.",
+            "hint": "Usá tiras."
+          }
+        ],
+        "errorMap": []
+      }
+    },
+    {
+      "name": "generate_ticket: empty object",
+      "task": "generate_ticket",
+      "json": {},
+      "expect": null
+    },
+    {
+      "name": "generate_ticket: questions is a string",
+      "task": "generate_ticket",
+      "json": {
+        "questions": "x",
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador.",
+            "hint": "Usá tiras."
+          }
+        ],
+        "errorMap": [
+          {
+            "question": 1,
+            "answer": "3/6",
+            "misconceptionId": "m1"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "generate_ticket: a null question",
+      "task": "generate_ticket",
+      "json": {
+        "questions": [
+          null
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador.",
+            "hint": "Usá tiras."
+          }
+        ],
+        "errorMap": [
+          {
+            "question": 1,
+            "answer": "3/6",
+            "misconceptionId": "m1"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "generate_ticket: an answer that is a number",
+      "task": "generate_ticket",
+      "json": {
+        "questions": [
+          {
+            "prompt": "a",
+            "type": "integer",
+            "answer": 7,
+            "acceptEquivalentFractions": false
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador.",
+            "hint": "Usá tiras."
+          }
+        ],
+        "errorMap": [
+          {
+            "question": 1,
+            "answer": "3/6",
+            "misconceptionId": "m1"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "generate_ticket: a question without acceptEquivalentFractions",
+      "task": "generate_ticket",
+      "json": {
+        "questions": [
+          {
+            "prompt": "a",
+            "type": "integer",
+            "answer": "7"
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador.",
+            "hint": "Usá tiras."
+          }
+        ],
+        "errorMap": [
+          {
+            "question": 1,
+            "answer": "3/6",
+            "misconceptionId": "m1"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "generate_ticket: a misconception without hint",
+      "task": "generate_ticket",
+      "json": {
+        "questions": [
+          {
+            "prompt": "¿1/2 = 2/4?",
+            "type": "fraction",
+            "answer": "2/4",
+            "acceptEquivalentFractions": true
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "n",
+            "explanation": "e"
+          }
+        ],
+        "errorMap": [
+          {
+            "question": 1,
+            "answer": "3/6",
+            "misconceptionId": "m1"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "generate_ticket: no misconceptions",
+      "task": "generate_ticket",
+      "json": {
+        "questions": [
+          {
+            "prompt": "¿1/2 = 2/4?",
+            "type": "fraction",
+            "answer": "2/4",
+            "acceptEquivalentFractions": true
+          }
+        ],
+        "errorMap": [
+          {
+            "question": 1,
+            "answer": "3/6",
+            "misconceptionId": "m1"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "generate_ticket: an errorMap question that is a string",
+      "task": "generate_ticket",
+      "json": {
+        "questions": [
+          {
+            "prompt": "¿1/2 = 2/4?",
+            "type": "fraction",
+            "answer": "2/4",
+            "acceptEquivalentFractions": true
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador.",
+            "hint": "Usá tiras."
+          }
+        ],
+        "errorMap": [
+          {
+            "question": "1",
+            "answer": "x",
+            "misconceptionId": "m1"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "generate_ticket: an errorMap question that is not an integer",
+      "task": "generate_ticket",
+      "json": {
+        "questions": [
+          {
+            "prompt": "¿1/2 = 2/4?",
+            "type": "fraction",
+            "answer": "2/4",
+            "acceptEquivalentFractions": true
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador.",
+            "hint": "Usá tiras."
+          }
+        ],
+        "errorMap": [
+          {
+            "question": 1.5,
+            "answer": "x",
+            "misconceptionId": "m1"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "generate_ticket: an errorMap entry without misconceptionId",
+      "task": "generate_ticket",
+      "json": {
+        "questions": [
+          {
+            "prompt": "¿1/2 = 2/4?",
+            "type": "fraction",
+            "answer": "2/4",
+            "acceptEquivalentFractions": true
+          }
+        ],
+        "misconceptions": [
+          {
+            "id": "m1",
+            "name": "Suma partes",
+            "explanation": "Suma numerador y denominador.",
+            "hint": "Usá tiras."
+          }
+        ],
+        "errorMap": [
+          {
+            "question": 1,
+            "answer": "x"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "classify_errors: no items",
+      "task": "classify_errors",
+      "json": {
+        "items": []
+      },
+      "expect": {
+        "items": []
+      }
+    },
+    {
+      "name": "classify_errors: a ticket misconception and a new one",
+      "task": "classify_errors",
+      "json": {
+        "items": [
+          {
+            "question": 4,
+            "answer": "12",
+            "misconceptionId": "m2",
+            "newMisconception": null
+          },
+          {
+            "question": 2,
+            "answer": "C",
+            "misconceptionId": null,
+            "newMisconception": {
+              "name": "n",
+              "explanation": "e",
+              "hint": "h"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "items": [
+          {
+            "question": 4,
+            "answer": "12",
+            "misconceptionId": "m2",
+            "newMisconception": null
+          },
+          {
+            "question": 2,
+            "answer": "C",
+            "misconceptionId": null,
+            "newMisconception": {
+              "name": "n",
+              "explanation": "e",
+              "hint": "h"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "classify_errors: an item with an extra key",
+      "task": "classify_errors",
+      "json": {
+        "items": [
+          {
+            "question": 4,
+            "answer": "12",
+            "misconceptionId": "m2",
+            "newMisconception": null,
+            "extra": 1
+          }
+        ]
+      },
+      "expect": {
+        "items": [
+          {
+            "question": 4,
+            "answer": "12",
+            "misconceptionId": "m2",
+            "newMisconception": null,
+            "extra": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "classify_errors: empty object",
+      "task": "classify_errors",
+      "json": {},
+      "expect": null
+    },
+    {
+      "name": "classify_errors: items is a string",
+      "task": "classify_errors",
+      "json": {
+        "items": "x"
+      },
+      "expect": null
+    },
+    {
+      "name": "classify_errors: a null item",
+      "task": "classify_errors",
+      "json": {
+        "items": [
+          null
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "classify_errors: a question that is a string",
+      "task": "classify_errors",
+      "json": {
+        "items": [
+          {
+            "question": "4",
+            "answer": "12",
+            "misconceptionId": "m2",
+            "newMisconception": null
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "classify_errors: a question that is not an integer",
+      "task": "classify_errors",
+      "json": {
+        "items": [
+          {
+            "question": 4.5,
+            "answer": "12",
+            "misconceptionId": "m2",
+            "newMisconception": null
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "classify_errors: an answer that is a number",
+      "task": "classify_errors",
+      "json": {
+        "items": [
+          {
+            "question": 4,
+            "answer": 12,
+            "misconceptionId": "m2",
+            "newMisconception": null
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "classify_errors: a misconceptionId that is a number",
+      "task": "classify_errors",
+      "json": {
+        "items": [
+          {
+            "question": 4,
+            "answer": "12",
+            "misconceptionId": 2,
+            "newMisconception": null
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "classify_errors: an item without misconceptionId",
+      "task": "classify_errors",
+      "json": {
+        "items": [
+          {
+            "question": 4,
+            "answer": "12",
+            "newMisconception": null
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "classify_errors: an item without newMisconception",
+      "task": "classify_errors",
+      "json": {
+        "items": [
+          {
+            "question": 4,
+            "answer": "12",
+            "misconceptionId": "m2"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "classify_errors: a newMisconception without hint",
+      "task": "classify_errors",
+      "json": {
+        "items": [
+          {
+            "question": 2,
+            "answer": "C",
+            "misconceptionId": null,
+            "newMisconception": {
+              "name": "n",
+              "explanation": "e"
+            }
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "classify_errors: a newMisconception that is a string",
+      "task": "classify_errors",
+      "json": {
+        "items": [
+          {
+            "question": 2,
+            "answer": "C",
+            "misconceptionId": null,
+            "newMisconception": "n"
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "plan_reteach: a group, no next ticket",
+      "task": "plan_reteach",
+      "json": {
+        "groups": [
+          {
+            "key": "m:m1",
+            "activity": "Tiras de papel.",
+            "exercises": [
+              "1/2 + 1/4",
+              "1/3 + 1/6"
+            ]
+          }
+        ],
+        "nextTicket": null
+      },
+      "expect": {
+        "groups": [
+          {
+            "key": "m:m1",
+            "activity": "Tiras de papel.",
+            "exercises": [
+              "1/2 + 1/4",
+              "1/3 + 1/6"
+            ]
+          }
+        ],
+        "nextTicket": null
+      }
+    },
+    {
+      "name": "plan_reteach: a group and the next ticket",
+      "task": "plan_reteach",
+      "json": {
+        "groups": [
+          {
+            "key": "m:m1",
+            "activity": "Tiras de papel.",
+            "exercises": [
+              "1/2 + 1/4",
+              "1/3 + 1/6"
+            ]
+          }
+        ],
+        "nextTicket": {
+          "questions": [
+            {
+              "prompt": "¿1/2 = 2/4?",
+              "type": "fraction",
+              "answer": "2/4",
+              "acceptEquivalentFractions": true
+            }
+          ],
+          "misconceptions": [
+            {
+              "id": "m1",
+              "name": "Suma partes",
+              "explanation": "e",
+              "hint": "h"
+            }
+          ],
+          "errorMap": [
+            {
+              "question": 1,
+              "answer": "3/6",
+              "misconceptionId": "m1"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "groups": [
+          {
+            "key": "m:m1",
+            "activity": "Tiras de papel.",
+            "exercises": [
+              "1/2 + 1/4",
+              "1/3 + 1/6"
+            ]
+          }
+        ],
+        "nextTicket": {
+          "questions": [
+            {
+              "prompt": "¿1/2 = 2/4?",
+              "type": "fraction",
+              "answer": "2/4",
+              "acceptEquivalentFractions": true
+            }
+          ],
+          "misconceptions": [
+            {
+              "id": "m1",
+              "name": "Suma partes",
+              "explanation": "e",
+              "hint": "h"
+            }
+          ],
+          "errorMap": [
+            {
+              "question": 1,
+              "answer": "3/6",
+              "misconceptionId": "m1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan_reteach: no groups and an extra key",
+      "task": "plan_reteach",
+      "json": {
+        "groups": [],
+        "nextTicket": null,
+        "extra": 1
+      },
+      "expect": {
+        "groups": [],
+        "nextTicket": null,
+        "extra": 1
+      }
+    },
+    {
+      "name": "plan_reteach: empty object",
+      "task": "plan_reteach",
+      "json": {},
+      "expect": null
+    },
+    {
+      "name": "plan_reteach: no nextTicket",
+      "task": "plan_reteach",
+      "json": {
+        "groups": [
+          {
+            "key": "m:m1",
+            "activity": "Tiras de papel.",
+            "exercises": [
+              "1/2 + 1/4",
+              "1/3 + 1/6"
+            ]
+          }
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "plan_reteach: groups is a string",
+      "task": "plan_reteach",
+      "json": {
+        "groups": "x",
+        "nextTicket": null
+      },
+      "expect": null
+    },
+    {
+      "name": "plan_reteach: one exercise",
+      "task": "plan_reteach",
+      "json": {
+        "groups": [
+          {
+            "key": "m:m1",
+            "activity": "Tiras de papel.",
+            "exercises": [
+              "solo uno"
+            ]
+          }
+        ],
+        "nextTicket": null
+      },
+      "expect": null
+    },
+    {
+      "name": "plan_reteach: three exercises",
+      "task": "plan_reteach",
+      "json": {
+        "groups": [
+          {
+            "key": "m:m1",
+            "activity": "Tiras de papel.",
+            "exercises": [
+              "a",
+              "b",
+              "c"
+            ]
+          }
+        ],
+        "nextTicket": null
+      },
+      "expect": null
+    },
+    {
+      "name": "plan_reteach: an exercise that is a number",
+      "task": "plan_reteach",
+      "json": {
+        "groups": [
+          {
+            "key": "m:m1",
+            "activity": "Tiras de papel.",
+            "exercises": [
+              "a",
+              2
+            ]
+          }
+        ],
+        "nextTicket": null
+      },
+      "expect": null
+    },
+    {
+      "name": "plan_reteach: an activity that is a number",
+      "task": "plan_reteach",
+      "json": {
+        "groups": [
+          {
+            "key": "m:m1",
+            "activity": 7,
+            "exercises": [
+              "1/2 + 1/4",
+              "1/3 + 1/6"
+            ]
+          }
+        ],
+        "nextTicket": null
+      },
+      "expect": null
+    },
+    {
+      "name": "plan_reteach: a group without key",
+      "task": "plan_reteach",
+      "json": {
+        "groups": [
+          {
+            "activity": "Tiras de papel.",
+            "exercises": [
+              "1/2 + 1/4",
+              "1/3 + 1/6"
+            ]
+          }
+        ],
+        "nextTicket": null
+      },
+      "expect": null
+    },
+    {
+      "name": "plan_reteach: a next ticket with the wrong shape",
+      "task": "plan_reteach",
+      "json": {
+        "groups": [
+          {
+            "key": "m:m1",
+            "activity": "Tiras de papel.",
+            "exercises": [
+              "1/2 + 1/4",
+              "1/3 + 1/6"
+            ]
+          }
+        ],
+        "nextTicket": {
+          "questions": []
+        }
+      },
+      "expect": null
+    },
+    {
+      "name": "plan_reteach: a next ticket that is a string",
+      "task": "plan_reteach",
+      "json": {
+        "groups": [
+          {
+            "key": "m:m1",
+            "activity": "Tiras de papel.",
+            "exercises": [
+              "1/2 + 1/4",
+              "1/3 + 1/6"
+            ]
+          }
+        ],
+        "nextTicket": "ticket"
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: \"Noté que sigues practicando con [repeated misconception, if any, otherwise remove this sentence].\"",
+      "task": "student_note",
+      "json": {
+        "text": "Noté que sigues practicando con [repeated misconception, if any, otherwise remove this sentence]."
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: \"Hemos notado que sigue trabajando muy bien en [mention a repeated misconception here].\"",
+      "task": "student_note",
+      "json": {
+        "text": "Hemos notado que sigue trabajando muy bien en [mention a repeated misconception here]."
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: \"{name} avanzó con las fracciones.\"",
+      "task": "student_note",
+      "json": {
+        "text": "{name} avanzó con las fracciones."
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: \"Ava avanzó con {tema}.\"",
+      "task": "student_note",
+      "json": {
+        "text": "Ava avanzó con {tema}."
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: \"Hola\"",
+      "task": "student_note",
+      "json": {
+        "text": "Hola"
+      },
+      "expect": {
+        "text": "Hola"
+      }
+    },
+    {
+      "name": "student_note: \"Ava [student] answered 3 of 5 questions.\\n\\nSincerely, [Teacher's Name]\"",
+      "task": "student_note",
+      "json": {
+        "text": "Ava [student] answered 3 of 5 questions.\n\nSincerely, [Teacher's Name]"
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: \"Ava did well. [Insert next steps here]\\nSincerely,\"",
+      "task": "student_note",
+      "json": {
+        "text": "Ava did well. [Insert next steps here]\nSincerely,"
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: \"[Teacher's Name] says Ava did well.\"",
+      "task": "student_note",
+      "json": {
+        "text": "[Teacher's Name] says Ava did well."
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: \"Dear [Parent's Name], Ava did well.\"",
+      "task": "student_note",
+      "json": {
+        "text": "Dear [Parent's Name], Ava did well."
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: \"Sincerely, [Teacher's Name]\"",
+      "task": "student_note",
+      "json": {
+        "text": "Sincerely, [Teacher's Name]"
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: \"[Teacher's Name]\"",
+      "task": "student_note",
+      "json": {
+        "text": "[Teacher's Name]"
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: \"Les mandamos saludos.\"",
+      "task": "student_note",
+      "json": {
+        "text": "Les mandamos saludos."
+      },
+      "expect": {
+        "text": "Les mandamos saludos."
+      }
+    },
+    {
+      "name": "student_note: \"Ava respondió bien 3 de 5 preguntas. ¡Sigue así!\\nSaludos a la familia.\"",
+      "task": "student_note",
+      "json": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!\nSaludos a la familia."
+      },
+      "expect": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!\nSaludos a la familia."
+      }
+    },
+    {
+      "name": "student_note: \"Ava answered 3 of 5 questions correctly. Keep it up!\\nThank you for your support!\"",
+      "task": "student_note",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\nThank you for your support!"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\nThank you for your support!"
+      }
+    },
+    {
+      "name": "student_note: \"Ava answered 3 of 5 questions correctly. Keep it up!\\nBest wishes for the next ticket!\"",
+      "task": "student_note",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\nBest wishes for the next ticket!"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\nBest wishes for the next ticket!"
+      }
+    },
+    {
+      "name": "student_note: text that is a number",
+      "task": "student_note",
+      "json": {
+        "text": 3
+      },
+      "expect": null
+    },
+    {
+      "name": "student_note: sign-off and placeholder after a blank line",
+      "task": "student_note",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n\nSincerely, [Teacher's Name]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "class_message: sign-off and placeholder after a blank line",
+      "task": "class_message",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n\nSincerely, [Teacher's Name]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "student_note: sign-off line, then a placeholder line",
+      "task": "student_note",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n\nSincerely,\n[Teacher's Name]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "class_message: sign-off line, then a placeholder line",
+      "task": "class_message",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n\nSincerely,\n[Teacher's Name]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "student_note: a placeholder line",
+      "task": "student_note",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n[Teacher's Name]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "class_message: a placeholder line",
+      "task": "class_message",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n[Teacher's Name]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "student_note: a placeholder line and a final newline",
+      "task": "student_note",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n\n[Teacher's Name]\n"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "class_message: a placeholder line and a final newline",
+      "task": "class_message",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n\n[Teacher's Name]\n"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "student_note: sign-off after the last sentence",
+      "task": "student_note",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up! Sincerely, [Teacher's Name]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "class_message: sign-off after the last sentence",
+      "task": "class_message",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up! Sincerely, [Teacher's Name]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "student_note: sign-off, then two placeholder lines",
+      "task": "student_note",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n\nBest regards,\n[Your Name]\n[School Name]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "class_message: sign-off, then two placeholder lines",
+      "task": "class_message",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n\nBest regards,\n[Your Name]\n[School Name]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "student_note: bare closing, then a name line",
+      "task": "student_note",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n\nBest,\nMs. Lopez"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "class_message: bare closing, then a name line",
+      "task": "class_message",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\n\nBest,\nMs. Lopez"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "student_note: bare closing",
+      "task": "student_note",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\nWarmly,"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "class_message: bare closing",
+      "task": "class_message",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\nWarmly,"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "student_note: closing and placeholder without a comma",
+      "task": "student_note",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\nRegards [Teacher]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "class_message: closing and placeholder without a comma",
+      "task": "class_message",
+      "json": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!\nRegards [Teacher]"
+      },
+      "expect": {
+        "text": "Ava answered 3 of 5 questions correctly. Keep it up!"
+      }
+    },
+    {
+      "name": "student_note: es: closing, then a placeholder line",
+      "task": "student_note",
+      "json": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!\n\nAtentamente,\n[Nombre del docente]"
+      },
+      "expect": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!"
+      }
+    },
+    {
+      "name": "class_message: es: closing, then a placeholder line",
+      "task": "class_message",
+      "json": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!\n\nAtentamente,\n[Nombre del docente]"
+      },
+      "expect": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!"
+      }
+    },
+    {
+      "name": "student_note: es: bare closing, then a name line",
+      "task": "student_note",
+      "json": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!\n\nSaludos,\nSra. López"
+      },
+      "expect": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!"
+      }
+    },
+    {
+      "name": "class_message: es: bare closing, then a name line",
+      "task": "class_message",
+      "json": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!\n\nSaludos,\nSra. López"
+      },
+      "expect": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!"
+      }
+    },
+    {
+      "name": "student_note: es: closing and placeholder",
+      "task": "student_note",
+      "json": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!\nCariños, [Nombre]"
+      },
+      "expect": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!"
+      }
+    },
+    {
+      "name": "class_message: es: closing and placeholder",
+      "task": "class_message",
+      "json": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!\nCariños, [Nombre]"
+      },
+      "expect": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!"
+      }
+    },
+    {
+      "name": "student_note: es: bare closing with a period",
+      "task": "student_note",
+      "json": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!\n\nSaludos cordiales."
+      },
+      "expect": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!"
+      }
+    },
+    {
+      "name": "class_message: es: bare closing with a period",
+      "task": "class_message",
+      "json": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!\n\nSaludos cordiales."
+      },
+      "expect": {
+        "text": "Ava respondió bien 3 de 5 preguntas. ¡Sigue así!"
+      }
+    },
+    {
+      "name": "note_template: \"{name} avanzó.\"",
+      "task": "note_template",
+      "json": {
+        "text": "{name} avanzó."
+      },
+      "expect": {
+        "text": "{name} avanzó."
+      }
+    },
+    {
+      "name": "note_template: \"{name} did great!\\n\\nSincerely,\\n[Teacher's Name]\"",
+      "task": "note_template",
+      "json": {
+        "text": "{name} did great!\n\nSincerely,\n[Teacher's Name]"
+      },
+      "expect": {
+        "text": "{name} did great!"
+      }
+    },
+    {
+      "name": "note_template: \"{name} avanzó, y su grupo es {grupo}.\"",
+      "task": "note_template",
+      "json": {
+        "text": "{name} avanzó, y su grupo es {grupo}."
+      },
+      "expect": null
+    },
+    {
+      "name": "note_template: \"Hola {name}: [completar con el error].\"",
+      "task": "note_template",
+      "json": {
+        "text": "Hola {name}: [completar con el error]."
+      },
+      "expect": null
+    },
+    {
+      "name": "note_template: \"{name} avanzó. Felicitaciones, {name}.\"",
+      "task": "note_template",
+      "json": {
+        "text": "{name} avanzó. Felicitaciones, {name}."
+      },
+      "expect": {
+        "text": "{name} avanzó. Felicitaciones, {name}."
+      }
+    },
+    {
+      "name": "note_template: empty object",
+      "task": "note_template",
+      "json": {},
+      "expect": null
+    },
+    {
+      "name": "class_message: \"Queridas familias: [fecha de la próxima clase].\"",
+      "task": "class_message",
+      "json": {
+        "text": "Queridas familias: [fecha de la próxima clase]."
+      },
+      "expect": null
+    },
+    {
+      "name": "class_message: \"Queridas familias de {curso}:\"",
+      "task": "class_message",
+      "json": {
+        "text": "Queridas familias de {curso}:"
+      },
+      "expect": null
+    },
+    {
+      "name": "class_message: \"Familias:\"",
+      "task": "class_message",
+      "json": {
+        "text": "Familias:"
+      },
+      "expect": {
+        "text": "Familias:"
+      }
+    },
+    {
+      "name": "class_message: text that is null",
+      "task": "class_message",
+      "json": {
+        "text": null
+      },
+      "expect": null
+    }
+  ],
+  "routes": [
+    {
+      "name": "read_box by on_device",
+      "task": "read_box",
+      "route": "on_device",
+      "allowed": true
+    },
+    {
+      "name": "read_box by cloud",
+      "task": "read_box",
+      "route": "cloud",
+      "allowed": true
+    },
+    {
+      "name": "read_box by prefer_on_device",
+      "task": "read_box",
+      "route": "prefer_on_device",
+      "allowed": false
+    },
+    {
+      "name": "read_boxes_view by on_device",
+      "task": "read_boxes_view",
+      "route": "on_device",
+      "allowed": true
+    },
+    {
+      "name": "read_boxes_view by cloud",
+      "task": "read_boxes_view",
+      "route": "cloud",
+      "allowed": true
+    },
+    {
+      "name": "read_boxes_view by prefer_on_device",
+      "task": "read_boxes_view",
+      "route": "prefer_on_device",
+      "allowed": false
+    },
+    {
+      "name": "arbitrate_box by on_device",
+      "task": "arbitrate_box",
+      "route": "on_device",
+      "allowed": false
+    },
+    {
+      "name": "arbitrate_box by cloud",
+      "task": "arbitrate_box",
+      "route": "cloud",
+      "allowed": true
+    },
+    {
+      "name": "arbitrate_box by prefer_on_device",
+      "task": "arbitrate_box",
+      "route": "prefer_on_device",
+      "allowed": false
+    },
+    {
+      "name": "generate_ticket by on_device",
+      "task": "generate_ticket",
+      "route": "on_device",
+      "allowed": false
+    },
+    {
+      "name": "generate_ticket by cloud",
+      "task": "generate_ticket",
+      "route": "cloud",
+      "allowed": true
+    },
+    {
+      "name": "generate_ticket by prefer_on_device",
+      "task": "generate_ticket",
+      "route": "prefer_on_device",
+      "allowed": false
+    },
+    {
+      "name": "classify_errors by on_device",
+      "task": "classify_errors",
+      "route": "on_device",
+      "allowed": false
+    },
+    {
+      "name": "classify_errors by cloud",
+      "task": "classify_errors",
+      "route": "cloud",
+      "allowed": true
+    },
+    {
+      "name": "classify_errors by prefer_on_device",
+      "task": "classify_errors",
+      "route": "prefer_on_device",
+      "allowed": false
+    },
+    {
+      "name": "plan_reteach by on_device",
+      "task": "plan_reteach",
+      "route": "on_device",
+      "allowed": false
+    },
+    {
+      "name": "plan_reteach by cloud",
+      "task": "plan_reteach",
+      "route": "cloud",
+      "allowed": true
+    },
+    {
+      "name": "plan_reteach by prefer_on_device",
+      "task": "plan_reteach",
+      "route": "prefer_on_device",
+      "allowed": false
+    },
+    {
+      "name": "student_note by on_device",
+      "task": "student_note",
+      "route": "on_device",
+      "allowed": true
+    },
+    {
+      "name": "student_note by cloud",
+      "task": "student_note",
+      "route": "cloud",
+      "allowed": false
+    },
+    {
+      "name": "student_note by prefer_on_device",
+      "task": "student_note",
+      "route": "prefer_on_device",
+      "allowed": false
+    },
+    {
+      "name": "note_template by on_device",
+      "task": "note_template",
+      "route": "on_device",
+      "allowed": false
+    },
+    {
+      "name": "note_template by cloud",
+      "task": "note_template",
+      "route": "cloud",
+      "allowed": true
+    },
+    {
+      "name": "note_template by prefer_on_device",
+      "task": "note_template",
+      "route": "prefer_on_device",
+      "allowed": false
+    },
+    {
+      "name": "class_message by on_device",
+      "task": "class_message",
+      "route": "on_device",
+      "allowed": false
+    },
+    {
+      "name": "class_message by cloud",
+      "task": "class_message",
+      "route": "cloud",
+      "allowed": false
+    },
+    {
+      "name": "class_message by prefer_on_device",
+      "task": "class_message",
+      "route": "prefer_on_device",
+      "allowed": true
+    }
+  ]
+}

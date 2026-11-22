@@ -1,0 +1,721 @@
+{
+  "parseReading": [
+    {
+      "name": "cloud reading with extra fields",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000,
+        "box": 2,
+        "extra": "x"
+      },
+      "expect": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      }
+    },
+    {
+      "name": "nano reading",
+      "input": {
+        "readerId": "nano:per_box",
+        "kind": "per_box",
+        "source": "ON_DEVICE",
+        "model": "gemini-nano",
+        "raw": "7",
+        "at": 3
+      },
+      "expect": {
+        "readerId": "nano:per_box",
+        "kind": "per_box",
+        "source": "ON_DEVICE",
+        "model": "gemini-nano",
+        "raw": "7",
+        "at": 3
+      }
+    },
+    {
+      "name": "teacher reading, illegible",
+      "input": {
+        "readerId": "teacher",
+        "kind": "teacher",
+        "source": "TEACHER",
+        "model": "teacher",
+        "raw": "",
+        "mark": "illegible",
+        "at": 5
+      },
+      "expect": {
+        "readerId": "teacher",
+        "kind": "teacher",
+        "source": "TEACHER",
+        "model": "teacher",
+        "raw": "",
+        "mark": "illegible",
+        "at": 5
+      }
+    },
+    {
+      "name": "nano reading, recorded",
+      "input": {
+        "readerId": "nano:per_box",
+        "kind": "per_box",
+        "source": "RECORDED",
+        "model": "gemini-nano",
+        "raw": "7",
+        "at": 3
+      },
+      "expect": {
+        "readerId": "nano:per_box",
+        "kind": "per_box",
+        "source": "RECORDED",
+        "model": "gemini-nano",
+        "raw": "7",
+        "at": 3
+      }
+    },
+    {
+      "name": "nano:boxes_view",
+      "input": {
+        "readerId": "nano:boxes_view",
+        "kind": "boxes_view",
+        "source": "ON_DEVICE",
+        "model": "gemini-nano",
+        "raw": "7",
+        "at": 3
+      },
+      "expect": {
+        "readerId": "nano:boxes_view",
+        "kind": "boxes_view",
+        "source": "ON_DEVICE",
+        "model": "gemini-nano",
+        "raw": "7",
+        "at": 3
+      }
+    },
+    {
+      "name": "cloud:boxes_view_reversed, recorded",
+      "input": {
+        "readerId": "cloud:boxes_view_reversed",
+        "kind": "boxes_view",
+        "source": "RECORDED",
+        "model": "gemini-3.1-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": {
+        "readerId": "cloud:boxes_view_reversed",
+        "kind": "boxes_view",
+        "source": "RECORDED",
+        "model": "gemini-3.1-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      }
+    },
+    {
+      "name": "cloud:arbiter",
+      "input": {
+        "readerId": "cloud:arbiter",
+        "kind": "arbiter",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": {
+        "readerId": "cloud:arbiter",
+        "kind": "arbiter",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      }
+    },
+    {
+      "name": "at is a string",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": "1763650000000"
+      },
+      "expect": null
+    },
+    {
+      "name": "at missing",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812
+      },
+      "expect": null
+    },
+    {
+      "name": "unknown role with a model in it",
+      "input": {
+        "readerId": "cloud:gemini-3.8-flash:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "unknown role nano",
+      "input": {
+        "readerId": "nano",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "unknown role Teacher",
+      "input": {
+        "readerId": "Teacher",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "readerId missing",
+      "input": {
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "nano:per_box with kind boxes_view",
+      "input": {
+        "readerId": "nano:per_box",
+        "kind": "boxes_view",
+        "source": "ON_DEVICE",
+        "model": "gemini-nano",
+        "raw": "7",
+        "at": 3
+      },
+      "expect": null
+    },
+    {
+      "name": "cloud:arbiter with kind boxes_view",
+      "input": {
+        "readerId": "cloud:arbiter",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "teacher with kind arbiter",
+      "input": {
+        "readerId": "teacher",
+        "kind": "arbiter",
+        "source": "TEACHER",
+        "model": "teacher",
+        "raw": "",
+        "mark": "illegible",
+        "at": 5
+      },
+      "expect": null
+    },
+    {
+      "name": "cloud role with source ON_DEVICE",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "ON_DEVICE",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "nano role with source IN_CLOUD",
+      "input": {
+        "readerId": "nano:per_box",
+        "kind": "per_box",
+        "source": "IN_CLOUD",
+        "model": "gemini-nano",
+        "raw": "7",
+        "at": 3
+      },
+      "expect": null
+    },
+    {
+      "name": "teacher with source RECORDED",
+      "input": {
+        "readerId": "teacher",
+        "kind": "teacher",
+        "source": "RECORDED",
+        "model": "teacher",
+        "raw": "",
+        "mark": "illegible",
+        "at": 5
+      },
+      "expect": null
+    },
+    {
+      "name": "cloud role with source TEACHER",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "TEACHER",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "empty model",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "blank model",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "  ",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "model missing",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "negative ms",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": -1,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "mark blank",
+      "input": {
+        "readerId": "teacher",
+        "kind": "teacher",
+        "source": "TEACHER",
+        "model": "teacher",
+        "raw": "",
+        "mark": "blank",
+        "at": 5
+      },
+      "expect": null
+    },
+    {
+      "name": "mark null",
+      "input": {
+        "readerId": "teacher",
+        "kind": "teacher",
+        "source": "TEACHER",
+        "model": "teacher",
+        "raw": "",
+        "mark": null,
+        "at": 5
+      },
+      "expect": null
+    },
+    {
+      "name": "cloud model with a trailing space",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite ",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "cloud model with a leading space",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": " gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "cloud model with a capital letter",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "Gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "cloud model starting with a hyphen",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "-gemini",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "cloud model with a slash",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "models/gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "cloud model gemini-3.5-flash-lite",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      }
+    },
+    {
+      "name": "cloud model with an underscore and a dot",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini_x.1",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini_x.1",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      }
+    },
+    {
+      "name": "cloud role with gemini-nano",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-nano",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "cloud role with teacher",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "teacher",
+        "raw": "48",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "nano role with a cloud model",
+      "input": {
+        "readerId": "nano:per_box",
+        "kind": "per_box",
+        "source": "ON_DEVICE",
+        "model": "gemini-3.5-flash-lite",
+        "raw": "7",
+        "at": 3
+      },
+      "expect": null
+    },
+    {
+      "name": "teacher with gemini-nano",
+      "input": {
+        "readerId": "teacher",
+        "kind": "teacher",
+        "source": "TEACHER",
+        "model": "gemini-nano",
+        "raw": "",
+        "mark": "illegible",
+        "at": 5
+      },
+      "expect": null
+    },
+    {
+      "name": "null",
+      "input": null,
+      "expect": null
+    },
+    {
+      "name": "a string",
+      "input": "x",
+      "expect": null
+    },
+    {
+      "name": "a number",
+      "input": 48,
+      "expect": null
+    },
+    {
+      "name": "an empty array",
+      "input": [],
+      "expect": null
+    },
+    {
+      "name": "an array with a reading",
+      "input": [
+        {
+          "readerId": "cloud:boxes_view",
+          "kind": "boxes_view",
+          "source": "IN_CLOUD",
+          "model": "gemini-3.5-flash-lite",
+          "raw": "48",
+          "ms": 812,
+          "at": 1763650000000
+        }
+      ],
+      "expect": null
+    },
+    {
+      "name": "raw is a number",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "raw": 48,
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    },
+    {
+      "name": "raw missing",
+      "input": {
+        "readerId": "cloud:boxes_view",
+        "kind": "boxes_view",
+        "source": "IN_CLOUD",
+        "model": "gemini-3.5-flash-lite",
+        "ms": 812,
+        "at": 1763650000000
+      },
+      "expect": null
+    }
+  ],
+  "matchesKey": [
+    {
+      "name": "equivalent fraction, not accepted",
+      "type": "fraction",
+      "value": "2/4",
+      "key": "1/2",
+      "acceptEquivalentFractions": false,
+      "expect": false
+    },
+    {
+      "name": "equivalent fraction, accepted",
+      "type": "fraction",
+      "value": "2/4",
+      "key": "1/2",
+      "acceptEquivalentFractions": true,
+      "expect": true
+    },
+    {
+      "name": "mixed number and improper fraction, accepted",
+      "type": "fraction",
+      "value": "1 1/2",
+      "key": "3/2",
+      "acceptEquivalentFractions": true,
+      "expect": true
+    },
+    {
+      "name": "whole number and fraction, accepted",
+      "type": "fraction",
+      "value": "2",
+      "key": "4/2",
+      "acceptEquivalentFractions": true,
+      "expect": true
+    },
+    {
+      "name": "same integer",
+      "type": "integer",
+      "value": "7",
+      "key": "7",
+      "acceptEquivalentFractions": false,
+      "expect": true
+    },
+    {
+      "name": "different words",
+      "type": "word",
+      "value": "gato",
+      "key": "pato",
+      "acceptEquivalentFractions": false,
+      "expect": false
+    },
+    {
+      "name": "same fraction, not accepting equivalents",
+      "type": "fraction",
+      "value": "3/4",
+      "key": "3/4",
+      "acceptEquivalentFractions": false,
+      "expect": true
+    },
+    {
+      "name": "equivalent fractions 3/4 and 6/8, accepted",
+      "type": "fraction",
+      "value": "6/8",
+      "key": "3/4",
+      "acceptEquivalentFractions": true,
+      "expect": true
+    },
+    {
+      "name": "different fractions, accepted equivalents",
+      "type": "fraction",
+      "value": "3/5",
+      "key": "3/4",
+      "acceptEquivalentFractions": true,
+      "expect": false
+    },
+    {
+      "name": "two mixed numbers, accepted",
+      "type": "fraction",
+      "value": "1 2/4",
+      "key": "1 1/2",
+      "acceptEquivalentFractions": true,
+      "expect": true
+    },
+    {
+      "name": "two zeros, accepted",
+      "type": "fraction",
+      "value": "0/5",
+      "key": "0/3",
+      "acceptEquivalentFractions": true,
+      "expect": true
+    },
+    {
+      "name": "a value that is not a fraction, accepted equivalents",
+      "type": "fraction",
+      "value": "x",
+      "key": "1/2",
+      "acceptEquivalentFractions": true,
+      "expect": false
+    },
+    {
+      "name": "different integers with the flag set",
+      "type": "integer",
+      "value": "7",
+      "key": "8",
+      "acceptEquivalentFractions": true,
+      "expect": false
+    },
+    {
+      "name": "same decimal",
+      "type": "decimal",
+      "value": "0.5",
+      "key": "0.5",
+      "acceptEquivalentFractions": false,
+      "expect": true
+    }
+  ]
+}

@@ -9,6 +9,7 @@
     "test": "npm test --workspaces --if-present && node --test \"scripts/*.test.mjs\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "deploy": "node scripts/deploy.mjs",
-    "vectors:sync": "node scripts/sync-vectors.mjs"
+    "vectors:sync": "node scripts/sync-vectors.mjs",
+    "vectors:update": "node scripts/update-vectors.mjs"
   }
 }
