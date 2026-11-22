@@ -46,7 +46,7 @@ export interface EngineDeps {
   client: ModelClient;
   clock: { now(): number; sleep(ms: number): Promise<void> };
   config(): TizaConfig;
-  routing(): Omit<RoutingInput, 'forceCloud'>; // `online`, la conexión de la sesión: tiene que pasar a false con onUnreachable
+  routing(): Omit<RoutingInput, 'forceCloud'>; // `online`, la conexión de la sesión: pasa a false si confirmUnreachable da true
   forceCloud(slipId: string): boolean;
   deviceId: string;
   isDemo: boolean;
@@ -54,7 +54,11 @@ export interface EngineDeps {
   onProgress(p: EngineProgress): void;
   onLocalFailure(): void;
   onLocalSuccess(): void; // una llamada local que agregó lecturas: la sesión reinicia su cuenta de fallas seguidas
-  onUnreachable(): void; // una llamada de nube (o la cuenta de la demo) no llegó al servidor por la red
+  /**
+   * Una llamada de nube (o la cuenta de la demo) falló con lo que parece un error de red: la sesión sondea el origen.
+   * true si no llega (la sesión queda sin conexión); false si llega, y entonces la falla es una más.
+   */
+  confirmUnreachable(): Promise<boolean>;
   onReached(): void; // una llamada de nube respondió: hay conexión
 }
 
@@ -264,7 +268,7 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
   }
 
   /** Avisa a la sesión cómo salió una llamada; una falla de quien escucha no corta la tira. */
-  function notify(hook: 'onLocalFailure' | 'onLocalSuccess' | 'onUnreachable' | 'onReached'): void {
+  function notify(hook: 'onLocalFailure' | 'onLocalSuccess' | 'onReached'): void {
     try {
       deps[hook]();
     } catch (error) {
@@ -281,6 +285,16 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
   function claimWithin(id: string, captureId: string): Promise<Awaited<ReturnType<ReadingStore['claim']>>> {
     const deadline = clock.sleep(CLAIM_TIMEOUT_MS).then(() => 'offline' as const);
     return Promise.race([store.claim(id, captureId, clock.now()), deadline]);
+  }
+
+  /** Si la sesión confirma que no llega al origen (ver EngineDeps.confirmUnreachable); una falla de quien sondea es false. */
+  async function cut(): Promise<boolean> {
+    try {
+      return await deps.confirmUnreachable();
+    } catch (error) {
+      console.error('motor de lectura: falló confirmUnreachable', error);
+      return false;
+    }
   }
 
   /** Renueva el reclamo cada RENEW_MS hasta `stop()`. */
@@ -360,8 +374,8 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
    * (no se anota, no gasta reintentos ni cuenta como fallida en el panel de transparencia):
    * - `limit`: la demo llegó a su tope, ahora o antes; la nube queda en pausa hasta el día local siguiente, sin volver
    *   a contar. Una tira de ejemplo recibe la lectura grabada.
-   * - `stop`: la cuenta falló. Por la red (Firestore `unavailable`), la sesión queda sin conexión; por otra cosa, la
-   *   nube queda en pausa UNCOUNTED_PAUSE_MS.
+   * - `stop`: la cuenta falló. Por la red (Firestore `unavailable` y la sonda que no llega al origen), la sesión queda
+   *   sin conexión; por otra cosa, la nube queda en pausa UNCOUNTED_PAUSE_MS.
    */
   async function admit(): Promise<'go' | 'limit' | 'stop'> {
     if (cloudPause(clock.now())?.why === 'limit') return 'limit';
@@ -370,9 +384,8 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       pause = { why: 'limit', until: nextLocalDay(clock.now()) };
       return 'limit';
     } catch (error) {
-      if (isNetworkError(error)) {
-        notify('onUnreachable');
-      } else {
+      // Un corte confirmado ya dejó la sesión sin conexión; cualquier otra falla de la cuenta pausa la nube.
+      if (!(isNetworkError(error) && (await cut()))) {
         console.warn('motor de lectura: no se pudo contar una llamada de la demo; la nube espera un minuto', error);
         pause = { why: 'uncounted', until: clock.now() + UNCOUNTED_PAUSE_MS };
       }
@@ -458,10 +471,13 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
         continue;
       }
       if (cloud && outcome.network) {
-        // No llegó al servidor: no es un intento, no gasta reintentos ni cuenta como una llamada fallida. La sesión
-        // queda sin conexión (routing().online pasa a false), así que el motor deja de planear la nube hasta que vuelva.
-        notify('onUnreachable');
-        break;
+        // Parece de la red: si la sonda tampoco llega al origen, no llegó al servidor. No es un intento, no gasta
+        // reintentos ni cuenta como una llamada fallida, y la sesión queda sin conexión (routing().online pasa a false):
+        // el motor deja de planear la nube hasta que vuelva. Si la sonda llega, es una falla más (un endpoint bloqueado,
+        // CORS, un chunk que falta) y se anota: así llega a agotarse.
+        const offline = await cut();
+        if (abandoned()) return;
+        if (offline) break;
       }
       note(key, { ok: false, failure: outcome.failure }, call.model);
       if (!cloud) {

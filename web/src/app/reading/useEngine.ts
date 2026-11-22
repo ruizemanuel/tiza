@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RoutingInput } from '@tiza/shared';
 import { lazyAppClient } from '../../ai/appClient';
-import { isOnline, markReachable, markUnreachable } from '../../data/connectivity';
+import { confirmUnreachable, isOnline, markReachable } from '../../data/connectivity';
 import { localReaderActiveWithin24h, startHeartbeat } from '../../data/device';
 import { subscribeDevices } from '../../data/repo';
 import type { Entry } from '../../data/repo';
@@ -31,8 +31,9 @@ import type { LocalCapability } from './capability';
  *   lo último escrito: una ficha vieja con `canReadLocal: true` no lo deja esperándose a sí mismo (reglas 5 y 6).
  * - El motor vuelve a mirar la cola (`poke`) al volver la conexión, con cada captura nueva de la cola y con cada
  *   cambio de lo que decide la receta (preferencia, Remote Config, capacidad, equipos, conexión).
- * - La conexión es la de la app (connectivity.ts): una llamada de nube que falla por la red la apaga (`onUnreachable`)
- *   y una que responde la enciende (`onReached`). El motor la lee en cada vuelta, la de ese momento.
+ * - La conexión es la de la app (connectivity.ts): una llamada de nube que falla por la red la apaga si la sonda
+ *   tampoco llega al origen (`confirmUnreachable`), y una que responde la enciende (`onReached`). El motor la lee en
+ *   cada vuelta, la de ese momento.
  * - Tres fallas locales seguidas borran la marca y dejan la capacidad `unavailable`; el enrutador decide de nuevo. Cuentan
  *   las del motor y las que avisan otras tareas locales (`reportLocalFailure`: las notas, el mensaje del curso).
  * - "Leer ahora en la nube" marca un ticket, en memoria, mientras dure la sesión. La página de lectura, además, vuelve a
@@ -221,7 +222,7 @@ export function useEngine(): ReadingSession {
         client: lazyAppClient,
         clock: CLOCK,
         config: () => latest.current.config,
-        // La conexión, la de este momento: tras onUnreachable el motor deja de planear la nube sin esperar otra vuelta.
+        // La conexión, la de este momento: tras un corte confirmado el motor deja de planear la nube sin esperar otra vuelta.
         routing: () => routingOf({ ...latest.current, online: isOnline() }, capRef.current, Date.now()),
         forceCloud: (slipId) => forcedRef.current.has(ticketOf.get(slipId) ?? ''),
         deviceId,
@@ -230,7 +231,7 @@ export function useEngine(): ReadingSession {
         onProgress: setProgress,
         onLocalFailure: () => failures.failure(),
         onLocalSuccess: () => failures.success(),
-        onUnreachable: markUnreachable,
+        confirmUnreachable,
         onReached: markReachable,
       });
       engineRef.current = engine;

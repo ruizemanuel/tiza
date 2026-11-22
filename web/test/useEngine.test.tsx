@@ -351,12 +351,18 @@ describe('useEngine', () => {
     expect(h.engines).toHaveLength(1);
   });
 
-  it('una falla de red del motor deja la sesión sin conexión, y el enrutador del motor lo ve enseguida; una llamada que responde la enciende', async () => {
+  it('una falla de red del motor que la sonda confirma deja la sesión sin conexión, y el enrutador del motor lo ve enseguida; una llamada que responde la enciende', async () => {
     const { result } = renderHook(() => useEngine());
     await waitFor(() => expect(result.current.engine).toBe('running'));
     const deps = depsOf(0);
     expect(deps.routing().online).toBe(true);
-    deps.onUnreachable();
+    // La sonda pide /__/firebase/init.json: acá, la red no responde.
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
+    try {
+      expect(await deps.confirmUnreachable()).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
     expect(isOnline()).toBe(false);
     expect(deps.routing().online).toBe(false);
     expect(recipeNow(deps)).toBe('wait');

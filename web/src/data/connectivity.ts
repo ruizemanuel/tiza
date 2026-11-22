@@ -4,8 +4,10 @@
  * Shell y /demo). `isOffline()` de writes.ts y el `online` de la sesión la leen de acá.
  *
  * - `navigator.onLine` solo no alcanza: en Windows con un adaptador virtual, o en un Wi-Fi sin internet, sigue en true
- *   durante un corte (medido; docs/validaciones-arranque.md). Por eso una llamada que falla por la red (isNetworkFailure,
- *   isNetworkError) deja la sesión `unreachable` hasta que algo demuestre lo contrario.
+ *   durante un corte (medido; docs/validaciones-arranque.md). Por eso una llamada que falla con lo que parece un error
+ *   de red (isNetworkFailure, isNetworkError) sondea enseguida el origen (`confirmUnreachable`): si no llega, la sesión
+ *   queda `unreachable` hasta que algo demuestre lo contrario; si llega, la falla no era de la conexión (un endpoint
+ *   bloqueado, CORS, un chunk que falta) y quien llamó la trata como una falla más.
  * - La vuelven a encender el evento `online` del navegador, una llamada que llegó al servidor (`reached`) o la sonda.
  *   Mientras está apagada el motor no manda llamadas a la nube, y en Windows el evento `online` no llega (onLine nunca
  *   pasó a false): la sonda es lo que la destraba. Pide PROBE_URL sin caché, con esperas de 15 s, 30 s y después 60 s.
@@ -64,6 +66,11 @@ export interface Connectivity {
   subscribe(cb: () => void): () => void;
   /** Un pedido falló por la red: la sesión queda sin conexión y empieza la sonda. */
   unreachable(): void;
+  /**
+   * Un pedido falló con lo que parece un error de red: sondea el origen ya. true si no llega (la sesión queda sin
+   * conexión, como con `unreachable`), también si ya estaba sin conexión o navigator.onLine es false; false si llega.
+   */
+  confirmUnreachable(): Promise<boolean>;
   /** Un pedido llegó al servidor: la sesión vuelve a tener conexión. */
   reached(): void;
 }
@@ -140,6 +147,15 @@ export function createConnectivity(over: Partial<ConnectivityDeps> = {}): Connec
   });
   deps.events?.addEventListener('offline', notify);
 
+  function markUnreachable(): void {
+    if (unreachable) return;
+    unreachable = true;
+    episode++;
+    attempt = 0;
+    scheduleProbe();
+    notify();
+  }
+
   return {
     online: () => deps.navigatorOnline() && !unreachable,
     subscribe(cb) {
@@ -148,13 +164,13 @@ export function createConnectivity(over: Partial<ConnectivityDeps> = {}): Connec
         listeners.delete(cb);
       };
     },
-    unreachable() {
-      if (unreachable) return;
-      unreachable = true;
-      episode++;
-      attempt = 0;
-      scheduleProbe();
-      notify();
+    unreachable: markUnreachable,
+    async confirmUnreachable() {
+      if (unreachable || !deps.navigatorOnline()) return true;
+      const reachedServer = await deps.probe().catch(() => false);
+      if (reachedServer) return false;
+      markUnreachable();
+      return true;
     },
     reached: clear,
   };
@@ -171,4 +187,5 @@ function app(): Connectivity {
 export const isOnline = (): boolean => app().online();
 export const subscribeConnectivity = (cb: () => void): (() => void) => app().subscribe(cb);
 export const markUnreachable = (): void => app().unreachable();
+export const confirmUnreachable = (): Promise<boolean> => app().confirmUnreachable();
 export const markReachable = (): void => app().reached();

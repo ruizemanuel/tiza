@@ -131,6 +131,38 @@ describe('la conexión de la app', () => {
     expect(h.clock.live().map((t) => t.ms)).toEqual([30_000]);
   });
 
+  describe('confirmUnreachable: una falla que parece de red cuenta como corte solo si la sonda no llega', () => {
+    it('la sonda no llega: true, la sesión queda sin conexión y la sonda con espera arranca a los 15 s', async () => {
+      const h = setup();
+      expect(await h.conn.confirmUnreachable()).toBe(true);
+      expect(h.probes).toEqual([false]);
+      expect(h.conn.online()).toBe(false);
+      expect(h.notices).toHaveBeenCalledTimes(1);
+      expect(h.clock.live().map((t) => t.ms)).toEqual([15_000]);
+    });
+
+    it('la sonda llega: false, y nada cambia', async () => {
+      const h = setup();
+      h.answer(true);
+      expect(await h.conn.confirmUnreachable()).toBe(false);
+      expect(h.probes).toEqual([true]);
+      expect(h.conn.online()).toBe(true);
+      expect(h.notices).not.toHaveBeenCalled();
+      expect(h.clock.timers).toHaveLength(0);
+    });
+
+    it('ya sin conexión, o con navigator.onLine en false: true sin sondear', async () => {
+      const h = setup();
+      h.conn.unreachable();
+      expect(await h.conn.confirmUnreachable()).toBe(true);
+      expect(h.probes).toEqual([]);
+      const g = setup();
+      g.nav.online = false;
+      expect(await g.conn.confirmUnreachable()).toBe(true);
+      expect(g.probes).toEqual([]);
+    });
+  });
+
   it('quien deja de escuchar no recibe más avisos', () => {
     const h = setup();
     const other = vi.fn();

@@ -46,7 +46,17 @@ beforeEach(() => {
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 // La conexión de la página es una sola: lo que una prueba deja sin conexión, lo vuelve a encender.
-afterEach(markReachable);
+afterEach(() => {
+  markReachable();
+  vi.unstubAllGlobals();
+});
+
+/** La sonda de la conexión (fetch de /__/firebase/init.json): llega al servidor o no. */
+function probeReaches(reaches: boolean) {
+  const fetcher = vi.fn(async () => (reaches ? new Response('{}') : Promise.reject(new TypeError('Failed to fetch'))));
+  vi.stubGlobal('fetch', fetcher);
+  return fetcher;
+}
 
 describe('runWithAppClient y el tope de la demo', () => {
   it('sin presupuesto (con Google): la llamada sale sin contar', async () => {
@@ -158,7 +168,8 @@ describe('runWithAppClient y el tope de la demo', () => {
 });
 
 describe('runWithAppClient y la conexión de la sesión', () => {
-  it('una llamada de nube que falla por la red deja la sesión sin conexión; una que responde desde la nube la vuelve a encender', async () => {
+  it('una llamada de nube que falla por la red, con la sonda sin llegar, deja la sesión sin conexión; una que responde desde la nube la vuelve a encender', async () => {
+    probeReaches(false);
     h.generate.mockRejectedValue(new TypeError('Failed to fetch'));
     const r = await runWithAppClient('x', null, (client) => runTextTask(client, 'generate_ticket', INPUT, MODELS, []));
     expect(!r.ok && r.failure).toBe('model_error');
@@ -175,7 +186,17 @@ describe('runWithAppClient y la conexión de la sesión', () => {
     expect(isOnline()).toBe(true);
   });
 
-  it('una cuenta de la demo que falla con Firestore unavailable también la deja sin conexión', async () => {
+  it('la misma falla con la sonda llegando al servidor (CORS, un endpoint bloqueado): la sesión sigue con conexión', async () => {
+    const fetcher = probeReaches(true);
+    h.generate.mockRejectedValue(new TypeError('Failed to fetch'));
+    const r = await runWithAppClient('x', null, (client) => runTask(client, 'generate_ticket', INPUT, { route: 'cloud', cloudModel: MODELS[0] }));
+    expect(!r.ok && r.failure).toBe('model_error');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(isOnline()).toBe(true);
+  });
+
+  it('una cuenta de la demo que falla con Firestore unavailable, con la sonda sin llegar, también la deja sin conexión', async () => {
+    probeReaches(false);
     const b = budget(80);
     b.count.mockRejectedValue(Object.assign(new Error('Could not reach Cloud Firestore backend.'), { code: 'unavailable' }));
     const r = await runWithAppClient('x', b, (client) => runTask(client, 'generate_ticket', INPUT, { route: 'cloud', cloudModel: MODELS[0] }));
@@ -183,10 +204,12 @@ describe('runWithAppClient y la conexión de la sesión', () => {
     expect(isOnline()).toBe(false);
   });
 
-  it('otra falla del modelo no toca la conexión', async () => {
+  it('otra falla del modelo no toca la conexión ni sondea', async () => {
+    const fetcher = probeReaches(false);
     h.generate.mockRejectedValue(new Error('model overloaded'));
     await runWithAppClient('x', null, (client) => runTask(client, 'generate_ticket', INPUT, { route: 'cloud', cloudModel: MODELS[0] }));
     expect(isOnline()).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });
 

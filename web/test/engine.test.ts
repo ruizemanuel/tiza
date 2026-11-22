@@ -359,7 +359,7 @@ function setup(o: Setup = {}) {
       state.local.push('success');
       o.onLocal?.('success', holder.engine!);
     },
-    onUnreachable: () => conn.unreachable(),
+    confirmUnreachable: () => conn.confirmUnreachable(),
     onReached: () => conn.reached(),
   };
   const engine = startEngine(deps);
@@ -736,6 +736,25 @@ describe('startEngine', () => {
       expect(statuses(h.states())).toEqual(accepted);
     });
 
+    it('una cuenta que falla con unavailable pero la sonda llega al servidor: no es un corte; ningún intento y la nube espera un minuto', async () => {
+      const unavailable = Object.assign(new Error('Could not reach Cloud Firestore backend.'), { code: 'unavailable' });
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const h = setup({ isDemo: true, prepare: (s) => (s.countFails = unavailable), probe: () => true });
+        await h.clock.run(59_999);
+        expect(h.conn.online()).toBe(true);
+        expect(h.store.countTries).toBe(1);
+        expect(h.calls).toHaveLength(0);
+        expect(h.store.saves.at(-1)!.log).toEqual({});
+        expect(warn).toHaveBeenCalledWith('motor de lectura: no se pudo contar una llamada de la demo; la nube espera un minuto', unavailable);
+        h.store.countFails = null;
+        await h.clock.run(1);
+        expect(h.calls).toHaveLength(2);
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
     it('una cuenta que falla por otra cosa que la red: ningún intento, ninguna llamada, y se vuelve a probar al minuto, no antes', async () => {
       const denied = Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -762,6 +781,7 @@ describe('startEngine', () => {
   });
 
   describe('una falla de red no es una falla del modelo (I1)', () => {
+    const reversedAt = (h: ReturnType<typeof setup>) => h.calls.filter((c) => c.role === 'cloud:boxes_view_reversed').map((c) => c.at - T0);
     const FETCH_FAILED = 'AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/models/m:generateContent: Failed to fetch (AI/fetch-error)';
 
     it.each([
@@ -794,6 +814,28 @@ describe('startEngine', () => {
       expect(h.calls[1].at - T0).toBe(at);
       expect(statuses(h.states())).toEqual(accepted);
       expect(h.store.saves.at(-1)!.log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 0 });
+    });
+
+    it('la misma falla con la sonda llegando al servidor (un endpoint bloqueado, CORS): un intento model_error, la sesión sigue con conexión y las fallas seguidas la agotan', async () => {
+      let probes = 0;
+      const h = setup({
+        reply: (c) => (c.role === 'cloud:boxes_view_reversed' ? new TypeError('Failed to fetch') : VALUES),
+        probe: () => {
+          probes++;
+          return true;
+        },
+      });
+      await h.clock.run();
+      expect(h.store.saves.at(-1)!.log['cloud:boxes_view_reversed']).toMatchObject({ count: 1, failures: 1, lastFailure: 'model_error', nextAt: T0 + 60_000 });
+      expect(h.conn.online()).toBe(true);
+      expect(probes).toBe(1);
+
+      await h.clock.run(1_200_000);
+      expect(reversedAt(h)).toEqual([0, 60_000, 300_000, 1_200_000]);
+      expect(h.store.saves.at(-1)!.log['cloud:boxes_view_reversed']).toMatchObject({ count: 4, failures: 4, exhausted: true });
+      expect(statuses(h.states())).toEqual(TYPES.map(() => ['needs_review', 'retries_exhausted']));
+      expect(h.conn.online()).toBe(true);
+      expect(probes).toBe(4);
     });
 
     it('una falla de red en la lectura 2 no anota nada de ella: la lectura 1 queda como estaba', async () => {
