@@ -1113,6 +1113,8 @@ extension ImagingTests {
 
         // The web test also checks that `rectifySlip` (QR detection + rectification) rejects the count before detecting;
         // TizaCore has no detector (Vision detects the QR codes in the app), so only `rectifyFromDetections` is checked.
+        // macOS only: exit tests are unavailable on iOS, where this declaration would not compile.
+        #if os(macOS)
         @Test("boxCount %d lanza RangeError antes de mirar los QR") func boxCountIsCheckedBeforeTheQrCodes() async {
             // Without QR codes matchSlip would answer no_qr: trapping shows that boxCount is checked first.
             await #expect(processExitsWith: .failure) {
@@ -1122,6 +1124,7 @@ extension ImagingTests {
                 _ = rectifyFromDetections(PixelBuffer(width: 1, height: 1, data: [0, 0, 0, 0]), detections: [], boxCount: 6)
             }
         }
+        #endif
     }
 }
 
