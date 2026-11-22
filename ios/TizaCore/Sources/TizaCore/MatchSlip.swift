@@ -23,6 +23,17 @@ public enum MatchFailure: String, Error, Sendable {
     case badGeometry = "bad_geometry"
 }
 
+/// A pair of the fit: a slip point in mm and where it is in the photo, in pixels.
+public struct Correspondence: Equatable, Sendable {
+    public var from: CGPoint
+    public var to: CGPoint
+
+    public init(from: CGPoint, to: CGPoint) {
+        self.from = from
+        self.to = to
+    }
+}
+
 public struct SlipMatch: Sendable {
     public let ticketId: String
     public let seat: Int
@@ -30,6 +41,9 @@ public struct SlipMatch: Sendable {
     public let slipToImage: [Double]
     /// Mayor distancia, en píxeles de la foto, entre una esquina detectada y su esquina del diseño proyectada.
     public let residualPx: Double
+    /// The 8 pairs that were fitted: the 4 corners of A and then those of B (TL, TR, BR, BL). The refinement with the
+    /// printed box edges fits them again.
+    public let correspondences: [Correspondence]
 }
 
 /// Tope grueso de `residualPx / escala`, en mm de la tira: igual a `cropInset`; con más, el recorte pisa el borde impreso.
@@ -84,5 +98,8 @@ public func matchSlip(layout: SlipLayout, detections: [QrDetection]) -> Result<S
     }
     // Tope grueso: esquinas en otro orden o colapsadas, no ruido.
     if residualPx / scale > maxResidualMm { return .failure(.badGeometry) }
-    return .success(SlipMatch(ticketId: first.ticketId, seat: first.seat, slipToImage: slipToImage, residualPx: residualPx))
+    return .success(SlipMatch(
+        ticketId: first.ticketId, seat: first.seat, slipToImage: slipToImage, residualPx: residualPx,
+        correspondences: pairs.map { Correspondence(from: $0.from, to: $0.to) }
+    ))
 }

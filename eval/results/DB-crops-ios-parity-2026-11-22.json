@@ -1,0 +1,432 @@
+{
+  "boxCount" : 5,
+  "createdAt" : "2026-11-22T14:00:19Z",
+  "differences" : [
+    {
+      "field" : "boxFit",
+      "ios" : "[\"box\",\"slip\",\"box\",\"box\",\"slip\"]",
+      "photo" : "iphone16-5.jpg",
+      "web" : "[\"box\",\"box\",\"box\",\"box\",\"slip\"]"
+    },
+    {
+      "field" : "boxesUsed",
+      "ios" : "refined: 16 vertices, 0 rejected, boxes [2,3,4,5]",
+      "photo" : "iphone16-6.jpg",
+      "web" : "refined: 18 vertices, 0 rejected, boxes [1,2,3,4,5]"
+    },
+    {
+      "field" : "boxFit",
+      "ios" : "[\"box\",\"slip\",\"box\",\"box\",\"box\"]",
+      "photo" : "iphone16-6.jpg",
+      "web" : "[\"slip\",\"box\",\"box\",\"box\",\"box\"]"
+    },
+    {
+      "field" : "boxesUsed",
+      "ios" : "refined: 15 vertices, 1 rejected, boxes [1,2,4,5]",
+      "photo" : "iphone16-10.jpg",
+      "web" : "refined: 19 vertices, 1 rejected, boxes [1,2,3,4,5]"
+    },
+    {
+      "field" : "boxFit",
+      "ios" : "[\"box\",\"box\",\"slip\",\"box\",\"box\"]",
+      "photo" : "iphone16-10.jpg",
+      "web" : "[\"box\",\"box\",\"box\",\"box\",\"box\"]"
+    },
+    {
+      "field" : "refined",
+      "ios" : "refined: 16 vertices, 0 rejected, boxes [1,2,4,5]",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : "not refined: too_few_vertices in pass 1, 0 vertices, boxes []"
+    },
+    {
+      "field" : "boxesUsed",
+      "ios" : "refined: 16 vertices, 0 rejected, boxes [1,2,4,5]",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : "not refined: too_few_vertices in pass 1, 0 vertices, boxes []"
+    },
+    {
+      "field" : "boxFit",
+      "ios" : "[\"box\",\"box\",\"box\",\"box\",\"box\"]",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : "[\"slip\",\"slip\",\"slip\",\"slip\",\"slip\"]"
+    },
+    {
+      "field" : "cropFlags",
+      "ios" : "[false,false,false,false,false]",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : "[true,true,true,true,true]"
+    },
+    {
+      "field" : "corners",
+      "ios" : "1.4381 mm at box 1 BL",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : "≤ 0.1 mm"
+    },
+    {
+      "field" : "boxesUsed",
+      "ios" : "not refined: too_few_vertices in pass 2, 0 vertices, boxes []",
+      "photo" : "iphone16-mala-9.jpg",
+      "web" : "not refined: no_first_boxes in pass 1, 12 vertices, boxes [3,4,5]"
+    },
+    {
+      "field" : "boxFit",
+      "ios" : "[\"slip\",\"box\",\"box\",\"box\",\"box\"]",
+      "photo" : "iphone16-mala-9.jpg",
+      "web" : "[\"slip\",\"slip\",\"box\",\"box\",\"box\"]"
+    },
+    {
+      "field" : "refined",
+      "ios" : "not refined: too_few_vertices in pass 2, 0 vertices, boxes []",
+      "photo" : "iphone16-mala-10.jpg",
+      "web" : "refined: 16 vertices, 0 rejected, boxes [1,2,4,5]"
+    },
+    {
+      "field" : "boxesUsed",
+      "ios" : "not refined: too_few_vertices in pass 2, 0 vertices, boxes []",
+      "photo" : "iphone16-mala-10.jpg",
+      "web" : "refined: 16 vertices, 0 rejected, boxes [1,2,4,5]"
+    },
+    {
+      "field" : "boxFit",
+      "ios" : "[\"box\",\"box\",\"box\",\"slip\",\"box\"]",
+      "photo" : "iphone16-mala-10.jpg",
+      "web" : "[\"box\",\"box\",\"slip\",\"box\",\"box\"]"
+    },
+    {
+      "field" : "cropFlags",
+      "ios" : "[true,true,true,true,true]",
+      "photo" : "iphone16-mala-10.jpg",
+      "web" : "[false,false,false,false,false]"
+    },
+    {
+      "field" : "corners",
+      "ios" : "3.0122 mm at box 1 BL",
+      "photo" : "iphone16-mala-10.jpg",
+      "web" : "≤ 0.1 mm"
+    },
+    {
+      "field" : "boxFit",
+      "ios" : "[\"box\",\"box\",\"box\",\"box\",\"box\"]",
+      "photo" : "iphone16-mala-13.jpg",
+      "web" : "[\"box\",\"slip\",\"box\",\"box\",\"box\"]"
+    },
+    {
+      "field" : "boxFit",
+      "ios" : "[\"box\",\"slip\",\"box\",\"box\",\"box\"]",
+      "photo" : "iphone16-mala-35.jpg",
+      "web" : "[\"box\",\"slip\",\"box\",\"box\",\"slip\"]"
+    },
+    {
+      "field" : "boxFit",
+      "ios" : "[\"slip\",\"box\",\"box\",\"box\",\"box\"]",
+      "photo" : "iphone16-mala-39.jpg",
+      "web" : "[\"box\",\"box\",\"box\",\"box\",\"box\"]"
+    }
+  ],
+  "edgeFlips" : [
+    {
+      "box" : 2,
+      "edge" : "left",
+      "ios" : null,
+      "matrix" : "final",
+      "photo" : "iphone16-5.jpg",
+      "web" : 0.012082188547097417
+    },
+    {
+      "box" : 1,
+      "edge" : "left",
+      "ios" : -0.2473057234761784,
+      "matrix" : "qr",
+      "photo" : "iphone16-6.jpg",
+      "web" : null
+    },
+    {
+      "box" : 1,
+      "edge" : "right",
+      "ios" : -0.1492673362202268,
+      "matrix" : "qr",
+      "photo" : "iphone16-6.jpg",
+      "web" : null
+    },
+    {
+      "box" : 2,
+      "edge" : "left",
+      "ios" : null,
+      "matrix" : "qr",
+      "photo" : "iphone16-6.jpg",
+      "web" : -0.15103323892255105
+    },
+    {
+      "box" : 3,
+      "edge" : "left",
+      "ios" : null,
+      "matrix" : "final",
+      "photo" : "iphone16-10.jpg",
+      "web" : 0.044692136357440404
+    },
+    {
+      "box" : 3,
+      "edge" : "right",
+      "ios" : null,
+      "matrix" : "final",
+      "photo" : "iphone16-10.jpg",
+      "web" : 0.0001986134753622082
+    },
+    {
+      "box" : 1,
+      "edge" : "left",
+      "ios" : -1.2920727516053505,
+      "matrix" : "qr",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 1,
+      "edge" : "right",
+      "ios" : -0.9027683845523526,
+      "matrix" : "qr",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 2,
+      "edge" : "left",
+      "ios" : -0.8982167815360569,
+      "matrix" : "qr",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 2,
+      "edge" : "right",
+      "ios" : -0.6910821281106934,
+      "matrix" : "qr",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 3,
+      "edge" : "left",
+      "ios" : -0.6554819006329211,
+      "matrix" : "qr",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 3,
+      "edge" : "right",
+      "ios" : -0.40860594670618866,
+      "matrix" : "qr",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 4,
+      "edge" : "left",
+      "ios" : -0.39692787964409604,
+      "matrix" : "qr",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 4,
+      "edge" : "right",
+      "ios" : -0.17831894274590354,
+      "matrix" : "qr",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 5,
+      "edge" : "left",
+      "ios" : -0.17886888724117966,
+      "matrix" : "qr",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 5,
+      "edge" : "right",
+      "ios" : -0.0898594863109281,
+      "matrix" : "qr",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 1,
+      "edge" : "left",
+      "ios" : -1.2920727516053505,
+      "matrix" : "final",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 1,
+      "edge" : "right",
+      "ios" : -0.9027683845523526,
+      "matrix" : "final",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 2,
+      "edge" : "left",
+      "ios" : -0.8982167815360569,
+      "matrix" : "final",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 2,
+      "edge" : "right",
+      "ios" : -0.6910821281106934,
+      "matrix" : "final",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 3,
+      "edge" : "left",
+      "ios" : -0.6554819006329211,
+      "matrix" : "final",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 3,
+      "edge" : "right",
+      "ios" : -0.40860594670618866,
+      "matrix" : "final",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 4,
+      "edge" : "left",
+      "ios" : -0.39692787964409604,
+      "matrix" : "final",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 4,
+      "edge" : "right",
+      "ios" : -0.17831894274590354,
+      "matrix" : "final",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 5,
+      "edge" : "left",
+      "ios" : -0.17886888724117966,
+      "matrix" : "final",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 5,
+      "edge" : "right",
+      "ios" : -0.0898594863109281,
+      "matrix" : "final",
+      "photo" : "iphone16-buena-1.jpg",
+      "web" : null
+    },
+    {
+      "box" : 2,
+      "edge" : "left",
+      "ios" : -0.11862109348107452,
+      "matrix" : "qr",
+      "photo" : "iphone16-mala-9.jpg",
+      "web" : null
+    },
+    {
+      "box" : 2,
+      "edge" : "right",
+      "ios" : -0.015954089709396158,
+      "matrix" : "qr",
+      "photo" : "iphone16-mala-9.jpg",
+      "web" : null
+    },
+    {
+      "box" : 2,
+      "edge" : "left",
+      "ios" : -0.11862109348107452,
+      "matrix" : "final",
+      "photo" : "iphone16-mala-9.jpg",
+      "web" : null
+    },
+    {
+      "box" : 2,
+      "edge" : "right",
+      "ios" : -0.015954089709396158,
+      "matrix" : "final",
+      "photo" : "iphone16-mala-9.jpg",
+      "web" : null
+    },
+    {
+      "box" : 3,
+      "edge" : "left",
+      "ios" : -0.05082125212132382,
+      "matrix" : "final",
+      "photo" : "iphone16-mala-10.jpg",
+      "web" : null
+    },
+    {
+      "box" : 3,
+      "edge" : "right",
+      "ios" : -0.08959798845020828,
+      "matrix" : "final",
+      "photo" : "iphone16-mala-10.jpg",
+      "web" : null
+    },
+    {
+      "box" : 2,
+      "edge" : "left",
+      "ios" : -0.08596914203883443,
+      "matrix" : "final",
+      "photo" : "iphone16-mala-13.jpg",
+      "web" : null
+    },
+    {
+      "box" : 1,
+      "edge" : "left",
+      "ios" : null,
+      "matrix" : "final",
+      "photo" : "iphone16-mala-39.jpg",
+      "web" : -0.011041837552615341
+    },
+    {
+      "box" : 1,
+      "edge" : "right",
+      "ios" : null,
+      "matrix" : "final",
+      "photo" : "iphone16-mala-39.jpg",
+      "web" : 0.0010578559351586136
+    }
+  ],
+  "kind" : "slip-parity",
+  "layoutId" : "T1",
+  "summary" : {
+    "decodeMsPerPhoto" : 18.5756777554348,
+    "matches" : {
+      "boxFit" : 175,
+      "boxesUsed" : 179,
+      "corners" : 182,
+      "cropFlags" : 182,
+      "ok" : 184,
+      "refined" : 182
+    },
+    "maxMsPerPhoto" : 46.33575,
+    "msPerPhoto" : 43.059438385869555,
+    "photos" : 184,
+    "photosWithDifferences" : 9,
+    "qrFitIdentical" : 184,
+    "sizeMatches" : 184,
+    "worstCornerMm" : 3.012155501931126,
+    "worstCornerMmWithoutDifferences" : 0.019421094529666654,
+    "worstCornerPhoto" : "iphone16-mala-10.jpg"
+  },
+  "toleranceMm" : 0.1,
+  "webBatch" : "DB-crops-web-lote-2026-11-21.json"
+}
