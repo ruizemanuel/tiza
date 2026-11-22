@@ -407,6 +407,26 @@
   ],
   "kind" : "slip-parity",
   "layoutId" : "T1",
+  "qr" : {
+    "createdAt" : "2026-11-22T16:01:56Z",
+    "detector" : "VNDetectBarcodesRequest revision 4, symbologies [.qr]",
+    "differences" : [
+
+    ],
+    "os" : "Version 26.2 (Build 25C56)",
+    "summary" : {
+      "bothQr" : 184,
+      "corners" : 1472,
+      "detectMsPerPhoto" : 16.49978763043479,
+      "maxCornerPhoto" : "iphone16-buena-21.jpg",
+      "maxCornerPx" : 15.807897632189972,
+      "maxDetectMsPerPhoto" : 69.914791,
+      "meanCornerPx" : 3.7205957101744738,
+      "photos" : 184,
+      "rightSeat" : 184
+    },
+    "webBatch" : "DB-crops-web-lote-2026-11-21.json"
+  },
   "summary" : {
     "decodeMsPerPhoto" : 18.51910686413044,
     "knownDecodingDifferences" : [
