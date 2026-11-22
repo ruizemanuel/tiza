@@ -28,10 +28,12 @@ struct SourceBadge: View {
                 Button {
                     open.toggle()
                 } label: {
+                    // The visible pill is 30 pt; the tappable area around it is 44 pt, as in the web.
                     pill(route)
+                        .frame(minHeight: Theme.target)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .frame(minHeight: Theme.target)
                 if open { details(route) }
             }
         }

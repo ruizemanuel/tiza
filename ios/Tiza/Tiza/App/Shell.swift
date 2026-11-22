@@ -72,10 +72,13 @@ private struct Banner: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 6)
             if let onDismiss {
-                Button(tr("common.dismiss"), action: onDismiss)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.ink)
-                    .frame(minWidth: Theme.target, minHeight: Theme.target)
+                Button(action: onDismiss) {
+                    Text(tr("common.dismiss"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                        .frame(minWidth: Theme.target, minHeight: Theme.target)
+                        .contentShape(Rectangle())
+                }
             }
         }
         .padding(.leading, 14)

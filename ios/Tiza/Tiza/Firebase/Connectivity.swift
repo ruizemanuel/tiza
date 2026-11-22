@@ -64,9 +64,15 @@ actor Connectivity {
     }
 
     /// A call failed with what looks like a network failure: probes now. True if the probe does not get there (the
-    /// session stays without connection), and also if it was already without one; false if it gets there.
+    /// session stays without connection), and also if it was already without one; false if it gets there. Without a
+    /// path there is nothing to probe: the session is marked unreachable all the same, so the next satisfied path
+    /// probes at once and does not turn `online` back on by itself.
     func confirmUnreachable() async -> Bool {
-        if unreachable || !pathSatisfied { return true }
+        if unreachable { return true }
+        if !pathSatisfied {
+            markUnreachable()
+            return true
+        }
         if await probe() { return false }
         markUnreachable()
         return true
