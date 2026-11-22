@@ -33,6 +33,7 @@ const h = vi.hoisted(() => ({
   saveTicket: vi.fn(async (_uid: string, _id: string, _ticket: unknown) => {}),
   runTextTask: vi.fn(),
   runTask: vi.fn(),
+  demoBudgetArgs: [] as unknown[][],
 }));
 
 vi.mock('../src/app/session', () => ({
@@ -85,6 +86,16 @@ vi.mock('../src/ai/runTask', async (importOriginal) => ({
   runTask: (...args: unknown[]) => h.runTask(...args),
 }));
 vi.mock('../src/ai/firebaseModelClient', () => ({ createFirebaseModelClient: () => ({ fake: true }) }));
+vi.mock('../src/ai/appTask', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/ai/appTask')>();
+  return {
+    ...real,
+    demoBudget: (...args: Parameters<typeof real.demoBudget>) => {
+      h.demoBudgetArgs.push(args);
+      return real.demoBudget(...args);
+    },
+  };
+});
 
 const { Act } = await import('../src/app/pages/Act');
 
@@ -518,6 +529,21 @@ describe('mensaje del curso', () => {
     });
     expect(within(message).getByRole('button', { name: /On this device/ })).toBeTruthy();
     expect(within(message).queryByRole('button', { name: /In the cloud/ })).toBeNull();
+  });
+
+  it.each([
+    ['ready', true],
+    ['unavailable', false],
+  ] as const)('con la capacidad local %s, el tope de la demo sabe si el modelo local está listo: %s (tarea 18, F7)', async (capability, deviceReady) => {
+    h.runTextTask.mockResolvedValue({ ok: true, json: { text: 'Familias.' }, source: 'ON_DEVICE', model: 'gemini-nano', ms: 2, tried: ['model-a'] });
+    start({ capability });
+    const message = await screen.findByRole('region', { name: 'Message for the families' });
+    const button = await enabled(message, 'Write the message');
+    h.demoBudgetArgs.length = 0;
+    fireEvent.click(button);
+    await within(message).findByText('Familias.');
+    // Las notas también piden su presupuesto (al dibujarse), sin el tercer argumento: el del mensaje es el único con él.
+    expect(h.demoBudgetArgs.filter((args) => args.length === 3).map((args) => args[2])).toEqual([deviceReady]);
   });
 
   it('pasado el tope de la demo: el aviso de la demo, y el botón espera hasta cerrarlo', async () => {

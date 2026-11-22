@@ -120,6 +120,31 @@ describe('runWithAppClient y el tope de la demo', () => {
     }
   });
 
+  it('con el modelo local listo en este equipo (deviceReady): prefer_on_device sale sin contar, aun pasado el tope; cloud se sigue contando (tarea 18, F7)', async () => {
+    const b = { ...budget(80, 80), deviceReady: true };
+    h.generate.mockResolvedValue({ text: JSON.stringify({ text: 'Dear families…' }), source: 'ON_DEVICE' } satisfies ModelResponse);
+    const message = { language: 'en' as const, topic: 'Fractions', submitted: 10, total: 12, groups: [{ label: 'Ready', size: 10, mistake: false }] };
+    const r = await runWithAppClient('x', b, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
+    expect(r).toMatchObject({ ok: true, source: 'ON_DEVICE' });
+    expect(h.generate).toHaveBeenCalledTimes(1);
+    expect(b.count).not.toHaveBeenCalled();
+
+    h.generate.mockClear();
+    const cloud = await runWithAppClient('x', b, (client) => runTask(client, 'generate_ticket', INPUT, { route: 'cloud', cloudModel: MODELS[0] }));
+    expect(b.count).toHaveBeenCalledTimes(1);
+    expect(h.generate).not.toHaveBeenCalled();
+    expect(!cloud.ok && demoFailure(cloud)).toBe('demo_limit');
+  });
+
+  it('sin el modelo local listo (deviceReady false), prefer_on_device se cuenta como antes', async () => {
+    const b = { ...budget(80, 80), deviceReady: false };
+    const message = { language: 'en' as const, topic: 'Fractions', submitted: 10, total: 12, groups: [{ label: 'Ready', size: 10, mistake: false }] };
+    const r = await runWithAppClient('x', b, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
+    expect(b.count).toHaveBeenCalledTimes(1);
+    expect(h.generate).not.toHaveBeenCalled();
+    expect(!r.ok && demoFailure(r)).toBe('demo_limit');
+  });
+
   it('demoFailure no confunde otras fallas', () => {
     expect(demoFailure({ ok: false, failure: 'model_error', detail: '[429] GenerateRequestsPerDayPerProjectPerModel-FreeTier', ms: 0 })).toBeNull();
     expect(demoFailure({ ok: false, failure: 'bad_json', detail: DEMO_LIMIT_DETAIL, ms: 0 })).toBeNull();
@@ -135,6 +160,9 @@ describe('demoBudget', () => {
     expect(demoBudget({ uid: 'g1', isAnonymous: false, displayName: 'Ema' }, CONFIG_DEFAULTS)).toBeNull();
     const b = demoBudget({ uid: 'anon', isAnonymous: true, displayName: null }, { ...CONFIG_DEFAULTS, demoDailyCallLimit: 12 });
     expect(b?.limit).toBe(12);
+    // Sin decir lo contrario, el modelo local no está listo: prefer_on_device se cuenta.
+    expect(b?.deviceReady).toBe(false);
+    expect(demoBudget({ uid: 'anon', isAnonymous: true, displayName: null }, CONFIG_DEFAULTS, true)?.deviceReady).toBe(true);
     h.incrementUsage.mockResolvedValue(5);
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 21, 23, 30));

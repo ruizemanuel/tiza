@@ -7,6 +7,7 @@ import { runTextTask } from '../../ai/textTask';
 import { useT } from '../../i18n/i18n';
 import { forbiddenNames } from '../classes/roster';
 import type { RosterView } from '../classes/roster';
+import { useReading } from '../reading/useEngine';
 import { SourceBadge } from '../components/SourceBadge';
 import { Banner, Button } from '../components/ui';
 import type { TicketResults } from '../results/useTicketData';
@@ -24,6 +25,7 @@ export function ClassMessage({ data, roster }: { data: TicketResults; roster: Ro
   const t = useT();
   const id = useId();
   const { user, config } = useSession();
+  const { capability } = useReading();
   const [message, setMessage] = useState<{ text: string; source: 'ON_DEVICE' | 'IN_CLOUD'; model: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<TaskFailure | DemoFailure | null>(null);
@@ -37,7 +39,9 @@ export function ClassMessage({ data, roster }: { data: TicketResults; roster: Ro
     setBusy(true);
     setFailure(null);
     const input = classMessageInput(data.ticket, data.diagnosis, data.classDoc.seatCount);
-    const r = await runWithAppClient('No se pudo escribir el mensaje del curso', demoBudget(user, config), (client) =>
+    // Con Gemini Nano listo en este equipo, la demo no cuenta la llamada: la responde el dispositivo (ver countedClient).
+    const budget = demoBudget(user, config, capability === 'ready');
+    const r = await runWithAppClient('No se pudo escribir el mensaje del curso', budget, (client) =>
       runTextTask(client, 'class_message', input, config.textModels, forbiddenNames(roster), 'prefer_on_device'),
     );
     setBusy(false);
