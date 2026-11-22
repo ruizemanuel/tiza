@@ -7,13 +7,13 @@ import Vision
 // Parity of detectQrCodes (Vision) with the web's detector (zxing) on the 184 photos of sets D and B: the batch mode of
 // /lab/slip wrote eval/results/DB-crops-web-lote-2026-11-21.json with the QR codes it found in each photo. Each photo
 // goes the app's way, pixelBuffer(fromImageData:) and then its cgImage() (no EXIF orientation), and Vision has to find
-// the same two QR codes with the same texts. The result is the `qr` section of the newest
-// eval/results/DB-crops-ios-parity-*.json, the file of ImagingParityTests; the rest of the file is left as it is. Only
-// with TIZA_PARITY=1, in release: `TIZA_PARITY=1 swift test -c release --filter QrParityTests`.
+// the same two QR codes with the same texts. The result is the `qr` section of
+// eval/results/DB-crops-ios-parity-<date>.json, the file ImagingParityTests also writes; each suite merges only its own
+// sections (Support/ParityFile.swift). Only with TIZA_PARITY=1, in release:
+// `TIZA_PARITY=1 swift test -c release --filter QrParityTests`.
 
 private let webBatchName = "DB-crops-web-lote-2026-11-21.json"
 private let photoDirs = ["eval/sets/D/photos", "eval/sets/B/photos"]
-private let parityPrefix = "DB-crops-ios-parity-"
 
 private struct WebBatch: Decodable {
     struct Point: Decodable { let x: Double; let y: Double }
@@ -129,23 +129,10 @@ private func line(_ v: some Encodable) -> String {
         report.summary.detectMsPerPhoto = detectMs.reduce(0, +) / Double(max(1, detectMs.count))
         report.summary.maxDetectMsPerPhoto = detectMs.max() ?? 0
 
-        // The `qr` section of the newest imaging parity file, the rest of the file byte for byte as it was.
-        let name = try #require(
-            FileManager.default.contentsOfDirectory(atPath: results.path)
-                .filter { $0.hasPrefix(parityPrefix) && $0.hasSuffix(".json") }.sorted().last,
-            "no \(parityPrefix)*.json in eval/results: run ImagingParityTests first"
-        )
-        let out = results.appendingPathComponent(name)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        let original = try Data(contentsOf: out)
-        guard case .object(var file) = try JSONDecoder().decode(JSONValue.self, from: original) else {
-            Issue.record("\(name) is not a JSON object")
-            return
-        }
-        try #require(try encoder.encode(JSONValue.object(file)) + Data("\n".utf8) == original, "\(name) would not be written back as it is")
-        file["qr"] = try JSONDecoder().decode(JSONValue.self, from: encoder.encode(report))
-        try (encoder.encode(JSONValue.object(file)) + Data("\n".utf8)).write(to: out)
+        // Only the `qr` section: the imaging parity's sections stay as they are.
+        let out = parityFileURL(root: root)
+        try mergeParitySections(["qr": report], into: out)
+        let name = out.lastPathComponent
 
         print("qr parity: \(line(report.summary)) → \(name)")
         for d in report.differences { print("qr parity difference: \(d.photo): web \(d.web), ios \(d.ios)") }

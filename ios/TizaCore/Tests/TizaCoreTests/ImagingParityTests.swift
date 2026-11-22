@@ -7,7 +7,8 @@ import TizaCore
 // Parity of rectifyFromDetections with the web on the 184 photos of sets D and B: the batch mode of /lab/slip wrote
 // eval/results/DB-crops-web-lote-2026-11-21.json. Each photo is decoded with ImageIO (no EXIF orientation) and
 // rectified from the QR corners the web detected, so the comparison measures the rectification, not the detector. It
-// writes eval/results/DB-crops-ios-parity-<date>.json. Only with TIZA_PARITY=1, in release:
+// merges its sections into eval/results/DB-crops-ios-parity-<date>.json, keeping the others (Support/ParityFile.swift).
+// Only with TIZA_PARITY=1, in release:
 // `TIZA_PARITY=1 swift test -c release --filter ImagingParityTests`.
 
 private let webBatchName = "DB-crops-web-lote-2026-11-21.json"
@@ -198,11 +199,6 @@ private func outcome(refined: Bool, reason: String?, pass: Int?, vertices: Int, 
         : "not refined: \(reason ?? "?") in pass \(pass ?? 0), \(vertices) vertices, boxes \(text(boxesUsed))"
 }
 
-private func localDate() -> String {
-    let c = Calendar.current.dateComponents([.year, .month, .day], from: .now)
-    return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
-}
-
 /// The edges that Swift, measuring `photo` with `matrix`, and the web (`web`) disagree on being measured.
 private func edgeFlips(_ photoName: String, _ label: String, _ photo: PixelBuffer, _ matrix: [Double], _ web: WebBatch.Edges, _ boxCount: Int)
     -> [ParityReport.EdgeFlip]
@@ -339,10 +335,8 @@ private func edgeFlips(_ photoName: String, _ label: String, _ photo: PixelBuffe
         report.summary.maxMsPerPhoto = rectifyMs.max() ?? 0
         report.summary.decodeMsPerPhoto = decodeMs.reduce(0, +) / Double(max(1, decodeMs.count))
 
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        let out = root.appendingPathComponent("eval/results/DB-crops-ios-parity-\(localDate()).json")
-        try (encoder.encode(report) + Data("\n".utf8)).write(to: out)
+        let out = parityFileURL(root: root)
+        try mergeParitySections(report, into: out)
         var printed = report.summary
         printed.knownDecodingDifferences = []
         print("parity: \(text(printed))")
