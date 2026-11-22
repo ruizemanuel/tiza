@@ -228,6 +228,8 @@ describe('crear un curso', () => {
     expect(sheet?.textContent).toContain('Grade: 5');
     expect(sheet?.textContent).toContain(document.querySelector('.tz-code')?.textContent ?? 'sin código');
     expect(sheet?.textContent).not.toContain('Ava');
+    // El código es un secreto: la traducción de la página no lo manda, tampoco desde la hoja impresa.
+    expect(sheet?.querySelector('.tz-recovery-sheet__code')?.getAttribute('translate')).toBe('no');
     vi.unstubAllGlobals();
   });
 });
@@ -322,6 +324,7 @@ describe('la página del curso', () => {
     expect(print).toHaveBeenCalledTimes(1);
     const sheet = document.body.querySelector(':scope > .tz-recovery-sheet');
     expect(sheet?.textContent).toContain(code);
+    expect(sheet?.querySelector('.tz-recovery-sheet__code')?.getAttribute('translate')).toBe('no');
     expect(sheet?.textContent).toContain('Class: 5.º B');
     expect(sheet?.textContent).not.toContain('Ava');
     click('Hide the recovery code');

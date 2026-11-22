@@ -17,7 +17,10 @@ export function RecoverySheet({ name, grade, code, createdAt }: { name: string; 
       <p>{t('recovery.sheet.class', { name })}</p>
       <p>{t('class.grade', { grade })}</p>
       <p>{t('recovery.sheet.date', { date })}</p>
-      <p className="tz-recovery-sheet__code">{code}</p>
+      {/* El código es un secreto: la traducción de la página no lo manda, como el que se ve en pantalla. */}
+      <p className="tz-recovery-sheet__code" translate="no">
+        {code}
+      </p>
       <ul className="tz-recovery-sheet__steps">
         <li>{t('recovery.sheet.use')}</li>
         <li>{t('recovery.sheet.chars')}</li>
