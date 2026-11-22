@@ -13,6 +13,10 @@ const NEVER_A_SKILL = '- A mistake is never a skill, a strategy or an achievemen
 const nameMistakes = (ways: string) =>
   `- Name a mistake only as something ${ways}, in plain words that cannot be read as doing it. If you cannot name it that way, do not name the mistakes.`;
 
+/** La regla de las notas contra el formato de carta (tarea 18, F6): Gemini Nano firmaba "Sincerely, [Teacher's Name]". */
+const NOT_A_LETTER =
+  "- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.";
+
 /** La regla del género en las notas (tarea 18, F2), con cómo se nombra al alumno: `name` o `{name}`. */
 const GENDER = {
   en: (who: string) =>
@@ -384,6 +388,9 @@ describe('student_note', () => {
     expect(t).toContain('Misconceptions from an earlier ticket not shown this time: "No simplifica"');
     expect(t).toContain('two or three sentences');
     expect(t).toContain('Write the note in Spanish');
+    // Una sola regla para nombrar un error: solo como algo que el alumno va a trabajar para corregir (m6).
+    expect(t).toContain('- Name each misconception shown on this ticket, only as something the student will work on correcting.');
+    expect(t).not.toContain('- Name each misconception shown on this ticket, in plain words.');
   });
   it('con repetidos y superados, pide decir cada cosa, sin condiciones', () => {
     const t = TASKS.student_note.userText(input);
@@ -424,11 +431,17 @@ describe('student_note', () => {
   it.each(['es', 'en'] as const)('en %s, con errores, pide no presentarlos como un logro y nombrarlos solo como algo a corregir (tarea 18, F1)', (language) => {
     const t = TASKS.student_note.userText({ ...input, language });
     expect(t).toContain(NEVER_A_SKILL);
-    expect(t).toContain(nameMistakes('the student will practice or correct, or no longer makes'));
+    expect(t).toContain(nameMistakes('the student will work on correcting, or no longer makes'));
     expect(t).toContain(SPELLING[language]);
     const noOvercome = TASKS.student_note.userText({ ...input, language, facts: { ...input.facts, overcome: [] } });
-    expect(noOvercome).toContain(nameMistakes('the student will practice or correct'));
+    expect(noOvercome).toContain(nameMistakes('the student will work on correcting'));
     expect(noOvercome).not.toContain('no longer makes');
+    // "Practice" junto a un error se leía como practicar el error (m5).
+    expect(t).not.toMatch(/practice or correct/);
+  });
+  it.each(['es', 'en'] as const)('en %s, pide no escribirla como carta: sin despedida, firma ni nombre del docente (tarea 18, F6)', (language) => {
+    expect(TASKS.student_note.userText({ ...input, language })).toContain(NOT_A_LETTER);
+    expect(TASKS.student_note.userText({ ...input, language, facts: { correct: 5, total: 5, shown: [], repeated: [], overcome: [] } })).toContain(NOT_A_LETTER);
   });
   it('sin errores ni historial, no habla de errores', () => {
     const t = TASKS.student_note.userText({ ...input, facts: { correct: 5, total: 5, shown: [], repeated: [], overcome: [] } });
@@ -480,10 +493,17 @@ describe('note_template', () => {
   it.each(['es', 'en'] as const)('en %s, el grupo de un error pide no presentarlo como un logro (tarea 18, F1); los demás no hablan de errores', (language) => {
     const t = TASKS.note_template.userText({ ...input, language });
     expect(t).toContain(NEVER_A_SKILL);
-    expect(t).toContain(nameMistakes('the student will practice or correct'));
+    expect(t).toContain(nameMistakes('the student will work on correcting'));
     expect(t).toContain(SPELLING[language]);
+    expect(t).not.toMatch(/practice or correct/);
     for (const groupKind of ['ready', 'close_look'] as const) {
       expect(TASKS.note_template.userText({ ...input, language, groupKind, misconception: null }), groupKind).not.toMatch(/mistake/i);
+    }
+  });
+  it.each(['es', 'en'] as const)('en %s, pide no escribirla como carta (tarea 18, F6)', (language) => {
+    for (const groupKind of ['ready', 'misconception', 'close_look'] as const) {
+      const t = TASKS.note_template.userText({ ...input, language, groupKind, misconception: groupKind === 'misconception' ? misconception : null });
+      expect(t, groupKind).toContain(NOT_A_LETTER);
     }
   });
   it('el esquema y la forma son un texto', () => {
@@ -534,7 +554,8 @@ describe('class_message', () => {
     expect(t).toContain('- "Suma partes": 8 (a mistake these students made, not a skill)\n');
     expect(t).toContain('- "Listos para avanzar": 21\n');
     expect(t).toContain(NEVER_A_SKILL);
-    expect(t).toContain(nameMistakes('the class will practice or correct'));
+    expect(t).toContain(nameMistakes('the class will work on correcting'));
+    expect(t).not.toMatch(/practice or correct/);
     // Las reglas de la tarea 15 siguen ahí.
     expect(t).toContain('- Keep to these counts and groups: do not say how well the class, or most of it, understood beyond what they show.');
     expect(t).toContain(SPELLING[language]);
@@ -552,6 +573,53 @@ describe('class_message', () => {
     expect(TASKS.class_message.parseOutput({ text: 'Familias:' })).toEqual({ text: 'Familias:' });
     expect(TASKS.class_message.parseOutput({ text: null })).toBeNull();
   });
+});
+
+describe('una despedida de carta al final de una nota no la invalida (tarea 18, F6)', () => {
+  const body = 'Ava answered 3 of 5 questions correctly. Keep it up!';
+  const cuerpo = 'Ava respondió bien 3 de 5 preguntas. ¡Sigue así!';
+
+  // Los finales que escribió Gemini Nano en la prueba en vivo, y otros de la misma forma.
+  it.each([
+    [`${body}\n\nSincerely, [Teacher's Name]`, body],
+    [`${body}\n\nSincerely,\n[Teacher's Name]`, body],
+    [`${body}\n[Teacher's Name]`, body],
+    [`${body}\n\n[Teacher's Name]\n`, body],
+    [`${body} Sincerely, [Teacher's Name]`, body],
+    [`${body}\n\nBest regards,\n[Your Name]\n[School Name]`, body],
+    [`${body}\n\nBest,\nMs. Lopez`, body],
+    [`${body}\nWarmly,`, body],
+    [`${body}\nRegards [Teacher]`, body],
+    [`${cuerpo}\n\nAtentamente,\n[Nombre del docente]`, cuerpo],
+    [`${cuerpo}\n\nSaludos,\nSra. López`, cuerpo],
+    [`${cuerpo}\nCariños, [Nombre]`, cuerpo],
+    [`${cuerpo}\n\nSaludos cordiales.`, cuerpo],
+  ])('%j queda como %j', (text, kept) => {
+    expect(TASKS.student_note.parseOutput({ text })).toEqual({ text: kept });
+    expect(TASKS.class_message.parseOutput({ text })).toEqual({ text: kept });
+  });
+
+  it('en una plantilla, la despedida también se va y {name} queda', () => {
+    expect(TASKS.note_template.parseOutput({ text: "{name} did great!\n\nSincerely,\n[Teacher's Name]" })).toEqual({ text: '{name} did great!' });
+  });
+
+  it.each([
+    "Ava [student] answered 3 of 5 questions.\n\nSincerely, [Teacher's Name]",
+    "Ava did well. [Insert next steps here]\nSincerely,",
+    "[Teacher's Name] says Ava did well.",
+    "Dear [Parent's Name], Ava did well.",
+    "Sincerely, [Teacher's Name]",
+    "[Teacher's Name]",
+  ])('un corchete en cualquier otro lugar, o una nota que es solo la firma, sigue siendo una salida mala: %j', (text) => {
+    expect(TASKS.student_note.parseOutput({ text })).toBeNull();
+  });
+
+  it.each(['Les mandamos saludos.', `${cuerpo}\nSaludos a la familia.`, `${body}\nThank you for your support!`, `${body}\nBest wishes for the next ticket!`])(
+    'una última frase que no es una despedida queda tal cual: %j',
+    (text) => {
+      expect(TASKS.student_note.parseOutput({ text })).toEqual({ text });
+    },
+  );
 });
 
 describe('lo que el modelo puede copiar de las instrucciones', () => {

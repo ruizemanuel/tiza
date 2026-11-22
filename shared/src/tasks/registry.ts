@@ -576,9 +576,10 @@ function names(list: readonly string[]): string {
 
 /**
  * Las reglas de un texto para familias que nombra errores: un error nunca es un logro, y se nombra solo como algo que
- * `ways` dice (lo que la clase o el alumno va a practicar o corregir). Gemini Nano escribió en el mensaje de la demo
- * que la clase usó la estrategia de "reconocer cuándo un denominador mayor indica una fracción mayor", que es el
- * error m2, y anunció para mañana una frase que se leía como el error m1 (tarea 18, 21 nov).
+ * `ways` dice (lo que la clase o el alumno va a trabajar para corregir; "practicar" junto a un error se leía como
+ * practicar el error). Gemini Nano escribió en el mensaje de la demo que la clase usó la estrategia de "reconocer
+ * cuándo un denominador mayor indica una fracción mayor", que es el error m2, y anunció para mañana una frase que se
+ * leía como el error m1 (tarea 18, 21 nov).
  */
 function mistakeRules(ways: string): string[] {
   return [
@@ -610,6 +611,8 @@ function noteRules(language: 'es' | 'en', template: boolean): string[] {
     '- Use only the facts listed here: do not invent scores, grades or other students.',
     `- Write the note in ${LANGUAGE_NAMES[language]}, the language of the class.`,
     spellingRule(language),
+    // Gemini Nano cerraba algunas notas como una carta, con "Sincerely, [Teacher's Name]" (tarea 18, F6).
+    "- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.",
     template
       ? '- Write only the note itself, in plain sentences, with {name} as its only blank: no brackets or notes to the teacher.'
       : '- Write only the note itself, in plain sentences: no brackets, notes to the teacher or blanks to fill in.',
@@ -640,11 +643,12 @@ function studentNoteText(input: StudentNoteInput): string {
     '',
     'Rules:',
     '- Call the student by the name given above, and say the result.',
-    ...(shown ? ['- Name each misconception shown on this ticket, in plain words.'] : []),
+    // Una sola manera de nombrar un error, la de mistakeRules: como algo que trabajar para corregir.
+    ...(shown ? ['- Name each misconception shown on this ticket, only as something the student will work on correcting.'] : []),
     // "Keeps practicing each repeated misconception" se leía como practicar el error mismo.
     ...(repeated ? ['- Say that the student is still working to correct each repeated misconception.'] : []),
     ...(overcome ? ['- Say, as progress, that the student no longer showed each misconception from an earlier ticket.'] : []),
-    ...(shown || repeated || overcome ? mistakeRules(`the student will practice or correct${overcome ? ', or no longer makes' : ''}`) : []),
+    ...(shown || repeated || overcome ? mistakeRules(`the student will work on correcting${overcome ? ', or no longer makes' : ''}`) : []),
     ...noteRules(input.language, false),
   ].join('\n');
 }
@@ -673,7 +677,7 @@ function noteTemplateText(input: NoteTemplateInput): string {
     '',
     'Rules:',
     "- Write {name} wherever the student's name goes, at least once: it is filled in later, on the teacher's device. Use no other placeholder.",
-    ...(input.groupKind === 'misconception' ? mistakeRules('the student will practice or correct') : []),
+    ...(input.groupKind === 'misconception' ? mistakeRules('the student will work on correcting') : []),
     ...noteRules(input.language, true),
   ].join('\n');
 }
@@ -708,7 +712,7 @@ function classMessageText(input: ClassMessageInput): string {
     '- Keep to these counts and groups: do not say how well the class, or most of it, understood beyond what they show.',
     ...(pending > 0 ? ['- The students still being read or reviewed have no result yet: say nothing about how they did.'] : []),
     '- Say what the class will work on next, based on the groups.',
-    ...(mistakes ? mistakeRules('the class will practice or correct') : []),
+    ...(mistakes ? mistakeRules('the class will work on correcting') : []),
     '- Use only the facts listed here: do not invent scores, grades or other numbers.',
     `- Write the message in ${language}, the language of the class.`,
     spellingRule(input.language),
@@ -724,15 +728,90 @@ function textSchema(): JsonSchema {
 const BRACKETED = /\[[^\]]*\]/;
 const BRACED = /\{[^}]*\}/g;
 
+/** Una línea que es solo un hueco entre corchetes: "[Teacher's Name]". */
+const PLACEHOLDER_LINE = /^\[[^\]\n]*\]$/;
+/** La despedida de una carta, al comienzo de una línea, en inglés o en español: "Sincerely", "Atentamente"… */
+const CLOSING =
+  /^(?:sincerely(?: yours)?|yours (?:sincerely|truly)|best(?: regards| wishes)?|kind regards|warm(?:est)? regards|regards|warmly|warm wishes|atentamente|cordialmente|un (?:cordial |afectuoso )?saludo|saludos(?: cordiales)?|cari[ñn]os|con cari[ñn]o)(?![\p{L}])/iu;
+/** Un nombre propio de hasta cuatro palabras, cada una con mayúscula: "Ms. Lopez", "Sra. López". Sin la bandera i. */
+const NAME = /^\p{Lu}[\p{L}.'’-]*(?:\s+\p{Lu}[\p{L}.'’-]*){0,3}$/u;
+
+/** Lo que sigue a la fórmula de despedida con que empieza `line`, sin espacios; null si no empieza con una. */
+function afterClosing(line: string): string | null {
+  const head = CLOSING.exec(line);
+  return head ? line.slice(head[0].length).trim() : null;
+}
+
+/** Si `line` es solo la fórmula, sin nombre ni hueco: "Best,", "Saludos". */
+function bareClosing(line: string): boolean {
+  const rest = afterClosing(line);
+  return rest !== null && /^[,.!]?$/.test(rest);
+}
+
+/**
+ * Si `line` es entera una despedida: la fórmula sola ("Sincerely,", "Saludos cordiales."), con un hueco
+ * ("Sincerely, [Teacher's Name]", "Regards [Teacher]") o con una coma y un nombre ("Best, Ms. Lopez"). "Saludos a la
+ * familia." no lo es.
+ */
+function isSignOff(line: string): boolean {
+  const rest = afterClosing(line);
+  if (rest === null) return false;
+  if (/^[,.!]?$/.test(rest)) return true;
+  if (PLACEHOLDER_LINE.test(rest.replace(/^[,.!]?\s*/, ''))) return true;
+  return rest.startsWith(',') && NAME.test(rest.slice(1).trim());
+}
+
+/**
+ * El texto sin la despedida de carta con que termina, si la tiene: las últimas líneas que son solo un hueco
+ * ("[Teacher's Name]", "[School Name]"), y después una línea de despedida (isSignOff), o una fórmula sola seguida de
+ * una línea con un nombre ("Best," y "Ms. Lopez"), o una despedida al final de la última frase ("¡Sigue así!
+ * Sincerely, [Teacher's Name]"). Lo demás queda igual. Gemini Nano firmaba así algunas notas (tarea 18, F6).
+ */
+function withoutSignOff(text: string): string {
+  const lines = text.trimEnd().split('\n');
+  const at = (i: number) => lines[i].trim();
+  let end = lines.length;
+  const skipBlank = () => {
+    while (end > 0 && at(end - 1) === '') end--;
+  };
+  while (end > 0 && PLACEHOLDER_LINE.test(at(end - 1))) {
+    end--;
+    skipBlank();
+  }
+  if (end > 0 && isSignOff(at(end - 1))) {
+    end--;
+  } else if (end > 1 && NAME.test(at(end - 1)) && bareClosing(at(end - 2))) {
+    end -= 2;
+  } else if (end > 0) {
+    // Una despedida pegada a la última frase: lo que sigue a un fin de frase es entero una despedida.
+    const last = lines[end - 1];
+    for (const boundary of last.matchAll(/[.!?…]\s+/gu)) {
+      const cut = boundary.index + boundary[0].length;
+      if (isSignOff(last.slice(cut).trim())) {
+        lines[end - 1] = last.slice(0, boundary.index + 1);
+        break;
+      }
+    }
+  }
+  skipBlank();
+  return end === lines.length && lines.join('\n') === text.trimEnd() ? text : lines.slice(0, end).join('\n').trimEnd();
+}
+
 /**
  * Un texto para una familia, sin marcadores: un tramo entre corchetes, o entre llaves salvo las de `allowed` (`{name}`
  * en una plantilla), es una instrucción o un hueco que el modelo copió, y la salida es mala (runTask: `bad_json`).
+ * Antes se quita la despedida de carta del final (withoutSignOff), con su firma o su hueco: un corchete en cualquier
+ * otro lugar sigue siendo una salida mala, y también un texto que era solo la despedida.
  */
 function parseCleanText(allowed: readonly string[]): (json: object) => TextOutput | null {
   return (json) => {
     const out = parseText(json);
-    if (!out || BRACKETED.test(out.text)) return null;
-    return (out.text.match(BRACED) ?? []).every((marker) => allowed.includes(marker)) ? out : null;
+    if (!out) return null;
+    const text = withoutSignOff(out.text);
+    if (text !== out.text && text.trim() === '') return null;
+    if (BRACKETED.test(text)) return null;
+    if (!(text.match(BRACED) ?? []).every((marker) => allowed.includes(marker))) return null;
+    return text === out.text ? out : { ...out, text };
   };
 }
 
