@@ -5,23 +5,8 @@ import Testing
 // The vectors in `Vectors/` are copies of `shared/vectors` (`npm run vectors:sync`): they are the contract with the
 // TypeScript reference in `shared/src/reading/`. Every failure names its case.
 
-private func vectorURL(_ name: String) throws -> URL {
-    try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Vectors"))
-}
-
-private func loadVectors<T: Decodable>(_ name: String, as type: T.Type = T.self) throws -> T {
-    try JSONDecoder().decode(T.self, from: Data(contentsOf: vectorURL(name)))
-}
-
 private enum VectorError: Error {
     case unknown(String)
-}
-
-/// Non-ASCII and control scalars as `\u{…}`: two escaped strings are equal only if their scalars are.
-private func escaped(_ s: String?) -> String {
-    guard let s else { return "null" }
-    let body = s.unicodeScalars.map { $0.isASCII && $0.value >= 0x20 ? String($0) : String(format: "\\u{%04X}", $0.value) }
-    return "\"" + body.joined() + "\""
 }
 
 private func number(_ d: Double?) -> String {
@@ -122,8 +107,8 @@ private func summary(
     status: String, value: String?, blank: Bool, illegible: Bool, candidates: [String], resolvedBy: String?,
     reason: String?
 ) -> String {
-    "\(status) value=\(escaped(value)) blank=\(blank) illegible=\(illegible) "
-        + "candidates=[\(candidates.map(escaped).joined(separator: ", "))] "
+    "\(status) value=\(escapedScalars(value)) blank=\(blank) illegible=\(illegible) "
+        + "candidates=[\(candidates.map(escapedScalars).joined(separator: ", "))] "
         + "resolvedBy=\(resolvedBy ?? "null") reason=\(reason ?? "null")"
 }
 
@@ -141,7 +126,7 @@ private func summary(_ e: ConsensusVector.Expect) -> String {
 
 @Suite struct ReadingVectorTests {
     @Test func consensusMatchesSharedVectors() throws {
-        let vectors: [ConsensusVector] = try loadVectors("consensus")
+        let vectors: [ConsensusVector] = try decodeVectors("consensus")
         #expect(!vectors.isEmpty)
         for v in vectors {
             let readings = v.readings.map(\.reading)
@@ -185,7 +170,7 @@ private func summary(_ e: ConsensusVector.Expect) -> String {
             readerId: .teacher, kind: .teacher, source: .teacher, model: teacherModel, raw: "e\u{301}", at: 1)
         let policy = ConsensusPolicy(arbiterAutoAccept: true)
         for order in [[precomposed, decomposed], [decomposed, precomposed]] {
-            #expect(escaped(resolveBox(.integer, order, policy).value) == escaped("\u{E9}"))
+            #expect(escapedScalars(resolveBox(.integer, order, policy).value) == escapedScalars("\u{E9}"))
         }
     }
 
@@ -207,7 +192,7 @@ private func summary(_ e: ConsensusVector.Expect) -> String {
     }
 
     @Test func routingMatchesSharedVectors() throws {
-        let vectors: [RoutingVector] = try loadVectors("routing")
+        let vectors: [RoutingVector] = try decodeVectors("routing")
         #expect(!vectors.isEmpty)
         for v in vectors {
             let i = v.input
@@ -295,16 +280,16 @@ private func summary(_ e: ConsensusVector.Expect) -> String {
     }
 
     @Test func pickModelMatchesSharedVectors() throws {
-        let vectors = try loadVectors("retry", as: RetryVectors.self).pickModel
+        let vectors = try decodeVectors("retry", as: RetryVectors.self).pickModel
         #expect(!vectors.isEmpty)
         for v in vectors {
             let got = pickModel(v.list, avoid: v.avoid, attempt: v.attempt)
-            #expect(escaped(got) == escaped(v.expect), "\(v.name)")
+            #expect(escapedScalars(got) == escapedScalars(v.expect), "\(v.name)")
         }
     }
 
     @Test func recordAttemptMatchesSharedVectors() throws {
-        let vectors = try loadVectors("retry", as: RetryVectors.self).recordAttempt
+        let vectors = try decodeVectors("retry", as: RetryVectors.self).recordAttempt
         #expect(!vectors.isEmpty)
         for v in vectors {
             let outcome: AttemptOutcome = v.outcome.ok ? .ok : .failed(try #require(v.outcome.failure, "\(v.name)"))
@@ -328,7 +313,7 @@ private func summary(_ e: ConsensusVector.Expect) -> String {
     }
 
     @Test func planSlipMatchesSharedVectors() throws {
-        let vectors = try loadVectors("retry", as: RetryVectors.self).planSlip
+        let vectors = try decodeVectors("retry", as: RetryVectors.self).planSlip
         #expect(!vectors.isEmpty)
         for v in vectors {
             let boxes = v.boxes.map {
@@ -349,8 +334,8 @@ private func summary(_ e: ConsensusVector.Expect) -> String {
 
     private func readingSummary(_ r: Reading?) -> String {
         guard let r else { return "null" }
-        return "\(r.readerId.rawValue) \(r.kind.rawValue) \(r.source.rawValue) model=\(escaped(r.model)) "
-            + "raw=\(escaped(r.raw)) illegible=\(r.illegible) ms=\(number(r.ms)) at=\(r.at)"
+        return "\(r.readerId.rawValue) \(r.kind.rawValue) \(r.source.rawValue) model=\(escapedScalars(r.model)) "
+            + "raw=\(escapedScalars(r.raw)) illegible=\(r.illegible) ms=\(number(r.ms)) at=\(r.at)"
     }
 
     /// The expected reading, read field by field (not through `parseReading`).
