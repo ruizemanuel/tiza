@@ -12,9 +12,6 @@ import Vision
 // sections (Support/ParityFile.swift). Only with TIZA_PARITY=1, in release:
 // `TIZA_PARITY=1 swift test -c release --filter QrParityTests`.
 
-private let webBatchName = "DB-crops-web-lote-2026-11-21.json"
-private let photoDirs = ["eval/sets/D/photos", "eval/sets/B/photos"]
-
 private struct WebBatch: Decodable {
     struct Point: Decodable { let x: Double; let y: Double }
     struct Qr: Decodable { let text: String; let corners: [Point] }
@@ -56,26 +53,6 @@ private struct QrParity: Encodable {
     let os: String
     var summary = Summary()
     var differences: [Difference] = []
-}
-
-/// The repository root: the first ancestor of this file with the web batch in `eval/results`.
-private func repoRoot() throws -> URL {
-    var dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    while dir.path != "/" {
-        if FileManager.default.fileExists(atPath: dir.appendingPathComponent("eval/results/\(webBatchName)").path) { return dir }
-        dir.deleteLastPathComponent()
-    }
-    throw CocoaError(.fileNoSuchFile)
-}
-
-private func ms(_ d: Duration) -> Double {
-    Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15
-}
-
-private func line(_ v: some Encodable) -> String {
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-    return (try? encoder.encode(v)).flatMap { String(data: $0, encoding: .utf8) } ?? "?"
 }
 
 @Suite struct QrParityTests {
@@ -134,7 +111,7 @@ private func line(_ v: some Encodable) -> String {
         try mergeParitySections(["qr": report], into: out)
         let name = out.lastPathComponent
 
-        print("qr parity: \(line(report.summary)) → \(name)")
+        print("qr parity: \(text(report.summary)) → \(name)")
         for d in report.differences { print("qr parity difference: \(d.photo): web \(d.web), ios \(d.ios)") }
 
         #expect(report.summary.photos == batch.photos.count)

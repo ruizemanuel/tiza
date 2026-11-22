@@ -1,11 +1,39 @@
 import Foundation
 import TizaCore
 
-// The iOS parity file, eval/results/DB-crops-ios-parity-<date>.json, holds the sections of two suites:
+// What the two parity suites share: the web batch they compare against, where its photos are, the repository root,
+// and the iOS parity file. That file, eval/results/DB-crops-ios-parity-<date>.json, holds the sections of both suites:
 // ImagingParityTests writes the rectification parity (`kind`, `summary`, `differences`, …) and QrParityTests the `qr`
 // section. Each one merges its own top-level keys and keeps every other one, so the file never loses a section,
 // whichever runs first or alone. The merge runs under one lock: an unfiltered `TIZA_PARITY=1 swift test` runs both
 // suites at the same time in the same process.
+
+/// The batch mode of /lab/slip over sets D and B, in `eval/results`.
+let webBatchName = "DB-crops-web-lote-2026-11-21.json"
+/// Where the batch's photos are, by bare name.
+let photoDirs = ["eval/sets/D/photos", "eval/sets/B/photos"]
+
+/// The repository root: the first ancestor of this file with the web batch in `eval/results`.
+func repoRoot() throws -> URL {
+    var dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    while dir.path != "/" {
+        if FileManager.default.fileExists(atPath: dir.appendingPathComponent("eval/results/\(webBatchName)").path) { return dir }
+        dir.deleteLastPathComponent()
+    }
+    throw CocoaError(.fileNoSuchFile)
+}
+
+/// A duration in milliseconds.
+func ms(_ d: Duration) -> Double {
+    Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15
+}
+
+/// `v` as one line of JSON with sorted keys, for the printed summaries and differences.
+func text(_ v: some Encodable) -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    return (try? encoder.encode(v)).flatMap { String(data: $0, encoding: .utf8) } ?? "?"
+}
 
 private let parityFileLock = NSLock()
 
@@ -31,7 +59,7 @@ func parityFileURL(root: URL) -> URL {
 func mergeParitySections(_ sections: some Encodable, into url: URL) throws {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-    func text(_ object: [String: JSONValue]) throws -> Data {
+    func fileData(_ object: [String: JSONValue]) throws -> Data {
         try encoder.encode(JSONValue.object(object)) + Data("\n".utf8)
     }
     guard case .object(let own) = try JSONDecoder().decode(JSONValue.self, from: encoder.encode(sections)) else {
@@ -44,12 +72,12 @@ func mergeParitySections(_ sections: some Encodable, into url: URL) throws {
             guard case .object(let existing) = try JSONDecoder().decode(JSONValue.self, from: original) else {
                 throw ParityFileError(description: "\(url.lastPathComponent) is not a JSON object")
             }
-            guard try text(existing) == original else {
+            guard try fileData(existing) == original else {
                 throw ParityFileError(description: "\(url.lastPathComponent) would not be written back as it is")
             }
             file = existing
         }
         file.merge(own) { _, new in new }
-        try text(file).write(to: url, options: .atomic)
+        try fileData(file).write(to: url, options: .atomic)
     }
 }

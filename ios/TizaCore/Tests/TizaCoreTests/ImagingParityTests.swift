@@ -11,8 +11,6 @@ import TizaCore
 // Only with TIZA_PARITY=1, in release:
 // `TIZA_PARITY=1 swift test -c release --filter ImagingParityTests`.
 
-private let webBatchName = "DB-crops-web-lote-2026-11-21.json"
-private let photoDirs = ["eval/sets/D/photos", "eval/sets/B/photos"]
 /// Largest distance, in slip mm, between a box corner projected with the Swift matrix and with the web's.
 private let cornerToleranceMm = 0.1
 
@@ -167,29 +165,9 @@ private struct ParityReport: Encodable {
     var edgeFlips: [EdgeFlip] = []
 }
 
-/// The repository root: the first ancestor of this file with the web batch in `eval/results`.
-private func repoRoot() throws -> URL {
-    var dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    while dir.path != "/" {
-        if FileManager.default.fileExists(atPath: dir.appendingPathComponent("eval/results/\(webBatchName)").path) { return dir }
-        dir.deleteLastPathComponent()
-    }
-    throw CocoaError(.fileNoSuchFile)
-}
-
 private func decodeJpeg(_ url: URL) -> CGImage? {
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
     return CGImageSourceCreateImageAtIndex(source, 0, nil)
-}
-
-private func ms(_ d: Duration) -> Double {
-    Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15
-}
-
-private func text(_ v: some Encodable) -> String {
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-    return (try? encoder.encode(v)).flatMap { String(data: $0, encoding: .utf8) } ?? "?"
 }
 
 /// A refinement outcome in one line, the same for both sides.
