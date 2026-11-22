@@ -81,6 +81,12 @@ describe('prefer_on_device', () => {
     const r = await runTextTask(c, 'class_message', message, ['a', 'b'], [], 'prefer_on_device');
     expect(r).toMatchObject({ ok: true, source: 'IN_CLOUD', model: 'b', tried: ['a', 'b'] });
   });
+  it('un plazo vencido de Gemini Nano corta: el modelo siguiente también iría al dispositivo colgado y esperaría otros 120 s', async () => {
+    const c = clientBy({ a: new Error('on-device call timed out after 120 s'), b: { text: TEXT, source: 'ON_DEVICE' } });
+    const r = await runTextTask(c, 'class_message', message, ['a', 'b'], [], 'prefer_on_device');
+    expect(r).toMatchObject({ ok: false, failure: 'model_error', detail: 'on-device call timed out after 120 s', tried: ['a'] });
+    expect(c.generate).toHaveBeenCalledTimes(1);
+  });
   it('pasa forbiddenTexts: un nombre en la entrada corta sin llamar al cliente', async () => {
     const c = clientBy({ a: { text: TEXT, source: 'ON_DEVICE' } });
     const named = { ...message, topic: 'Ava M. and fractions' };
