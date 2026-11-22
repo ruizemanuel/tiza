@@ -27,10 +27,12 @@ import { NeedsConnectionError, cachedSnapshot, docWritesReachedServer, isOffline
  *   no ven lo que este equipo escribió y el servidor todavía no confirmó (una captura recién hecha, un ticket recién
  *   guardado). Regla: antes de una transacción, mirar la caché local. Los reclamos devuelven `offline` si la caché ya
  *   muestra la captura pedida y el servidor muestra otra o ninguna; otras escrituras pendientes de la tira (un
- *   saveAttempts sin confirmar) no impiden reclamar ni renovar. `addMisconception`, `setImagesDeleteAfter` y
- *   `scheduleImagesDeletion` esperan a que lleguen las escrituras pendientes de su documento, con un tope, y sin
- *   conexión fallan enseguida con el resultado que documenta cada una. `deleteExpiredImages` saltea las imágenes con
- *   escrituras pendientes. `incrementUsage` no lo necesita: `meta/usage` solo se escribe por transacción.
+ *   saveAttempts sin confirmar) no impiden reclamar ni renovar. Si su documento tiene escrituras pendientes,
+ *   `addMisconception`, `setImagesDeleteAfter` y `scheduleImagesDeletion` esperan a que lleguen todas las escrituras
+ *   pendientes del equipo (localWritesReachedServer, con waitForPendingWrites); `releaseClaim` espera solo las de su
+ *   tira (docWritesReachedServer, con un oyente del documento). Las dos esperas tienen un tope, y sin conexión fallan
+ *   enseguida con el resultado que documenta cada función. `deleteExpiredImages` saltea las imágenes con escrituras
+ *   pendientes. `incrementUsage` no lo necesita: `meta/usage` solo se escribe por transacción.
  * - Consultas: filtran por un solo campo, sin orderBy (alcanzan los índices automáticos), y se ordenan acá. Las
  *   lecturas de una vez (get*) traen lo del servidor o, sin conexión, lo de la caché, y fallan si no está ahí.
  * - Cada subscribe* devuelve la función para cancelar. Sus errores van a console.error y a `onError`, si se pasa.
