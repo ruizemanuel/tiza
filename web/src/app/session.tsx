@@ -15,6 +15,7 @@ export interface Session {
   user: TizaUser | null;
   config: TizaConfig;
   settings: SettingsDoc; // los guardados, o los por defecto si el docente todavía no guardó ninguno
+  settingsLoaded: boolean; // llegaron los ajustes guardados de este usuario (o que no hay) y su oyente no falló
   deviceId: string;
   online: boolean; // la conexión de la app (connectivity.ts): navigator.onLine y lo que la sesión vio de la red
   saveSettings(patch: Partial<SettingsDoc>): Promise<void>;
@@ -58,6 +59,9 @@ function startFirebase(): string | null {
  * No muestra nada hasta que Auth avisa el primer usuario (o que no hay), así ninguna página ve un "sin usuario" que
  * después cambia.
  *
+ * `settingsLoaded` dice si `settings` ya son los del usuario: false hasta que su oyente avisa por primera vez, y otra
+ * vez false si ese oyente falla (Firestore no vuelve a avisar). El enrutador no lee en la nube mientras es false.
+ *
  * Ajustes: cada campo que la cuenta no guardó vale su valor por defecto, "Automático" para las imágenes y, para el
  * idioma, el último que se eligió en esta pestaña (en la pantalla de ingreso o con otra cuenta) o el del navegador.
  * La preferencia de imágenes nunca pasa de una cuenta a otra. `saveSettings` escribe solo los campos que cambian, con
@@ -68,7 +72,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<TizaUser | null | undefined>(undefined);
   const [config, setConfig] = useState<TizaConfig>(CONFIG_DEFAULTS);
   const [startError] = useState(startFirebase);
-  const [saved, setSaved] = useState<{ uid: string; doc: Partial<SettingsDoc> | null } | null>(null);
+  // `failed`: el oyente de los ajustes de `uid` falló; `doc` queda como estaba.
+  const [saved, setSaved] = useState<{ uid: string; doc: Partial<SettingsDoc> | null; failed: boolean } | null>(null);
   const [localLang, setLocalLang] = useState(browserLanguage);
   const [deviceId] = useState(getDeviceId);
   const online = useSyncExternalStore(subscribeConnectivity, isOnline, () => true);
@@ -86,12 +91,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const uid = user?.uid ?? null;
   useEffect(() => {
     if (!uid) return undefined;
-    return subscribeSettings(uid, (doc) => setSaved({ uid, doc }));
+    return subscribeSettings(
+      uid,
+      (doc) => setSaved({ uid, doc, failed: false }),
+      () => setSaved((prev) => ({ uid, doc: prev?.uid === uid ? prev.doc : null, failed: true })),
+    );
   }, [uid]);
 
   // Los ajustes leídos valen solo para el usuario que los leyó: al cambiar de cuenta no se mezclan.
   const savedDoc = saved && saved.uid === uid ? saved.doc : null;
   const settings = useMemo(() => withDefaults(savedDoc, localLang), [savedDoc, localLang]);
+  const settingsLoaded = saved !== null && saved.uid === uid && !saved.failed;
 
   const saveSettings = useCallback(
     async (patch: Partial<SettingsDoc>) => {
@@ -102,8 +112,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const session = useMemo<Session | null>(
-    () => (user === undefined ? null : { user, config, settings, deviceId, online, saveSettings }),
-    [user, config, settings, deviceId, online, saveSettings],
+    () => (user === undefined ? null : { user, config, settings, settingsLoaded, deviceId, online, saveSettings }),
+    [user, config, settings, settingsLoaded, deviceId, online, saveSettings],
   );
 
   if (startError) {

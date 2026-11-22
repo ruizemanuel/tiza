@@ -87,6 +87,7 @@ const CLOCK = { now: () => Date.now(), sleep: (ms: number) => new Promise<void>(
 
 interface RoutingInputs {
   settings: SettingsDoc;
+  settingsLoaded: boolean;
   config: TizaConfig;
   online: boolean;
   deviceId: string;
@@ -95,13 +96,14 @@ interface RoutingInputs {
 
 /**
  * Lo que este equipo le pasa al enrutador. Los equipos cuentan este también ("este incluido"), pero con su
- * `canReadLocal` de ahora y no con el de su ficha, que puede ser viejo.
+ * `canReadLocal` de ahora y no con el de su ficha, que puede ser viejo. Hasta que llegan los ajustes guardados (o si su
+ * oyente falla), la preferencia es "Solo mis dispositivos": ninguna imagen va a la nube por una preferencia supuesta.
  */
-function routingOf({ settings, config, online, deviceId, devices }: RoutingInputs, capability: LocalCapability, now: number): Routing {
+function routingOf({ settings, settingsLoaded, config, online, deviceId, devices }: RoutingInputs, capability: LocalCapability, now: number): Routing {
   const deviceCanReadLocal = capability === 'ready';
   const docs = devices.map((d) => (d.id === deviceId ? { ...d.doc, canReadLocal: deviceCanReadLocal } : d.doc));
   return {
-    preference: settings.imagePreference,
+    preference: settingsLoaded ? settings.imagePreference : 'devices_only',
     cloudImagesEnabled: config.cloudImagesEnabled,
     localReading2: config.localReading2,
     deviceCanReadLocal,
@@ -112,7 +114,7 @@ function routingOf({ settings, config, online, deviceId, devices }: RoutingInput
 
 /** Solo el Shell: arranca la lectura de este equipo para el usuario de la sesión y la ofrece en ReadingContext. */
 export function useEngine(): ReadingSession {
-  const { user, config, settings, online, deviceId } = useSession();
+  const { user, config, settings, settingsLoaded, online, deviceId } = useSession();
   const uid = user?.uid ?? null;
   const signedIn = uid !== null;
   const demo = user?.isAnonymous === true;
@@ -133,7 +135,7 @@ export function useEngine(): ReadingSession {
   // Lo que el motor consulta en cada vuelta: siempre lo último, sin volver a arrancarlo.
   const mine = devices && devices.uid === uid ? devices : null;
   const deviceList = useMemo(() => mine?.list ?? [], [mine]);
-  const latest = useRef<RoutingInputs>({ settings, config, online, deviceId, devices: deviceList });
+  const latest = useRef<RoutingInputs>({ settings, settingsLoaded, config, online, deviceId, devices: deviceList });
   const capRef = useRef(capability);
   const forcedRef = useRef<ReadonlySet<string>>(new Set());
   const engineRef = useRef<{ stop(): void; poke(): void } | null>(null);
@@ -141,7 +143,7 @@ export function useEngine(): ReadingSession {
   const restoring = useRef(false);
 
   useEffect(() => {
-    latest.current = { settings, config, online, deviceId, devices: deviceList };
+    latest.current = { settings, settingsLoaded, config, online, deviceId, devices: deviceList };
     capRef.current = capability;
   });
 
@@ -283,8 +285,8 @@ export function useEngine(): ReadingSession {
 
   const at = mine?.at ?? 0;
   const routing = useMemo(
-    () => routingOf({ settings, config, online, deviceId, devices: deviceList }, capability, at),
-    [settings, config, online, deviceId, deviceList, capability, at],
+    () => routingOf({ settings, settingsLoaded, config, online, deviceId, devices: deviceList }, capability, at),
+    [settings, settingsLoaded, config, online, deviceId, deviceList, capability, at],
   );
 
   // Cambió lo que decide la receta: el motor vuelve a planear (latest y capRef ya están al día).

@@ -127,6 +127,7 @@ beforeEach(() => {
     user: { uid: 'u1', isAnonymous: false, displayName: null },
     config: CONFIG_DEFAULTS,
     settings: { imagePreference: 'auto', uiLanguage: 'en' },
+    settingsLoaded: true,
     online: true,
     deviceId: 'dev-1',
   };
@@ -310,6 +311,26 @@ describe('useEngine', () => {
     expect(result.current.capability).toBe('ready');
     expect(localStorage.getItem(LOCAL_READING_FLAG)).not.toBeNull();
     expect(h.heartbeats.at(-1)).toBe('u1:true');
+    expect(h.engines).toHaveLength(1);
+  });
+
+  it('hasta que llegan los ajustes guardados, la preferencia es "Solo mis dispositivos": un equipo que solo lee en la nube no lee; con los ajustes en "Automático", lee en la nube sin recargar (M1)', async () => {
+    h.session = { ...(h.session as object), settingsLoaded: false };
+    const { result, rerender } = renderHook(() => useEngine());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    const deps = depsOf(0);
+    expect(deps.routing().preference).toBe('devices_only');
+    expect(recipeNow(deps)).toBe('none');
+    expect(result.current.routing.preference).toBe('devices_only');
+    const { poke } = h.engines[0];
+    poke.mockClear();
+
+    h.session = { ...(h.session as object), settingsLoaded: true };
+    rerender();
+    expect(deps.routing().preference).toBe('auto');
+    expect(recipeNow(deps)).toBe('cloud');
+    expect(result.current.routing.preference).toBe('auto');
+    expect(poke).toHaveBeenCalled();
     expect(h.engines).toHaveLength(1);
   });
 

@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   userCb: null as null | ((u: TizaUser | null) => void),
   configCb: null as null | ((c: unknown) => void),
   settingsCbs: new Map<string, (s: Partial<SettingsDoc> | null) => void>(),
+  settingsErrs: new Map<string, () => void>(),
   stored: new Map<string, Partial<SettingsDoc>>(),
   writes: [] as [string, Partial<SettingsDoc>][],
   writeErrCb: null as null | ((e: unknown) => void),
@@ -119,8 +120,9 @@ vi.mock('../src/data/device', async (importOriginal) => ({
   },
 }));
 vi.mock('../src/data/repo', () => ({
-  subscribeSettings: (uid: string, cb: (s: Partial<SettingsDoc> | null) => void) => {
+  subscribeSettings: (uid: string, cb: (s: Partial<SettingsDoc> | null) => void, onError?: () => void) => {
     h.settingsCbs.set(uid, cb);
+    if (onError) h.settingsErrs.set(uid, onError);
     return () => h.settingsCbs.delete(uid);
   },
   // Como Firestore con merge: la caché local junta lo que ya tenía con lo escrito y avisa enseguida.
@@ -163,6 +165,7 @@ vi.mock('../src/data/repo', () => ({
 }));
 
 const { App } = await import('../src/app/App');
+const { SessionProvider, useSession } = await import('../src/app/session');
 
 function Where() {
   return <output data-testid="where">{useLocation().pathname}</output>;
@@ -208,6 +211,7 @@ beforeEach(() => {
   h.firstUser = null;
   h.nextGoogleUser = null;
   h.settingsCbs.clear();
+  h.settingsErrs.clear();
   h.stored.clear();
   h.writes = [];
   h.ticket = undefined;
@@ -229,6 +233,45 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   markReachable();
+});
+
+describe('sesión: settingsLoaded (M1)', () => {
+  function Loaded() {
+    const { settingsLoaded, settings } = useSession();
+    return <output data-testid="loaded">{`${settingsLoaded} ${settings.imagePreference}`}</output>;
+  }
+  const loaded = () => screen.getByTestId('loaded').textContent;
+
+  it('false hasta que llegan los ajustes del usuario (también si no guardó ninguno); false otra vez si su oyente falla', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    render(
+      <SessionProvider>
+        <Loaded />
+      </SessionProvider>,
+    );
+    expect(loaded()).toBe('false auto');
+    deliverSettings('u1', null);
+    expect(loaded()).toBe('true auto');
+    deliverSettings('u1', { imagePreference: 'devices_only' });
+    expect(loaded()).toBe('true devices_only');
+    act(() => h.settingsErrs.get('u1')?.());
+    expect(loaded()).toBe('false devices_only');
+  });
+
+  it('con otra cuenta, los ajustes de la anterior no cuentan como cargados', () => {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    render(
+      <SessionProvider>
+        <Loaded />
+      </SessionProvider>,
+    );
+    deliverSettings('u1', { imagePreference: 'cloud' });
+    expect(loaded()).toBe('true cloud');
+    act(() => h.userCb?.({ uid: 'u2', isAnonymous: false, displayName: null }));
+    expect(loaded()).toBe('false auto');
+    deliverSettings('u2', null);
+    expect(loaded()).toBe('true auto');
+  });
 });
 
 describe('sesión: ajustes', () => {
