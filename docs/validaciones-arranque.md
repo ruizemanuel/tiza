@@ -147,30 +147,38 @@ Risk: enforced App Check works with AI Logic: reCAPTCHA Enterprise on the publis
 
 Risk: the roster encryption is compatible between the web and iOS: a roster sealed on one side opens on the other with the same names. If not: a one-time handover of the roster by QR, with no sync.
 
-- **What was measured (vectors, plan 3 task 4, commit 806f42a, 2026-11-22):** TizaCore's port of the web's envelope, roster, link payload and recovery code, checked against `shared/vectors/crypto.json`. The web's own tests check its TypeScript against the same file (`web/test/envelope.test.ts`, `linkPayload.test.ts`, `recoveryCode.test.ts`). TizaCore reads an identical copy, `ios/TizaCore/Tests/TizaCoreTests/Vectors/crypto.json`, with the sections `envelopes`, `tampered`, `recovery`, `recoveryAliases`, `badRecovery`, `link` and `badLink`. The roster vector has non-ASCII names, and the Swift side seals it to the same bytes and opens it to the same names.
+- **What was measured (vectors, plan 3 task 4, commit 806f42a, 2026-11-22):** TizaCore's port of the web's envelope, roster, link payload and recovery code, checked against `shared/vectors/crypto.json`. The web's tests `web/test/envelope.test.ts`, `web/test/linkPayload.test.ts` and `web/test/recoveryCode.test.ts` import the same file. TizaCore reads an identical copy, `ios/TizaCore/Tests/TizaCoreTests/Vectors/crypto.json`, with the sections `envelopes`, `tampered`, `recovery`, `recoveryAliases`, `badRecovery`, `link` and `badLink`. The roster vector "lista con nombres no ASCII" holds three names: Sofía Gómez, Ñandú Benítez and Juan Pérez. `CryptoVectorTests.sealRosterIsByteExact` seals that roster with the vector's nonce and checks the JSON and the envelope byte for byte. It then opens the vector's envelope and checks the names, scalar by scalar.
   - **macOS:** `swift test`, 34 tests in 3 suites passed.
   - **iOS:** `xcodebuild test -scheme TizaCore -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2'`, 34 tests passed, `TEST SUCCEEDED`.
-- **What was measured (link checks, plan 3 task 11, commit 1f6dd5d, 2026-11-22):** `LinkCheckTests`, on the same vectors. A link code is accepted only for a class of the account whose roster its key opens. A recovery code is accepted only if its key opens the roster of the class it is typed into. A class without a roster accepts any well-formed key. The slip QR texts of `qr.json` and every `badLink` text are not link codes.
+- **What was measured (link checks, plan 3 task 11, commit 1f6dd5d, 2026-11-22):** `LinkCheckTests`, 8 tests, with the keys, codes and roster of the same vectors:
+  - `linkForAClassOfTheAccountIsAccepted`: a link code of a class of the account, whose key opens its roster, is accepted.
+  - `foreignClassIsRejected`: a link code of a class that is not in the account gives `class_not_in_account`.
+  - `wrongKeyIsRejected`: a key that does not open the roster gives `key_does_not_open_roster`, by link code and by recovery code; so does the right key for a roster bound to another class.
+  - `recoveryCodeForOtherClassIsRejected`: the recovery code of another class gives `key_does_not_open_roster`; the class's own code is accepted.
+  - `classWithoutRosterAcceptsKey`: a class without a roster accepts any well-formed key.
+  - `slipQrIsNotALinkCode`: every text of `qr.json` and every `badLink` text gives `not_a_link_code`.
+  - `recoveryCodeIsReadAsTheWebReadsIt`: a recovery code is accepted in lowercase, with spaces, or split over lines or tabs; a code that does not decode gives `not_a_link_code`.
+  - `problemsCarryTheirCodes`: the raw values of `LinkProblem`, the codes the app logs for a rejection.
   - **macOS:** `swift test`, 248 tests in 30 suites passed.
-  - **iOS:** the same `xcodebuild test` on the iPhone 17 simulator, iOS 26.2: 247 tests passed, `TEST SUCCEEDED`, every crypto vector test included. The one test fewer than on macOS is task 6's exit test, which runs only on macOS.
+  - **iOS:** the same `xcodebuild test` on the iPhone 17 simulator, iOS 26.2: 247 tests passed, `TEST SUCCEEDED`, every crypto vector test included. The one test fewer than on macOS is task 6's imaging exit test, which is under `#if os(macOS)` (commit cbac505).
 - **What was measured (live, 2026-11-22, about 18:18 to 18:21 GMT-3):** on the iPhone 16, with the Debug build of commit 1f6dd5d and its App Check debug token, signed in to Emanuel's account. The web was `https://tiza-e1a49.web.app` in Chrome on the PC, with the same account.
   - **Setup (the PC session):** it created the class "Prueba R7 iOS" (Spanish, grade 5.º) with 3 fictitious students: 1 "Ñandú Benítez" (typed in NFC), 2 "Ana Torres" and 3 "Bruno Díaz". It also created a second class, "Prueba R7 iOS otro", with 1 fictitious student. The web showed "N.º 1 · Ñandú Benítez", "N.º 2 · Ana Torres" and "N.º 3 · Bruno Díaz".
-  - **Steps** (Emanuel on the iPhone; the result codes come from the app's log, captured on the Mac):
+  - **Steps** (Emanuel on the iPhone; the result codes come from the app's log, streamed to the Mac with `xcrun devicectl … --console`):
     1. Before linking, the iPhone showed the class with "Vincular este teléfono" and the seats N.º 1 to 3 without names (seen by Emanuel).
-    2. Emanuel typed the recovery code of "Prueba R7 iOS otro" into "Prueba R7 iOS". It was rejected: `key_does_not_open_roster` at 18:18:49, the result that shows "Ese código no abre los nombres de este curso. No se guardó nada." The app saves a key only on `done`, so none was saved.
-    3. Emanuel scanned the link QR of a class of another account, from the anonymous demo the PC served at `127.0.0.1:5174`. It was rejected with "Este código es de un curso que no está en tu cuenta." (`class_not_in_account` at 18:19:51). No key was saved.
+    2. Emanuel typed the recovery code of "Prueba R7 iOS otro" into "Prueba R7 iOS". It was rejected: `key_does_not_open_roster` at 18:18:49. For that result the app shows "Ese código no abre los nombres de este curso. No se guardó nada."; what Emanuel read was not recorded. In the code, the app saves a key only on `done`, so none was saved.
+    3. Emanuel scanned the link QR of a class of another account, from the anonymous demo the PC served at `127.0.0.1:5174`. It was rejected: `class_not_in_account` at 18:19:51. For that result the app shows "Este código es de un curso que no está en tu cuenta." For the same reason as in step 2, no key was saved.
     4. Emanuel scanned the link QR of "Prueba R7 iOS" from the published web app. It was accepted (`done` at 18:20:12). The iPhone showed "Vinculado" and the three names, identical to the web letter by letter (seen by Emanuel).
     5. Emanuel closed the app from the app switcher and opened it again. The class still showed "Vinculado" with the names (seen by Emanuel).
   - **Firestore before and after** (the PC, REST reads at about 21:12 and 21:21 UTC):
     - The class document did not change: its `updateTime` equals its `createTime`, and it has the same 7 fields, with `roster` at 98 bytes and the same SHA-256.
     - No collection or field was added under the user's document. Only the device heartbeats changed.
-    - So linking wrote nothing to Firestore, and the key did not go there.
+    - So no key appeared in Firestore.
 - **Not tested live:**
   - Linking with the class's own recovery code. Only the rejection ran live; the accepting path is covered by `LinkCheckTests` and the vectors.
-  - The scanner on the simulator, where `DataScannerViewController` is not supported. There the class screen offers only the recovery code, as designed.
+  - The class screen on the simulator was not observed. There `DataScannerViewController` is not supported, and the code then offers only the recovery code.
   - A roster sealed on the iPhone and opened by the web. iOS does not seal a roster until the sample class (plan 3, task 12); for now only the vectors cover that direction.
-- **Evidence:** the vectors and the test runs above. The live test has no file: the result codes are in the app's log, and the Firestore readings were taken by the PC.
-- **Verdict:** pass. A roster sealed by the web opens on the iPhone with the same names, the non-ASCII one included. The key reached the phone through the link QR without passing through Firestore. The vectors pass on macOS and on iOS 26.2. A recovery code of another class and a link QR of another account were rejected.
+- **Evidence:** the vectors and the test runs above. The live test has no file: the result codes are in the app's log, streamed to the Mac with `devicectl`, and the Firestore readings were taken by the PC.
+- **Verdict:** pass. A roster sealed by the web opens on the iPhone with the same names, the non-ASCII one included. The key reached the phone through the link QR, and no key appeared in Firestore: the class document was unchanged, nothing new appeared under the user's document, and only the device heartbeats changed. The vectors pass on macOS and on iOS 26.2. A recovery code of another class and a link QR of another account were rejected.
 - **Design change:** none. The fallback, a one-time handover of the roster by QR, is not needed.
 
 ## R9: Independence of the two cloud readings
