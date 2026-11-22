@@ -4,7 +4,8 @@ import SwiftUI
 import TizaCore
 
 /// Home: the teacher's classes and, in each, its tickets, newest first. iOS does not create classes or tickets
-/// (plan D14), so a draft shows dimmed and says to finish it on the computer.
+/// (plan D14), so a draft shows dimmed and says to finish it on the computer. Each class opens its screen from the
+/// "Students" row, which says whether this iPhone is linked to it.
 struct HomeView: View {
     @Environment(Session.self) private var session
     @State private var model = HomeModel()
@@ -22,6 +23,7 @@ struct HomeView: View {
                 case .ready(let classes):
                     ForEach(classes, id: \.id) { entry in
                         Section {
+                            classLink(entry.id)
                             tickets(model.tickets[entry.id] ?? .loading)
                         } header: {
                             classHeader(entry.doc)
@@ -32,10 +34,29 @@ struct HomeView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.paper)
             .navigationTitle(tr("home.title"))
+            .navigationDestination(for: ClassRoute.self) { route in
+                ClassView(classId: route.classId)
+            }
         }
         .onChange(of: session.repo?.uid, initial: true) {
-            model.start(session.repo)
+            model.start(session.repo, roster: session.roster)
         }
+    }
+
+    /// The row that opens the class: its students, and whether this iPhone has a key that opens their names.
+    private func classLink(_ classId: String) -> some View {
+        let linked = session.roster.status(of: classId) == .linked
+        return NavigationLink(value: ClassRoute(classId: classId)) {
+            HStack(spacing: 12) {
+                Text(tr("class.students.title"))
+                    .foregroundStyle(Theme.ink)
+                Spacer(minLength: 8)
+                LinkStatusLabel(linked: linked)
+            }
+            .frame(minHeight: Theme.target)
+            .contentShape(Rectangle())
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func classHeader(_ c: ClassDoc) -> some View {
@@ -86,6 +107,11 @@ struct HomeView: View {
     }
 }
 
+/// The screen of a class in Home's navigation.
+struct ClassRoute: Hashable {
+    let classId: String
+}
+
 /// The listeners of Home: the classes and, per class, its tickets, for the signed-in user.
 @MainActor @Observable final class HomeModel {
     enum Classes {
@@ -102,13 +128,16 @@ struct HomeView: View {
     private(set) var tickets: [String: Tickets] = [:]
 
     @ObservationIgnored private var repo: FirestoreRepo?
+    /// Gets each snapshot of the classes too: this is the app's only listener on the class list.
+    @ObservationIgnored private var roster: RosterService?
     @ObservationIgnored private var classListener: (any ListenerRegistration)?
     @ObservationIgnored private var ticketListeners: [String: any ListenerRegistration] = [:]
 
     /// Listens for `repo`'s user, dropping what the previous one had; nil stops.
-    func start(_ repo: FirestoreRepo?) {
+    func start(_ repo: FirestoreRepo?, roster: RosterService) {
         stop()
         self.repo = repo
+        self.roster = roster
         guard let repo else { return }
         let uid = repo.uid
         classListener = repo.subscribeClasses(
@@ -137,6 +166,7 @@ struct HomeView: View {
     private func classesArrived(_ list: FirestoreRepo.Entries<ClassDoc>, uid: String) {
         guard let repo, repo.uid == uid else { return }
         classes = .ready(list)
+        roster?.update(list, uid: uid)
         let ids = Set(list.map(\.id))
         for (classId, listener) in ticketListeners where !ids.contains(classId) {
             listener.remove()

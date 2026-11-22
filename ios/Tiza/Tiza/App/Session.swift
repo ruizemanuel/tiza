@@ -11,7 +11,8 @@ import TizaCore
 /// - `settings` are the saved ones with the web's default filled in ("Automatic" when the teacher has saved no
 ///   preference). `settingsLoaded` says they are this user's: false until their listener first answers, and false
 ///   again if it fails. The image preference never carries over from one account to another.
-/// - What was read belongs to the user who read it: a change of account drops it before listening again.
+/// - What was read belongs to the user who read it: a change of account drops it before listening again, the names
+///   opened on this iPhone included.
 @MainActor @Observable final class Session {
     private(set) var user: User?
     /// Auth has reported the first user (or that there is none): until then the app shows nothing, so no screen sees a
@@ -25,6 +26,8 @@ import TizaCore
     private(set) var devices: [String: DeviceDoc] = [:]
     /// The repository of the signed-in user; nil without one.
     private(set) var repo: FirestoreRepo?
+    /// The rosters of the user's classes, opened on this iPhone. Home's class listener feeds it.
+    let roster = RosterService()
     let deviceId: String
     /// The app is in the foreground. The Shell sets it from the scene phase; the heartbeat follows it.
     var scenePhaseActive = false {
@@ -77,6 +80,7 @@ import TizaCore
         settings = SettingsDoc(imagePreference: .auto)
         settingsLoaded = false
         devices = [:]
+        roster.reset(uid: newUser?.uid)
         repo = newUser.map { FirestoreRepo(uid: $0.uid) }
         heartbeat.update(repo: repo, active: scenePhaseActive)
         guard let repo else { return }

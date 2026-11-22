@@ -17,6 +17,23 @@
           }
         }
       }
+    },
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiza uses the camera to scan the link code of a class and to photograph your students' slips."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiza usa la cámara para escanear el código de vínculo de un curso y para fotografiar las tiras de tus alumnos."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
