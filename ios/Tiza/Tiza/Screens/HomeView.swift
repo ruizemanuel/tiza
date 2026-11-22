@@ -2,13 +2,19 @@ import FirebaseFirestore
 import Observation
 import SwiftUI
 import TizaCore
+import os
+
+private let sampleLog = Logger(subsystem: "app.tiza", category: "sample")
 
 /// Home: the teacher's classes and, in each, its tickets, newest first. iOS does not create classes or tickets
-/// (plan D14), so a draft shows dimmed and says to finish it on the computer. Each class opens its screen from the
-/// "Students" row, which says whether this iPhone is linked to it.
+/// (plan D14), so a draft shows dimmed and says to finish it on the computer; an approved ticket opens its page. Each
+/// class opens its screen from the "Students" row, which says whether this iPhone is linked to it. While the account
+/// has no sample class, "Load sample class" seeds it (plan D10).
 struct HomeView: View {
     @Environment(Session.self) private var session
     @State private var model = HomeModel()
+    @State private var seeding = false
+    @State private var seedFailed = false
 
     var body: some View {
         NavigationStack {
@@ -18,9 +24,10 @@ struct HomeView: View {
                     Text(tr("common.loading")).foregroundStyle(Theme.slate)
                 case .failed:
                     Text(tr("home.classes.loadError")).foregroundStyle(Theme.slate)
-                case .ready(let classes) where classes.isEmpty:
-                    Text(tr("home.classes.empty.ios")).foregroundStyle(Theme.slate)
                 case .ready(let classes):
+                    if classes.isEmpty {
+                        Text(tr("home.classes.empty.ios")).foregroundStyle(Theme.slate)
+                    }
                     ForEach(classes, id: \.id) { entry in
                         Section {
                             classLink(entry.id)
@@ -28,6 +35,9 @@ struct HomeView: View {
                         } header: {
                             classHeader(entry.doc)
                         }
+                    }
+                    if !classes.contains(where: { $0.id == SampleClass.id }) {
+                        sampleSection
                     }
                 }
             }
@@ -37,10 +47,50 @@ struct HomeView: View {
             .navigationDestination(for: ClassRoute.self) { route in
                 ClassView(classId: route.classId)
             }
+            .navigationDestination(for: TicketRoute.self) { route in
+                TicketView(ticketId: route.ticketId)
+            }
         }
         .onChange(of: session.repo?.uid, initial: true) {
             model.start(session.repo, roster: session.roster)
+            seedFailed = false
         }
+    }
+
+    /// "Load sample class", with what it brings, and the error of the last try.
+    private var sampleSection: some View {
+        Section {
+            Button {
+                Task { await seedSample() }
+            } label: {
+                HStack(spacing: 8) {
+                    Text(tr("home.sample.ios"))
+                    if seeding { ProgressView() }
+                }
+                .frame(maxWidth: .infinity, minHeight: Theme.target, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .disabled(seeding || session.repo == nil)
+            Text(tr("home.sample.hint.ios"))
+                .font(.subheadline)
+                .foregroundStyle(Theme.slate)
+            if seedFailed {
+                Text(tr("demo.error.seed")).foregroundStyle(Theme.error)
+            }
+        }
+    }
+
+    private func seedSample() async {
+        guard let repo = session.repo, !seeding else { return }
+        seeding = true
+        seedFailed = false
+        do {
+            try await SampleSeeder.seed(repo: repo)
+        } catch {
+            sampleLog.error("the sample class was not seeded: \(String(describing: error), privacy: .public)")
+            seedFailed = true
+        }
+        seeding = false
     }
 
     /// The row that opens the class: its students, and whether this iPhone has a key that opens their names.
@@ -82,7 +132,13 @@ struct HomeView: View {
             Text(tr("class.tickets.empty")).foregroundStyle(Theme.slate)
         case .ready(let tickets):
             ForEach(tickets, id: \.id) { entry in
-                ticketRow(entry.doc)
+                if entry.doc.status == .approved {
+                    NavigationLink(value: TicketRoute(ticketId: entry.id)) {
+                        ticketRow(entry.doc)
+                    }
+                } else {
+                    ticketRow(entry.doc)
+                }
             }
         }
     }
@@ -99,6 +155,7 @@ struct HomeView: View {
         }
         .opacity(t.status == .draft ? 0.55 : 1)
         .frame(minHeight: Theme.target, alignment: .leading)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 

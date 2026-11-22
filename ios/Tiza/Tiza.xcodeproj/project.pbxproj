@@ -14,12 +14,16 @@
 		7B0000000000000000000105 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = 7B0000000000000000000205 /* FirebaseRemoteConfig */; };
 		7B0000000000000000000106 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 7B0000000000000000000206 /* GoogleSignIn */; };
 		7B0000000000000000000107 /* TizaCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7B0000000000000000000207 /* TizaCore */; };
+		7B0000000000000000000108 /* demo.json in Resources */ = {isa = PBXBuildFile; fileRef = 7B0000000000000000000007 /* demo.json */; };
+		7B0000000000000000000109 /* photos in Resources */ = {isa = PBXBuildFile; fileRef = 7B0000000000000000000008 /* photos */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		7B0000000000000000000001 /* Tiza.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tiza.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B0000000000000000000005 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		7B0000000000000000000006 /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Local.xcconfig.example; sourceTree = "<group>"; };
+		7B0000000000000000000007 /* demo.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = demo.json; path = ../../shared/vectors/demo.json; sourceTree = SOURCE_ROOT; };
+		7B0000000000000000000008 /* photos */ = {isa = PBXFileReference; lastKnownFileType = folder; name = photos; path = ../../web/public/demo/photos; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -70,11 +74,21 @@
 			path = Config;
 			sourceTree = "<group>";
 		};
+		7B0000000000000000000009 /* Sample data */ = {
+			isa = PBXGroup;
+			children = (
+				7B0000000000000000000007 /* demo.json */,
+				7B0000000000000000000008 /* photos */,
+			);
+			name = "Sample data";
+			sourceTree = "<group>";
+		};
 		7B0000000000000000000020 = {
 			isa = PBXGroup;
 			children = (
 				7B0000000000000000000002 /* Tiza */,
 				7B0000000000000000000004 /* Config */,
+				7B0000000000000000000009 /* Sample data */,
 				7B0000000000000000000021 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -164,6 +178,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7B0000000000000000000108 /* demo.json in Resources */,
+				7B0000000000000000000109 /* photos in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

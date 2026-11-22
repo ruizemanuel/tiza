@@ -62,6 +62,11 @@ public struct ClassDoc: FirestoreDocument, Equatable {
             "roster": storedNullable(roster) { $0 }, "createdAt": storedNumber(createdAt), "demo": demo,
         ]
     }
+
+    /// The fields of the web's updateClassRoster: only `roster`, as `data()` writes it.
+    public static func rosterUpdate(_ roster: Data?) -> [String: Any] {
+        ["roster": storedNullable(roster) { $0 }]
+    }
 }
 
 // MARK: - Tickets

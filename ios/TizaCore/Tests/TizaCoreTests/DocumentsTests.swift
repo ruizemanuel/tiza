@@ -345,6 +345,12 @@ private func vectorSlip(_ c: [String: Any], _ name: String) throws -> SlipDoc {
         #expect(shape(noRoster.data()) == shape(expected), "a class without a roster writes null")
     }
 
+    /// The web's updateClassRoster writes only the roster, as the whole document writes it.
+    @Test func classRosterUpdateWritesWebShape() {
+        #expect(shape(ClassDoc.rosterUpdate(Data([0x01, 0xfe]))) == shape(["roster": Data([0x01, 0xfe])]))
+        #expect(shape(ClassDoc.rosterUpdate(nil)) == shape(["roster": NSNull()]))
+    }
+
     @Test func ticketDocRoundTrips() throws {
         for doc in [approvedTicket, draftTicket] {
             #expect(TicketDoc(data: doc.data()) == doc, "\(doc.status)")

@@ -18,10 +18,48 @@ private let log = Logger(subsystem: "app.tiza", category: "firestore")
 struct FirestoreRepo: Sendable {
     /// Documents with their ids.
     typealias Entries<D> = [(id: String, doc: D)]
+    /// The slips of a ticket with their ids and whether this device has writes of them the server has not confirmed.
+    typealias SlipEntries = [(id: String, doc: SlipDoc, hasPendingWrites: Bool)]
+
+    /// A document that exists but does not decode: reading it once does not take it as missing, so nothing overwrites
+    /// it.
+    struct UndecodableDocument: Error {
+        let path: String
+    }
 
     let uid: String
 
     // MARK: - Classes and tickets
+
+    /// The class, read once: from the server, or from the cache when it cannot be reached (Firestore's default
+    /// source); nil if it does not exist. Throws if it can be read from neither, or if it does not decode.
+    func getClass(_ classId: String) async throws -> ClassDoc? {
+        try once(await document("classes", classId).getDocument(), ClassDoc.init(data:))
+    }
+
+    /// Writes the class whole under `classId`, as the web's `createClass` with an id.
+    func createClass(_ classId: String, _ c: ClassDoc) {
+        let ref = document("classes", classId)
+        ref.setData(c.data(), completion: WriteErrors.completion(op: "createClass", path: ref.path))
+    }
+
+    /// Replaces only the class's sealed roster. The server rejects it (to `WriteErrors`) if the class does not exist.
+    func updateClassRoster(_ classId: String, _ roster: Data) {
+        let ref = document("classes", classId)
+        ref.updateData(
+            ClassDoc.rosterUpdate(roster), completion: WriteErrors.completion(op: "updateClassRoster", path: ref.path))
+    }
+
+    /// The ticket, read once, as `getClass`.
+    func getTicket(_ ticketId: String) async throws -> TicketDoc? {
+        try once(await document("tickets", ticketId).getDocument(), TicketDoc.init(data:))
+    }
+
+    /// Writes the ticket whole under the 8 characters of its QR codes.
+    func saveTicket(_ ticketId: String, _ t: TicketDoc) {
+        let ref = document("tickets", ticketId)
+        ref.setData(t.data(), completion: WriteErrors.completion(op: "saveTicket", path: ref.path))
+    }
 
     /// The classes, newest first.
     func subscribeClasses(
@@ -50,6 +88,40 @@ struct FirestoreRepo: Sendable {
         document("tickets", ticketId).addSnapshotListener { snap, error in
             guard let snap else { return failed("subscribeTicket", error, onError) }
             cb(decoded(snap, "tickets", TicketDoc.init(data:)))
+        }
+    }
+
+    // MARK: - Slips
+
+    /// Writes a capture, the slip and its images under `slipId(ticketId, seat)`, in one batch: a new capture of the
+    /// same seat replaces the previous one whole, attempts included. The batch is in the local cache when this returns,
+    /// offline too; the server's answer goes to `WriteErrors`. Throws what `captureDocs` throws, before writing.
+    func putCapture(_ slip: SlipDoc, _ images: SlipImagesDoc) throws {
+        let docs = try captureDocs(slip: slip, images: images)
+        let slipRef = document("slips", docs.id)
+        let batch = Firestore.firestore().batch()
+        batch.setData(docs.slip.data(), forDocument: slipRef)
+        batch.setData(docs.images.data(), forDocument: document("slipImages", docs.id))
+        batch.commit(completion: WriteErrors.completion(op: "putCapture", path: slipRef.path))
+    }
+
+    /// The slips of the ticket, by seat number. It calls back on metadata changes too, so a slip written on this device
+    /// counts while it waits in the cache (offline), and again when the server confirms it.
+    func subscribeSlips(
+        ticketId: String, _ cb: @escaping @Sendable (SlipEntries) -> Void, onError: (@Sendable () -> Void)? = nil
+    ) -> ListenerRegistration {
+        collection("slips").whereField("ticketId", isEqualTo: ticketId).addSnapshotListener(includeMetadataChanges: true) {
+            snap, error in
+            guard let snap else { return failed("subscribeSlips", error, onError) }
+            let slips: SlipEntries = snap.documents.compactMap { d in
+                guard let doc = SlipDoc(data: d.data()) else {
+                    log.warning("skipped slips/\(d.documentID, privacy: .public): it does not decode")
+                    return nil
+                }
+                return (id: d.documentID, doc: doc, hasPendingWrites: d.metadata.hasPendingWrites)
+            }
+            // The web's bySeat: by seat, then by id.
+            cb(slips.sorted { $0.doc.seat != $1.doc.seat ? $0.doc.seat < $1.doc.seat : $0.id.utf16.lexicographicallyPrecedes($1.id.utf16) })
         }
     }
 
@@ -112,6 +184,16 @@ private func entries<D>(_ snap: QuerySnapshot, _ name: String, _ decode: ([Strin
         }
         return (id: d.documentID, doc: doc)
     }
+}
+
+/// A document read once: nil if it does not exist; `UndecodableDocument` if it exists and does not decode.
+private func once<D>(_ snap: DocumentSnapshot, _ decode: ([String: Any]) -> D?) throws -> D? {
+    guard let data = snap.data() else { return nil }
+    guard let doc = decode(data) else {
+        log.warning("\(snap.reference.path, privacy: .private) does not decode")
+        throw FirestoreRepo.UndecodableDocument(path: snap.reference.path)
+    }
+    return doc
 }
 
 /// The document if it exists and decodes; one that does not decode is logged.
