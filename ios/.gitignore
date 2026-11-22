@@ -1,3 +1,7 @@
 # SwiftPM
 .build/
 .swiftpm/
+
+# Tiza app: per-Mac values and the Firebase app file (see ios/Tiza/Config/Local.xcconfig.example)
+Tiza/Config/Local.xcconfig
+Tiza/Tiza/GoogleService-Info.plist

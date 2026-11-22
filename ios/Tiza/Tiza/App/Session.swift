@@ -1,0 +1,109 @@
+import FirebaseAuth
+import FirebaseCore
+import FirebaseFirestore
+import Foundation
+import Observation
+import TizaCore
+
+/// What the whole app shares, as `SessionProvider` of web/src/app/session.tsx: the user, their settings and devices,
+/// the project config from Remote Config and the connection. It exists only when Firebase is configured.
+///
+/// - `settings` are the saved ones with the web's default filled in ("Automatic" when the teacher has saved no
+///   preference). `settingsLoaded` says they are this user's: false until their listener first answers, and false
+///   again if it fails. The image preference never carries over from one account to another.
+/// - What was read belongs to the user who read it: a change of account drops it before listening again.
+@MainActor @Observable final class Session {
+    private(set) var user: User?
+    /// Auth has reported the first user (or that there is none): until then the app shows nothing, so no screen sees a
+    /// "no user" that changes right after.
+    private(set) var authResolved = false
+    private(set) var settings = SettingsDoc(imagePreference: .auto)
+    private(set) var settingsLoaded = false
+    private(set) var config = TizaConfig.defaults
+    private(set) var online = true
+    /// The teacher's devices, by id.
+    private(set) var devices: [String: DeviceDoc] = [:]
+    /// The repository of the signed-in user; nil without one.
+    private(set) var repo: FirestoreRepo?
+    let deviceId: String
+    /// The app is in the foreground. The Shell sets it from the scene phase; the heartbeat follows it.
+    var scenePhaseActive = false {
+        didSet { heartbeat.update(repo: repo, active: scenePhaseActive) }
+    }
+
+    let auth = AuthService()
+    let connectivity: Connectivity
+
+    /// Whether a device that reads locally was active in the last 24 hours (spec §6.4, "Automatic").
+    var localReaderActiveWithin24h: Bool {
+        TizaCore.localReaderActiveWithin24h(Array(devices.values), now: epochMilliseconds())
+    }
+
+    @ObservationIgnored private let configService = ConfigService()
+    @ObservationIgnored private let heartbeat: DeviceHeartbeat
+    @ObservationIgnored private var authListener: (any NSObjectProtocol)?
+    @ObservationIgnored private var listeners: [any ListenerRegistration] = []
+
+    init() {
+        deviceId = DeviceHeartbeat.deviceId()
+        heartbeat = DeviceHeartbeat(deviceId: deviceId)
+        connectivity = Connectivity(projectID: FirebaseApp.app()?.options.projectID)
+    }
+
+    /// Starts listening to Auth, Remote Config and the connection. Once.
+    func start() {
+        guard authListener == nil else { return }
+        authListener = Auth.auth().addStateDidChangeListener { [weak self] _, user in
+            self?.userChanged(user)
+        }
+        configService.start { [weak self] config in
+            guard let self, self.config != config else { return }
+            self.config = config
+        }
+        Task { [weak self, connectivity] in
+            for await online in await connectivity.updates() { self?.online = online }
+        }
+    }
+
+    private func userChanged(_ newUser: User?) {
+        authResolved = true
+        guard newUser?.uid != user?.uid else {
+            user = newUser
+            return
+        }
+        user = newUser
+        for listener in listeners { listener.remove() }
+        listeners = []
+        settings = SettingsDoc(imagePreference: .auto)
+        settingsLoaded = false
+        devices = [:]
+        repo = newUser.map { FirestoreRepo(uid: $0.uid) }
+        heartbeat.update(repo: repo, active: scenePhaseActive)
+        guard let repo else { return }
+
+        let uid = repo.uid
+        listeners.append(
+            repo.subscribeSettings(
+                { [weak self] doc in Task { @MainActor in self?.settingsArrived(doc, uid: uid) } },
+                onError: { [weak self] in Task { @MainActor in self?.settingsFailed(uid: uid) } }))
+        listeners.append(
+            repo.subscribeDevices { [weak self] entries in Task { @MainActor in self?.devicesArrived(entries, uid: uid) } })
+    }
+
+    private func settingsArrived(_ doc: SettingsDoc?, uid: String) {
+        guard repo?.uid == uid else { return }
+        let next = SettingsDoc(imagePreference: doc?.imagePreference ?? .auto)
+        if settings != next { settings = next }
+        settingsLoaded = true
+    }
+
+    private func settingsFailed(uid: String) {
+        guard repo?.uid == uid else { return }
+        settingsLoaded = false
+    }
+
+    private func devicesArrived(_ entries: FirestoreRepo.Entries<DeviceDoc>, uid: String) {
+        guard repo?.uid == uid else { return }
+        devices = Dictionary(entries.map { ($0.id, $0.doc) }, uniquingKeysWith: { first, _ in first })
+    }
+}

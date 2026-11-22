@@ -1,0 +1,138 @@
+import SwiftUI
+import TizaCore
+
+/// The tasks whose output carries a source badge on iOS. iOS writes no tickets, so there is no `generate`.
+enum SourceTask: String, Sendable {
+    case read, plan, note, template, message, classify
+}
+
+/// The badge of the real source of an AI output, as web/src/app/components/SourceBadge.tsx: "On this device" or
+/// "In the cloud". Tapping it shows why that route was used, what was sent for the task and, in the cloud, the model.
+/// "Recorded reading" does not exist on iOS, and a teacher's own reading is not an AI output: for those sources the
+/// badge shows nothing.
+struct SourceBadge: View {
+    let source: InferenceSource
+    let task: SourceTask
+    let model: String?
+    @State private var open = false
+
+    init(source: InferenceSource, task: SourceTask, model: String?) {
+        self.source = source
+        self.task = task
+        self.model = model
+    }
+
+    var body: some View {
+        if let route = Route(source) {
+            VStack(alignment: .leading, spacing: 2) {
+                Button {
+                    open.toggle()
+                } label: {
+                    pill(route)
+                }
+                .buttonStyle(.plain)
+                .frame(minHeight: Theme.target)
+                if open { details(route) }
+            }
+        }
+    }
+
+    private func pill(_ route: Route) -> some View {
+        HStack(spacing: 7) {
+            Circle()
+                .fill(route.color)
+                .frame(width: 8, height: 8)
+                .accessibilityHidden(true)
+            Text(tr("source.\(route.rawValue)"))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.ink)
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Theme.ink)
+                .rotationEffect(.degrees(open ? 180 : 0))
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 30)
+        .background(route.soft, in: RoundedRectangle(cornerRadius: Theme.radius))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(route.color.opacity(0.45), lineWidth: 1))
+    }
+
+    private func details(_ route: Route) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            row(tr("source.why"), sentence(tr(Self.reasonKey(route, task))))
+            row(tr("source.sent"), sentence(tr(Self.sentKey(route, task))))
+            if route == .inCloud, let model, !model.isEmpty {
+                row(tr("source.model"), model, monospaced: true)
+            }
+        }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.radius))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.line, lineWidth: 1))
+        .overlay(alignment: .leading) {
+            UnevenRoundedRectangle(topLeadingRadius: Theme.radius, bottomLeadingRadius: Theme.radius)
+                .fill(route.color)
+                .frame(width: 3)
+        }
+    }
+
+    private func row(_ term: String, _ text: String, monospaced: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(term)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.slate)
+            Text(text)
+                .font(monospaced ? .subheadline.monospaced() : .subheadline)
+                .foregroundStyle(Theme.ink)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The texts of "what was sent" follow their title as a phrase: here they start with a capital, as in the web.
+    private func sentence(_ text: String) -> String {
+        text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    // MARK: - Keys
+
+    /// The two sources an AI output can have on iOS, named as the web's keys.
+    enum Route: String {
+        case onDevice = "ON_DEVICE", inCloud = "IN_CLOUD"
+
+        init?(_ source: InferenceSource) {
+            switch source {
+            case .onDevice: self = .onDevice
+            case .inCloud: self = .inCloud
+            case .teacher, .recorded: return nil
+            }
+        }
+
+        var color: Color { self == .onDevice ? Theme.chalk : Theme.slate }
+        var soft: Color { self == .onDevice ? Theme.chalkSoft : Theme.slateSoft }
+    }
+
+    /// Why that route, true for the task: the tasks that always use the cloud have their own reason; a student's note
+    /// is written only on this iPhone with Apple's model; the class message says whether Apple's model answered.
+    /// Readings take the reason of their source: one read on a device may have been read by the teacher's computer,
+    /// so that reason holds on any device that shows it.
+    static func reasonKey(_ route: Route, _ task: SourceTask) -> String {
+        switch (route, task) {
+        case (.inCloud, .classify), (.inCloud, .plan), (.inCloud, .template): "source.why.\(task.rawValue)"
+        case (.onDevice, .note): "source.why.note.ios"
+        case (_, .message): "source.why.message.\(route.rawValue).ios"
+        default: "source.why.\(route.rawValue)"
+        }
+    }
+
+    /// What was sent, by task. The class message written on the device sent nothing, like a note; a reading on a
+    /// device went to no cloud model.
+    static func sentKey(_ route: Route, _ task: SourceTask) -> String {
+        switch (route, task) {
+        case (.onDevice, .message): "source.sent.message.ON_DEVICE"
+        case (.onDevice, .read): "source.sent.read.ON_DEVICE"
+        default: "source.sent.\(task.rawValue)"
+        }
+    }
+}

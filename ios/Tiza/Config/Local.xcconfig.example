@@ -1,0 +1,7 @@
+// Copy this file to Local.xcconfig (same folder; git ignores it) and replace both values.
+
+// REVERSED_CLIENT_ID from your GoogleService-Info.plist: the URL scheme that brings Google sign-in back to the app.
+TIZA_REVERSED_CLIENT_ID = com.googleusercontent.apps.000000000000-exampleexampleexampleexample
+
+// Your Apple team id, for signed builds. Not needed for `CODE_SIGNING_ALLOWED=NO` builds.
+DEVELOPMENT_TEAM = ABCDE12345

@@ -1,0 +1,8 @@
+// Settings of the Tiza target in every configuration. The two values that differ per Mac live in Local.xcconfig,
+// which is not in git: copy Local.xcconfig.example to Local.xcconfig and fill it in. Without it the app still builds
+// (unsigned) and opens on the screen that says what is missing.
+
+// The URL scheme of Google sign-in: REVERSED_CLIENT_ID of GoogleService-Info.plist. Used in Info.plist.
+TIZA_REVERSED_CLIENT_ID =
+
+#include? "Local.xcconfig"
