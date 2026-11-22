@@ -34,6 +34,7 @@ const h = vi.hoisted(() => ({
   runTextTask: vi.fn(),
   runTask: vi.fn(),
   demoBudgetArgs: [] as unknown[][],
+  reportLocalFailure: vi.fn(),
 }));
 
 vi.mock('../src/app/session', () => ({
@@ -200,12 +201,19 @@ function readingSession(capability: ReadingSession['capability']): ReadingSessio
     routing: { preference: 'auto', cloudImagesEnabled: true, localReading2: 'nano', deviceCanReadLocal: capability === 'ready', localReaderActiveWithin24h: true, online: true },
     isForced: () => false,
     forceCloud: vi.fn(),
+    reportLocalFailure: h.reportLocalFailure,
   };
 }
 
-function start({ withKey = true, capability = 'unavailable' as ReadingSession['capability'], keyNeverLoads = false } = {}) {
+/** El almacén de claves de este equipo, con la del curso. */
+function withKey() {
   const store = memoryKeyStore();
-  if (withKey) void store.save(CLASS_ID, KEY);
+  void store.save(CLASS_ID, KEY);
+  return store;
+}
+
+function start({ withKey: keyed = true, capability = 'unavailable' as ReadingSession['capability'], keyNeverLoads = false } = {}) {
+  const store = keyed ? withKey() : memoryKeyStore();
   // Una clave que nunca termina de leerse deja la lista del curso en 'loading'.
   if (keyNeverLoads) store.load = () => new Promise(() => {});
   return render(
@@ -277,6 +285,7 @@ beforeEach(async () => {
   h.saveTicket.mockClear();
   h.runTextTask.mockReset();
   h.runTask.mockReset();
+  h.reportLocalFailure.mockReset();
 });
 afterEach(cleanup);
 
@@ -452,6 +461,81 @@ describe('notas por alumno', () => {
     expect(savedNotes().map((n) => n.seat)).toEqual([2]);
   });
 
+  describe('Gemini Nano que deja de responder (I2)', () => {
+    const TIMED_OUT = { ok: false, failure: 'model_error', detail: 'on-device call timed out after 120 s', ms: 120_000 };
+    const note = (input: { studentName: string }) => ({ ok: true, json: { text: `Note for ${input.studentName}.` }, source: 'ON_DEVICE', model: 'gemini-nano', ms: 3 });
+    /** Cinco alumnos con resultado, del N.º 1 al N.º 5. */
+    async function fiveStudents() {
+      h.classes = [{ id: CLASS_ID, doc: { ...(await classDoc()), seatCount: 5 } }];
+      const seats = [1, 2, 3, 4, 5];
+      h.slips.set(TICKET_ID, seats.map((seat) => slipEntry(TICKET_ID, seat)));
+      h.batches.set(TICKET_ID, seats.flatMap((seat) => cloudBatches(TICKET_ID, seat, ['5/6', '12', 'A', '6'])));
+    }
+    const studentNotes = () => h.runTask.mock.calls.filter(([, taskId]) => taskId === 'student_note').map(([, , input]) => (input as { studentName: string }).studentName);
+
+    it('un plazo vencido en la nota 2 de 5: las notas 3 a 5 no se piden, el aviso lo dice, la sesión cuenta una falla local y la sección ofrece plantillas', async () => {
+      await fiveStudents();
+      h.runTask.mockImplementation(async (_client: unknown, _taskId: string, input: { studentName: string }) => (input.studentName === 'Bruno T.' ? TIMED_OUT : note(input)));
+      start({ capability: 'ready' });
+      const notes = await screen.findByRole('region', { name: 'Notes for each student' });
+      fireEvent.click(await within(notes).findByRole('button', { name: 'Write the notes on this device' }));
+
+      const alert = await within(notes).findByRole('alert');
+      expect(alert.textContent).toBe(
+        'Gemini Nano stopped writing notes on this device, and 4 notes were not written. Reload the page, or write templates by group in the cloud.Dismiss',
+      );
+      expect(studentNotes()).toEqual(['Ava M.', 'Bruno T.']);
+      expect(savedNotes().map((n) => n.seat)).toEqual([1]);
+      expect(h.reportLocalFailure).toHaveBeenCalledTimes(1);
+      expect(within(notes).getAllByRole('alert')).toHaveLength(1);
+      // La nota ya escrita queda.
+      expect(await within(notes).findByText('Note for Ava M..')).toBeTruthy();
+      expect(within(notes).queryByRole('button', { name: 'Write the notes on this device' })).toBeNull();
+      expect(within(notes).getByRole('button', { name: 'Write templates by group (in the cloud, without names)' })).toBeTruthy();
+    });
+
+    it('dos fallas seguidas también lo paran; una sola, no', async () => {
+      await fiveStudents();
+      const bad = { ok: false, failure: 'bad_json', detail: 'no es JSON: (respuesta omitida: tarea individual)', ms: 3 };
+      h.runTask.mockImplementation(async (_client: unknown, _taskId: string, input: { studentName: string }) =>
+        input.studentName === 'Ava M.' || input.studentName === 'N.º 3' || input.studentName === 'N.º 4' ? bad : note(input),
+      );
+      start({ capability: 'ready' });
+      const notes = await screen.findByRole('region', { name: 'Notes for each student' });
+      fireEvent.click(await within(notes).findByRole('button', { name: 'Write the notes on this device' }));
+      const alert = await within(notes).findByRole('alert');
+      // Los N.º 1, 3 y 4 fallaron; el N.º 5 no se pidió.
+      expect(alert.textContent).toContain('Gemini Nano stopped writing notes on this device, and 4 notes were not written.');
+      // Los nombres van en el idioma del curso.
+      expect(studentNotes()).toEqual(['Ava M.', 'Bruno T.', 'N.º 3', 'N.º 4']);
+      expect(savedNotes().map((n) => n.seat)).toEqual([2]);
+      expect(h.reportLocalFailure).toHaveBeenCalledTimes(1);
+    });
+
+    it('en español', async () => {
+      await fiveStudents();
+      h.runTask.mockImplementation(async () => TIMED_OUT);
+      render(
+        <I18nProvider lang="es" onLangChange={() => {}}>
+          <ClassKeysContext value={classKeys(withKey())}>
+            <ReadingContext value={readingSession('ready')}>
+              <MemoryRouter initialEntries={[`/ticket/${TICKET_ID}/act`]}>
+                <Routes>
+                  <Route path="/ticket/:ticketId/act" element={<Act />} />
+                </Routes>
+              </MemoryRouter>
+            </ReadingContext>
+          </ClassKeysContext>
+        </I18nProvider>,
+      );
+      const notes = await screen.findByRole('region', { name: 'Notas por alumno' });
+      fireEvent.click(await within(notes).findByRole('button', { name: 'Escribir las notas en este equipo' }));
+      expect((await within(notes).findByRole('alert')).textContent).toContain(
+        'Gemini Nano dejó de escribir notas en este equipo, y no se escribieron 5 notas. Recargá la página o escribí plantillas por grupo en la nube.',
+      );
+    });
+  });
+
   it('pasado el tope de la demo: un solo aviso, sin "Try again", con las notas que faltaron, y el botón espera hasta cerrarlo', async () => {
     h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: DEMO_LIMIT_DETAIL, ms: 0, tried: ['model-a'] });
     start({ capability: 'unavailable' });
@@ -556,6 +640,21 @@ describe('mensaje del curso', () => {
     expect(within(message).getByRole<HTMLButtonElement>('button', { name: 'Write the message' }).disabled).toBe(true);
     fireEvent.click(within(alert).getByRole('button', { name: 'Dismiss' }));
     expect(within(message).getByRole<HTMLButtonElement>('button', { name: 'Write the message' }).disabled).toBe(false);
+  });
+
+  it('un plazo vencido del dispositivo cuenta como una falla local de la sesión; otra falla, no (I2)', async () => {
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: 'on-device call timed out after 120 s', ms: 120_000, tried: ['model-a', 'model-b'] });
+    start({ capability: 'ready' });
+    const message = await screen.findByRole('region', { name: 'Message for the families' });
+    fireEvent.click(await enabled(message, 'Write the message'));
+    await within(message).findByRole('alert');
+    expect(h.reportLocalFailure).toHaveBeenCalledTimes(1);
+
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: 'model overloaded', ms: 5, tried: ['model-a', 'model-b'] });
+    fireEvent.click(within(within(message).getByRole('alert')).getByRole('button', { name: 'Dismiss' }));
+    fireEvent.click(await enabled(message, 'Write the message'));
+    await within(message).findByRole('alert');
+    expect(h.reportLocalFailure).toHaveBeenCalledTimes(1);
   });
 
   it('si respondió la nube, la etiqueta dice "In the cloud"', async () => {

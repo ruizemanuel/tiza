@@ -33,7 +33,8 @@ import type { LocalCapability } from './capability';
  *   cambio de lo que decide la receta (preferencia, Remote Config, capacidad, equipos, conexión).
  * - La conexión es la de la app (connectivity.ts): una llamada de nube que falla por la red la apaga (`onUnreachable`)
  *   y una que responde la enciende (`onReached`). El motor la lee en cada vuelta, la de ese momento.
- * - Tres fallas locales seguidas borran la marca y dejan la capacidad `unavailable`; el enrutador decide de nuevo.
+ * - Tres fallas locales seguidas borran la marca y dejan la capacidad `unavailable`; el enrutador decide de nuevo. Cuentan
+ *   las del motor y las que avisan otras tareas locales (`reportLocalFailure`: las notas, el mensaje del curso).
  * - "Leer ahora en la nube" marca un ticket, en memoria, mientras dure la sesión. La página de lectura, además, vuelve a
  *   armar las lecturas de nube agotadas de sus tiras (reading/rearm.ts), y eso sí queda guardado.
  * - Con la cuenta anónima, el motor es el de la demo: cada llamada de nube cuenta en el tope diario del visitante
@@ -59,6 +60,7 @@ export interface ReadingSession {
   routing: Routing; // lo que este equipo le pasa al enrutador ahora, sin forceCloud
   isForced(ticketId: string): boolean;
   forceCloud(ticketId: string): void;
+  reportLocalFailure(): void; // una tarea local que no es del motor (las notas) falló: cuenta en las mismas fallas seguidas
 }
 
 const NO_READING: ReadingSession = {
@@ -71,6 +73,7 @@ const NO_READING: ReadingSession = {
   routing: { preference: 'auto', cloudImagesEnabled: false, localReading2: 'nano', deviceCanReadLocal: false, localReaderActiveWithin24h: false, online: false },
   isForced: () => false,
   forceCloud: () => {},
+  reportLocalFailure: () => {},
 };
 
 /** La lectura de este equipo, para las páginas. Fuera del Shell, todo apagado. */
@@ -139,6 +142,7 @@ export function useEngine(): ReadingSession {
   const capRef = useRef(capability);
   const forcedRef = useRef<ReadonlySet<string>>(new Set());
   const engineRef = useRef<{ stop(): void; poke(): void } | null>(null);
+  const failuresRef = useRef<{ failure(): void; success(): void } | null>(null);
   const enablingRef = useRef(false);
   const restoring = useRef(false);
 
@@ -188,6 +192,7 @@ export function useEngine(): ReadingSession {
       changeCapability('unavailable');
       engine?.poke();
     });
+    failuresRef.current = failures;
 
     /** Carga el motor y lo arranca, salvo que esta corrida haya terminado mientras se cargaba. */
     const run = async () => {
@@ -276,6 +281,7 @@ export function useEngine(): ReadingSession {
       window.removeEventListener('online', onOnline);
       engine?.stop();
       if (engineRef.current === engine) engineRef.current = null;
+      if (failuresRef.current === failures) failuresRef.current = null;
       release();
       setHolder('off');
       setHolding(false);
@@ -321,10 +327,12 @@ export function useEngine(): ReadingSession {
 
   const isForced = useCallback((ticketId: string) => forced.uid === uid && forced.tickets.has(ticketId), [forced, uid]);
 
+  const reportLocalFailure = useCallback(() => failuresRef.current?.failure(), []);
+
   const shownCapability: LocalCapability = capability === 'unknown' && signedIn ? 'checking' : capability;
   const engine: EngineHolder = uid && known && holder === 'off' ? 'starting' : holder;
   return useMemo(
-    () => ({ capability: shownCapability, enabling, enableFailed, enable, engine, progress, routing, isForced, forceCloud }),
-    [shownCapability, enabling, enableFailed, enable, engine, progress, routing, isForced, forceCloud],
+    () => ({ capability: shownCapability, enabling, enableFailed, enable, engine, progress, routing, isForced, forceCloud, reportLocalFailure }),
+    [shownCapability, enabling, enableFailed, enable, engine, progress, routing, isForced, forceCloud, reportLocalFailure],
   );
 }

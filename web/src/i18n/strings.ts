@@ -479,6 +479,10 @@ export const EN = {
   'act.notes.failed.other': '{count} notes could not be written. Try again.',
   'act.notes.notWritten.one': '{count} note was not written.',
   'act.notes.notWritten.other': '{count} notes were not written.',
+  'act.notes.nanoStopped.one':
+    'Gemini Nano stopped writing notes on this device, and {count} note was not written. Reload the page, or write templates by group in the cloud.',
+  'act.notes.nanoStopped.other':
+    'Gemini Nano stopped writing notes on this device, and {count} notes were not written. Reload the page, or write templates by group in the cloud.',
   'act.notes.skipped': 'Students still being read or reviewed, and those who did not submit, get no note.',
   'act.notes.noKey': 'Notes are encrypted with the key of the class, and this device does not have it. Link this device on the class page to write them.',
   'act.notes.badKey': 'The key on this device does not open this class. Link this device again on the class page to write notes.',
@@ -1046,6 +1050,10 @@ export const ES: Record<StringKey, string> = {
   'act.notes.failed.other': 'No se pudieron escribir {count} notas. Probá de nuevo.',
   'act.notes.notWritten.one': 'No se escribió {count} nota.',
   'act.notes.notWritten.other': 'No se escribieron {count} notas.',
+  'act.notes.nanoStopped.one':
+    'Gemini Nano dejó de escribir notas en este equipo, y no se escribió {count} nota. Recargá la página o escribí plantillas por grupo en la nube.',
+  'act.notes.nanoStopped.other':
+    'Gemini Nano dejó de escribir notas en este equipo, y no se escribieron {count} notas. Recargá la página o escribí plantillas por grupo en la nube.',
   'act.notes.skipped': 'Los alumnos cuyas tiras falta leer o revisar, y los que no entregaron, no reciben nota.',
   'act.notes.noKey': 'Las notas se cifran con la clave del curso, y este equipo no la tiene. Vinculá este equipo en la página del curso para escribirlas.',
   'act.notes.badKey': 'La clave de este equipo no abre este curso. Volvé a vincular este equipo en la página del curso para escribir notas.',

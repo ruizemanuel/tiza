@@ -128,6 +128,7 @@ function session(over: Partial<ReadingSession> = {}): ReadingSession {
     routing: ROUTING,
     isForced: () => false,
     forceCloud: vi.fn(),
+    reportLocalFailure: vi.fn(),
     ...over,
   };
 }

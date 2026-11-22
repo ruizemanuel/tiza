@@ -3,6 +3,7 @@ import { InferenceMode, InferenceSource, getGenerativeModel } from 'firebase/ai'
 import type { GenerativeModel, InlineDataPart, LanguageModelExpected, ModelParams, OnDeviceParams } from 'firebase/ai';
 import { getTizaAI } from '../firebase';
 import { assertOnDeviceAdapter } from './deviceGuard';
+import { DEVICE_TIMEOUT_DETAIL } from './modelClient';
 import type { ModelCall, ModelClient, ModelResponse } from './modelClient';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png'];
@@ -67,7 +68,7 @@ async function imagePart(image: Blob): Promise<InlineDataPart> {
  */
 function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`on-device call timed out after ${ms / 1000} s`)), ms);
+    const timer = setTimeout(() => reject(new Error(`${DEVICE_TIMEOUT_DETAIL} after ${ms / 1000} s`)), ms);
     work.then(
       (value) => {
         clearTimeout(timer);

@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { JSX } from 'react';
 import { demoBudget, demoFailure, isDemoFailure, runWithAppClient } from '../../ai/appTask';
 import type { DemoFailure } from '../../ai/appTask';
+import { isDeviceTimeout } from '../../ai/modelClient';
 import type { TaskFailure } from '../../ai/runTask';
 import { runTextTask } from '../../ai/textTask';
 import { useT } from '../../i18n/i18n';
@@ -25,7 +26,7 @@ export function ClassMessage({ data, roster }: { data: TicketResults; roster: Ro
   const t = useT();
   const id = useId();
   const { user, config } = useSession();
-  const { capability } = useReading();
+  const { capability, reportLocalFailure } = useReading();
   const [message, setMessage] = useState<{ text: string; source: 'ON_DEVICE' | 'IN_CLOUD'; model: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<TaskFailure | DemoFailure | null>(null);
@@ -45,6 +46,8 @@ export function ClassMessage({ data, roster }: { data: TicketResults; roster: Ro
       runTextTask(client, 'class_message', input, config.textModels, forbiddenNames(roster), 'prefer_on_device'),
     );
     setBusy(false);
+    // Gemini Nano no respondió a tiempo: cuenta como una falla local de la sesión, como las del motor.
+    if (!r.ok && isDeviceTimeout(r.detail)) reportLocalFailure();
     if (!r.ok) setFailure(demoFailure(r) ?? r.failure);
     else setMessage({ text: r.json.text, source: r.source, model: r.model });
   }

@@ -260,6 +260,23 @@ describe('useEngine', () => {
     expect(h.engines).toHaveLength(1);
   });
 
+  it('una falla local de otra tarea (reportLocalFailure, las notas) cuenta en las mismas tres seguidas que las del motor (I2)', async () => {
+    localStorage.setItem(LOCAL_READING_FLAG, '1');
+    const { result } = renderHook(() => useEngine());
+    await waitFor(() => expect(result.current.engine).toBe('running'));
+    expect(result.current.capability).toBe('ready');
+    const deps = depsOf(0);
+    act(() => {
+      deps.onLocalFailure();
+      result.current.reportLocalFailure();
+    });
+    expect(result.current.capability).toBe('ready');
+    act(() => result.current.reportLocalFailure());
+    expect(result.current.capability).toBe('unavailable');
+    expect(localStorage.getItem(LOCAL_READING_FLAG)).toBeNull();
+    expect(h.engines[0].poke).toHaveBeenCalled();
+  });
+
   it('"Leer ahora en la nube" marca las tiras del ticket; una captura nueva y la conexión despiertan al motor', async () => {
     const { result } = renderHook(() => useEngine());
     await waitFor(() => expect(result.current.engine).toBe('running'));

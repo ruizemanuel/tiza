@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import type { StudentNoteInput } from '@tiza/shared';
 import { demoBudget, demoFailure, runWithAppClient } from '../../ai/appTask';
 import type { DemoFailure, TaskFailed } from '../../ai/appTask';
+import { isDeviceTimeout } from '../../ai/modelClient';
 import { runTask } from '../../ai/runTask';
 import { runTextTask } from '../../ai/textTask';
 import { noteAad, open, seal } from '../../crypto/envelope';
@@ -90,7 +91,9 @@ function useOpenedNotes(uid: string, classId: string, ticketId: string, key: Uin
  *
  * - Con la lectura local lista en esta pestaña, "Escribir las notas en este equipo": al pedirlas se leen los tickets
  *   aprobados anteriores del curso, y cada nota se escribe con `student_note` por el dispositivo (la tarea individual:
- *   lleva el nombre), de a una y con progreso, con `noteFacts`.
+ *   lleva el nombre), de a una y con progreso, con `noteFacts`. Si Gemini Nano deja de responder (un plazo vencido, o
+ *   dos fallas seguidas), las notas que faltan no se piden: un aviso lo dice, la sesión cuenta una falla local y la
+ *   sección pasa a las plantillas hasta recargar la página. Las notas ya escritas quedan.
  * - Si no, "Escribir plantillas por grupo (en la nube, sin nombres)": `note_template` por grupo, y cada nombre se
  *   completa en este equipo con `fillTemplate`.
  *
@@ -101,7 +104,7 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
   const [lang] = useLang();
   const id = useId();
   const { user, config, online } = useSession();
-  const { capability } = useReading();
+  const { capability, reportLocalFailure } = useReading();
   const { ticket, classDoc, diagnosis } = data;
   const key = useClassKey(classDoc.id);
   const notes = useOpenedNotes(uid, classDoc.id, ticketId, key ?? null);
@@ -109,6 +112,9 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
   const [failed, setFailed] = useState(0);
   // Si la demo no dejó salir alguna llamada: su tope diario o, sin conexión, la cuenta.
   const [blocked, setBlocked] = useState<DemoFailure | null>(null);
+  // Gemini Nano dejó de responder en esta página: cuántas notas no se escribieron (el aviso) y, hasta recargar, plantillas.
+  const [stopped, setStopped] = useState<number | null>(null);
+  const [nanoStopped, setNanoStopped] = useState(false);
   const alive = useRef(true);
 
   useEffect(() => {
@@ -122,7 +128,7 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
   const seats = groups.flatMap((g) => g.seats).sort((a, b) => a - b);
   const skipped = diagnosis.groups.some((g) => g.key === 'to_review' || g.key === 'not_submitted');
   const names = roster.state === 'ok' ? roster.names : null;
-  const onDevice = capability === 'ready';
+  const onDevice = capability === 'ready' && !nanoStopped;
   const sealKey = key instanceof Uint8Array && (roster.state === 'ok' || roster.state === 'empty') ? key : null;
   // Pasado el tope diario de la demo, otro intento no saldría y contaría más llamadas: espera hasta cerrar el aviso.
   const canWrite = sealKey !== null && phase.kind === 'idle' && seats.length > 0 && (onDevice || online) && blocked !== 'demo_limit';
@@ -146,9 +152,11 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
   const progress = (done: number) => {
     if (alive.current) setPhase({ kind: 'writing', done, total: seats.length });
   };
-  const finish = (failures: number, demo: DemoFailure | null = null) => {
+  const finish = (failures: number, demo: DemoFailure | null = null, nanoStoppedNow = false) => {
     if (!alive.current) return;
-    setFailed(failures);
+    setFailed(nanoStoppedNow ? 0 : failures);
+    setStopped(nanoStoppedNow ? failures : null);
+    if (nanoStoppedNow) setNanoStopped(true);
     setBlocked(demo);
     setPhase({ kind: 'idle' });
   };
@@ -159,6 +167,7 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
   async function writePersonal(k: Uint8Array, previous: TicketDiagnosis[]) {
     const current = { ticket, diagnosis };
     let failures = 0;
+    let inARow = 0; // fallas seguidas del modelo
     let demo: DemoFailure | null = null;
     progress(0);
     for (const [i, seat] of seats.entries()) {
@@ -168,8 +177,15 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
         runTask(client, 'student_note', input, { route: 'on_device' }),
       );
       demo = demoOf(r, demo);
+      inARow = r.ok ? 0 : inARow + 1;
       if (!r.ok || !(await saveSealed(k, seat, r.json.text, 'personal', r.source))) failures++;
       progress(i + 1);
+      // Gemini Nano colgado: cada nota más esperaría su plazo entero (120 s). Las que faltan no se piden.
+      if (!r.ok && (isDeviceTimeout(r.detail) || inARow >= 2)) {
+        reportLocalFailure();
+        finish(failures + seats.length - (i + 1), demo, true);
+        return;
+      }
     }
     finish(failures, demo);
   }
@@ -197,6 +213,7 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
     if (!canWrite) return;
     setFailed(0);
     setBlocked(null);
+    setStopped(null);
     if (onDevice) setPhase({ kind: 'history' });
     else void writeTemplates(sealKey);
   }
@@ -264,6 +281,11 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
             {blocked && (
               <Banner tone="error" alert onDismiss={() => setBlocked(null)}>
                 {t(`failure.${blocked}`)}
+              </Banner>
+            )}
+            {stopped !== null && (
+              <Banner tone="error" alert onDismiss={() => setStopped(null)}>
+                {t(stopped === 1 ? 'act.notes.nanoStopped.one' : 'act.notes.nanoStopped.other', { count: stopped })}
               </Banner>
             )}
             {failed > 0 && (
