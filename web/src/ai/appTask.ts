@@ -1,7 +1,7 @@
 import type { TizaUser } from '../data/auth';
 import { incrementUsage, localDay } from '../data/repo';
 import type { TizaConfig } from '../data/remoteConfig';
-import { isNetworkFailure, markReachable, markUnreachable } from '../data/connectivity';
+import { isNetworkError, isNetworkFailure, markReachable, markUnreachable } from '../data/connectivity';
 import { isOffline } from '../data/writes';
 import { appModelClient } from './appClient';
 import { DEMO_LIMIT_DETAIL } from './modelClient';
@@ -75,6 +75,8 @@ function countedClient(client: ModelClient, budget: DemoBudget): ModelClient {
         if (isOffline()) throw new Error('sin conexión');
         calls = await budget.count();
       } catch (error) {
+        // Firestore `unavailable`: la cuenta no llegó al servidor, así que la sesión queda sin conexión.
+        if (isNetworkError(error)) markUnreachable();
         blocked = `${UNCOUNTED_DETAIL}: ${error instanceof Error ? error.message : String(error)}`;
         throw new Error(blocked);
       }

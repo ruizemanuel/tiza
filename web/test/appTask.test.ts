@@ -175,6 +175,14 @@ describe('runWithAppClient y la conexión de la sesión', () => {
     expect(isOnline()).toBe(true);
   });
 
+  it('una cuenta de la demo que falla con Firestore unavailable también la deja sin conexión', async () => {
+    const b = budget(80);
+    b.count.mockRejectedValue(Object.assign(new Error('Could not reach Cloud Firestore backend.'), { code: 'unavailable' }));
+    const r = await runWithAppClient('x', b, (client) => runTask(client, 'generate_ticket', INPUT, { route: 'cloud', cloudModel: MODELS[0] }));
+    expect(!r.ok && demoFailure(r)).toBe('demo_offline');
+    expect(isOnline()).toBe(false);
+  });
+
   it('otra falla del modelo no toca la conexión', async () => {
     h.generate.mockRejectedValue(new Error('model overloaded'));
     await runWithAppClient('x', null, (client) => runTask(client, 'generate_ticket', INPUT, { route: 'cloud', cloudModel: MODELS[0] }));
