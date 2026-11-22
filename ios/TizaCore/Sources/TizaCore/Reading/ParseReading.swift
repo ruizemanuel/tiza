@@ -30,7 +30,7 @@ private func finiteNumber(_ value: Any?) -> Double? {
 
 /// `^[a-z0-9][a-z0-9._-]*$`, and neither of the other two models. No spaces nor capitals, so consensus does not
 /// count `"gemini-3.5-flash-lite "` as another model.
-private func isCloudModel(_ model: String) -> Bool {
+func isCloudModel(_ model: String) -> Bool {
     let scalars = Array(model.unicodeScalars)
     guard let first = scalars.first else { return false }
     func lowerOrDigit(_ s: Unicode.Scalar) -> Bool { ("a"..."z").contains(s) || ("0"..."9").contains(s) }

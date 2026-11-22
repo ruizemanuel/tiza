@@ -17,12 +17,7 @@ public enum Normalized: Equatable, Sendable {
 
 private typealias Scalars = [Unicode.Scalar]
 
-private extension Unicode.Scalar {
-    /// Caracteres de fracción admitidos: ¼ ½ ¾, U+2150–U+215E y U+2189.
-    var isFractionChar: Bool {
-        (0x00BC...0x00BE).contains(value) || (0x2150...0x215E).contains(value) || value == 0x2189
-    }
-
+extension Unicode.Scalar {
     /// El `\s` de JavaScript, que es también lo que recorta `trim()`. Incluye U+FEFF y no incluye
     /// U+0085, al revés que `Character.isWhitespace`.
     var isJSWhitespace: Bool {
@@ -32,6 +27,13 @@ private extension Unicode.Scalar {
         default:
             return false
         }
+    }
+}
+
+private extension Unicode.Scalar {
+    /// Caracteres de fracción admitidos: ¼ ½ ¾, U+2150–U+215E y U+2189.
+    var isFractionChar: Bool {
+        (0x00BC...0x00BE).contains(value) || (0x2150...0x215E).contains(value) || value == 0x2189
     }
 
     var isASCIIDigit: Bool { (0x30...0x39).contains(value) }

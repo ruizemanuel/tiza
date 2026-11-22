@@ -14,7 +14,7 @@ public struct Roster: Equatable, Sendable {
 
 /// `JSON.stringify` of a string: quote, backslash and the control characters escaped (`\b \f \n \r \t` by letter, the
 /// rest as `\u00xx` in lowercase); `/` and everything from U+0020 up, non-ASCII included, as is.
-private func jsonStringLiteral(_ s: String) -> String {
+func jsonStringLiteral(_ s: String) -> String {
     var out = "\""
     for scalar in s.unicodeScalars {
         switch scalar {
