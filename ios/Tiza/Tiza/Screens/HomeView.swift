@@ -9,7 +9,8 @@ private let sampleLog = Logger(subsystem: "app.tiza", category: "sample")
 /// Home: the teacher's classes and, in each, its tickets, newest first. iOS does not create classes or tickets
 /// (plan D14), so a draft shows dimmed and says to finish it on the computer; an approved ticket opens its page. Each
 /// class opens its screen from the "Students" row, which says whether this iPhone is linked to it. While the account
-/// has no sample class, "Load sample class" seeds it (plan D10).
+/// has no sample class, or this iPhone has no key that opens its names, "Load sample class" seeds it (plan D10,
+/// ruling R12b): the same idempotent seeder gives it a new key and seals its roster again.
 struct HomeView: View {
     @Environment(Session.self) private var session
     @State private var model = HomeModel()
@@ -36,7 +37,9 @@ struct HomeView: View {
                             classHeader(entry.doc)
                         }
                     }
-                    if !classes.contains(where: { $0.id == SampleClass.id }) {
+                    if !classes.contains(where: { $0.id == SampleClass.id })
+                        || session.roster.status(of: SampleClass.id) != .linked
+                    {
                         sampleSection
                     }
                 }

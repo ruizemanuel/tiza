@@ -152,4 +152,62 @@ extension AutoShutterTests {
         // Seat 3 is still waiting: it was out of the frame for less than a second.
         #expect(feed(&shutter, from: 1.2, count: 3) { _ in slip(3) } == waits(3))
     }
+
+    // Ruling R12a: no capture loops. A slip that is not of the open ticket's class is never photographed on its own:
+    // the teacher is told once per appearance. A slip whose photo was rejected waits as a saved one does.
+
+    @Test func otherTicketNeverFires() {
+        var shutter = AutoShutter(ticketId: ticket, seatCount: 14)
+        let other = { (_: Int) in slip(3, ticketId: "TEST0001") }
+        // Once steady it is refused, once, and never photographed while it stays.
+        #expect(feed(&shutter, from: 0, count: 3, other) == waits(2) + [.refuse(.otherTicket("TEST0001"))])
+        #expect(feed(&shutter, from: 0.5, count: 18, other) == waits(18))
+        // Out of the frame for over a second and back: refused once more.
+        #expect(feed(&shutter, from: 3.5, count: 7) { _ in [] } == waits(7))
+        #expect(feed(&shutter, from: 4.7, count: 3, other) == waits(2) + [.refuse(.otherTicket("TEST0001"))])
+        // A slip of the open ticket still fires.
+        #expect(feed(&shutter, from: 5.5, count: 3) { _ in slip(4) } == firesOnThird(4))
+        // Another ticket's id is checked before its seat, as captureFromPixels does.
+        var both = AutoShutter(ticketId: ticket, seatCount: 14)
+        #expect(feed(&both, from: 0, count: 3) { _ in slip(40, ticketId: "TEST0001") } == waits(2) + [.refuse(.otherTicket("TEST0001"))])
+    }
+
+    @Test func seatOutOfRangeNeverFires() {
+        var shutter = AutoShutter(ticketId: ticket, seatCount: 14)
+        #expect(feed(&shutter, from: 0, count: 3) { _ in slip(15) } == waits(2) + [.refuse(.seatOutOfRange(15))])
+        #expect(feed(&shutter, from: 0.5, count: 12) { _ in slip(15) } == waits(12))
+        // The last seat of the class fires.
+        #expect(feed(&shutter, from: 2.5, count: 3) { _ in slip(14) } == firesOnThird(14))
+        // A class without students has no seat to fire for.
+        var empty = AutoShutter(ticketId: ticket, seatCount: 0)
+        #expect(feed(&empty, from: 0, count: 3) { _ in slip(1) } == waits(2) + [.refuse(.seatOutOfRange(1))])
+        // The open ticket and class can change: then the new ones count.
+        var changed = AutoShutter(ticketId: "TEST0001", seatCount: 2)
+        changed.expect(ticketId: ticket, seatCount: 14)
+        #expect(feed(&changed, from: 0, count: 3) { _ in slip(3) } == firesOnThird(3))
+    }
+
+    @Test func rejectedSeatWaitsUntilOutOfFrame() {
+        var shutter = AutoShutter(ticketId: ticket, seatCount: 14)
+        // The photo of seat 3 was rejected: nothing reports it as captured.
+        #expect(feed(&shutter, from: 0, count: 3) { _ in slip(3) } == firesOnThird(3))
+        // Still in front of the camera, for three seconds: nothing.
+        #expect(feed(&shutter, from: 0.5, count: 18) { _ in slip(3) } == waits(18))
+        // Out of the frame for over a second, then back: it fires again.
+        #expect(feed(&shutter, from: 3.5, count: 7) { _ in [] } == waits(7))
+        #expect(feed(&shutter, from: 4.7, count: 3) { _ in slip(3) } == firesOnThird(3))
+    }
+
+    @Test func shutterButtonHoldsTheSlipInView() {
+        var shutter = AutoShutter(ticketId: ticket, seatCount: 14)
+        #expect(feed(&shutter, from: 0, count: 2) { _ in slip(3) } == waits(2))
+        // The teacher takes the photo by hand: the auto-shutter does not take that slip again while it stays.
+        shutter.shutterPressed(at: 0.4)
+        #expect(feed(&shutter, from: 0.5, count: 12) { _ in slip(3) } == waits(12))
+        // Another slip, not in view when the button was pressed, fires right away.
+        #expect(feed(&shutter, from: 2.5, count: 3) { _ in slip(4) } == firesOnThird(4))
+        // Seat 3, once out of the frame for over a second, fires again.
+        #expect(feed(&shutter, from: 3.5, count: 7) { _ in [] } == waits(7))
+        #expect(feed(&shutter, from: 4.7, count: 3) { _ in slip(3) } == firesOnThird(3))
+    }
 }

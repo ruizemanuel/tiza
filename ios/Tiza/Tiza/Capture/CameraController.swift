@@ -11,15 +11,18 @@ private let log = Logger(subsystem: "app.tiza", category: "camera")
 /// auto-shutter (plan D11) and a photo output at the largest 12 MP size the camera offers.
 ///
 /// - Frames: at most 6 per second are analysed, on a queue of their own: Vision looks for QR codes
-///   (`detectQrCodes`), and `AutoShutter` decides with them and with whether focus or exposure are adjusting. A shot
-///   it decides is taken unless a photo of this camera is still being taken or processed.
+///   (`detectQrCodes`), and `AutoShutter` decides with them and with whether focus or exposure are adjusting. Nothing
+///   is analysed until the screen says which ticket is open (`expect`). A shot it decides is taken at once, even while
+///   an earlier photo is still being processed (the screen processes them in order); a slip it refuses (another
+///   ticket's, or a seat outside the class) goes to `onNotice` and is never photographed on its own (ruling R12a).
+/// - The shutter button (`takePhoto`) always takes a photo; the slips in view then wait as captured ones do.
 /// - Photos: the file bytes go to `onPhoto` as the sensor gives them; the app processes their pixels as stored,
 ///   orientation `.up` (plan D12), and saves none of them. A photo that fails reaches `onPhoto` as nil.
-/// - After each photo the screen calls `finished`, with the slip it saved if it saved one: that slip then waits until
-///   it has been out of the frame for 1 s before firing on its own again.
+/// - Each slip the auto-shutter fires for waits, whatever its photo gives, until it has been out of the frame for 1 s;
+///   `saved` makes a slip saved from the button wait too.
 ///
 /// State is confined to two serial queues: the session's (configuration, start, stop, photos) and the analysis queue
-/// (the auto-shutter and the photos in flight). Hence `@unchecked Sendable`.
+/// (the auto-shutter). Hence `@unchecked Sendable`.
 final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     let session = AVCaptureSession()
 
@@ -28,6 +31,7 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     private let photoOutput = AVCapturePhotoOutput()
     private let videoOutput = AVCaptureVideoDataOutput()
     private let onPhoto: @MainActor @Sendable (Data?) -> Void
+    private let onNotice: @MainActor @Sendable (CaptureRejection) -> Void
 
     // The session queue's.
     private var configured = false
@@ -36,9 +40,9 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     // The analysis queue's.
     private var device: AVCaptureDevice?
     private var shutter = AutoShutter()
+    /// The screen has said which ticket is open.
+    private var expecting = false
     private var lastAnalysis = -Double.infinity
-    /// Photos of this camera taken and not yet `finished`.
-    private var inFlight = 0
 
     /// Analysed frames per second, at most.
     private static let analysisRate = 6.0
@@ -46,8 +50,12 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     /// the decoder refuses past 40 MP).
     private static let maxPhotoPixels = 12_200_000
 
-    init(onPhoto: @escaping @MainActor @Sendable (Data?) -> Void) {
+    init(
+        onPhoto: @escaping @MainActor @Sendable (Data?) -> Void,
+        onNotice: @escaping @MainActor @Sendable (CaptureRejection) -> Void
+    ) {
         self.onPhoto = onPhoto
+        self.onNotice = onNotice
         super.init()
     }
 
@@ -72,20 +80,28 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         }
     }
 
+    /// The open ticket and the students of its class: only its slips fire.
+    func expect(ticketId: String, seatCount: Int) {
+        analysisQueue.async { [self] in
+            shutter.expect(ticketId: ticketId, seatCount: seatCount)
+            expecting = true
+        }
+    }
+
     /// The shutter button: a photo now, whatever the auto-shutter says.
     func takePhoto() {
+        let at = ProcessInfo.processInfo.systemUptime
         analysisQueue.async { [self] in
-            inFlight += 1
+            shutter.shutterPressed(at: at)
             shoot()
         }
     }
 
-    /// A photo of this camera was processed; `slip` is the one it saved, if any.
-    func finished(saved slip: (ticketId: String, seat: Int)?) {
+    /// A photo of this camera saved the slip `seat` of `ticketId`.
+    func saved(ticketId: String, seat: Int) {
         let at = ProcessInfo.processInfo.systemUptime
         analysisQueue.async { [self] in
-            inFlight = max(0, inFlight - 1)
-            if let slip { shutter.captured(ticketId: slip.ticketId, seat: slip.seat, at: at) }
+            shutter.captured(ticketId: ticketId, seat: seat, at: at)
         }
     }
 
@@ -129,7 +145,7 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         return true
     }
 
-    /// Takes a photo. Called on the analysis queue, with `inFlight` already counting it.
+    /// Takes a photo; its bytes (or nil) go to `onPhoto`.
     private func shoot() {
         sessionQueue.async { [self] in
             guard session.isRunning else {
@@ -162,7 +178,7 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         let now = ProcessInfo.processInfo.systemUptime
         // A little under 1/6 s, so that at 30 frames per second every fifth frame counts.
-        guard now - lastAnalysis >= 1 / Self.analysisRate - 0.01, let device,
+        guard expecting, now - lastAnalysis >= 1 / Self.analysisRate - 0.01, let device,
             let pixels = CMSampleBufferGetImageBuffer(sampleBuffer)
         else { return }
         lastAnalysis = now
@@ -178,9 +194,14 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         let observation = FrameObservation(
             detections: detections, frameSize: CGSize(width: frame.width, height: frame.height),
             adjusting: device.isAdjustingFocus || device.isAdjustingExposure, at: now)
-        if case .fire = shutter.observe(observation), inFlight == 0 {
-            inFlight += 1
+        switch shutter.observe(observation) {
+        case .wait:
+            break
+        case .fire:
             shoot()
+        case .refuse(let notice):
+            let onNotice = onNotice
+            Task { @MainActor in onNotice(notice) }
         }
     }
 }

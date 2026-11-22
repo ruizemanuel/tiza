@@ -13,7 +13,8 @@ import UIKit
 ///   simulator, or the camera not allowed) the page says why and the rest still works.
 /// - On the sample ticket, "Use sample photos" passes the 12 sample photos through the same steps, one at a time.
 /// - Below, one line per capture, newest first: the number and name saved, the boxes that go to review (with "Take it
-///   again"), or why it was not saved and what to do.
+///   again"), or why it was not saved and what to do. A slip in view of another ticket, or with a seat outside the
+///   class, is never photographed on its own: it gets one line each time it comes into view (ruling R12a).
 struct CaptureView: View {
     let ticketId: String
     let ticket: TicketDoc
@@ -265,6 +266,9 @@ struct CaptureView: View {
             case .failed(let failure):
                 Text(tr(failure == .save ? "capture.card.saveError" : "capture.card.processError"))
                     .foregroundStyle(Theme.error)
+            case .notice(let notice):
+                Text(tip(notice))
+                    .foregroundStyle(Theme.warn)
             }
         }
         .padding(12)
@@ -322,6 +326,7 @@ struct CaptureView: View {
                 ? tr("capture.saved.ios", name(slip.seat)) : "\(name(slip.seat)). \(flaggedText(flaggedBoxes(slip)))"
         case .rejected(let rejection): "\(tr("capture.card.rejected")). \(tip(rejection))"
         case .failed(let failure): tr(failure == .save ? "capture.card.saveError" : "capture.card.processError")
+        case .notice(let notice): tip(notice)
         }
     }
 }
@@ -344,6 +349,8 @@ struct CaptureView: View {
             case saved(SlipDoc)
             case rejected(CaptureRejection)
             case failed(CaptureOutcome.Failure)
+            /// A slip in view the auto-shutter did not photograph: `otherTicket` or `seatOutOfRange`.
+            case notice(CaptureRejection)
         }
 
         let id: Int
@@ -359,8 +366,13 @@ struct CaptureView: View {
     private(set) var lastFinished: Int?
     private(set) var samplesPending = 0
     var sampling: Bool { samplesPending > 0 }
-    /// The ticket and class the captures are for; nil until the class is known.
-    @ObservationIgnored var target: CaptureTicket?
+    /// The ticket and class the captures are for; nil until the class is known. The auto-shutter takes only its slips.
+    @ObservationIgnored var target: CaptureTicket? {
+        didSet {
+            guard let target, target != oldValue else { return }
+            controller?.expect(ticketId: target.ticketId, seatCount: target.seatCount)
+        }
+    }
     @ObservationIgnored private(set) var controller: CameraController?
 
     private enum Input {
@@ -439,7 +451,13 @@ struct CaptureView: View {
 
     private func runCamera() {
         let controller =
-            controller ?? CameraController(onPhoto: { [weak self] data in self?.enqueue([.camera(data)]) })
+            controller
+            ?? CameraController(
+                onPhoto: { [weak self] data in self?.enqueue([.camera(data)]) },
+                onNotice: { [weak self] notice in self?.noticeArrived(notice) })
+        if self.controller == nil, let target {
+            controller.expect(ticketId: target.ticketId, seatCount: target.seatCount)
+        }
         self.controller = controller
         if camera != .running { camera = .starting }
         controller.start { [weak self] ready in
@@ -482,16 +500,9 @@ struct CaptureView: View {
     private func process(_ input: Input) async -> Entry.State {
         switch input {
         case .camera(let data):
-            guard let data, let service, let target else {
-                controller?.finished(saved: nil)
-                return .failed(.process)
-            }
+            guard let data, let service, let target else { return .failed(.process) }
             let outcome = await service.capture(CapturePhoto(data: data, sample: false), ticket: target)
-            if case .saved(let slip) = outcome {
-                controller?.finished(saved: (slip.ticketId, slip.seat))
-            } else {
-                controller?.finished(saved: nil)
-            }
+            if case .saved(let slip) = outcome { controller?.saved(ticketId: slip.ticketId, seat: slip.seat) }
             return Entry.State(outcome)
         case .sample(let url):
             guard let service, let target, let data = try? Data(contentsOf: url) else { return .failed(.process) }
@@ -499,16 +510,19 @@ struct CaptureView: View {
         }
     }
 
-    /// Puts the result on its line. A camera rejection right after another one for the same reason replaces it, so
-    /// that the auto-shutter trying again does not fill the page.
+    /// Puts the result on its line.
     private func finish(_ id: Int, _ state: Entry.State) {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
         entries[index].state = state
         lastFinished = id
-        guard case .rejected(let reason) = state, !entries[index].sample, index + 1 < entries.count,
-            !entries[index + 1].sample, case .rejected(let previous) = entries[index + 1].state, previous == reason
-        else { return }
-        entries.remove(at: index + 1)
+    }
+
+    /// A slip in view that the auto-shutter refused (another ticket's, or a seat outside the class): a line of its
+    /// own, without a photo.
+    private func noticeArrived(_ notice: CaptureRejection) {
+        added += 1
+        entries.insert(Entry(id: added, sample: false, state: .notice(notice)), at: 0)
+        lastFinished = added
     }
 }
 

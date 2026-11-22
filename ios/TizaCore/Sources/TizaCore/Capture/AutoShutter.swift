@@ -49,6 +49,9 @@ private func meanPoint(_ points: [CGPoint]) -> CGPoint {
 public enum ShutterDecision: Equatable, Sendable {
     case wait
     case fire(ticketId: String, seat: Int)
+    /// A steady slip that is not of the open ticket's class: `otherTicket` with its ticket id, or `seatOutOfRange`
+    /// with its seat. No photo is taken; the teacher is told.
+    case refuse(CaptureRejection)
 }
 
 /// Analysed frames in a row that a slip must hold still to fire.
@@ -78,8 +81,15 @@ private struct SlipKey: Hashable, Sendable {
 /// adjusting, and no QR code of another slip in the frame. Other QR codes (a link code) neither stop it nor fire it.
 /// A frame that breaks any of this starts the count again, and so does firing: the next shot needs 3 new frames.
 ///
-/// After `captured` for a slip, that slip does not fire on its own until none of its QR codes has been seen for 1 s;
-/// another slip fires right away. The shutter button does not go through here.
+/// A slip it decides on waits from then on, whatever its photo gives (saved or rejected), and does not fire on its own
+/// again until none of its QR codes has been seen for 1 s; another slip fires right away. The same holds after
+/// `captured` (a saved capture) and, for the slips in view, after `shutterPressed`. The shutter button itself does not
+/// go through here.
+///
+/// With the open ticket (`init(ticketId:seatCount:)` or `expect`), a steady slip of another ticket, or with a seat
+/// outside 1...seatCount, never fires: it is refused once (`otherTicket` first, then `seatOutOfRange`, as
+/// `captureFromPixels` checks them) and then waits as a fired one does, so the teacher is told once each time it comes
+/// into view. Without it (`init()`), every slip fires.
 public struct AutoShutter: Sendable {
     private struct Streak: Sendable {
         let key: SlipKey
@@ -89,13 +99,27 @@ public struct AutoShutter: Sendable {
     }
 
     private var streak: Streak?
-    /// The captured slips that may not fire yet, with the last time one of their QR codes was seen.
+    /// The slips that may not fire yet, with the last time one of their QR codes was seen.
     private var held: [SlipKey: Double] = [:]
+    /// The slips of the last frame.
+    private var inView: Set<SlipKey> = []
+    /// The open ticket and the students of its class; nil takes every slip.
+    private var expected: (ticketId: String, seatCount: Int)?
 
     public init() {}
 
+    public init(ticketId: String, seatCount: Int) {
+        expected = (ticketId, seatCount)
+    }
+
+    /// From now on only slips of `ticketId` with a seat in 1...`seatCount` fire.
+    public mutating func expect(ticketId: String, seatCount: Int) {
+        expected = (ticketId, seatCount)
+    }
+
     public mutating func observe(_ f: FrameObservation) -> ShutterDecision {
-        release(seenIn: f)
+        inView = Set(f.payloads.map { SlipKey($0.payload) })
+        release(seen: inView, at: f.at)
         guard let (key, a, b) = singleSlip(f), !f.adjusting else {
             streak = nil
             return .wait
@@ -111,24 +135,42 @@ public struct AutoShutter: Sendable {
         }
         guard let s = streak, s.frames >= steadyFrames, held[key] == nil else { return .wait }
         streak = nil
+        held[key] = f.at
+        if let refusal = refusal(key) { return .refuse(refusal) }
         return .fire(ticketId: key.ticketId, seat: key.seat)
     }
 
     /// The slip `seat` of `ticketId` was captured at `at`: it waits until it has been out of the frame for 1 s.
     public mutating func captured(ticketId: String, seat: Int, at: Double) {
-        let key = SlipKey(ticketId: ticketId, seat: seat)
+        hold(SlipKey(ticketId: ticketId, seat: seat), at: at)
+    }
+
+    /// The teacher took a photo with the button at `at`: the slips of the last frame wait as captured ones do, so the
+    /// auto-shutter does not take the same slip again.
+    public mutating func shutterPressed(at: Double) {
+        for key in inView { hold(key, at: at) }
+    }
+
+    private mutating func hold(_ key: SlipKey, at: Double) {
         held[key] = max(held[key] ?? at, at)
         if streak?.key == key { streak = nil }
     }
 
+    /// Why the slip is not the open ticket's to capture, if it is not.
+    private func refusal(_ key: SlipKey) -> CaptureRejection? {
+        guard let expected else { return nil }
+        if !codeUnitEqual(key.ticketId, expected.ticketId) { return .otherTicket(key.ticketId) }
+        if key.seat < 1 || key.seat > expected.seatCount { return .seatOutOfRange(key.seat) }
+        return nil
+    }
+
     /// Marks the held slips seen in the frame, and lets go of those not seen for 1 s.
-    private mutating func release(seenIn f: FrameObservation) {
+    private mutating func release(seen: Set<SlipKey>, at: Double) {
         guard !held.isEmpty else { return }
-        let seen = Set(f.payloads.map { SlipKey($0.payload) })
         for (key, lastSeen) in held {
             if seen.contains(key) {
-                held[key] = max(lastSeen, f.at)
-            } else if f.at - lastSeen >= clearSeconds {
+                held[key] = max(lastSeen, at)
+            } else if at - lastSeen >= clearSeconds {
                 held[key] = nil
             }
         }
