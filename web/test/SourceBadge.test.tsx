@@ -46,8 +46,28 @@ describe('SourceBadge', () => {
   });
 
   it('en español, al tocarla dice "sin enunciados"', () => {
-    fireEvent.click(renderBadge('es', 'ON_DEVICE'));
+    fireEvent.click(renderBadge('es', 'IN_CLOUD'));
     expect(screen.getByText(/sin enunciados/)).toBeTruthy();
+  });
+
+  it('una lectura en la nube dice que no se enviaron números de lista ni nombres', () => {
+    fireEvent.click(renderBadge('en', 'IN_CLOUD', undefined, 'read'));
+    expect(screen.getByText('only the answer boxes, without questions, QR codes, seat numbers or names')).toBeTruthy();
+    cleanup();
+    fireEvent.click(renderBadge('es', 'IN_CLOUD', undefined, 'read'));
+    expect(screen.getByText('solo los casilleros, sin enunciados, QR, números de lista ni nombres')).toBeTruthy();
+  });
+
+  it('una lectura en el dispositivo: verdadera en cualquier equipo que la muestre, y nada fue a un modelo en la nube (M2)', () => {
+    fireEvent.click(renderBadge('en', 'ON_DEVICE', undefined, 'read'));
+    expect(screen.getByText('Gemini Nano read it on one of your devices')).toBeTruthy();
+    expect(screen.getByText('nothing went to a cloud model: Gemini Nano read the answer boxes on that device')).toBeTruthy();
+    expect(screen.queryByText(/in this browser/)).toBeNull();
+    expect(screen.queryByText(/only the answer boxes/)).toBeNull();
+    cleanup();
+    fireEvent.click(renderBadge('es', 'ON_DEVICE', undefined, 'read'));
+    expect(screen.getByText('Gemini Nano lo leyó en uno de tus dispositivos')).toBeTruthy();
+    expect(screen.getByText('nada fue a un modelo en la nube: Gemini Nano leyó los casilleros en ese dispositivo')).toBeTruthy();
   });
 
   it('una lectura grabada no dice que se enviaron casilleros', () => {
@@ -77,13 +97,13 @@ describe('SourceBadge', () => {
     fireEvent.click(renderBadge('en', 'IN_CLOUD', 'gemini-3.1-flash-lite', 'classify'));
     expect(screen.getByText('Classifying answers always uses a cloud model')).toBeTruthy();
     expect(screen.queryByText(/There is no local model/)).toBeNull();
-    expect(screen.getByText('the questions with their correct answers, the errors of the ticket and the unforeseen answers as text, without numbers or names')).toBeTruthy();
+    expect(screen.getByText('the questions with their correct answers, the errors of the ticket and the unforeseen answers as text, without seat numbers or names')).toBeTruthy();
     expect(screen.getByText('gemini-3.1-flash-lite')).toBeTruthy();
     cleanup();
     fireEvent.click(renderBadge('es', 'IN_CLOUD', 'gemini-3.1-flash-lite', 'classify'));
     expect(screen.getByText('Clasificar respuestas siempre usa un modelo en la nube')).toBeTruthy();
     expect(screen.queryByText(/No hay modelo local/)).toBeNull();
-    expect(screen.getByText('las preguntas con su respuesta correcta, los errores del ticket y las respuestas imprevistas como texto, sin números ni nombres')).toBeTruthy();
+    expect(screen.getByText('las preguntas con su respuesta correcta, los errores del ticket y las respuestas imprevistas como texto, sin números de lista ni nombres')).toBeTruthy();
   });
 
   it('una lectura en la nube conserva su motivo', () => {

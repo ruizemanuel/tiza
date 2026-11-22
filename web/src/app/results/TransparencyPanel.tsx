@@ -20,7 +20,7 @@ function Counts({ rows, labelledBy }: { rows: [StringKey, number][]; labelledBy:
 
 /**
  * El panel de transparencia, plegado al abrir la página (spec §9): cómo se resolvieron los casilleros y cuántas
- * llamadas a modelos fueron a cada ruta, con las mismas etiquetas de fuente que el resto de la app. Las lecturas
+ * llamadas de lectura fueron a cada ruta (las de las tareas de texto no cuentan), con las mismas etiquetas de fuente que el resto de la app. Las lecturas
  * grabadas aparecen solo en la demo o si las hay. Solo conteos: ningún porcentaje de acierto.
  */
 export function TransparencyPanel({ counts, demo }: { counts: TransparencyCounts; demo: boolean }): JSX.Element {

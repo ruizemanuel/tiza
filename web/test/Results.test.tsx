@@ -376,6 +376,9 @@ describe('resultados', () => {
     const panel = summary.closest('details') as HTMLDetailsElement;
     expect(panel.open).toBe(false);
     const count = (label: string) => within(panel).getByText(label).closest('div')?.querySelector('dd')?.textContent;
+    // Cuenta las llamadas de lectura, no las de las tareas de texto.
+    expect(within(panel).getByText('Reading calls by route')).toBeTruthy();
+    expect(within(panel).queryByText('Model calls by route')).toBeNull();
     expect(count('Accepted: two readings agreed')).toBe('15');
     expect(count('To review')).toBe('1');
     expect(count('Reviewed by the teacher')).toBe('0');
@@ -428,6 +431,8 @@ describe('respuestas imprevistas', () => {
     });
     start();
     await waitFor(() => expect(button('Classify 1 unforeseen answer').disabled).toBe(false));
+    // Las respuestas son números: lo que no va es el número de lista.
+    expect(screen.getByText(/these answers go to a cloud model, without seat numbers or names\./)).toBeTruthy();
     await act(async () => fireEvent.click(button('Classify 1 unforeseen answer')));
 
     expect(h.runTextTask).toHaveBeenCalledTimes(1);

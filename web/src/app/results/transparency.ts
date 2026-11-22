@@ -2,8 +2,9 @@ import type { AttemptLog, BoxState } from '@tiza/shared';
 import type { ReadingBatchDoc } from '../../data/schema';
 
 /*
- * El panel de transparencia de un ticket (spec §9): cómo se resolvió cada casillero y cuántas llamadas fueron a cada
- * ruta. Solo cuenta: no afirma nada que no se haya medido.
+ * El panel de transparencia de un ticket (spec §9): cómo se resolvió cada casillero y cuántas llamadas de lectura fueron
+ * a cada ruta. Solo cuenta: no afirma nada que no se haya medido. Una llamada que no salió (sin conexión, o frenada por
+ * el tope de la demo) no queda en el registro de intentos, así que no cuenta como fallida.
  */
 
 export interface TransparencyCounts {
