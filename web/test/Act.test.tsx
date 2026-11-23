@@ -445,7 +445,7 @@ describe('notas por alumno', () => {
 
     const shown = await within(notes).findByText('Note for Ava M..');
     expect(shown.closest('[translate="no"]')).not.toBeNull();
-    expect(within(notes).getAllByRole('button', { name: /On this device/ })).toHaveLength(2);
+    expect(within(notes).getAllByRole('button', { name: /On a device/ })).toHaveLength(2);
   });
 
   it('una nota mala del dispositivo (bad_json, como una con un marcador copiado) no se guarda y se cuenta como falla', async () => {
@@ -611,7 +611,7 @@ describe('mensaje del curso', () => {
         { label: 'Adds tops and bottoms', size: 1, mistake: true },
       ],
     });
-    expect(within(message).getByRole('button', { name: /On this device/ })).toBeTruthy();
+    expect(within(message).getByRole('button', { name: /On a device/ })).toBeTruthy();
     expect(within(message).queryByRole('button', { name: /In the cloud/ })).toBeNull();
   });
 

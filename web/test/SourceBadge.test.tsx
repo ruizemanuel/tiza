@@ -20,8 +20,8 @@ function renderBadge(lang: Lang, source: Source, model?: string, task: SourceTas
 }
 
 const LABELS: Record<Lang, Record<Source, string>> = {
-  en: { ON_DEVICE: 'On this device', IN_CLOUD: 'In the cloud', RECORDED: 'Recorded reading' },
-  es: { ON_DEVICE: 'En este dispositivo', IN_CLOUD: 'En la nube', RECORDED: 'Lectura grabada' },
+  en: { ON_DEVICE: 'On a device', IN_CLOUD: 'In the cloud', RECORDED: 'Recorded reading' },
+  es: { ON_DEVICE: 'En un dispositivo', IN_CLOUD: 'En la nube', RECORDED: 'Lectura grabada' },
 };
 
 describe('SourceBadge', () => {
@@ -59,15 +59,39 @@ describe('SourceBadge', () => {
   });
 
   it('una lectura en el dispositivo: verdadera en cualquier equipo que la muestre, y nada fue a un modelo en la nube (M2)', () => {
-    fireEvent.click(renderBadge('en', 'ON_DEVICE', undefined, 'read'));
+    const badge = renderBadge('en', 'ON_DEVICE', undefined, 'read');
+    expect(badge.textContent).toBe('On a device');
+    fireEvent.click(badge);
     expect(screen.getByText('Gemini Nano read it on one of your devices')).toBeTruthy();
     expect(screen.getByText('nothing went to a cloud model: Gemini Nano read the answer boxes on that device')).toBeTruthy();
     expect(screen.queryByText(/in this browser/)).toBeNull();
+    expect(screen.queryByText(/this device/)).toBeNull();
     expect(screen.queryByText(/only the answer boxes/)).toBeNull();
     cleanup();
-    fireEvent.click(renderBadge('es', 'ON_DEVICE', undefined, 'read'));
+    const insignia = renderBadge('es', 'ON_DEVICE', undefined, 'read');
+    expect(insignia.textContent).toBe('En un dispositivo');
+    fireEvent.click(insignia);
     expect(screen.getByText('Gemini Nano lo leyó en uno de tus dispositivos')).toBeTruthy();
     expect(screen.getByText('nada fue a un modelo en la nube: Gemini Nano leyó los casilleros en ese dispositivo')).toBeTruthy();
+    expect(screen.queryByText(/este dispositivo/)).toBeNull();
+  });
+
+  // Una nota guardada se ve en todos los equipos del docente: la escrita en el iPhone se ve en la compu, así que ni la
+  // etiqueta ni el detalle dicen "este dispositivo" (decisión de Emanuel, 23 nov).
+  it('una nota escrita en el dispositivo dice "En un dispositivo" y "en uno de tus dispositivos", verdadero en cualquier equipo que la muestre', () => {
+    const badge = renderBadge('en', 'ON_DEVICE', undefined, 'note');
+    expect(badge.textContent).toBe('On a device');
+    fireEvent.click(badge);
+    expect(screen.getByText('A note with the name of a student is written only on one of your devices, never in the cloud')).toBeTruthy();
+    expect(screen.getByText('nothing: it was written on one of your devices')).toBeTruthy();
+    expect(screen.queryByText(/this device/)).toBeNull();
+    cleanup();
+    const insignia = renderBadge('es', 'ON_DEVICE', undefined, 'note');
+    expect(insignia.textContent).toBe('En un dispositivo');
+    fireEvent.click(insignia);
+    expect(screen.getByText('Una nota con el nombre de un alumno se escribe solo en uno de tus dispositivos, nunca en la nube')).toBeTruthy();
+    expect(screen.getByText('nada: se escribió en uno de tus dispositivos')).toBeTruthy();
+    expect(screen.queryByText(/este dispositivo/)).toBeNull();
   });
 
   it('una lectura grabada no dice que se enviaron casilleros', () => {
@@ -123,7 +147,12 @@ describe('SourceBadge', () => {
       'Templates are always written by a cloud model, without names; the names are filled in on this device',
       'Las plantillas siempre las escribe un modelo en la nube, sin nombres; los nombres se completan en este dispositivo',
     ],
-    ['note', 'ON_DEVICE', 'A note with the name of a student is written only on this device', 'Una nota con el nombre de un alumno se escribe solo en este dispositivo'],
+    [
+      'note',
+      'ON_DEVICE',
+      'A note with the name of a student is written only on one of your devices, never in the cloud',
+      'Una nota con el nombre de un alumno se escribe solo en uno de tus dispositivos, nunca en la nube',
+    ],
     ['message', 'ON_DEVICE', 'Gemini Nano was available in this browser, so the message was written here', 'Gemini Nano estaba disponible en este navegador, así que el mensaje se escribió acá'],
     [
       'message',

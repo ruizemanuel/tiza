@@ -15,9 +15,9 @@ const CLOUD_ONLY: readonly SourceTask[] = ['generate', 'classify', 'plan', 'temp
 
 /**
  * Por qué se usó esa ruta, verdadero para la tarea: las que siempre van a la nube tienen el suyo; la nota de un alumno
- * se escribe solo en este dispositivo; el mensaje del curso dice si Gemini Nano estaba disponible. Las lecturas, el
- * motivo de su fuente: una lectura en el dispositivo puede haberla hecho otro equipo del docente (la compu, vista
- * desde el teléfono), así que su motivo vale en cualquier equipo que la muestre.
+ * se escribe solo en uno de los dispositivos del docente; el mensaje del curso dice si Gemini Nano estaba disponible.
+ * Las lecturas, el motivo de su fuente: una lectura en el dispositivo puede haberla hecho otro equipo del docente (la
+ * compu, vista desde el teléfono), así que su motivo vale en cualquier equipo que la muestre.
  */
 function reasonKey(source: Source, task: SourceTask): StringKey {
   if (source === 'RECORDED') return 'source.why.RECORDED';
@@ -39,8 +39,9 @@ function sentKey(source: Source, task: SourceTask): StringKey {
 }
 
 /**
- * La etiqueta de la fuente real de una salida de IA: en este dispositivo, en la nube o una lectura grabada (solo en
- * la demo). Al tocarla se despliega por qué se usó esa ruta, qué se envió según la tarea y, en la nube, el modelo.
+ * La etiqueta de la fuente real de una salida de IA: en un dispositivo, en la nube o una lectura grabada (solo en
+ * la demo). "En un dispositivo" no dice cuál: una salida guardada se ve en todos los equipos del docente. Al tocarla
+ * se despliega por qué se usó esa ruta, qué se envió según la tarea y, en la nube, el modelo.
  * Todo es <span> para que pueda ir dentro de un párrafo o de una celda. El botón mide 44 px de alto; la píldora que
  * se ve, menos.
  */

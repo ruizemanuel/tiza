@@ -177,9 +177,9 @@ describe('página de lectura', () => {
     const [first, second] = [...document.querySelectorAll<HTMLElement>('.tz-read-slip')];
     expect(within(first).getByRole('heading').textContent).toBe('No. 1');
     expect(within(first).getAllByText(/^(Accepted|To review)$/).map((e) => e.textContent)).toEqual(['To review', 'Accepted', 'To review', 'Accepted']);
-    expect(within(first).getByRole('button', { name: /On this device/ })).toBeTruthy();
+    expect(within(first).getByRole('button', { name: /On a device/ })).toBeTruthy();
     expect(within(second).getAllByText('Pending')).toHaveLength(4);
-    expect(within(second).queryByRole('button', { name: /On this device|In the cloud/ })).toBeNull();
+    expect(within(second).queryByRole('button', { name: /On a device|In the cloud/ })).toBeNull();
   });
 
   it('"Este equipo": lee en local, la receta que sigue y "Leyendo 12 de 36 en este equipo"', () => {

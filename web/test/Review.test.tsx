@@ -206,7 +206,7 @@ describe('revisión de un toque', () => {
     expect(screen.getByRole('img', { name: 'Box 1 of No. 1' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^3/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^8/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /On this device/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /On a device/ })).toBeTruthy();
   });
 
   it('"2" guarda el segundo candidato como lectura del docente, con la captura vigente, y pasa al siguiente', async () => {
@@ -293,7 +293,7 @@ describe('revisión de un toque', () => {
     expect(await screen.findByText('No. 2 · Bruno T.')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Recorded reading/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /In the cloud/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /On this device/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /On a device/ })).toBeNull();
   });
 
   it('un casillero pendiente entra solo con ?manual=1', async () => {

@@ -4121,13 +4121,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On this device"
+            "value" : "On a device"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En este dispositivo"
+            "value" : "En un dispositivo"
           }
         }
       }

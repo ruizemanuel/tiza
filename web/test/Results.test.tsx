@@ -383,7 +383,7 @@ describe('resultados', () => {
     expect(count('To review')).toBe('1');
     expect(count('Reviewed by the teacher')).toBe('0');
     expect(count('In the cloud')).toBe('8');
-    expect(count('On this device')).toBe('0');
+    expect(count('On a device')).toBe('0');
     expect(count('Failed calls')).toBe('0');
     expect(within(panel).queryByText('Recorded reading')).toBeNull();
   });
