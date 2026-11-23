@@ -509,3 +509,41 @@ Checked on 2026-11-23 against the current docs (context7: the Firebase AI Logic 
   - An answer cut at the limit is not an error for the SDK, so the hybrid does not fall back to the cloud for it; the runner refuses it as `bad_json`.
 - **Names.** `JSONValue` is also a public type of FirebaseAILogic, so the client names TizaCore's `TizaCore.JSONValue`. `GenerativeModelSession` is `Sendable`, and its `respond(to:options:)` is `nonisolated(nonsending)`.
 - **Notes, history and retention in Firestore.** No name differs from the plan. `getDocuments()` (the `async throws` form) waits for the server when it can and falls back to the cache when it cannot be reached, so offline the notes' history comes from what the cache holds. `whereField(_:isLessThanOrEqualTo:)` on `deleteAfter` finds the expired images. In a transaction, `getDocument(_:)` of a document that does not exist returns a snapshot without data (`missing`), and `deleteDocument(_:)` is the Swift name of `deleteDocument:`. As the web, both retention transactions wait first for this device's pending writes on the document, at most 30 s.
+
+### On-device notes and the class message on the iPhone (plan 3, task 15, step 5)
+
+What spec §6.7 asks of the iPhone: a student's note is written only on the device, and the class message on the device first, with the cloud behind it (plan D9). The web must open the notes with the class key, and the iPhone the web's notes (R7, for notes).
+
+- **Setup (2026-11-23):**
+  - Device: an iPhone 16 with iOS 26.6.1, running a Debug build (`-Onone`) signed locally, with Firebase iOS 12.19.3.
+  - Driving: the controller drove it with an XCUITest driver over the cable, with no human taps. The web check was made by the PC's session.
+  - Data: a test class of 6 students in Spanish, "Prueba 5.º B", and a ticket of 5 questions on equivalent fractions and comparison, already read. Two students had a group with a result: seat 6, and seat 3, moved by the teacher to "Para mirar de cerca". The others had none, so they got no note, as the screen says.
+  - Linking: the iPhone linked the class by typing the web's recovery code. The app's log says `[link] recovery code: done`, and the names were identical to the web's. Under R7 this accepting path had been covered only by tests.
+- **Notes in airplane mode (Wi-Fi off), build `6dadccf`:**
+  - First batch ("Escribiendo la nota 1 de 2…"). The first call was answered on the device in 4384 ms, and its note was saved. The second call was also answered on the device, in 1476 ms, but its answer did not pass validation. The screen said "No se pudo escribir 1 nota. Probá de nuevo." (1 saved, 1 failed). Why it failed was not logged: the app logs only the batch's counts.
+  - Second batch, the retry, still offline: 2118 and 1883 ms, 2 saved, 0 failed. Both notes were labelled "En este dispositivo", and the screen showed the offline notice ("Sin conexión: los cambios quedan en este equipo hasta que vuelva la conexión.").
+  - Time per note: 4384, 1476 (refused), 2118 and 1883 ms, from the app's log line for each model call. These are Debug-build times; a Release build was not measured.
+- **R7 for notes:**
+  - iOS → web: back online, the notes reached Firestore (`updateTime` 14:22:59 UTC) with exactly the web's fields and types: `classId`, `createdAt`, `kind` "personal", `sealed`, `seat`, `source` "ON_DEVICE" and `ticketId`. The web (a local dev server at commit `25098c6`, signed in to Emanuel's account and holding the class key) opened both notes with the class key, with the same text and the label "En este dispositivo".
+  - Web → iOS: the two notes the web had written earlier with Gemini Nano (2026-11-22) opened on the iPhone with the class key.
+- **What the notes said:** they follow plan 4's new rules ("el ticket de hoy", "Me alegra…", "Felicitaciones…"). One still says "Estoy seguro", a word whose form depends on the teacher's gender, signs "¡Un abrazo, profesora!", writes a student's name without its accent, and writes "todos los cinco preguntas". This was reported to plan 4 (the registry's texts). The content was not measured beyond these two notes.
+- **The class message (the hybrid session, plan D9):**
+  - Build `6dadccf`, airplane mode: it failed after about 51 s with "El modelo no respondió, o respondió con un error." Firebase AI logged that the primary model, `apple-foundation-models-system-language-model`, failed with `exceededContextWindowSize`. The cloud fallback then failed offline (`NSURLErrorDomain -1009`), and the call took 50 876 ms.
+  - The cause is in "Firebase iOS (plan 3, task 15)" above. The client set no limit on the length of Apple's answer, so an answer that ran on filled the 4,096-token window; the prompt itself is about 690 tokens, estimated at three characters a token (`ActTests.onDevicePromptsFitTheWindowWithTheResponseLimit`). Commit `e0aa63a` limits Apple's side of both sessions to 512 tokens (`maximumResponseTokens`; TizaCore's `onDeviceResponseTokenLimit`).
+  - Build `e0aa63a`, airplane mode: the message was written on the device in 3753 ms, labelled "En este dispositivo", and could be shared.
+  - Build `e0aa63a`, online, twice: the hybrid answered with Apple's model both times, in 2960 and 4256 ms, labelled "En este dispositivo".
+  - So: 1 runaway answer in 1 run before the limit, and 3 of 3 messages after it. These runs are too few to give a rate.
+  - Times are from the Debug build.
+- **Not observed or not measured:**
+  - The templates by group (Apple's model unavailable): not exercised, since the model was available.
+  - The cut after two failed notes in a row: not triggered.
+  - Image retention: at launch the app logged "retention: deleted the images of 0 slips"; nothing had expired.
+  - The reason the second note of the first batch was refused (not logged).
+  - Sharing a note.
+  - Release-build timings.
+- **Evidence:** no file. The times and results come from the app's log, read from the device by the controller. The Firestore fields were read after the reconnection, and the web check was done by the PC's session.
+- **Verdict:**
+  - Notes on the device with no connection: pass (4 calls answered on the device; 1 answer refused, and the retry wrote both notes).
+  - R7 for notes, in both directions: pass.
+  - The class message: it failed once before the response limit and passed 3 of 3 after it, offline and online, on the device.
+- **Design change:** Apple's answers are limited to 512 tokens on both sessions (commit `e0aa63a`). The online consequence (an answer cut short does not fall back to the cloud) is accepted (ruling R15g); see the SDK section above.
