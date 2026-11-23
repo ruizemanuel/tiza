@@ -16,6 +16,7 @@ import {
   saveSettings,
   scheduleImagesDeletion,
   setImagesDeleteAfter,
+  subscribeSettings,
   subscribeWriteErrors,
   type WriteError,
 } from '../src/data/repo';
@@ -696,6 +697,30 @@ describe('saveSettings', () => {
     cacheHas({ imagePreference: 'devices_only', uiLanguage: 'es' });
     await saveSettings('u1', { uiLanguage: 'en' });
     expect(sdk.setDoc).toHaveBeenCalledWith({ path: 'users/u1/meta/settings', id: 'settings' }, { uiLanguage: 'en' }, { merge: true });
+  });
+});
+
+describe('subscribeSettings: dice si la foto viene de la caché', () => {
+  // Sin includeMetadataChanges, el SDK no avisa la foto del servidor que solo confirma el "no existe" que la caché ya
+  // mostró (cambia fromCache y nada más), y los ajustes no se darían nunca por cargados.
+  it('escucha también los cambios de metadatos, y avisa cada foto con fromCache', () => {
+    let next: (s: ReturnType<typeof snap>) => void = () => {};
+    sdk.onSnapshot.mockImplementation((_ref: unknown, _opts: unknown, n: typeof next) => {
+      next = n;
+      return () => {};
+    });
+    const seen: unknown[] = [];
+    subscribeSettings('u1', (settings, fromCache) => seen.push([settings, fromCache]));
+    expect(sdk.onSnapshot).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/meta/settings' }), { includeMetadataChanges: true }, expect.any(Function), expect.any(Function));
+    const fromServer = (data: Data | null) => ({ ...snap(data), metadata: { hasPendingWrites: false, fromCache: false } });
+    next(snap(null));
+    next(fromServer(null));
+    next(fromServer({ imagePreference: 'cloud' }));
+    expect(seen).toEqual([
+      [null, true],
+      [null, false],
+      [{ imagePreference: 'cloud' }, false],
+    ]);
   });
 });
 

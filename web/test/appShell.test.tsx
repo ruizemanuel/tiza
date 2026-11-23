@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({
   firstUser: null as TizaUser | null,
   userCb: null as null | ((u: TizaUser | null) => void),
   configCb: null as null | ((c: unknown) => void),
-  settingsCbs: new Map<string, (s: Partial<SettingsDoc> | null) => void>(),
+  settingsCbs: new Map<string, (s: Partial<SettingsDoc> | null, fromCache: boolean) => void>(),
   settingsErrs: new Map<string, () => void>(),
   stored: new Map<string, Partial<SettingsDoc>>(),
   writes: [] as [string, Partial<SettingsDoc>][],
@@ -120,7 +120,7 @@ vi.mock('../src/data/device', async (importOriginal) => ({
   },
 }));
 vi.mock('../src/data/repo', () => ({
-  subscribeSettings: (uid: string, cb: (s: Partial<SettingsDoc> | null) => void, onError?: () => void) => {
+  subscribeSettings: (uid: string, cb: (s: Partial<SettingsDoc> | null, fromCache: boolean) => void, onError?: () => void) => {
     h.settingsCbs.set(uid, cb);
     if (onError) h.settingsErrs.set(uid, onError);
     return () => h.settingsCbs.delete(uid);
@@ -130,7 +130,7 @@ vi.mock('../src/data/repo', () => ({
     h.writes.push([uid, patch]);
     const merged = { ...h.stored.get(uid), ...patch };
     h.stored.set(uid, merged);
-    h.settingsCbs.get(uid)?.(merged);
+    h.settingsCbs.get(uid)?.(merged, true);
   },
   subscribeWriteErrors: (cb: (e: unknown) => void) => {
     h.writeErrCb = cb;
@@ -194,11 +194,11 @@ function deliverTicket(ticket: unknown) {
   });
 }
 
-/** Llega la primera lectura (o una nueva) de los ajustes guardados del usuario. */
-function deliverSettings(uid: string, doc: Partial<SettingsDoc> | null) {
+/** Llega la primera lectura (o una nueva) de los ajustes guardados del usuario: del servidor, o de la caché local. */
+function deliverSettings(uid: string, doc: Partial<SettingsDoc> | null, fromCache = false) {
   if (doc) h.stored.set(uid, doc);
   else h.stored.delete(uid);
-  act(() => h.settingsCbs.get(uid)?.(doc));
+  act(() => h.settingsCbs.get(uid)?.(doc, fromCache));
 }
 
 const radio = (label: RegExp | string) => screen.getByLabelText(label) as HTMLInputElement;
@@ -270,6 +270,46 @@ describe('sesión: settingsLoaded (M1)', () => {
     act(() => h.userCb?.({ uid: 'u2', isAnonymous: false, displayName: null }));
     expect(loaded()).toBe('false auto');
     deliverSettings('u2', null);
+    expect(loaded()).toBe('true auto');
+  });
+
+  /** La sesión de `u1`, sin ajustes leídos todavía. */
+  function startSession() {
+    h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
+    render(
+      <SessionProvider>
+        <Loaded />
+      </SessionProvider>,
+    );
+  }
+
+  // Al arrancar sin conexión, la caché puede decir que no hay ajustes aunque el docente guardó "Solo mis equipos" en
+  // otro equipo: solo el servidor sabe que no hay.
+  it('un "no existe" que viene de la caché no da los ajustes por cargados', () => {
+    startSession();
+    deliverSettings('u1', null, true);
+    expect(loaded()).toBe('false auto');
+  });
+
+  it('un "no existe" del servidor sí', () => {
+    startSession();
+    deliverSettings('u1', null, true);
+    deliverSettings('u1', null, false);
+    expect(loaded()).toBe('true auto');
+  });
+
+  it('ajustes guardados que vienen de la caché sí', () => {
+    startSession();
+    deliverSettings('u1', { imagePreference: 'devices_only' }, true);
+    expect(loaded()).toBe('true devices_only');
+  });
+
+  // Al cortarse la conexión, el oyente (que escucha los cambios de metadatos) avisa otra vez el "no existe", ahora de
+  // la caché: lo que dijo el servidor sigue valiendo.
+  it('un "no existe" del servidor sigue valiendo cuando después la caché avisa lo mismo', () => {
+    startSession();
+    deliverSettings('u1', null, false);
+    deliverSettings('u1', null, true);
     expect(loaded()).toBe('true auto');
   });
 });

@@ -1,6 +1,6 @@
 import { FieldPath, collection, deleteField, doc, getDoc, getDocs, onSnapshot, query, runTransaction, setDoc } from 'firebase/firestore';
 import { updateDoc, where, writeBatch } from 'firebase/firestore';
-import type { CollectionReference, DocumentData, DocumentReference, FirestoreError, QuerySnapshot } from 'firebase/firestore';
+import type { CollectionReference, DocumentData, DocumentReference, DocumentSnapshot, FirestoreError, QuerySnapshot, SnapshotListenOptions } from 'firebase/firestore';
 import type { AttemptKey, AttemptLog, GroupKey, Misconception } from '@tiza/shared';
 import { getTizaDb } from '../firebase';
 import { captureDocs, classFromData, classToData, nextUsage, noteFromData, noteToData, slipImagesFromData } from './codec';
@@ -106,8 +106,20 @@ function bySeat(a: Entry<{ seat: number }>, b: Entry<{ seat: number }>): number 
 
 const asIs = <T>(data: DocumentData) => data as T;
 
-function subscribeDoc<T>(ref: DocumentReference, read: (data: DocumentData) => T | null, cb: (value: T | null) => void, what: string, onError?: OnError): () => void {
-  return onSnapshot(ref, (snap) => cb(snap.exists() ? read(snap.data()) : null), reportTo(what, onError));
+/**
+ * Un documento, o null si no existe; `fromCache` dice si la foto viene de la caché local y no del servidor. Sin
+ * `includeMetadataChanges` en `options`, el SDK no avisa una foto que solo cambia `fromCache`.
+ */
+function subscribeDoc<T>(
+  ref: DocumentReference,
+  read: (data: DocumentData) => T | null,
+  cb: (value: T | null, fromCache: boolean) => void,
+  what: string,
+  onError?: OnError,
+  options?: SnapshotListenOptions,
+): () => void {
+  const next = (snap: DocumentSnapshot) => cb(snap.exists() ? read(snap.data()) : null, snap.metadata.fromCache);
+  return options ? onSnapshot(ref, options, next, reportTo(what, onError)) : onSnapshot(ref, next, reportTo(what, onError));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -478,10 +490,13 @@ export function subscribeDevices(uid: string, cb: (devices: Entry<DeviceDoc>[]) 
 
 /**
  * Los ajustes; null si el docente todavía no guardó ninguno. Puede faltar un campo: `saveSettings` guarda solo los que
- * el docente cambió. Quien los usa completa los que faltan con sus valores por defecto.
+ * el docente cambió. Quien los usa completa los que faltan con sus valores por defecto. `fromCache`: la foto viene de
+ * la caché local; un null de la caché no dice que no haya ajustes en el servidor (al arrancar sin conexión, la caché
+ * puede no tenerlos). Escucha también los cambios de metadatos: así llega la foto del servidor que solo confirma lo que
+ * la caché ya mostró (el SDK no la avisa sin `includeMetadataChanges`).
  */
-export function subscribeSettings(uid: string, cb: (settings: Partial<SettingsDoc> | null) => void, onError?: OnError): () => void {
-  return subscribeDoc(userDoc(uid, 'meta', 'settings'), asIs<Partial<SettingsDoc>>, cb, 'subscribeSettings', onError);
+export function subscribeSettings(uid: string, cb: (settings: Partial<SettingsDoc> | null, fromCache: boolean) => void, onError?: OnError): () => void {
+  return subscribeDoc(userDoc(uid, 'meta', 'settings'), asIs<Partial<SettingsDoc>>, cb, 'subscribeSettings', onError, { includeMetadataChanges: true });
 }
 
 /**
