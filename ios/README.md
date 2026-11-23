@@ -167,7 +167,7 @@ The sample class needs no printed slips and no camera.
 3. In Settings, under "Where slips are read", choose **Cloud**. With the default, **Automatic**, the slips wait for the computer if a computer that reads slips was active on this account in the last 24 hours, and go to the cloud if not.
 4. Open the ticket, open the capture page and tap **Use sample photos**. The 12 photos of its slips go through the same steps as a camera photo. Keep the app open: it reads in the cloud while it is in the foreground. The boxes then show on the ticket's read page, and those that need the teacher on its review page.
 
-**Checked** in R8 on the new simulator, with the labels in Spanish, on 2026-11-23:
+**Checked** in R8 on the new simulator, with the labels in Spanish, on 2026-11-23. The texts quoted below are the English strings of the app's catalog for what R8 saw in Spanish:
 
 - Step 1: Google sign-in, with an account that had no Tiza data, came back to the app.
 - Step 2: Home said "No classes yet. Create one on the computer." and offered **Load sample class**. Tapping it added the class "Grade 5 · Room 12", with 14 students and its Students row showing "Linked", and its ticket "Adding and comparing fractions".
