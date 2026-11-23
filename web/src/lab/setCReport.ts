@@ -2,7 +2,7 @@ import { normalizeAnswer, type EvalRow } from '@tiza/shared';
 import type { RecipeId } from '../ai/readSlip';
 import type { BoxFit } from '../imaging/boxFit';
 import { percent, runFileName, type BenchRunRecord } from './benchRecord';
-import { SET_C_BOX_COUNT } from './setC';
+import { SET_C_BOX_COUNT, SET_C_SLIPS } from './setC';
 import {
   COMPOSITIONS,
   COMPOSITION_TEXT,
@@ -43,6 +43,9 @@ export interface SetCRunRecord extends BenchRunRecord {
   boxFit: Record<string, BoxFit[]>;
 }
 
+/** Una corrida en el informe: lo de RunInfo y lo que leyó de verdad, las tiras (fotos) y los casilleros (filas). */
+export interface SetCRunInfo extends RunInfo { photos: number; boxes: number }
+
 /**
  * El informe del conjunto C: los campos del informe del conjunto B, salvo el refinado (no hay fotos de teléfono que
  * comparar con iOS) y los desgloses que el conjunto C no tiene: teléfono y luz (es sintético), instrumento y estilo, y
@@ -51,7 +54,7 @@ export interface SetCRunRecord extends BenchRunRecord {
  */
 export interface SetCReport {
   seed: number;
-  runs: { local: RunInfo; cloud: RunInfo };
+  runs: { local: SetCRunInfo; cloud: SetCRunInfo };
   compositions: Record<Composition, SetCPartReport>;
 }
 
@@ -74,6 +77,11 @@ function checkRun(run: SetCRunRecord, recipe: RecipeId): void {
       if (!Object.hasOwn(byPhoto, sheet)) throw new Error(`${name}: no guardó ${what} (${field}) de ${sheet}`);
     }
   }
+}
+
+/** RunInfo, con las tiras y los casilleros que la corrida leyó. */
+function setCRunInfo(run: SetCRunRecord): SetCRunInfo {
+  return { ...runInfo(run), photos: new Set(run.rows.map((r) => r.sheet)).size, boxes: run.rows.length };
 }
 
 function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
@@ -112,19 +120,29 @@ export function setCReport(input: { local: SetCRunRecord; cloud: SetCRunRecord }
   };
   const compositions = {} as SetCReport['compositions'];
   for (const c of COMPOSITIONS) compositions[c] = partCounts(composeRows(local.rows, cloud.rows, c, cropFlags).map(describe), seeds);
-  return { seed: local.seed, runs: { local: runInfo(local), cloud: runInfo(cloud) }, compositions };
+  return { seed: local.seed, runs: { local: setCRunInfo(local), cloud: setCRunInfo(cloud) }, compositions };
 }
 
-/** El informe en Markdown, para leer: las cifras con formato, sacadas del informe tal cual. */
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/**
+ * El informe en Markdown, para leer: las cifras con formato, sacadas del informe tal cual. Cuántas tiras y casilleros
+ * leyó cada corrida sale de la corrida; del plan, solo lo que el plan fija (SET_C_SLIPS tiras de SET_C_BOX_COUNT).
+ */
 export function setCMarkdown(report: SetCReport): string {
   const { seed, runs, compositions } = report;
-  const run = (r: RunInfo) => `\`${r.file}\` (inicio ${r.startedAt}, ${r.calls} llamadas, ${r.failures} fallas)`;
+  const run = (r: SetCRunInfo) =>
+    `\`${r.file}\` (${plural(r.photos, 'tira', 'tiras')} y ${plural(r.boxes, 'casillero', 'casilleros')} leídos, inicio ` +
+    `${r.startedAt}, ${r.calls} llamadas, ${r.failures} fallas)`;
   const lines = [
     '# Conjunto C: informe',
     '',
-    `Sintético: 40 tiras de 5 casilleros enteros generadas en /lab/set-c con la semilla ${seed}, con cifras sueltas de`,
-    'EMNIST (NIST SD19) compuestas por código sobre la tira impresa. No es letra de chicos y no tiene fracciones,',
-    'decimales ni palabras.',
+    `Sintético: el plan de la semilla ${seed} tiene ${SET_C_SLIPS} tiras de ${SET_C_BOX_COUNT} casilleros enteros, y`,
+    '/lab/set-c genera sus fotos con cifras sueltas de EMNIST (NIST SD19) compuestas por código sobre la tira impresa.',
+    'No es letra de chicos y no tiene fracciones, decimales ni palabras.',
+    'Todo el conjunto es la parte que se mide: con él no se ajustó ninguna instrucción ni ningún umbral.',
     `Corridas: local ${run(runs.local)}; nube ${run(runs.cloud)}.`,
     '',
     'Las tres composiciones usan las mismas lecturas, con las reglas del producto: un recorte con borde impreso va a',

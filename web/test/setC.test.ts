@@ -309,7 +309,8 @@ describe('informe', () => {
   it('setCReport compone las tres maneras de leer con las marcas de las corridas, por cifras y por ajuste del recorte', () => {
     const report = setCReport(runs());
     expect(report.seed).toBe(20261123);
-    expect(report.runs.local).toEqual({ file: 'C-local-2026-11-25-pc.json', startedAt: '2026-11-25T12:00:00.000Z', calls: 6, failures: 0 });
+    expect(report.runs.local).toEqual(
+      { file: 'C-local-2026-11-25-pc.json', startedAt: '2026-11-25T12:00:00.000Z', calls: 6, failures: 0, photos: 1, boxes: 5 });
     const { cloud, local_nano_nano: nano, local_nano_cloud: mixed } = report.compositions;
     expect(cloud).toMatchObject({ rows: 5, writtenBoxes: 4, acceptedBoxes: 3, upperBound: 1, blankBoxes: { boxes: 1, acceptedBlank: 1 }, silentErrors: [] });
     expect(cloud.summary.byStatus).toMatchObject({ accepted: 3, blank: 1, needs_review: 1 });
@@ -327,8 +328,32 @@ describe('informe', () => {
     expect(Object.keys(report)).toEqual(['seed', 'runs', 'compositions']);
     const md = setCMarkdown(report);
     expect(md).toContain('# Conjunto C: informe');
+    expect(md).toContain('Todo el conjunto es la parte que se mide: con él no se ajustó ninguna instrucción ni ningún umbral.');
     expect(md).toContain('| cloud | 5 | 4 | 4 (80.0%) | 3 | 0 | 100.0% (3/3) | 1 (1) | 0 |');
     expect(md).toContain('- `local_nano_nano` · setc-1.jpg N1-C3: esperado «407», aceptado «401»');
+  });
+
+  it('el Markdown de una corrida parcial dice las tiras y los casilleros que leyó cada corrida, no las 40 del plan', () => {
+    // La local leyó una tira; la de nube, dos (la segunda, con un casillero escrito y cuatro en blanco).
+    const second = [both('setc-2.jpg', 'N2-C1', '3', ['3', '3', '3', '3']),
+      ...[2, 3, 4, 5].map((n) => both('setc-2.jpg', `N2-C${n}`, '', ['', '', '', '']))];
+    const flags = { ...FLAGS, 'setc-2.jpg': [false, false, false, false, false] };
+    const fits: Record<string, BoxFit[]> = { ...FITS, 'setc-2.jpg': ['box', 'box', 'box', 'box', 'box'] };
+    const report = setCReport({
+      local: run('local', PAIRS.map((p) => p.local)),
+      cloud: run('cloud', [...PAIRS, ...second].map((p) => p.cloud), { cropFlags: flags, boxFit: fits }),
+    });
+    expect(report.runs.local).toMatchObject({ photos: 1, boxes: 5 });
+    expect(report.runs.cloud).toMatchObject({ photos: 2, boxes: 10 });
+    const md = setCMarkdown(report);
+    expect(md).toContain('local `C-local-2026-11-25-pc.json` (1 tira y 5 casilleros leídos,');
+    expect(md).toContain('nube `C-cloud-2026-11-25-pc.json` (2 tiras y 10 casilleros leídos,');
+    // De 40 solo habla el plan.
+    expect(md.match(/40 tiras/g)).toEqual(['40 tiras']);
+    expect(md).toContain('el plan de la semilla 20261123 tiene 40 tiras de 5 casilleros enteros');
+    // Las filas de la tira que solo leyó la nube quedan pendientes en las composiciones locales: se cuentan igual.
+    expect(report.compositions.cloud.rows).toBe(10);
+    expect(report.compositions.local_nano_nano.summary.byStatus).toMatchObject({ pending: 5 });
   });
 
   it('setCReport rechaza corridas de otro conjunto o receta, de semillas distintas, o que leyeron recortes distintos', () => {
