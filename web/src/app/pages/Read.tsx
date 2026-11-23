@@ -57,15 +57,16 @@ const TAG_TONE: Record<DisplayStatus, string> = {
 };
 
 /**
- * El aviso de una receta que no lee ahora en este equipo ni en la nube. `offlineUnknown`: sin conexión y sin los
- * ajustes guardados, el enrutador supone "Solo mis dispositivos" y la preferencia real no se sabe; las tiras esperan la
- * conexión, y "ningún equipo puede leer" o "espera a la compu" podrían no ser ciertos.
+ * El aviso de una receta que no lee ahora en este equipo ni en la nube. Sin los ajustes guardados (`settingsLoaded`
+ * false), el enrutador supone "Solo mis dispositivos" y la preferencia real no se sabe: "ningún equipo puede leer" o
+ * "espera a la compu" podrían no ser ciertos. Sin conexión, las tiras esperan la conexión; con conexión, los ajustes
+ * (tarea 2b: Firestore caído o un oyente que falló).
  */
-function waitNotice(decision: RecipeDecision, offlineUnknown: boolean): StringKey | null {
-  if (offlineUnknown && (decision.recipe === 'wait' || decision.recipe === 'none')) return 'read.wait.offline';
+function waitNotice(decision: RecipeDecision, settingsLoaded: boolean, online: boolean): StringKey | null {
+  if (decision.recipe !== 'wait' && decision.recipe !== 'none') return null;
+  if (!settingsLoaded) return online ? 'read.wait.settings' : 'read.wait.offline';
   if (decision.recipe === 'wait') return decision.why === 'offline' ? 'read.wait.offline' : 'read.wait.computer';
-  if (decision.recipe === 'none') return 'read.none';
-  return null;
+  return 'read.none';
 }
 
 /**
@@ -108,7 +109,7 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
   const forced = reading.isForced(ticketId);
   const decision = chooseRecipe({ ...reading.routing, forceCloud: forced });
   const online = reading.routing.online;
-  const notice = waiting ? waitNotice(decision, !online && !settingsLoaded) : null;
+  const notice = waiting ? waitNotice(decision, settingsLoaded, online) : null;
   const otherTab = reading.engine === 'other_tab';
   const otherTabId = `${id}-other-tab`;
   // Demo: la nube en pausa en el motor de esta pestaña. Su aviso es también el motivo del botón apagado.

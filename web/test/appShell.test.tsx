@@ -329,6 +329,41 @@ describe('sesión: settingsLoaded (M1)', () => {
     deliverSettings('u1', { uiLanguage: 'es', imagePreference: 'devices_only' }, false);
     expect(loaded()).toBe('true devices_only');
   });
+
+  // Tarea 2b: la cuenta anónima de la demo vive solo en este navegador, así que nadie pudo guardarle una preferencia en
+  // otro equipo: lo que muestra la caché es todo lo que tiene. Con Firestore caído, recargar la demo ya no la deja en
+  // "Solo mis dispositivos" (ni con "Ningún equipo puede leer").
+  /** La sesión de la demo (la cuenta anónima), sin ajustes leídos todavía. */
+  function startDemoSession() {
+    h.firstUser = { uid: 'anon', isAnonymous: true, displayName: null };
+    render(
+      <SessionProvider>
+        <Loaded />
+      </SessionProvider>,
+    );
+  }
+
+  it('demo session: a cached "no settings" counts as loaded', () => {
+    startDemoSession();
+    expect(loaded()).toBe('false auto');
+    deliverSettings('anon', null, true);
+    expect(loaded()).toBe('true auto');
+  });
+
+  it('non-demo session: a cached "no settings" still does not', () => {
+    startSession();
+    deliverSettings('u1', null, true);
+    expect(loaded()).toBe('false auto');
+  });
+
+  it('demo session: a cached document without the image preference (a language change of this browser) also counts as loaded; a failing listener still does not', async () => {
+    startDemoSession();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'es' })));
+    expect(h.writes).toEqual([['anon', { uiLanguage: 'es' }]]);
+    expect(loaded()).toBe('true auto');
+    act(() => h.settingsErrs.get('anon')?.());
+    expect(loaded()).toBe('false auto');
+  });
 });
 
 describe('sesión: ajustes', () => {

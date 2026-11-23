@@ -498,6 +498,66 @@ describe('página de lectura', () => {
     expect(screen.queryByText(COMPUTER)).toBeNull();
   });
 
+  // Tarea 2b: con conexión pero sin los ajustes guardados (Firestore caído, o su oyente que falló), el enrutador supone
+  // "Solo mis dispositivos": "ningún equipo puede leer" o "espera a la compu" podrían no ser ciertos.
+  describe('sin los ajustes cargados (tarea 2b)', () => {
+    const SETTINGS = 'Waiting for your settings: the slips wait';
+    const OFFLINE = 'No connection: the slips wait';
+    const COMPUTER = 'Your computer was active in the last 24 hours: it will read these slips';
+    const noLocal = (online: boolean, localReaderActiveWithin24h = false) => ({
+      capability: 'unavailable' as const,
+      routing: { ...ROUTING, preference: 'devices_only' as const, deviceCanReadLocal: false, localReaderActiveWithin24h, online },
+    });
+
+    it('online, settings not loaded, no local reader: shows read.wait.settings, not read.none or read.wait.computer', () => {
+      h.settingsLoaded = false;
+      start(session(noLocal(true)));
+      expect(screen.getByText(SETTINGS)).toBeTruthy();
+      expect(screen.queryByText(/No device can read/)).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Enter by hand' })).toBeNull();
+      cleanup();
+      start(session(noLocal(true, true)));
+      expect(screen.getByText(SETTINGS)).toBeTruthy();
+      expect(screen.queryByText(COMPUTER)).toBeNull();
+    });
+
+    it('offline, settings not loaded: still read.wait.offline', () => {
+      h.settingsLoaded = false;
+      start(session(noLocal(false)));
+      expect(screen.getByText(OFFLINE)).toBeTruthy();
+      expect(screen.queryByText(SETTINGS)).toBeNull();
+    });
+
+    it('settings loaded: read.none as before', () => {
+      start(session(noLocal(true)));
+      expect(screen.getByText(/No device can read/)).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Enter by hand' })).toBeTruthy();
+      expect(screen.queryByText(SETTINGS)).toBeNull();
+      cleanup();
+      start(session(noLocal(true, true)));
+      expect(screen.getByText(COMPUTER)).toBeTruthy();
+      expect(screen.queryByText(SETTINGS)).toBeNull();
+    });
+
+    it('en español', () => {
+      h.settingsLoaded = false;
+      render(
+        <I18nProvider lang="es" onLangChange={() => {}}>
+          <ClassKeysContext value={classKeys(memoryKeyStore())}>
+            <ReadingContext value={session(noLocal(true))}>
+              <MemoryRouter initialEntries={[`/ticket/${TICKET_ID}/read`]}>
+                <Routes>
+                  <Route path="/ticket/:ticketId/read" element={<Read />} />
+                </Routes>
+              </MemoryRouter>
+            </ReadingContext>
+          </ClassKeysContext>
+        </I18nProvider>,
+      );
+      expect(screen.getByText('Esperando tus ajustes: las tiras esperan')).toBeTruthy();
+    });
+  });
+
   it('sin conexión, un ticket forzado no muestra read.forced ni read.forcedNone, y muestra el aviso de sin conexión', () => {
     const forcedNoLocal = { capability: 'unavailable' as const, isForced: (id: string) => id === TICKET_ID };
     const routing = (online: boolean) => ({ routing: { ...ROUTING, deviceCanReadLocal: false, online } });

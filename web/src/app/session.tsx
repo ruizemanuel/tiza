@@ -15,7 +15,7 @@ export interface Session {
   user: TizaUser | null;
   config: TizaConfig;
   settings: SettingsDoc; // los guardados, o los por defecto si el docente todavía no guardó ninguno
-  settingsLoaded: boolean; // llegó la preferencia guardada de este usuario (o que no hay, del servidor) y su oyente no falló
+  settingsLoaded: boolean; // llegó la preferencia guardada (o que no hay: del servidor; en la demo, también de la caché) y su oyente no falló
   deviceId: string;
   online: boolean; // la conexión de la app (connectivity.ts): navigator.onLine y lo que la sesión vio de la red
   saveSettings(patch: Partial<SettingsDoc>): Promise<void>;
@@ -64,7 +64,10 @@ function startFirebase(): string | null {
  * oyente falla (Firestore no vuelve a avisar). Un "no hay" de la caché no alcanza: al arrancar sin conexión, la caché
  * puede no tener los ajustes que el docente guardó en otro equipo; tampoco un documento de la caché sin la preferencia
  * de imágenes, como el que deja un cambio de idioma sin conexión. Lo que dijo el servidor sigue valiendo si después se
- * corta la conexión y la caché avisa lo mismo. El enrutador no lee en la nube mientras es false.
+ * corta la conexión y la caché avisa lo mismo. En la demo (la cuenta anónima), en cambio, cualquier foto de la caché
+ * alcanza, también un "no hay" (tarea 2b): esa cuenta vive solo en este navegador, así que nadie pudo guardarle una
+ * preferencia en otro equipo, y con Firestore caído una recarga no la deja en "Solo mis dispositivos". El enrutador no
+ * lee en la nube mientras es false.
  *
  * Ajustes: cada campo que la cuenta no guardó vale su valor por defecto, "Automático" para las imágenes y, para el
  * idioma, el último que se eligió en esta pestaña (en la pantalla de ingreso o con otra cuenta) o el del navegador.
@@ -107,8 +110,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const savedDoc = saved && saved.uid === uid ? saved.doc : null;
   const settings = useMemo(() => withDefaults(savedDoc, localLang), [savedDoc, localLang]);
   // Un documento de la caché cuenta solo si trae la preferencia de imágenes, la que usa el enrutador: una escritura de
-  // este equipo sin conexión (por ejemplo, solo el idioma) no es la preferencia guardada.
-  const settingsLoaded = saved !== null && saved.uid === uid && !saved.failed && (saved.synced || saved.doc?.imagePreference !== undefined);
+  // este equipo sin conexión (por ejemplo, solo el idioma) no es la preferencia guardada. En la demo cuenta cualquier
+  // foto de la caché, también un "no hay" (tarea 2b): la cuenta anónima vive solo en este navegador.
+  const demo = user?.isAnonymous === true;
+  const settingsLoaded = saved !== null && saved.uid === uid && !saved.failed && (saved.synced || demo || saved.doc?.imagePreference !== undefined);
 
   const saveSettings = useCallback(
     async (patch: Partial<SettingsDoc>) => {
