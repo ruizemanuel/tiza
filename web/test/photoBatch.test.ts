@@ -178,6 +178,20 @@ it('con la versión refinada, cada tira dice si sus recortes salen de la homogra
   expect(Object.keys(REFINE_REASONS)).toEqual(['too_few_vertices', 'too_few_boxes', 'no_first_boxes', 'no_last_boxes', 'degenerate']);
 });
 
+it('planRun con refined pasa los cropFlags del registro refinado; con raw, todos en true', () => {
+  const photos = [
+    record('iphone-buena-1.jpg', rectified(1), RAW, refinedRecord(REFINED, versionRecord(H2, EDGES2, CLEAN5), MIXED)),
+    // Sin refinar: rectifySlip ya los marca a todos.
+    record('iphone-buena-2.jpg', rectified(2), RAW, refinedRecord(NOT_REFINED, versionRecord(H, EDGES, INTRUDED), ALL_SLIP)),
+  ];
+  const refined = planRun(photos, r2Expected, 5, 'refined').slips;
+  expect(refined.map((s) => s.cropFlags)).toEqual([MIXED.cropFlags, ALL_SLIP.cropFlags]);
+  expect(planRun(photos, r2Expected, 5, 'raw').slips.map((s) => s.cropFlags)).toEqual([Array(5).fill(true), Array(5).fill(true)]);
+  // La tira del banco los lleva.
+  const images = { boxes: [1, 2, 3, 4, 5].map((k) => new Blob([`c${k}`])), view: new Blob(['v']), reversed: new Blob(['r']) };
+  expect(toBenchSlip(refined[0], images).cropFlags).toEqual(MIXED.cropFlags);
+});
+
 it('el archivo del lote resume lo que pide R2 en cada versión: tope de bordes, bordes sin trazo, el peor e intrusión', () => {
   const at14 = { ...EDGES, maxAbsMm: 1.4, maxMeasuredAbsMm: 1.4 };
   const photos: BatchPhoto[] = [

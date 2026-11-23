@@ -1,6 +1,11 @@
+import { readdirSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { normalizeAnswer, resolveBox, summarizeRun, type AnswerType, type EvalRow, type Reading } from '@tiza/shared';
 import protocol from '../../eval/sets/B/protocol.json';
+import { resumeRecord, type BenchRunRecord } from '../src/lab/benchRecord';
+import { expectedBoxes, expectedProblems } from '../src/lab/photoBatch';
+import type { BenchFailure, BenchProgress } from '../src/lab/runBench';
+import { expectedFromProtocol, photoMeta } from '../src/lab/setB';
 
 const SEED = 20261116;
 const boxes = protocol.slips.flatMap((s) => s.boxes.map((b) => ({ ...b, seat: s.seat, split: s.split })));
@@ -97,4 +102,76 @@ it('el archivo es el que sale del generador con la semilla 20261116, y el genera
   expect(makeSetB(SEED)).toEqual(protocol);
   expect(JSON.stringify(makeSetB(SEED))).toBe(JSON.stringify(makeSetB(SEED)));
   expect(makeSetB(SEED + 1)).not.toEqual(protocol);
+});
+
+it('expectedFromProtocol da 200 casilleros con split y note', () => {
+  const file = expectedFromProtocol(protocol);
+  expect(file.ticketId).toBe('SETB0001');
+  expect(file.boxes).toHaveLength(200);
+  expect(file.boxes.find((b) => b.id === 'N17-C1')).toEqual(
+    { id: 'N17-C1', seat: 17, n: 1, expected: '3', type: 'choice', split: 'medir', note: 'no_letter' });
+  // Sin nota, sin la clave.
+  expect(file.boxes.find((b) => b.id === 'N3-C1')).toEqual({ id: 'N3-C1', seat: 3, n: 1, expected: '64,3', type: 'decimal', split: 'ajuste' });
+  expect(file.boxes.filter((b) => b.split === 'medir')).toHaveLength(135);
+  expect(file.boxes.filter((b) => b.split === 'ajuste')).toHaveLength(65);
+  expect(file.boxes.filter((b) => b.note === 'no_letter')).toHaveLength(6);
+  // Una opción sin letra no normaliza a propósito: no es un problema del archivo.
+  expect(expectedProblems(file)).toEqual([]);
+  const seat17 = expectedBoxes(file, 'SETB0001', 17, 5);
+  expect(seat17.ok && seat17.boxes[0]).toEqual({ id: 'N17-C1', expected: '3', type: 'choice', split: 'medir', note: 'no_letter' });
+  expect(seat17.ok && seat17.boxes[1]).toEqual({ id: 'N17-C2', expected: '34', type: 'integer', split: 'medir' });
+});
+
+it('photoMeta lee teléfono, luz y número, y da null con otro nombre', () => {
+  expect(photoMeta('iphone16-buena-1.jpg')).toEqual({ phone: 'iphone16', light: 'buena', seat: 1 });
+  expect(photoMeta('motog32-mala-40.jpg')).toEqual({ phone: 'motog32', light: 'mala', seat: 40 });
+  for (const name of ['iphone16-4.jpg', 'motog32-12.jpg', 'pixel-buena-1.jpg', 'iphone16-media-1.jpg', 'iphone16-buena-0.jpg', 'iphone16-buena-1.png', 'IMG_1622.JPG']) {
+    expect(photoMeta(name), name).toBeNull();
+  }
+  // Las 160 fotos del conjunto: 40 por teléfono y luz, una por N.º.
+  const metas = readdirSync(new URL('../../eval/sets/B/photos', import.meta.url)).map((f) => photoMeta(f));
+  expect(metas).toHaveLength(160);
+  for (const phone of ['iphone16', 'motog32']) {
+    for (const light of ['buena', 'mala']) {
+      const seats = metas.filter((m) => m?.phone === phone && m.light === light).map((m) => m!.seat).sort((a, b) => a - b);
+      expect(seats).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+    }
+  }
+});
+
+it('resumeRecord no repite una hoja', () => {
+  const equivalence = { acceptEquivalentFractions: false };
+  const evalRow = (sheet: string, boxId: string): EvalRow => ({
+    sheet, boxId, type: 'integer', expected: '7', readings: [], state: resolveBox('integer', [], { arbiterAutoAccept: false }),
+  });
+  const failure = (sheet: string): BenchFailure => ({
+    sheet, slip: 1, slipBoxIds: ['N1-C1', 'N1-C2'], readerId: 'nano:boxes_view', model: 'gemini-nano', failure: 'model_error',
+    detail: 'on-device call timed out after 120 s', ms: 120000, at: 1,
+  });
+  const rows = [evalRow('iphone16-buena-1.jpg', 'N1-C1'), evalRow('iphone16-buena-1.jpg', 'N1-C2')];
+  const saved: BenchRunRecord & { photos: string[] } = {
+    set: 'B', recipe: 'local', arbiter: false,
+    models: { readerA: 'gemini-3.1-flash-lite', readerB: 'gemini-3.5-flash-lite', arbiter: 'gemini-3.5-flash-lite' },
+    equivalence, device: 'pc', startedAt: '2026-11-24T12:00:00.000Z', finishedAt: '2026-11-24T12:30:00.000Z', error: null,
+    pauseS: 0, calls: 3, rows, summary: summarizeRun(rows, equivalence), failures: [failure('iphone16-buena-1.jpg')],
+    photos: ['iphone16-buena-1.jpg', 'motog32-buena-1.jpg'],
+  };
+  // La continuación volvió a leer la hoja guardada (no debería) y leyó la siguiente.
+  const progress: BenchProgress = {
+    rows: [evalRow('iphone16-buena-1.jpg', 'N1-C1'), evalRow('motog32-buena-1.jpg', 'N1-C1'), evalRow('motog32-buena-1.jpg', 'N1-C2')],
+    failures: [failure('iphone16-buena-1.jpg'), failure('motog32-buena-1.jpg')],
+    calls: 6,
+    stopped: null,
+  };
+  const merged = resumeRecord(saved, progress);
+  expect(merged.rows.map((r) => `${r.sheet} ${r.boxId}`)).toEqual([
+    'iphone16-buena-1.jpg N1-C1', 'iphone16-buena-1.jpg N1-C2', 'motog32-buena-1.jpg N1-C1', 'motog32-buena-1.jpg N1-C2',
+  ]);
+  expect(merged.failures.map((f) => f.sheet)).toEqual(['iphone16-buena-1.jpg', 'motog32-buena-1.jpg']);
+  // Las llamadas se hicieron todas: se suman.
+  expect(merged.calls).toBe(9);
+  expect(merged.summary).toEqual(summarizeRun(merged.rows, equivalence));
+  // Lo demás es de la corrida guardada, también lo propio de cada página.
+  expect(merged).toMatchObject({ set: 'B', recipe: 'local', startedAt: '2026-11-24T12:00:00.000Z', photos: saved.photos });
+  expect(saved.rows).toHaveLength(2);
 });

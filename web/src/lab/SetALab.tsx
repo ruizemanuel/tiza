@@ -108,6 +108,8 @@ async function buildSlips(source: SheetSource): Promise<BenchSlip[]> {
       sheet: source.sheet,
       index: slips.length + 1,
       boxes,
+      // Recortes hechos a mano de la hoja, sin borde impreso medido: ninguno va a revisión por eso.
+      cropFlags: boxes.map(() => false),
       toRead: {
         boxes: boxes.map((b, k) => ({ n: k + 1, type: b.type, image: images[k] })),
         boxesView,
@@ -223,7 +225,7 @@ export function SetALab() {
       startedAt: new Date().toISOString(),
     };
     // Lo último que terminó: si la corrida se corta, el JSON guarda las tiras completas y el error.
-    let latest: BenchProgress = { rows: [], failures: [], calls: 0 };
+    let latest: BenchProgress = { rows: [], failures: [], calls: 0, stopped: null };
     const publish = (finishedAt: string | null, error: string | null) =>
       setRecord({
         ...base,

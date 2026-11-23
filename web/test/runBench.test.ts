@@ -5,10 +5,11 @@ import { CLOUD_MODELS } from '../src/ai/runTask';
 import { MODEL_CHOICES } from '../src/lab/benchRecord';
 
 const blob = new Blob(['x']);
-const benchSlip = (sheet: string, index: number, ids: [string, string]): BenchSlip => ({
+const benchSlip = (sheet: string, index: number, ids: [string, string], cropFlags = [false, false]): BenchSlip => ({
   sheet,
   index,
   boxes: [{ id: ids[0], expected: '7', type: 'integer' }, { id: ids[1], expected: 'A', type: 'choice' }],
+  cropFlags,
   toRead: { language: 'es', boxesView: blob, boxesViewReversed: blob,
     boxes: [{ n: 1, type: 'integer', image: blob }, { n: 2, type: 'choice', image: blob }] },
 });
@@ -99,6 +100,70 @@ it('la pausa va también antes de cada llamada al árbitro', async () => {
   });
   expect(events).toEqual(['call on_device', 'call on_device', 'call on_device', 'sleep 13000', 'call cloud', 'sleep 13000', 'call cloud']);
   expect(r.calls).toBe(5);
+});
+it('con cropFlags, un casillero marcado que coincide va a revisión', async () => {
+  const { client } = scripted(localReply);
+  const r = await runBench(client, [benchSlip('sheet1', 1, ['B01', 'B12'], [true, false])],
+    { recipe: 'local', arbiter: false, models: CLOUD_MODELS, pauseS: 0 });
+  expect(r.rows.map((x) => [x.boxId, x.state.status, x.state.reason])).toEqual([
+    ['B01', 'needs_review', 'crop_flagged'],
+    ['B12', 'disputed', 'disagree'],
+  ]);
+  expect(r.rows[0].state.candidates).toEqual(['7']);
+});
+it('skip saltea las hojas dadas sin llamar al modelo', async () => {
+  const { client, calls } = scripted(localReply);
+  const events: string[] = [];
+  const r = await runBench(client, [benchSlip('a.jpg', 1, ['B01', 'B02']), benchSlip('b.jpg', 1, ['B03', 'B04'])], {
+    recipe: 'local', arbiter: false, models: CLOUD_MODELS, pauseS: 13, skip: new Set(['a.jpg']),
+    sleep: async (ms) => { events.push(`sleep ${ms}`); },
+    onProgress: (text) => events.push(text),
+  });
+  expect(calls).toHaveLength(3);
+  expect(r.rows.map((x) => `${x.sheet} ${x.boxId}`)).toEqual(['b.jpg B03', 'b.jpg B04']);
+  expect(r.calls).toBe(3);
+  expect(r.stopped).toBeNull();
+  // Sin pausa: la hoja que se lee es la primera.
+  expect(events).toEqual(['Leyendo la tira 1/1 (b.jpg, tira 1)…']);
+});
+const TIMEOUT = 'on-device call timed out after 120 s';
+it("tres plazos vencidos seguidos de Nano cortan la corrida con stopped: 'device_timeouts'", async () => {
+  // Llamadas a Nano en orden: a (0, 1, 2), b (3, 4, 5), c (6, 7…). Nano deja de responder en la vista de b.
+  const { client, calls } = scripted((call, i) => (i >= 5 ? new Error(TIMEOUT) : localReply(call)));
+  const reported: string[] = [];
+  const slips = ['a', 'b', 'c', 'd'].map((sheet) => benchSlip(sheet, 1, ['B01', 'B02']));
+  const r = await runBench(client, slips, {
+    recipe: 'local', arbiter: false, models: CLOUD_MODELS, pauseS: 0,
+    onSlipDone: (p) => reported.push(`${p.rows.map((x) => x.sheet).join('')} ${p.stopped}`),
+  });
+  // El tercer plazo vencido es el segundo casillero de c: la vista de c ya no se manda, y d no se lee.
+  expect(calls).toHaveLength(8);
+  expect(r.stopped).toBe('device_timeouts');
+  // b y c tienen plazos vencidos de la racha: no quedan, y al continuar se vuelven a leer.
+  expect(r.rows.map((x) => x.sheet)).toEqual(['a', 'a']);
+  expect(r.failures).toEqual([]);
+  expect(r.calls).toBe(3);
+  expect(reported).toEqual(['aa null', 'aabb null']);
+
+  // Con stopAfterDeviceTimeouts: 1, corta en el primero, y b ya no queda.
+  const once = scripted((call, i) => (i === 5 ? new Error(TIMEOUT) : localReply(call)));
+  const r1 = await runBench(once.client, slips, { recipe: 'local', arbiter: false, models: CLOUD_MODELS, pauseS: 0, stopAfterDeviceTimeouts: 1 });
+  expect(once.calls).toHaveLength(6);
+  expect(r1).toMatchObject({ stopped: 'device_timeouts', calls: 3 });
+  expect(r1.rows.map((x) => x.sheet)).toEqual(['a', 'a']);
+});
+it('un plazo vencido y después un éxito no corta', async () => {
+  // Nano vence en la llamada 1, y en la 3 y la 4 (dos seguidas); las demás responden.
+  const { client } = scripted((call, i) => ([1, 3, 4].includes(i) ? new Error(TIMEOUT) : localReply(call)));
+  const r = await runBench(client, [benchSlip('a', 1, ['B01', 'B02']), benchSlip('b', 1, ['B03', 'B04'])],
+    { recipe: 'local', arbiter: false, models: CLOUD_MODELS, pauseS: 0 });
+  expect(r.stopped).toBeNull();
+  expect(r.rows.map((x) => x.sheet)).toEqual(['a', 'a', 'b', 'b']);
+  expect(r.failures.map((f) => [f.sheet, f.readerId, f.box, f.detail])).toEqual([
+    ['a', 'nano:per_box', 2, TIMEOUT],
+    ['b', 'nano:per_box', 1, TIMEOUT],
+    ['b', 'nano:per_box', 2, TIMEOUT],
+  ]);
 });
 it('reparte los casilleros en tiras equilibradas, las más grandes primero y en orden', () => {
   const sizes = (n: number) => balancedGroups(Array.from({ length: n }, (_, i) => i), 5).map((g) => g.length);

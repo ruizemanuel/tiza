@@ -245,19 +245,30 @@ export function batchFile(photos: BatchPhoto[], boxCount: number, createdAt: str
   };
 }
 
-/** `eval/sets/R2/expected.json`. */
+/**
+ * `eval/sets/R2/expected.json`, o el protocolo del conjunto B con `expectedFromProtocol`: ahí cada casillero trae la
+ * parte de su tira (`split`: `medir` o `ajuste`) y, si tiene, su nota (`note: 'no_letter'`, una opción sin letra).
+ */
 export interface ExpectedFile {
   ticketId: string;
-  boxes: { id: string; seat: number; n: number; expected: string; type: string }[];
+  boxes: { id: string; seat: number; n: number; expected: string; type: string; split?: string; note?: string }[];
 }
-export interface ExpectedBox { id: string; expected: string; type: AnswerType }
+export interface ExpectedBox { id: string; expected: string; type: AnswerType; split?: string; note?: string }
 
-/** Los problemas del archivo: un tipo que el lector no maneja, o una respuesta que no normaliza a valor ni a blanco. */
+/** Una opción sin letra lleva algo que no es A a D: lo esperado no normaliza a propósito. */
+const NO_LETTER = 'no_letter';
+
+/**
+ * Los problemas del archivo: un tipo que el lector no maneja, o una respuesta que no normaliza a valor ni a blanco
+ * (salvo en una opción sin letra).
+ */
 export function expectedProblems(file: ExpectedFile): string[] {
   const problems: string[] = [];
   for (const b of file.boxes) {
     if (!ANSWER_TYPES.includes(b.type as AnswerType)) problems.push(`${b.id}: el tipo ${b.type} no es del lector`);
-    else if (normalizeAnswer(b.type as AnswerType, b.expected).kind === 'invalid') problems.push(`${b.id}: «${b.expected}» no normaliza`);
+    else if (b.note !== NO_LETTER && normalizeAnswer(b.type as AnswerType, b.expected).kind === 'invalid') {
+      problems.push(`${b.id}: «${b.expected}» no normaliza`);
+    }
   }
   return problems;
 }
@@ -271,11 +282,23 @@ export function expectedBoxes(file: ExpectedFile, ticketId: string, seat: number
   if (boxes.length !== boxCount || boxes.some((b, k) => b.n !== k + 1)) {
     return { ok: false, reason: `expected.json tiene ${boxes.length} casilleros para el N.º ${seat} y la tira se enderezó con ${boxCount}` };
   }
-  return { ok: true, boxes: boxes.map((b) => ({ id: b.id, expected: b.expected, type: b.type as AnswerType })) };
+  return {
+    ok: true,
+    boxes: boxes.map((b) => ({
+      id: b.id,
+      expected: b.expected,
+      type: b.type as AnswerType,
+      ...(b.split === undefined ? {} : { split: b.split }),
+      ...(b.note === undefined ? {} : { note: b.note }),
+    })),
+  };
 }
 
-/** `refined`: los recortes que se leen salen de la homografía refinada (si no, de la de los QR). */
-export interface PlannedSlip { photo: string; seat: number; boxes: ExpectedBox[]; refined: boolean }
+/**
+ * `refined`: los recortes que se leen salen de la homografía refinada (si no, de la de los QR). `cropFlags`: por
+ * casillero, si su recorte va a revisión por un borde impreso (ver planRun).
+ */
+export interface PlannedSlip { photo: string; seat: number; boxes: ExpectedBox[]; refined: boolean; cropFlags: boolean[] }
 
 /** Para mostrar: «falló <paso>: <mensaje>». */
 export function failureText(p: BatchPhoto): string | null {
@@ -286,7 +309,8 @@ export function failureText(p: BatchPhoto): string | null {
  * Las tiras a leer con la versión `version`: las fotos enderezadas, con sus imágenes y esa versión, cuyo ticket y N.º
  * están en el archivo, en el orden del lote. Una falla al medir los bordes no impide leer; sin la versión refinada
  * (falló el paso `refine`), la foto se lee solo con `raw`. Las demás van a `skipped` con su motivo: ninguna foto se
- * saltea en silencio.
+ * saltea en silencio. Las marcas de revisión de cada tira (`cropFlags`), como en el producto: con `refined`, las del
+ * registro refinado (rectifySlip ya las pone todas si la tira no se refinó); con `raw`, todas.
  */
 export function planRun(photos: BatchPhoto[], file: ExpectedFile, boxCount: number, version: Rectification):
   { slips: PlannedSlip[]; skipped: { photo: string; reason: string }[] } {
@@ -300,8 +324,10 @@ export function planRun(photos: BatchPhoto[], file: ExpectedFile, boxCount: numb
     else {
       const match = expectedBoxes(file, p.ticketId, p.seat, boxCount);
       const refined = version === 'refined' && p.refined?.refinement.refined === true;
-      if (match.ok) slips.push({ photo: p.photo, seat: p.seat, boxes: match.boxes, refined });
-      else skipped.push({ photo: p.photo, reason: match.reason });
+      if (match.ok) {
+        const cropFlags = version === 'refined' && p.refined ? [...p.refined.cropFlags] : match.boxes.map(() => true);
+        slips.push({ photo: p.photo, seat: p.seat, boxes: match.boxes, refined, cropFlags });
+      } else skipped.push({ photo: p.photo, reason: match.reason });
     }
   }
   return { slips, skipped };
@@ -319,6 +345,7 @@ export function toBenchSlip(slip: PlannedSlip, images: SlipImages): BenchSlip {
     sheet: slip.photo,
     index: 1,
     boxes: slip.boxes,
+    cropFlags: slip.cropFlags,
     toRead: {
       boxes: slip.boxes.map((b, k) => ({ n: k + 1, type: b.type, image: images.boxes[k] })),
       boxesView: images.view,

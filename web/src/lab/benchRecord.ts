@@ -1,6 +1,6 @@
-import { normalizeAnswer, type AnswerType, type EquivalenceOptions, type EvalRow, type EvalSummary } from '@tiza/shared';
+import { normalizeAnswer, summarizeRun, type AnswerType, type EquivalenceOptions, type EvalRow, type EvalSummary } from '@tiza/shared';
 import type { CloudModels, RecipeId } from '../ai/readSlip';
-import type { BenchFailure } from './runBench';
+import type { BenchFailure, BenchProgress } from './runBench';
 
 /**
  * Modelos de nube elegibles para cada lector en los bancos de /lab (/lab/set-a y el modo lote de /lab/slip).
@@ -11,6 +11,8 @@ import type { BenchFailure } from './runBench';
 export const MODEL_CHOICES = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
 /** Pausa por defecto entre tiras, en segundos, según la receta. */
 export const DEFAULT_PAUSE_S: Record<RecipeId, number> = { local: 0, cloud: 13 };
+/** Se mide la transcripción: una fracción equivalente a la esperada no cuenta como acierto (modo lote de /lab/slip). */
+export const LAB_EQUIVALENCE: EquivalenceOptions = { acceptEquivalentFractions: false };
 
 /** Los controles de una corrida de banco. */
 export interface RunSettingsValue {
@@ -63,14 +65,37 @@ export function runFileName(r: Pick<BenchRunRecord, 'set' | 'recipe' | 'arbiter'
   return `${r.set}-${r.recipe}${r.arbiter ? '-arbiter' : ''}-${localDate(new Date(r.startedAt))}-${device}.json`;
 }
 
-/** Descarga `data` como JSON con sangría de 2. Solo navegador. */
-export function downloadJson(fileName: string, data: unknown): void {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+/**
+ * Una corrida guardada, continuada: suma las filas, las fallas y las llamadas de lo que se leyó después, y vuelve a
+ * resumir con su equivalencia. Una hoja que ya estaba en la guardada no se repite: sus filas y fallas nuevas quedan
+ * afuera (sus llamadas se suman, porque se hicieron). Lo demás (receta, inicio, equipo y lo que agrega cada página) es
+ * de la guardada.
+ */
+export function resumeRecord<T extends BenchRunRecord>(saved: T, progress: BenchProgress): T {
+  const sheets = new Set(saved.rows.map((r) => r.sheet));
+  const rows = [...saved.rows, ...progress.rows.filter((r) => !sheets.has(r.sheet))];
+  return {
+    ...saved,
+    calls: saved.calls + progress.calls,
+    rows,
+    summary: summarizeRun(rows, saved.equivalence),
+    failures: [...saved.failures, ...progress.failures.filter((f) => !sheets.has(f.sheet))],
+  };
+}
+
+/** Descarga `text` como un archivo del tipo `type`. Solo navegador. */
+export function downloadText(fileName: string, text: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url;
   a.download = fileName;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Descarga `data` como JSON con sangría de 2. Solo navegador. */
+export function downloadJson(fileName: string, data: unknown): void {
+  downloadText(fileName, JSON.stringify(data, null, 2), 'application/json');
 }
 
 export function canonical(type: AnswerType, raw: string): string {

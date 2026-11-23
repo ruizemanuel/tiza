@@ -1,7 +1,11 @@
 import { useRef, useState, type CSSProperties } from 'react';
-import { LAYOUT_T1, summarizeRun, type EquivalenceOptions, type QrDetection } from '@tiza/shared';
+import { LAYOUT_T1, summarizeRun, type QrDetection } from '@tiza/shared';
+import loteUrl from '../../../eval/results/DB-crops-web-lote-2026-11-21.json?url';
+import parityUrl from '../../../eval/results/DB-crops-ios-parity-2026-11-22.json?url';
+import setBProtocol from '../../../eval/sets/B/protocol.json';
 import r2Expected from '../../../eval/sets/R2/expected.json';
 import type { ModelClient } from '../ai/modelClient';
+import type { RecipeId } from '../ai/readSlip';
 import { CLOUD_MODELS } from '../ai/runTask';
 import { cropBorderIntrusion, measureBoxEdges, type BoxEdgeOffsets, type CropIntrusion } from '../imaging/boxEdges';
 import { detectQrs } from '../imaging/detectQr';
@@ -11,14 +15,20 @@ import type { Refinement } from '../imaging/refine';
 import { BlobImage, RunRows, RunSettings, RunSummary } from './BenchView';
 import {
   DEFAULT_PAUSE_S,
+  LAB_EQUIVALENCE,
   describe,
   downloadJson,
+  downloadText,
+  localDate,
   localStamp,
+  resumeRecord,
   runFileName,
   type BenchRunRecord,
   type RunSettingsValue,
 } from './benchRecord';
 import { runBench, type BenchProgress } from './runBench';
+import { expectedFromProtocol } from './setB';
+import { setBMarkdown, setBReport } from './setBReport';
 import {
   READER_IMAGES,
   RECTIFY_REASONS,
@@ -36,6 +46,7 @@ import {
   withFailure,
   type BatchPhoto,
   type BatchStep,
+  type ExpectedFile,
   type Rectification,
   type RefinedRecord,
   type SlipImages,
@@ -45,9 +56,19 @@ import {
 // Los mismos valores que /lab/print: de 3 a maxBoxes casilleros.
 const MIN_BOXES = 3;
 const COUNTS = Array.from({ length: LAYOUT_T1.maxBoxes - MIN_BOXES + 1 }, (_, i) => MIN_BOXES + i);
-/** Se mide la transcripción, como en el conjunto A: una fracción equivalente a la esperada no cuenta como acierto. */
-const EQUIVALENCE: EquivalenceOptions = { acceptEquivalentFractions: false };
-const PROBLEMS = expectedProblems(r2Expected);
+/** Contra qué se lee: R2, o el conjunto B con su protocolo como archivo de lo esperado. */
+type SetId = 'R2' | 'B';
+const SET_B_EXPECTED = expectedFromProtocol(setBProtocol);
+const EXPECTED: Record<SetId, { file: ExpectedFile; source: string }> = {
+  R2: { file: r2Expected, source: 'eval/sets/R2/expected.json' },
+  B: { file: SET_B_EXPECTED, source: 'eval/sets/B/protocol.json' },
+};
+const PROBLEMS: Record<SetId, string[]> = { R2: expectedProblems(r2Expected), B: expectedProblems(SET_B_EXPECTED) };
+// El lote y la paridad con iOS del informe del conjunto B (los mismos archivos que las importaciones de arriba).
+const LOTE_FILE = 'DB-crops-web-lote-2026-11-21.json';
+const PARITY_FILE = 'DB-crops-ios-parity-2026-11-22.json';
+const SAVE_FAILED_TEXT = 'No se pudo guardar el avance: bajá lo hecho';
+const STOPPED_TEXT = 'Gemini Nano dejó de responder: recargá la pestaña y continuá la corrida guardada';
 const EDGES = ['left', 'right', 'top', 'bottom'] as const;
 const SIDE_NAMES: Record<keyof CropIntrusion, string> = { left: 'izq.', right: 'der.', top: 'sup.', bottom: 'inf.' };
 const RED: CSSProperties = { color: '#c62828', fontWeight: 'bold' };
@@ -57,7 +78,8 @@ interface VersionImages { raw: SlipImages; refined: SlipImages | null }
 interface BatchItem { record: BatchPhoto; images: VersionImages | null }
 
 interface RunRecord extends BenchRunRecord {
-  set: 'R2';
+  set: SetId;
+  stopped: BenchProgress['stopped']; // device_timeouts: la corrida se cortó porque Gemini Nano dejó de responder
   boxCount: number;
   images: typeof READER_IMAGES;
   rectification: Rectification; // la versión de los recortes y la vista que se leyeron
@@ -172,6 +194,53 @@ async function timedMs(work: () => Promise<unknown>): Promise<number> {
 function downloadBatch(records: BatchPhoto[], boxCount: number): void {
   const now = new Date();
   downloadJson(`lote-${localStamp(now)}.json`, batchFile(records, boxCount, now.toISOString()));
+}
+
+/** Dónde se guarda el avance de una corrida en este navegador. */
+function progressKey(set: string, recipe: string): string {
+  return `tiza.lab.bench.${set}.${recipe}`;
+}
+
+/** Guarda el avance de la corrida; false si el navegador no deja (sin espacio, o el almacenamiento bloqueado). */
+function saveProgress(record: RunRecord): boolean {
+  try {
+    localStorage.setItem(progressKey(record.set, record.recipe), JSON.stringify(record));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** El avance guardado de una corrida, o null si no hay o no se puede leer. */
+function loadProgress(set: SetId, recipe: RecipeId): unknown {
+  try {
+    const text = localStorage.getItem(progressKey(set, recipe));
+    return text === null ? null : JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+/** Por qué un registro no se puede continuar con lo que la página tiene elegido, o null si se puede. */
+function resumeProblem(saved: unknown, set: SetId, version: Rectification, boxCount: number): string | null {
+  const r = saved as Partial<RunRecord> | null;
+  const isRun = typeof r === 'object' && r !== null && (r.recipe === 'local' || r.recipe === 'cloud') &&
+    [r.rows, r.failures, r.photos, r.readWithQrHomography].every(Array.isArray) && typeof r.calls === 'number';
+  if (!isRun) return 'no es el JSON de una corrida del modo lote';
+  if (r.set !== set) return `es del conjunto ${r.set} y la página lee contra ${set}`;
+  if (r.rectification !== version) return `se leyó con ${r.rectification} y la página lee con ${version}`;
+  if (r.boxCount !== boxCount) return `es de tiras de ${r.boxCount} casilleros y la página tiene ${boxCount}`;
+  return null;
+}
+
+function union(a: string[], b: string[]): string[] {
+  return [...new Set([...a, ...b])];
+}
+
+async function fetchJson(url: string): Promise<unknown> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  return res.json();
 }
 
 /** Con `digits` decimales; sin el «-0,00» de un valor que redondea a cero. */
@@ -364,8 +433,9 @@ function BatchCard({ item }: { item: BatchItem }) {
 
 /**
  * Modo lote de /lab/slip: varias fotos, un JSON con lo que pide R2 por foto en las dos versiones (homografía de los QR
- * y refinada), y una corrida de lectura sobre la versión elegida contra `eval/sets/R2/expected.json`, con los mismos
- * controles que /lab/set-a.
+ * y refinada), y una corrida de lectura sobre la versión elegida contra lo esperado de R2 o del conjunto B, con los
+ * mismos controles que /lab/set-a, que se guarda tira a tira y se puede continuar. Con las dos corridas del conjunto B,
+ * su informe (setBReport).
  */
 export function SlipBatch() {
   const [boxCount, setBoxCount] = useState<number>(LAYOUT_T1.maxBoxes);
@@ -375,15 +445,22 @@ export function SlipBatch() {
   const [settings, setSettings] = useState<RunSettingsValue>(
     { recipe: 'local', arbiter: false, models: { ...CLOUD_MODELS }, pauseS: DEFAULT_PAUSE_S.local, device: '' });
   const [version, setVersion] = useState<Rectification>('refined');
+  const [setId, setSetId] = useState<SetId>('R2');
   const [prep, setPrep] = useState<Prep>({ state: 'idle' });
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState('');
   const [record, setRecord] = useState<RunRecord | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [resumeNotice, setResumeNotice] = useState('');
+  const [reportRuns, setReportRuns] = useState<{ local: File | null; cloud: File | null }>({ local: null, cloud: null });
+  const [reportNotice, setReportNotice] = useState('');
   // Un solo cliente para la página, como en /lab/set-a: "Preparar modelo local" y las corridas lo comparten.
   const clientRef = useRef<ModelClient | null>(null);
 
   const records = items.map((i) => i.record);
-  const plan = planRun(records, r2Expected, boxCount, version);
+  const expected = EXPECTED[setId];
+  const problems = PROBLEMS[setId];
+  const plan = planRun(records, expected.file, boxCount, version);
   // Las imágenes de la versión elegida: planRun deja afuera las fotos sin esa versión.
   const imagesByPhoto = new Map(items.flatMap((i) => {
     const chosen = i.images && (version === 'raw' ? i.images.raw : i.images.refined);
@@ -433,63 +510,125 @@ export function SlipBatch() {
     }
   }
 
-  async function onRun() {
-    const { recipe, arbiter, models, pauseS, device } = settings;
+  /**
+   * Corre la lectura de las tiras del plan. Con `saved`, continúa esa corrida con su receta, desempate, modelos, pausa y
+   * equipo: saltea sus hojas, y al terminar baja el registro unido. Después de cada tira, y al terminar, el registro
+   * se guarda en localStorage (progressKey).
+   */
+  async function startRun(saved: RunRecord | null) {
+    const { recipe, arbiter, models, pauseS, device } = saved ?? settings;
     const slips = plan.slips.map((s) => toBenchSlip(s, imagesByPhoto.get(s.photo)!));
-    const base = {
-      set: 'R2' as const,
-      recipe,
-      arbiter,
-      models: { ...models },
-      equivalence: EQUIVALENCE,
-      device: device.trim(),
-      startedAt: nowIso(),
-      boxCount,
-      images: READER_IMAGES,
-      rectification: version,
-      photos: plan.slips.map((s) => s.photo),
-      readWithQrHomography: plan.slips.filter((s) => !s.refined).map((s) => s.photo),
-      skipped: plan.skipped,
-    };
-    // Lo último que terminó: si la corrida se corta, el JSON guarda las tiras completas y el error.
-    let latest: BenchProgress = { rows: [], failures: [], calls: 0 };
-    const publish = (finishedAt: string | null, error: string | null) =>
-      setRecord({
-        ...base,
-        finishedAt,
-        error,
+    const photos = plan.slips.map((s) => s.photo);
+    const readWithQrHomography = plan.slips.filter((s) => !s.refined).map((s) => s.photo);
+    const start: RunRecord = saved
+      ? {
+        ...saved,
+        photos: union(saved.photos, photos),
+        readWithQrHomography: union(saved.readWithQrHomography, readWithQrHomography),
+        skipped: plan.skipped,
+      }
+      : {
+        set: setId,
+        recipe,
+        arbiter,
+        models: { ...models },
+        equivalence: LAB_EQUIVALENCE,
+        device: device.trim(),
+        startedAt: nowIso(),
+        finishedAt: null,
+        error: null,
+        stopped: null,
         pauseS,
-        calls: latest.calls,
-        rows: latest.rows,
-        summary: summarizeRun(latest.rows, EQUIVALENCE),
-        failures: latest.failures,
-      });
+        calls: 0,
+        rows: [],
+        summary: summarizeRun([], LAB_EQUIVALENCE),
+        failures: [],
+        boxCount,
+        images: READER_IMAGES,
+        rectification: version,
+        photos,
+        readWithQrHomography,
+        skipped: plan.skipped,
+      };
+    // Lo último que terminó: si la corrida se corta, el JSON guarda las tiras completas y el error.
+    let latest: BenchProgress = { rows: [], failures: [], calls: 0, stopped: null };
+    const publish = (finishedAt: string | null, error: string | null): RunRecord => {
+      const current = { ...resumeRecord(start, latest), finishedAt, error, stopped: latest.stopped };
+      setRecord(current);
+      setSaveFailed(!saveProgress(current));
+      return current;
+    };
 
     setRunning(true);
-    publish(null, null);
+    setResumeNotice('');
+    let last = publish(null, null);
     try {
       const client = await getClient();
       latest = await runBench(client, slips, {
         recipe,
         arbiter,
-        models: base.models,
+        models: { ...models },
         pauseS,
+        skip: new Set(start.rows.map((r) => r.sheet)),
         onProgress: setProgress,
         onSlipDone: (partial) => {
           latest = partial;
           publish(null, null);
         },
       });
-      publish(nowIso(), null);
+      last = publish(nowIso(), null);
     } catch (e) {
-      publish(nowIso(), describe(e));
+      last = publish(nowIso(), describe(e));
     } finally {
       setRunning(false);
       setProgress('');
     }
+    if (saved) downloadJson(runFileName(last), last);
+  }
+
+  function resumeFrom(saved: unknown) {
+    const problem = resumeProblem(saved, setId, version, boxCount);
+    if (problem === null) void startRun(saved as RunRecord);
+    else setResumeNotice(`No se puede continuar esa corrida: ${problem}.`);
+  }
+
+  function onResume() {
+    const saved = loadProgress(setId, settings.recipe);
+    if (saved === null) setResumeNotice(`No hay una corrida guardada de ${setId} con la receta ${settings.recipe} en este navegador: elegí su JSON.`);
+    else resumeFrom(saved);
+  }
+
+  async function onResumeFile(file: File) {
+    try {
+      resumeFrom(JSON.parse(await file.text()));
+    } catch (e) {
+      setResumeNotice(`${file.name}: ${describe(e)}`);
+    }
+  }
+
+  /** El informe del conjunto B con las dos corridas elegidas, el lote y la paridad con iOS: un JSON y su Markdown. */
+  async function onReport() {
+    const { local, cloud } = reportRuns;
+    if (!local || !cloud) return;
+    try {
+      const [localRun, cloudRun, lote, parity] = await Promise.all([
+        local.text().then((t) => JSON.parse(t) as BenchRunRecord),
+        cloud.text().then((t) => JSON.parse(t) as BenchRunRecord),
+        fetchJson(loteUrl),
+        fetchJson(parityUrl),
+      ]);
+      const report = setBReport({ local: localRun, cloud: cloudRun, protocol: setBProtocol, lote, parity });
+      const name = `B-report-${localDate(new Date())}`;
+      downloadJson(`${name}.json`, report);
+      downloadText(`${name}.md`, setBMarkdown(report), 'text/markdown');
+      setReportNotice(`Bajados ${name}.json y ${name}.md.`);
+    } catch (e) {
+      setReportNotice(`No se pudo armar el informe: ${describe(e)}`);
+    }
   }
 
   const busy = running || prep.state === 'running' || processing !== '';
+  const cannotRun = busy || plan.slips.length === 0 || problems.length > 0;
   const unrefined = plan.slips.filter((s) => !s.refined).map((s) => s.photo);
 
   return (
@@ -546,17 +685,32 @@ export function SlipBatch() {
       {notice && <p role="alert">{notice}</p>}
       {items.length > 0 && <BatchTable items={items} />}
 
-      <h2>Lectura contra expected.json</h2>
+      <h2>Lectura contra lo esperado</h2>
       <p>
-        <code>eval/sets/R2/expected.json</code>: ticket <code>{r2Expected.ticketId}</code>, {r2Expected.boxes.length} casilleros.{' '}
+        <code>{expected.source}</code>: ticket <code>{expected.file.ticketId}</code>, {expected.file.boxes.length} casilleros.{' '}
         {plan.slips.length} tira(s) para leer con <code>{version}</code>.
         {version === 'refined' && unrefined.length > 0 && <> Sin refinar (se leen con la homografía de los QR): {unrefined.join(' · ')}.</>}
         {plan.skipped.length > 0 && <> Quedan afuera: {plan.skipped.map((s) => `${s.photo} (${s.reason})`).join(' · ')}.</>}
       </p>
-      {PROBLEMS.length > 0 && <p role="alert">expected.json: {PROBLEMS.join(' · ')}</p>}
+      <p>
+        Cada casillero se resuelve con las reglas del producto: un recorte marcado (<code>cropFlags</code> de{' '}
+        <code>refined</code>; con <code>raw</code>, todos) va a revisión, y un <code>word</code> con Nano o un par del mismo
+        modelo no se aceptan solos. Después de cada tira, el avance se guarda en este navegador
+        (<code>localStorage</code>, <code>{progressKey('<conjunto>', '<receta>')}</code>). «Continuar la corrida guardada»
+        lo lee (o lee el JSON elegido), saltea sus fotos con las mismas receta, modelos y pausa, y al terminar baja el
+        registro unido.
+      </p>
+      {problems.length > 0 && <p role="alert">{expected.source}: {problems.join(' · ')}</p>}
       <fieldset disabled={running}>
         <legend>Corrida</legend>
         <p>
+          <label>
+            Lo esperado{' '}
+            <select value={setId} onChange={(e) => setSetId(e.target.value as SetId)}>
+              <option value="R2">R2 (eval/sets/R2/expected.json)</option>
+              <option value="B">B (eval/sets/B/protocol.json)</option>
+            </select>
+          </label>{' '}
           <label>
             Recortes y vista que se leen{' '}
             <select value={version} onChange={(e) => setVersion(e.target.value as Rectification)}>
@@ -574,17 +728,68 @@ export function SlipBatch() {
         {prep.state === 'error' && <span role="alert">Error: {prep.message}</span>}
       </p>
       <p>
-        <button type="button" onClick={() => void onRun()} disabled={busy || plan.slips.length === 0 || PROBLEMS.length > 0}>
+        <button type="button" onClick={() => void startRun(null)} disabled={cannotRun}>
           Correr
         </button>{' '}
+        <button type="button" onClick={onResume} disabled={cannotRun}>
+          Continuar la corrida guardada
+        </button>{' '}
+        <label>
+          o la de un JSON{' '}
+          <input
+            type="file"
+            accept=".json,application/json"
+            disabled={cannotRun}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void onResumeFile(file);
+            }}
+          />
+        </label>{' '}
         <button type="button" onClick={() => record && downloadJson(runFileName(record), record)} disabled={running || !record}>
           Descargar JSON de la corrida
         </button>{' '}
         {progress}
       </p>
-      {record && <p>Corrida con los recortes <code>{record.rectification}</code>.</p>}
+      {resumeNotice && <p role="alert">{resumeNotice}</p>}
+      {record?.stopped === 'device_timeouts' && <p role="alert">{STOPPED_TEXT}</p>}
+      {saveFailed && record && (
+        <p role="alert">
+          {SAVE_FAILED_TEXT}{' '}
+          <button type="button" onClick={() => downloadJson(runFileName(record), record)}>Bajar lo hecho</button>
+        </p>
+      )}
+      {record && <p>Corrida de <code>{record.set}</code> con los recortes <code>{record.rectification}</code>.</p>}
       {record && <RunSummary record={record} />}
       {record && <RunRows record={record} images={images} />}
+
+      <h2>Informe del conjunto B</h2>
+      <p>
+        Con las dos corridas del conjunto B, la local y la de nube: las tres composiciones (local con Nano y Nano, local
+        con la lectura 2 en la nube, y nube), contadas por fila y por casillero, separadas en <code>medir</code> y{' '}
+        <code>ajuste</code>. El lote y la paridad con iOS salen de <code>eval/results/</code> ({LOTE_FILE},{' '}
+        {PARITY_FILE}). Baja <code>B-report-&lt;fecha&gt;.json</code> y <code>.md</code>.
+      </p>
+      <p>
+        {(['local', 'cloud'] as const).map((recipe) => (
+          <label key={recipe} style={{ marginRight: '1rem' }}>
+            Corrida {recipe === 'local' ? 'local' : 'de nube'}{' '}
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                setReportRuns((runs) => ({ ...runs, [recipe]: file }));
+              }}
+            />
+          </label>
+        ))}
+        <button type="button" onClick={() => void onReport()} disabled={!reportRuns.local || !reportRuns.cloud}>
+          Informe del conjunto B
+        </button>{' '}
+        {reportNotice}
+      </p>
 
       <h2>Fotos</h2>
       {items.map((item) => <BatchCard key={item.record.photo} item={item} />)}
