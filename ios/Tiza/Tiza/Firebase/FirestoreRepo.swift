@@ -183,7 +183,9 @@ struct FirestoreRepo: Sendable {
 
     /// Takes or extends this device's claim on the slip for `leaseMs`, in a transaction, as the web's lease (claimSlip
     /// and renewClaim). `online` is the session's connection now: without it, `offline` at once. A transaction that
-    /// fails as `unavailable` is `offline` too.
+    /// fails as `unavailable` is `offline` too. The engine takes an `offline` claim it asked for online as a failure
+    /// that looks like the network (plan D6), whatever its cause here: it probes the connection, and claims again only
+    /// if the probe gets there.
     ///
     /// A transaction reads the server, ahead of this device's own write queue. Right after a capture on this iPhone
     /// the server still has the slip's old capture (or none) while the cache shows the new one: the web's lease
@@ -191,7 +193,7 @@ struct FirestoreRepo: Sendable {
     /// capture once its batch lands (seen live in task 13, step 5). Here the lease waits instead for the slip's own
     /// writes to reach the server, for what the engine's claim deadline leaves (TizaCore's ownCaptureWaitMs, counted
     /// from `now`, when the claim was asked for), and runs the transaction once more; only if they do not arrive does
-    /// it answer `offline`, and the engine then skips the slip and claims it again later. A cancelled task (the store's
+    /// it answer `offline`, and the engine then probes and skips the slip. A cancelled task (the store's
     /// engine stopped) ends the wait and answers `offline`.
     func lease(slipId: String, captureId: String, deviceId: String, now: Double, online: Bool) async throws
         -> LeaseOutcome

@@ -60,7 +60,8 @@ public struct EngineDeps: Sendable {
     public var routing: @Sendable () -> RoutingInput
     /// "Read now in the cloud" for the slip.
     public var forceCloud: @Sendable (String) -> Bool
-    /// A cloud call failed with what looks like a network error (`isNetworkFailure`): the session probes the origin.
+    /// A cloud call failed with what looks like a network error (`isNetworkFailure`), or a claim answered `offline`
+    /// while the session was online (Firestore `unavailable`, or no answer in time): the session probes the origin.
     /// true if it does not get there (the session goes offline); false if it does, and then the failure is one more.
     public var confirmUnreachable: @Sendable () async -> Bool
     /// A cloud call answered: there is a connection.
@@ -520,6 +521,10 @@ public actor ReadingEngine {
     private func attempt(_ slot: Slot) async -> Bool {
         let id = slot.source.id
         let captureId = slot.source.slip.captureId
+        // Every call the iPhone plans is a cloud call (D5), and it makes one only for a capture it has claimed: reading
+        // unclaimed would read a capture another device may claim and read too (task 13, fix rounds 3 and 4). The web
+        // reads without a claim, for its local recipe.
+        let cloud = slot.calls.contains { isView($0.role) }
         var claimed = false
         var lease: Task<Void, Never>?
         defer {
@@ -543,15 +548,25 @@ public actor ReadingEngine {
                     claimed = true
                     lease = keepClaim(id)
                 case .offline:
-                    // Online, but without a claim: the transaction did not reach the server, the slip's own capture
-                    // had not reached it, or the deadline passed. Every call the iPhone plans is a cloud call (D5), so
-                    // reading now would read a capture another device may claim and read too (task 13, fix round 3).
-                    // The slip is claimed again in unclaimedRetryMs. (The web reads anyway, for its local recipe.)
-                    if slot.calls.contains(where: { isView($0.role) }) {
+                    // Online, but without a claim, and so not read now: the transaction did not reach the server
+                    // (`unavailable`), it did not end within claimTimeoutMs, or the slip's own capture had not reached
+                    // the server in time. Each is what plan D6 calls a failure that looks like the network (Firestore
+                    // `unavailable`, or a timeout), so the session probes the origin, as after a cloud call that fails
+                    // that way. If the probe does not get there, the session is offline (routing().online stays false
+                    // until it is back): the engine plans no cloud, claims nothing and notes nothing meanwhile, and the
+                    // page says so. If it gets there, it is one failure more: the slip is claimed again in
+                    // unclaimedRetryMs.
+                    if cloud {
+                        if await deps.confirmUnreachable() { return false }
                         skips[id] = .until(epochMs() + unclaimedRetryMs)
                         return false
                     }
                 }
+            } else if cloud {
+                // The session went offline after this round's plan, made online. Without a claim the slip is not read:
+                // the connection could be back by a call's turn (readNow checks cloudAllowed() per call), and that call
+                // would be one without a claim. The next round plans it with the connection of then.
+                return false
             }
             if stopped { return false }
             let toRead = try await imagesFor(slot.q)

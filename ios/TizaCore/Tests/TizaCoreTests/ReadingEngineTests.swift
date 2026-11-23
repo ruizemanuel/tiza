@@ -258,6 +258,8 @@ private struct Setup {
     /// The engine takes its models' turns on a pacer it is given (`h.pacer`, on the test clock), as the app's, which
     /// lives longer than one engine; otherwise on its own.
     var sharedPacer = false
+    /// Runs on the harness before the engine starts: for hooks of the store that change the session's knobs.
+    var wire: (Harness) -> Void = { _ in }
 }
 
 private final class Harness: Sendable {
@@ -376,6 +378,7 @@ private final class Harness: Sendable {
 /// Runs `body` against a started engine and stops it afterwards, as the web's afterEach.
 private func withEngine(_ o: Setup = Setup(), _ body: (Harness) async throws -> Void) async throws {
     let h = Harness(o)
+    o.wire(h)
     await h.engine.start()
     do {
         try await body(h)
@@ -1114,7 +1117,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("iOS: un reclamo que da offline con la sesión en línea no deja leer la tira: se saltea y se reclama otra vez a los 5 s")
+    @Test("iOS: un reclamo que da offline con la sesión en línea no deja leer la tira; si la sonda llega (una falla más), se saltea y se reclama otra vez a los 5 s")
     func anOfflineClaimWhileOnlineSkipsTheSlipAndRetries() async throws {
         let offline = Box(2)
         var o = Setup()
@@ -1138,6 +1141,132 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
             #expect(h.calls.map { $0.at - T0 } == [2 * unclaimedRetryMs, 2 * unclaimedRetryMs])
             #expect(h.statuses() == accepted)
             #expect(unclaimedRetryMs == 5_000)
+            // Each `offline` probed the connection (fix round 4), which got there: the session stayed online.
+            #expect(h.conn.probes == 2)
+            #expect(h.conn.online)
+        }
+    }
+
+    // Fix round 4: a claim that answers `offline` while online is what plan D6 calls a failure that looks like the
+    // network (Firestore `unavailable`, or no answer within the claim's deadline, a timeout), so the session probes the
+    // origin, as after a cloud call that fails that way. Without it, a network path without internet (a captive portal,
+    // a Wi-Fi without an uplink) never went "No connection": no call was made, so nothing probed, and the engine
+    // claimed slip after slip without end.
+
+    @Test("iOS: un reclamo que da offline sondea la conexión; si la sonda no llega, la sesión queda sin conexión: ningún reclamo más, ninguna llamada ni intento anotado; cuando la sonda llega, las tiras se reclaman y se leen")
+    func anOfflineClaimThatTheProbeConfirmsTakesTheSessionOffline() async throws {
+        let cut = Box(true)
+        var o = Setup()
+        o.slips = [slipDoc(1), slipDoc(2)]
+        o.probe = { !cut.value }
+        o.prepare = { store, _ in store.forcedClaim = { _ in cut.value ? .offline : nil } }
+        try await withEngine(o) { h in
+            await h.run(300_000)
+            // One claim, the first slip's: the second, planned in the same round, is not claimed once the session is
+            // offline, and neither is claimed again while it is.
+            #expect(leaseEvents(h) == ["claim \(firstId)"])
+            #expect(h.store.claims.map(\.result) == [.offline])
+            #expect(h.work == [0, 1, 0, 0])
+            #expect(!h.conn.online)
+            // What goes out meanwhile is the session's probes: at 0 s, then at 15, 45, 105, 165, 225 and 285 s.
+            #expect(h.conn.probes == 7)
+            #expect(h.statuses(firstId) == pending)
+            #expect(h.statuses(secondId) == pending)
+            #expect(h.progress.last == EngineProgress(slipId: nil, done: 0, total: 2, recipe: nil))
+
+            // The cut ends: the probe at 345 s gets there, and both slips are claimed and read.
+            cut.value = false
+            await h.run(60_000)
+            #expect(h.conn.online)
+            #expect(
+                h.store.claims.map { "\($0.result.rawValue) \($0.at - T0)" } == [
+                    "offline 0.0", "claimed 345000.0", "claimed 345000.0",
+                ])
+            #expect(h.calls.count == 4)
+            #expect(h.calls.allSatisfy { $0.at - T0 >= 345_000 })
+            #expect(h.statuses(firstId) == accepted)
+            #expect(h.statuses(secondId) == accepted)
+        }
+    }
+
+    @Test("iOS: un reclamo que no termina en su plazo, con una red que no llega: a los 20 s la sonda deja la sesión sin conexión y no se reclama nada más; el reclamo tardío se suelta, y al volver la conexión las tiras se leen")
+    func aClaimDeadlineThatTheProbeConfirmsTakesTheSessionOffline() async throws {
+        let cut = Box(true)
+        let hold = Box<Gate?>(nil)
+        var o = Setup()
+        o.slips = [slipDoc(1), slipDoc(2)]
+        o.probe = { !cut.value }
+        o.prepare = { store, clock in
+            let gate = clock.gate()
+            hold.value = gate
+            store.claimHold = gate
+        }
+        try await withEngine(o) { h in
+            await h.run(claimTimeoutMs - 1)
+            #expect(h.conn.online)
+            #expect(h.conn.probes == 0)
+            // The deadline: the engine probes at once, and the probe does not get there.
+            await h.run(1)
+            #expect(!h.conn.online)
+            #expect(h.conn.probes == 1)
+            await h.run(100_000)
+            #expect(leaseEvents(h) == ["claim \(firstId)"])
+            #expect(h.calls.isEmpty)
+
+            // The transaction ends at 120 s, with the claim taken: it is released, and nothing else is claimed.
+            h.store.claimHold = nil
+            hold.value?.open()
+            await h.run(10_000)
+            #expect(leaseEvents(h) == ["claim \(firstId)", "release \(firstId)"])
+            #expect(h.store.doc(firstId)?.claim == nil)
+            #expect(h.calls.isEmpty)
+            #expect(h.store.saves.isEmpty)
+            #expect(!h.conn.online)
+
+            // The cut ends at 130 s: the probe at 185 s gets there, and both slips are claimed and read.
+            cut.value = false
+            await h.run(60_000)
+            #expect(h.conn.online)
+            #expect(h.calls.count == 4)
+            #expect(h.calls.allSatisfy { $0.at - T0 >= 185_000 })
+            #expect(h.statuses(firstId) == accepted)
+            #expect(h.statuses(secondId) == accepted)
+        }
+    }
+
+    @Test("iOS: la sesión pierde la conexión entre el plan y el reclamo: la tira no se lee sin reclamo, aunque la conexión vuelva antes de su llamada; con conexión otra vez, se reclama y después se lee")
+    func aSlipIsNotReadUnclaimedWhenTheSessionDropsAfterThePlan() async throws {
+        var o = Setup()
+        o.slips = [slipDoc(1), slipDoc(2)]
+        o.wire = { h in
+            let knobs = h.knobs
+            // The first slip's claim: another device has it, and the connection drops meanwhile. The second slip was
+            // planned online in the same round.
+            h.store.forcedClaim = { id in id == firstId ? .taken : nil }
+            h.store.onClaim = { id in if id == firstId { knobs.routing.online = false } }
+            // A flapping path: loading a slip's images brings the connection back, before the call's turn.
+            h.store.onLoadImages = { _ in knobs.routing.online = true }
+        }
+        try await withEngine(o) { h in
+            await h.run()
+            #expect(h.calls.isEmpty)
+            #expect(leaseEvents(h) == ["claim \(firstId)"])
+            #expect(h.store.saves.isEmpty)
+
+            // Online again (the session pokes the engine): the second slip is claimed, and only then read.
+            h.knobs.routing.online = true
+            await h.engine.poke()
+            await h.run()
+            #expect(
+                h.store.claims.map { "\($0.slipId) \($0.result.rawValue)" } == [
+                    "\(firstId) taken", "\(secondId) claimed",
+                ])
+            #expect(h.calls.map(\.seat) == [2, 2])
+            let events = h.store.events
+            let claim = try #require(events.firstIndex(of: "claim \(secondId)"))
+            let call = try #require(events.firstIndex { $0.hasPrefix("call") })
+            #expect(claim < call, "\(events)")
+            #expect(h.statuses(secondId) == accepted)
         }
     }
 

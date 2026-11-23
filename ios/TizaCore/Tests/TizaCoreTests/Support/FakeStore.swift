@@ -111,12 +111,18 @@ final class FakeStore: ReadingStore, @unchecked Sendable {
         get { lock.withLock { _onClaim } }
         set { lock.withLock { _onClaim = newValue } }
     }
+    /// Called when the engine loads a slip's images, before they are given.
+    var onLoadImages: (@Sendable (String) -> Void)? {
+        get { lock.withLock { _onLoadImages } }
+        set { lock.withLock { _onLoadImages = newValue } }
+    }
     private var _claimHold: Gate?
     private var _releaseHold: Gate?
     private var _releaseError: StoreFailure?
     private var _forcedClaim: (@Sendable (String) -> ClaimResult?)?
     private var _onAppend: (@Sendable (ReadingBatchDoc) -> Void)?
     private var _onClaim: (@Sendable (String) -> Void)?
+    private var _onLoadImages: (@Sendable (String) -> Void)?
 
     init(deviceId: String = testDevice) {
         self.deviceId = deviceId
@@ -227,7 +233,8 @@ final class FakeStore: ReadingStore, @unchecked Sendable {
     }
 
     func loadImages(slipId: String, captureId: String) async throws -> SlipImagesDoc? {
-        lock.withLock {
+        onLoadImages?(slipId)
+        return lock.withLock {
             guard let images = imageDocs[slipId], images.captureId == captureId else { return nil }
             return images
         }

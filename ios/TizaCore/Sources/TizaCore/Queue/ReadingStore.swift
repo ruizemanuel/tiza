@@ -40,11 +40,12 @@ public let leaseMs: Double = 120_000
 /// How often the engine renews the claim of the slip it is reading.
 public let renewMs: Double = 30_000
 /// How long the engine waits for a claim's transaction. On the iPhone, if it does not end, or answers `offline`, the
-/// engine does not read the slip (it would be a cloud call without a claim): it tries again in `unclaimedRetryMs`.
+/// engine does not read the slip (it would be a cloud call without a claim) and probes the connection (plan D6): if the
+/// probe does not get there the session goes offline; if it does, the engine tries again in `unclaimedRetryMs`.
 public let claimTimeoutMs: Double = 20_000
-/// How soon the engine claims again a slip whose claim answered `offline` or did not end in time while it was online:
-/// soon enough that a capture whose own write lands just after the wait is read within seconds; and since every claim
-/// is itself bounded by `claimTimeoutMs`, never a tight loop.
+/// How soon the engine claims again a slip whose claim answered `offline` or did not end in time while it was online,
+/// and the probe then got there: soon enough that a capture whose own write lands just after the wait is read within
+/// seconds; and since every claim is itself bounded by `claimTimeoutMs`, never a tight loop.
 public let unclaimedRetryMs: Double = 5_000
 
 /// What the engine needs from the data.
