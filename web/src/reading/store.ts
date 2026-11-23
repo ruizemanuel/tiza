@@ -1,4 +1,4 @@
-import type { AnswerType, AttemptLog, Reading } from '@tiza/shared';
+import type { AnswerType, AttemptKey, AttemptLog, Reading } from '@tiza/shared';
 import type { ReadingBatchDoc, SlipDoc, SlipImagesDoc, TicketDoc } from '../data/schema';
 
 /** Una tira de la cola de lectura: el documento, los tipos de sus casilleros (1..n) y las lecturas de su captura vigente. */
@@ -16,7 +16,8 @@ export interface QueueSlip {
  * - `subscribeQueue` avisa enseguida y en cada cambio las tiras de los tickets aprobados del usuario, también los
  *   cambios que hace este equipo (la caché local de Firestore los muestra antes del acuse del servidor).
  * - Las escrituras (`append`, `saveAttempts`) se cumplen al quedar en la caché local: sin conexión no esperan al
- *   servidor.
+ *   servidor. `saveAttempts` recibe el registro entero y, en `touched`, las claves que anotó la lectura que lo guarda:
+ *   las que escribe cuando puede escribir por clave (ver el `saveAttempts` del repositorio).
  * - `claim` devuelve lo mismo que `claimSlip`; `renew` extiende el reclamo tomado con `claim` y `release` lo suelta.
  */
 export interface ReadingStore {
@@ -26,7 +27,7 @@ export interface ReadingStore {
   renew(slipId: string, now: number): Promise<void>;
   release(slipId: string): Promise<void>;
   append(batch: ReadingBatchDoc): Promise<void>;
-  saveAttempts(slipId: string, captureId: string, log: AttemptLog, exhaustedBoxes: number[]): Promise<void>;
+  saveAttempts(slipId: string, captureId: string, log: AttemptLog, exhaustedBoxes: number[], touched: readonly AttemptKey[]): Promise<void>;
   countCloudCall(): Promise<boolean>; // false: se pasó el límite diario de la demo; fuera de la demo, siempre true
 }
 

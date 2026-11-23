@@ -1,5 +1,5 @@
 import { RETRY_WAITS_MS, attemptKey, chooseRecipe, imagesToCloud, recordAttempt } from '@tiza/shared';
-import type { AttemptLog, PlannedCall, RecipeDecision, Reading, RoutingInput } from '@tiza/shared';
+import type { AttemptKey, AttemptLog, PlannedCall, RecipeDecision, Reading, RoutingInput } from '@tiza/shared';
 import { DEMO_LIMIT_DETAIL, isDailyQuotaError } from '../ai/modelClient';
 import type { ModelClient } from '../ai/modelClient';
 import { arbitrateBox, readPerBox, readView } from '../ai/readSlip';
@@ -413,6 +413,8 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     }
     const remembered = mine;
     let log = storedAttempts(q.slip).log;
+    // Las claves que anota esta lectura: saveAttempts escribe solo esas y no pisa las que otro lector anotó mientras.
+    const touched = new Set<AttemptKey>();
     let readings = q.readings;
     let recorded = readings.some((r) => r.source === 'RECORDED');
 
@@ -421,9 +423,10 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       remembered.readings.push(...batch.readings);
       readings = [...readings, ...batch.readings];
     };
-    const note = (key: string, outcome: Parameters<typeof recordAttempt>[2], model: string) => {
+    const note = (key: AttemptKey, outcome: Parameters<typeof recordAttempt>[2], model: string) => {
       log = recordAttempt(log, key, outcome, model, clock.now());
       remembered.log = log;
+      touched.add(key);
     };
     /** Demo: agrega la lectura grabada si la tira es de ejemplo y todavía no la tiene. true si la tira la tiene. */
     const addRecorded = async (): Promise<boolean> => {
@@ -501,7 +504,7 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     const cfg = deps.config();
     const routing = routingNow();
     const last = slipStates(withState(q, readings, log), decision, cfg.models, { arbiterAutoAccept: cfg.arbiterAutoAccept }, routing.online, clock.now());
-    await store.saveAttempts(id, captureId, log, last.plan.exhaustedBoxes);
+    await store.saveAttempts(id, captureId, log, last.plan.exhaustedBoxes, [...touched]);
   }
 
   /** Reclama, carga y lee la tira. false si se salteó (reclamo ajeno, captura vieja, imágenes que no cargan, error). */

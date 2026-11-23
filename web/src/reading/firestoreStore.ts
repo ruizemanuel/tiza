@@ -155,7 +155,7 @@ export function createFirestoreStore(uid: string, deviceId: string, opts: Firest
 
     append: (batch) => appendReadings(uid, batch),
 
-    saveAttempts: (slipId, captureId, log, exhaustedBoxes) => saveAttempts(uid, slipId, captureId, log, exhaustedBoxes),
+    saveAttempts: (slipId, captureId, log, exhaustedBoxes, touched) => saveAttempts(uid, slipId, captureId, log, exhaustedBoxes, touched),
 
     async countCloudCall() {
       if (!opts.demo) return true;

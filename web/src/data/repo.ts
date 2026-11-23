@@ -1,7 +1,7 @@
 import { FieldPath, collection, deleteField, doc, getDoc, getDocs, onSnapshot, query, runTransaction, setDoc } from 'firebase/firestore';
 import { updateDoc, where, writeBatch } from 'firebase/firestore';
 import type { CollectionReference, DocumentData, DocumentReference, FirestoreError, QuerySnapshot } from 'firebase/firestore';
-import type { AttemptLog, GroupKey, Misconception } from '@tiza/shared';
+import type { AttemptKey, AttemptLog, GroupKey, Misconception } from '@tiza/shared';
 import { getTizaDb } from '../firebase';
 import { captureDocs, classFromData, classToData, nextUsage, noteFromData, noteToData, slipImagesFromData } from './codec';
 import { slipImagesToData, toBytes, withNewMisconception } from './codec';
@@ -30,7 +30,9 @@ import { NeedsConnectionError, cachedSnapshot, docWritesReachedServer, isOffline
  *   las escrituras de la tira (docWritesReachedServer) como mucho `ownCaptureWaitMs` y reintenta la transacción una
  *   vez. Si no llegan, o en `renewClaim`, que no espera, los reclamos devuelven `offline`, y también si la caché muestra
  *   la captura sin pendientes y el servidor otra: nunca un `stale` falso. Otras escrituras pendientes de la tira (un
- *   saveAttempts sin confirmar) no impiden reclamar ni renovar. Si su documento tiene escrituras pendientes,
+ *   saveAttempts sin confirmar) no impiden reclamar ni renovar. Sin reclamo, dos equipos pueden leer la misma captura
+ *   (sin conexión, o una tira de solo Nano): `saveAttempts` escribe el registro por clave, así no pisa las claves que
+ *   anotó el otro. Si su documento tiene escrituras pendientes,
  *   `addMisconception`, `setImagesDeleteAfter` y `scheduleImagesDeletion` esperan a que lleguen todas las escrituras
  *   pendientes del equipo (localWritesReachedServer, con waitForPendingWrites); `releaseClaim` espera solo las de su
  *   tira (docWritesReachedServer, con un oyente del documento). Las dos esperas tienen un tope, y sin conexión fallan
@@ -417,10 +419,34 @@ export async function releaseClaim(uid: string, slipId: string, deviceId: string
 /**
  * Guarda el registro de intentos de la captura y los casilleros agotados que calculó el motor. Quien lo lea descarta
  * un registro de otra captura. Sirve sin conexión.
+ *
+ * Dos equipos pueden leer la misma captura (sin conexión, o una tira de solo Nano sin reclamo), y cada uno guarda el
+ * registro que vio al empezar más lo suyo (D3). Si la caché de la tira tiene el registro de esta captura, o ninguno,
+ * escribe por clave: `attempts.captureId`, `attempts.exhaustedBoxes` entero (gana el último que guarda) y
+ * `attempts.log.<clave>` solo para las claves de `touched`, las que anotó esta lectura; así no pisa las que anotó el
+ * otro. Las claves llevan `:` y `#`, así que van como FieldPath, nunca como rutas con puntos. Con el registro de otra
+ * captura, o sin la tira en la caché, reemplaza el campo entero: un registro viejo no se mezcla con el nuevo.
  */
-export async function saveAttempts(uid: string, slipId: string, captureId: string, log: AttemptLog, exhaustedBoxes: number[]): Promise<void> {
+export async function saveAttempts(
+  uid: string,
+  slipId: string,
+  captureId: string,
+  log: AttemptLog,
+  exhaustedBoxes: number[],
+  touched: readonly AttemptKey[],
+): Promise<void> {
   const ref = userDoc(uid, 'slips', slipId);
-  await writtenLocally(updateDoc(ref, { attempts: { captureId, log, exhaustedBoxes } }), ref, 'saveAttempts');
+  const cached = await cachedSnapshot(ref);
+  const inCache = cached?.exists() === true;
+  const stored: unknown = inCache ? cached?.get('attempts') : undefined;
+  const perKey = inCache && (stored == null || (stored as { captureId?: unknown }).captureId === captureId);
+  if (!perKey) {
+    await writtenLocally(updateDoc(ref, { attempts: { captureId, log, exhaustedBoxes } }), ref, 'saveAttempts');
+    return;
+  }
+  const more: unknown[] = [new FieldPath('attempts', 'exhaustedBoxes'), exhaustedBoxes];
+  for (const key of touched) if (log[key]) more.push(new FieldPath('attempts', 'log', key), log[key]);
+  await writtenLocally(updateDoc(ref, new FieldPath('attempts', 'captureId'), captureId, ...more), ref, 'saveAttempts');
 }
 
 /**

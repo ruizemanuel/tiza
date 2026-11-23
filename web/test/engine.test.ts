@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ON_DEVICE_MODEL } from '@tiza/shared';
-import type { AnswerType, AttemptLog, Question, Reading, RoutingInput } from '@tiza/shared';
+import type { AnswerType, AttemptKey, AttemptLog, Question, Reading, RoutingInput } from '@tiza/shared';
 import type { ModelClient, ModelResponse } from '../src/ai/modelClient';
 import { transparencyCounts } from '../src/app/results/transparency';
 import { createConnectivity } from '../src/data/connectivity';
@@ -115,6 +115,7 @@ interface Saved {
   captureId: string;
   log: AttemptLog;
   exhaustedBoxes: number[];
+  touched: AttemptKey[]; // las claves que anotó la lectura que guardó
 }
 
 class MemoryStore implements ReadingStore {
@@ -224,9 +225,9 @@ class MemoryStore implements ReadingStore {
     this.onAppend?.(batch);
   }
 
-  async saveAttempts(slipId: string, captureId: string, log: AttemptLog, exhaustedBoxes: number[]): Promise<void> {
+  async saveAttempts(slipId: string, captureId: string, log: AttemptLog, exhaustedBoxes: number[], touched: readonly AttemptKey[]): Promise<void> {
     this.events.push(`save ${slipId}`);
-    this.saves.push(structuredClone({ slipId, captureId, log, exhaustedBoxes }));
+    this.saves.push(structuredClone({ slipId, captureId, log, exhaustedBoxes, touched: [...touched] }));
     this.update(slipId, { attempts: { captureId, log, exhaustedBoxes } });
   }
 
@@ -1320,6 +1321,20 @@ describe('con conexión y sin reclamo, una tira con llamadas de nube no se lee (
     // Sin reclamo tomado no hay nada que renovar ni soltar.
     expect(h.events.filter((e) => /^(renew|release)/.test(e))).toEqual([]);
     expect(statuses(h.states())).toEqual(accepted);
+  });
+});
+
+describe('dos lectores de una captura no se pisan los intentos (D3)', () => {
+  it('saveAttempts recibe solo las claves que anotó esta lectura', async () => {
+    // Otro equipo ya anotó una clave de nube de esta captura, y llegó con la cola antes de que este equipo la leyera.
+    const other: AttemptLog = { 'cloud:boxes_view': { count: 1, failures: 0, nextAt: T0 + 60_000, exhausted: false, lastFailure: null, models: [M31] } };
+    const h = setup({ routing: LOCAL_ROUTING, slips: [slipDoc(1, { attempts: { captureId: 'cap-1', log: other, exhaustedBoxes: [] } })] });
+    await h.clock.run();
+    expect(h.store.saves).toHaveLength(1);
+    const [saved] = h.store.saves;
+    expect(saved.touched).toEqual([...[1, 2, 3, 4, 5].map((n) => `nano:per_box#${n}`), 'nano:boxes_view']);
+    // El registro va entero, con la clave del otro equipo: lo que cambia es qué claves se escriben.
+    expect(saved.log['cloud:boxes_view']).toEqual(other['cloud:boxes_view']);
   });
 });
 

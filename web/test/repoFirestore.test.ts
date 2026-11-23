@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FirestoreError } from 'firebase/firestore';
+import { FieldPath, FirestoreError } from 'firebase/firestore';
+import type { AttemptLog } from '@tiza/shared';
 import {
   NeedsConnectionError,
   PENDING_WRITES_TIMEOUT_MS,
@@ -8,6 +9,7 @@ import {
   createClass,
   releaseClaim,
   renewClaim,
+  saveAttempts,
   saveSettings,
   scheduleImagesDeletion,
   setImagesDeleteAfter,
@@ -411,6 +413,77 @@ describe('releaseClaim: espera solo las escrituras pendientes de la tira antes d
     await expect(releaseClaim('u1', 'TICKET01-3', 'me')).resolves.toBeUndefined();
     sdk.runTransaction.mockRejectedValue(firestoreError('permission-denied'));
     await expect(releaseClaim('u1', 'TICKET01-3', 'me')).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+});
+
+describe('saveAttempts: por clave cuando la caché tiene el registro de la misma captura o ninguno (D3)', () => {
+  const entry = (model: string) => ({ count: 1, failures: 0, nextAt: NOW + 60_000, exhausted: false, lastFailure: null, models: [model] });
+  // El registro de esta lectura: la clave de nube la anotó otro equipo y llegó con la cola; la de Nano, esta lectura.
+  const log: AttemptLog = { 'cloud:boxes_view': entry('gemini-3.1-flash-lite'), 'nano:boxes_view': entry('gemini-nano') };
+  const withAttempts = (captureId: string): Data => ({
+    ...slip('c2'),
+    attempts: { captureId, log: { 'cloud:boxes_view': entry('gemini-3.1-flash-lite') }, exhaustedBoxes: [] },
+  });
+
+  /** Los pares campo → valor de la única llamada a updateDoc, que tiene que ser por campos, en la tira. */
+  function fieldWrites(): [FieldPath, unknown][] {
+    expect(sdk.updateDoc).toHaveBeenCalledTimes(1);
+    const [ref, ...rest] = sdk.updateDoc.mock.calls[0] as unknown[];
+    expect(ref).toMatchObject({ path: 'users/u1/slips/TICKET01-3' });
+    const pairs: [FieldPath, unknown][] = [];
+    for (let i = 0; i < rest.length; i += 2) {
+      expect(rest[i]).toBeInstanceOf(FieldPath);
+      pairs.push([rest[i] as FieldPath, rest[i + 1]]);
+    }
+    return pairs;
+  }
+
+  const perKey: [FieldPath, unknown][] = [
+    [new FieldPath('attempts', 'captureId'), 'c2'],
+    [new FieldPath('attempts', 'exhaustedBoxes'), [2]],
+    [new FieldPath('attempts', 'log', 'nano:boxes_view'), log['nano:boxes_view']],
+  ];
+
+  beforeEach(() => {
+    sdk.updateDoc.mockResolvedValue(undefined);
+  });
+
+  it('saveAttempts: con el registro de la misma captura en la caché, escribe solo las claves tocadas', async () => {
+    cacheHas(withAttempts('c2'));
+    await saveAttempts('u1', 'TICKET01-3', 'c2', log, [2], ['nano:boxes_view']);
+    const writes = fieldWrites();
+    expect(writes).toEqual(perKey);
+    expect(writes.some(([field]) => field.isEqual(new FieldPath('attempts', 'log', 'cloud:boxes_view')))).toBe(false);
+  });
+
+  it('saveAttempts: sin attempts en la caché, también por clave', async () => {
+    cacheHas(slip('c2'));
+    await saveAttempts('u1', 'TICKET01-3', 'c2', log, [2], ['nano:boxes_view']);
+    expect(fieldWrites()).toEqual(perKey);
+  });
+
+  it('saveAttempts: con el registro de otra captura en la caché, reemplaza el campo entero', async () => {
+    cacheHas(withAttempts('c1'));
+    await saveAttempts('u1', 'TICKET01-3', 'c2', log, [2], ['nano:boxes_view']);
+    expect(sdk.updateDoc).toHaveBeenCalledTimes(1);
+    expect(sdk.updateDoc).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), {
+      attempts: { captureId: 'c2', log, exhaustedBoxes: [2] },
+    });
+  });
+
+  it('saveAttempts: sin la tira en la caché, reemplaza el campo entero, como hoy', async () => {
+    cacheHas('missing');
+    await saveAttempts('u1', 'TICKET01-3', 'c2', log, [2], ['nano:boxes_view']);
+    expect(sdk.updateDoc).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), {
+      attempts: { captureId: 'c2', log, exhaustedBoxes: [2] },
+    });
+  });
+
+  it('saveAttempts sin conexión escribe igual, en la caché local', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    cacheHas(withAttempts('c2'));
+    await saveAttempts('u1', 'TICKET01-3', 'c2', log, [2], ['nano:boxes_view']);
+    expect(fieldWrites()).toEqual(perKey);
   });
 });
 
