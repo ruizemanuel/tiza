@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { normalizeAnswer, resolveBox, summarizeRun, type AnswerType, type EvalRow, type Reading } from '@tiza/shared';
 import protocol from '../../eval/sets/B/protocol.json';
-import { resumeRecord, type BenchRunRecord } from '../src/lab/benchRecord';
+import { downloadBeforeOverwrite, downloadsAtEnd, resumeRecord, type BenchRunRecord } from '../src/lab/benchRecord';
 import { expectedBoxes, expectedProblems } from '../src/lab/photoBatch';
 import type { BenchFailure, BenchProgress } from '../src/lab/runBench';
 import { expectedFromProtocol, photoMeta } from '../src/lab/setB';
@@ -177,4 +177,26 @@ it('resumeRecord no repite una hoja', () => {
   // Lo demás es de la corrida guardada, también lo propio de cada página.
   expect(merged).toMatchObject({ set: 'B', recipe: 'local', startedAt: '2026-11-24T12:00:00.000Z', photos: saved.photos });
   expect(saved.rows).toHaveLength(2);
+});
+
+it('antes de que una corrida nueva pise un avance guardado con filas, se baja; una corrida continuada o cortada por Nano se baja al terminar', () => {
+  const key = 'tiza.lab.bench.B.local';
+  const row: EvalRow = {
+    sheet: 'iphone16-buena-1.jpg', boxId: 'N1-C1', type: 'integer', expected: '7', readings: [],
+    state: resolveBox('integer', [], { arbiterAutoAccept: false }),
+  };
+  const saved = {
+    set: 'B', recipe: 'local', arbiter: false, startedAt: '2026-11-24T12:00:00.000Z', device: 'pc', rows: [row], stopped: 'device_timeouts',
+  };
+  expect(downloadBeforeOverwrite(saved, key)).toEqual({ fileName: 'B-local-2026-11-24-pc.json', data: saved });
+  // Sin filas, o sin nada guardado, no hay nada que perder.
+  expect(downloadBeforeOverwrite({ ...saved, rows: [] }, key)).toBeNull();
+  expect(downloadBeforeOverwrite(null, key)).toBeNull();
+  expect(downloadBeforeOverwrite('no es un registro', key)).toBeNull();
+  // Con filas pero sin los datos del nombre de siempre, se baja igual, con el nombre de la clave.
+  expect(downloadBeforeOverwrite({ rows: [row] }, key)).toEqual({ fileName: 'tiza.lab.bench.B.local.json', data: { rows: [row] } });
+
+  expect(downloadsAtEnd(false, { stopped: null })).toBe(false);
+  expect(downloadsAtEnd(false, { stopped: 'device_timeouts' })).toBe(true);
+  expect(downloadsAtEnd(true, { stopped: null })).toBe(true);
 });

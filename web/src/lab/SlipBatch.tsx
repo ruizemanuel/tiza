@@ -17,7 +17,9 @@ import {
   DEFAULT_PAUSE_S,
   LAB_EQUIVALENCE,
   describe,
+  downloadBeforeOverwrite,
   downloadJson,
+  downloadsAtEnd,
   downloadText,
   localDate,
   localStamp,
@@ -515,7 +517,8 @@ export function SlipBatch() {
   /**
    * Corre la lectura de las tiras del plan. Con `saved`, continúa esa corrida con su receta, desempate, modelos, pausa y
    * equipo: saltea sus hojas, y al terminar baja el registro unido. Después de cada tira, y al terminar, el registro
-   * se guarda en localStorage (progressKey).
+   * se guarda en localStorage (progressKey). Una corrida nueva baja antes el avance guardado que va a pisar, si tiene
+   * filas; una cortada porque Gemini Nano dejó de responder se baja sola (downloadsAtEnd).
    */
   async function startRun(saved: RunRecord | null) {
     const { recipe, arbiter, models, pauseS, device } = saved ?? settings;
@@ -565,6 +568,11 @@ export function SlipBatch() {
       return current;
     };
 
+    if (!saved) {
+      const key = progressKey(start.set, start.recipe);
+      const old = downloadBeforeOverwrite(loadProgress(start.set, start.recipe), key);
+      if (old) downloadJson(old.fileName, old.data);
+    }
     setRunning(true);
     setResumeNotice('');
     let last = publish(null, null);
@@ -589,7 +597,7 @@ export function SlipBatch() {
       setRunning(false);
       setProgress('');
     }
-    if (saved) downloadJson(runFileName(last), last);
+    if (downloadsAtEnd(saved !== null, last)) downloadJson(runFileName(last), last);
   }
 
   function resumeFrom(saved: unknown) {
@@ -704,7 +712,8 @@ export function SlipBatch() {
         modelo no se aceptan solos. Después de cada tira, el avance se guarda en este navegador
         (<code>localStorage</code>, <code>{progressKey('<conjunto>', '<receta>')}</code>). «Continuar la corrida guardada»
         lo lee (o lee el JSON elegido), saltea sus fotos con las mismas receta, modelos y pausa, y al terminar baja el
-        registro unido.
+        registro unido. «Correr» empieza de cero: si hay un avance guardado con filas para ese conjunto y esa receta, lo
+        baja antes de pisarlo. Una corrida que se corta porque Gemini Nano dejó de responder se baja sola.
       </p>
       {problems.length > 0 && <p role="alert">{expected.source}: {problems.join(' · ')}</p>}
       <fieldset disabled={running}>

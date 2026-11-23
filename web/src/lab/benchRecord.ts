@@ -83,6 +83,29 @@ export function resumeRecord<T extends BenchRunRecord>(saved: T, progress: Bench
   };
 }
 
+/**
+ * Lo que hay que bajar antes de que una corrida nueva pise el avance guardado en `key`: el registro guardado, si tiene
+ * alguna fila, con el nombre de siempre (runFileName; si no se puede armar, `<key>.json`). null si no hay nada que
+ * perder.
+ */
+export function downloadBeforeOverwrite(saved: unknown, key: string): { fileName: string; data: unknown } | null {
+  const r = saved as Partial<BenchRunRecord> | null;
+  if (typeof r !== 'object' || r === null || !Array.isArray(r.rows) || r.rows.length === 0) return null;
+  try {
+    return { fileName: runFileName(r as BenchRunRecord), data: r };
+  } catch {
+    return { fileName: `${key}.json`, data: r };
+  }
+}
+
+/**
+ * Si una corrida se baja sola al terminar: la que continuó una guardada, y la que se cortó porque Gemini Nano dejó de
+ * responder (su avance no queda solo en el navegador).
+ */
+export function downloadsAtEnd(resumed: boolean, progress: Pick<BenchProgress, 'stopped'>): boolean {
+  return resumed || progress.stopped === 'device_timeouts';
+}
+
 /** Descarga `text` como un archivo del tipo `type`. Solo navegador. */
 export function downloadText(fileName: string, text: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));
