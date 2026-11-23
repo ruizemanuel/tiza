@@ -1,9 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { resolveBox, summarizeRun, type AnswerType, type EvalRow, type Reading } from '@tiza/shared';
-import type { BenchRunRecord } from '../src/lab/benchRecord';
 import type { SetBProtocol } from '../src/lab/setB';
-import { COMPOSITION_ROLES, COMPOSITIONS, composeRows, setBMarkdown, setBReport, type Composition } from '../src/lab/setBReport';
+import {
+  COMPOSITION_ROLES,
+  COMPOSITIONS,
+  composeRows,
+  setBMarkdown,
+  setBReport,
+  type Composition,
+  type SetBRunRecord,
+} from '../src/lab/setBReport';
 
 type Primary = 'nano:per_box' | 'nano:boxes_view' | 'cloud:boxes_view' | 'cloud:boxes_view_reversed';
 const MODEL: Record<Primary, string> = {
@@ -33,7 +40,7 @@ const both = (sheet: string, boxId: string, type: AnswerType, expected: string, 
 };
 const CLEAN = [false, false, false, false, false];
 const EQUIVALENCE = { acceptEquivalentFractions: false };
-const run = (recipe: 'local' | 'cloud', rows: EvalRow[]): BenchRunRecord => ({
+const run = (recipe: 'local' | 'cloud', rows: EvalRow[], cropFlags: Record<string, boolean[]> = {}): SetBRunRecord => ({
   set: 'B',
   recipe,
   arbiter: false,
@@ -48,9 +55,13 @@ const run = (recipe: 'local' | 'cloud', rows: EvalRow[]): BenchRunRecord => ({
   rows,
   summary: summarizeRun(rows, EQUIVALENCE),
   failures: [],
+  rectification: 'refined',
+  boxCount: 5,
+  cropFlags,
 });
-const runs = (pairs: { local: EvalRow; cloud: EvalRow }[]) =>
-  ({ local: run('local', pairs.map((p) => p.local)), cloud: run('cloud', pairs.map((p) => p.cloud)) });
+/** Las dos corridas, leídas con las marcas `cropFlags` (por foto). */
+const runs = (pairs: { local: EvalRow; cloud: EvalRow }[], cropFlags: Record<string, boolean[]> = {}) =>
+  ({ local: run('local', pairs.map((p) => p.local), cropFlags), cloud: run('cloud', pairs.map((p) => p.cloud), cropFlags) });
 
 const PROTOCOL: SetBProtocol = {
   ticketId: 'SETB0001',
@@ -93,9 +104,15 @@ const lotePhoto = (photo: string, o: { refined?: boolean; boxFit?: string[]; cro
     },
   };
 };
+type Lote = { photos: ReturnType<typeof lotePhoto>[] };
 const lote = (photos: ReturnType<typeof lotePhoto>[]) => ({ kind: 'slip-batch', boxCount: 5, photos });
 const NO_PARITY = { kind: 'slip-parity', differences: [] };
 const loteOf = (pairs: { local: EvalRow }[]) => lote([...new Set(pairs.map((p) => p.local.sheet))].map((photo) => lotePhoto(photo)));
+/** Las marcas de la versión refinada de cada foto del lote: las que lleva una corrida leída con esos recortes. */
+const flagsOf = (l: Lote) => Object.fromEntries(l.photos.map((p) => [p.photo, p.refined.cropFlags]));
+/** El informe de las dos corridas leídas con los recortes del lote. */
+const reportOf = (pairs: { local: EvalRow; cloud: EvalRow }[], l: Lote = loteOf(pairs)) =>
+  setBReport({ ...runs(pairs, flagsOf(l)), protocol: PROTOCOL, lote: l, parity: NO_PARITY });
 
 it('composeRows usa solo los dos roles de la composición', () => {
   const p = both('iphone16-buena-1.jpg', 'N1-C2', 'fraction', '3/4', '3/4');
@@ -160,7 +177,7 @@ it('setBReport separa medir y ajuste y cuenta casilleros distintos', () => {
     both('iphone16-buena-3.jpg', 'N3-C1', 'decimal', '0,5', '0,5'),
     both('motog32-mala-3.jpg', 'N3-C1', 'decimal', '0,5', '0,8'),
   ];
-  const report = setBReport({ ...runs(pairs), protocol: PROTOCOL, lote: loteOf(pairs), parity: NO_PARITY });
+  const report = reportOf(pairs);
   expect(Object.keys(report)).toEqual(['runs', 'compositions', 'noLetter', 'refinement']);
   expect(report.runs).toEqual({
     local: { file: 'B-local-2026-11-24-pc.json', startedAt: '2026-11-24T12:00:00.000Z', calls: 36, failures: 0 },
@@ -209,7 +226,7 @@ it('un no_letter aceptado como "B", o como en blanco, es un error silencioso', (
     // Nano no coincide; la nube acepta «A».
     both('motog32-buena-1.jpg', 'N1-C4', 'choice', '3', ['B', 'C', 'A', 'A']),
   ];
-  const report = setBReport({ ...runs(pairs), protocol: PROTOCOL, lote: loteOf(pairs), parity: NO_PARITY });
+  const report = reportOf(pairs);
   expect(report.noLetter).toEqual({
     local_nano_nano: { rows: 3, accepted: 2, silent: 2 },
     local_nano_cloud: { rows: 3, accepted: 2, silent: 2 },
@@ -221,6 +238,47 @@ it('un no_letter aceptado como "B", o como en blanco, es un error silencioso', (
     { photo: 'motog32-buena-1.jpg', boxId: 'N1-C4', expected: '3', got: 'A' },
   ]);
   expect(report.compositions.local_nano_nano.medir).toMatchObject({ acceptedBoxes: 1, upperBound: null });
+});
+
+it('setBReport rechaza una corrida que no se leyó con refined y tiras de 5 casilleros', () => {
+  const pairs = [both('iphone16-buena-1.jpg', 'N1-C1', 'integer', '7', '7')];
+  const l = loteOf(pairs);
+  const { local, cloud } = runs(pairs, flagsOf(l));
+  const report = (r: { local: SetBRunRecord; cloud: SetBRunRecord }) => () => setBReport({ ...r, protocol: PROTOCOL, lote: l, parity: NO_PARITY });
+  expect(report({ local, cloud: { ...cloud, rectification: 'raw' } })).toThrow(
+    'B-cloud-2026-11-24-pc.json: se leyó con raw y tiras de 5 casilleros; el informe pide refined y 5');
+  expect(report({ local: { ...local, boxCount: 4 }, cloud })).toThrow(
+    'B-local-2026-11-24-pc.json: se leyó con refined y tiras de 4 casilleros; el informe pide refined y 5');
+  expect(report({ local, cloud })).not.toThrow();
+});
+
+it('setBReport rechaza una corrida cuyas marcas no son las del lote, o sin las marcas de una foto que leyó', () => {
+  const pairs = [both('iphone16-buena-1.jpg', 'N1-C1', 'integer', '7', '7')];
+  const l = loteOf(pairs);
+  const { local, cloud } = runs(pairs, flagsOf(l));
+  const report = (r: { local: SetBRunRecord; cloud: SetBRunRecord }) => () => setBReport({ ...r, protocol: PROTOCOL, lote: l, parity: NO_PARITY });
+  expect(report({ local: { ...local, cropFlags: { 'iphone16-buena-1.jpg': [false, true, false, false, false] } }, cloud })).toThrow(
+    'B-local-2026-11-24-pc.json: las marcas de iphone16-buena-1.jpg ([false,true,false,false,false]) no son las del lote ' +
+      '([false,false,false,false,false])');
+  expect(report({ local, cloud: { ...cloud, cropFlags: {} } })).toThrow(
+    'B-cloud-2026-11-24-pc.json: no guardó las marcas de revisión de iphone16-buena-1.jpg');
+  expect(report({ local: { ...local, cropFlags: { ...local.cropFlags, 'motog32-mala-9.jpg': CLEAN } }, cloud })).toThrow(
+    'B-local-2026-11-24-pc.json: motog32-mala-9.jpg no está en el lote');
+});
+
+it('setBReport compone las filas con las marcas con que leyó cada corrida', () => {
+  const flags = [false, true, false, false, false];
+  const pairs = [both('iphone16-buena-1.jpg', 'N1-C1', 'integer', '7', '7'), both('iphone16-buena-1.jpg', 'N1-C2', 'fraction', '3/4', '3/4')];
+  // La foto la leyó solo la corrida de nube: sus marcas componen también las filas de las composiciones locales.
+  const { local, cloud } = runs(pairs, { 'iphone16-buena-1.jpg': flags });
+  const report = setBReport({
+    local: { ...local, rows: [], cropFlags: {} }, cloud, protocol: PROTOCOL, lote: lote([lotePhoto('iphone16-buena-1.jpg', { cropFlags: flags })]), parity: NO_PARITY,
+  });
+  expect(report.compositions.cloud.medir.summary.byStatus).toMatchObject({ accepted: 1, needs_review: 1 });
+  expect(report.compositions.local_nano_nano.medir.summary.byStatus).toMatchObject({ pending: 2 });
+  // Con las dos corridas, el casillero 2 va a revisión en las tres composiciones.
+  const both2 = setBReport({ local, cloud, protocol: PROTOCOL, lote: lote([lotePhoto('iphone16-buena-1.jpg', { cropFlags: flags })]), parity: NO_PARITY });
+  for (const c of COMPOSITIONS) expect(both2.compositions[c].medir.summary.byStatus).toMatchObject({ accepted: 1, needs_review: 1 });
 });
 
 /** Las 9 fotos del iPhone que la web no refinó en el lote del 21 nov. */
@@ -301,7 +359,7 @@ it('byFit cuenta las filas por el ajuste del casillero (box o slip) según el lo
     lotePhoto('iphone16-mala-1.jpg', { refined: false }),
     lotePhoto('motog32-buena-1.jpg'),
   ]);
-  const report = setBReport({ ...runs(pairs), protocol: PROTOCOL, lote: fitLote, parity: NO_PARITY });
+  const report = reportOf(pairs, fitLote);
   // Recortes por sus bordes: buena-1 C1 y motog32 C1 y C2. Por la tira: buena-1 C2 y los dos de la foto sin refinar,
   // que van a revisión por eso.
   expect(report.compositions.cloud.medir.byFit).toEqual({
@@ -317,7 +375,7 @@ it('setBMarkdown tiene una fila por composición con medir, aceptados, errores s
     both('iphone16-buena-1.jpg', 'N1-C3', 'word', 'gato', 'gato'),
     both('motog32-mala-3.jpg', 'N3-C1', 'decimal', '0,5', '0,8'),
   ];
-  const md = setBMarkdown(setBReport({ ...runs(pairs), protocol: PROTOCOL, lote: loteOf(pairs), parity: NO_PARITY }));
+  const md = setBMarkdown(reportOf(pairs));
   const section = (title: string) => md.split('\n## ').find((s) => s.startsWith(`${title}\n`))!.split('\n');
   const tableRows = (title: string) => section(title).filter((l) => /^\| (local_nano_nano|local_nano_cloud|cloud) \|/.test(l));
   expect(section('medir')).toContain(

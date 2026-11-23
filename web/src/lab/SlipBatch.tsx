@@ -28,7 +28,7 @@ import {
 } from './benchRecord';
 import { runBench, type BenchProgress } from './runBench';
 import { expectedFromProtocol } from './setB';
-import { setBMarkdown, setBReport } from './setBReport';
+import { setBMarkdown, setBReport, type SetBRunRecord } from './setBReport';
 import {
   READER_IMAGES,
   RECTIFY_REASONS,
@@ -83,6 +83,7 @@ interface RunRecord extends BenchRunRecord {
   boxCount: number;
   images: typeof READER_IMAGES;
   rectification: Rectification; // la versión de los recortes y la vista que se leyeron
+  cropFlags: Record<string, boolean[]>; // por foto, las marcas de revisión con que se resolvió cada casillero
   photos: string[];
   readWithQrHomography: string[]; // fotos cuyos recortes salieron de la homografía de los QR: todas con raw; con refined, las que no se refinaron
   skipped: { photo: string; reason: string }[];
@@ -225,7 +226,8 @@ function loadProgress(set: SetId, recipe: RecipeId): unknown {
 function resumeProblem(saved: unknown, set: SetId, version: Rectification, boxCount: number): string | null {
   const r = saved as Partial<RunRecord> | null;
   const isRun = typeof r === 'object' && r !== null && (r.recipe === 'local' || r.recipe === 'cloud') &&
-    [r.rows, r.failures, r.photos, r.readWithQrHomography].every(Array.isArray) && typeof r.calls === 'number';
+    [r.rows, r.failures, r.photos, r.readWithQrHomography].every(Array.isArray) && typeof r.calls === 'number' &&
+    typeof r.cropFlags === 'object' && r.cropFlags !== null;
   if (!isRun) return 'no es el JSON de una corrida del modo lote';
   if (r.set !== set) return `es del conjunto ${r.set} y la página lee contra ${set}`;
   if (r.rectification !== version) return `se leyó con ${r.rectification} y la página lee con ${version}`;
@@ -520,9 +522,12 @@ export function SlipBatch() {
     const slips = plan.slips.map((s) => toBenchSlip(s, imagesByPhoto.get(s.photo)!));
     const photos = plan.slips.map((s) => s.photo);
     const readWithQrHomography = plan.slips.filter((s) => !s.refined).map((s) => s.photo);
+    const cropFlags = Object.fromEntries(plan.slips.map((s) => [s.photo, s.cropFlags]));
     const start: RunRecord = saved
       ? {
         ...saved,
+        // Las fotos ya leídas conservan las marcas con que se leyeron; las demás, las de este plan.
+        cropFlags: { ...cropFlags, ...Object.fromEntries(saved.rows.map((r) => [r.sheet, saved.cropFlags[r.sheet]])) },
         photos: union(saved.photos, photos),
         readWithQrHomography: union(saved.readWithQrHomography, readWithQrHomography),
         skipped: plan.skipped,
@@ -546,6 +551,7 @@ export function SlipBatch() {
         boxCount,
         images: READER_IMAGES,
         rectification: version,
+        cropFlags,
         photos,
         readWithQrHomography,
         skipped: plan.skipped,
@@ -612,8 +618,8 @@ export function SlipBatch() {
     if (!local || !cloud) return;
     try {
       const [localRun, cloudRun, lote, parity] = await Promise.all([
-        local.text().then((t) => JSON.parse(t) as BenchRunRecord),
-        cloud.text().then((t) => JSON.parse(t) as BenchRunRecord),
+        local.text().then((t) => JSON.parse(t) as SetBRunRecord),
+        cloud.text().then((t) => JSON.parse(t) as SetBRunRecord),
         fetchJson(loteUrl),
         fetchJson(parityUrl),
       ]);

@@ -42,6 +42,8 @@ const AUTO_ACCEPTED: readonly BoxStatus[] = ['accepted', 'blank', 'arbitrated'];
 /** El n del casillero en su identificador, `N<N.º>-C<n>`. */
 const BOX_NUMBER = /-C([1-9][0-9]*)$/;
 const NO_LETTER = 'no_letter';
+/** Casilleros de cada tira del conjunto B. */
+const SET_B_BOX_COUNT = 5;
 const EDGE_NAMES = ['left', 'right', 'top', 'bottom'] as const;
 type Edge = (typeof EDGE_NAMES)[number];
 
@@ -96,6 +98,16 @@ export interface RefinementReport {
 
 export interface RunInfo { file: string; startedAt: string; calls: number; failures: number }
 
+/**
+ * Una corrida del modo lote de /lab/slip, con lo que el informe necesita saber de sus recortes: la versión que se leyó
+ * (`rectification`), los casilleros de cada tira y, por foto, las marcas de revisión con que se resolvió cada casillero.
+ */
+export interface SetBRunRecord extends BenchRunRecord {
+  rectification: string;
+  boxCount: number;
+  cropFlags: Record<string, boolean[]>;
+}
+
 export interface SetBReport {
   runs: { local: RunInfo; cloud: RunInfo };
   compositions: Record<Composition, Record<Part, PartReport>>;
@@ -145,8 +157,34 @@ export function composeRows(
   });
 }
 
-function checkRun(run: BenchRunRecord, recipe: RecipeId): void {
-  if (run.set !== 'B' || run.recipe !== recipe) throw new Error(`${runFileName(run)}: no es una corrida del conjunto B con la receta ${recipe}`);
+function sameFlags(a: readonly boolean[], b: readonly boolean[]): boolean {
+  return a.length === b.length && a.every((f, k) => f === b[k]);
+}
+
+/**
+ * Que la corrida sea del conjunto B con su receta, leída con los recortes `refined` de tiras de SET_B_BOX_COUNT
+ * casilleros, con las marcas de revisión de cada foto que leyó, y que esas marcas sean las de la versión refinada del
+ * lote: el informe cuenta las mismas tiras que se leyeron. Si no, lanza.
+ */
+function checkRun(run: SetBRunRecord, recipe: RecipeId, lote: Map<string, LoteCrop>): void {
+  const name = runFileName(run);
+  if (run.set !== 'B' || run.recipe !== recipe) throw new Error(`${name}: no es una corrida del conjunto B con la receta ${recipe}`);
+  if (run.rectification !== 'refined' || run.boxCount !== SET_B_BOX_COUNT) {
+    throw new Error(
+      `${name}: se leyó con ${run.rectification} y tiras de ${run.boxCount} casilleros; el informe pide refined y ${SET_B_BOX_COUNT}`,
+    );
+  }
+  if (typeof run.cropFlags !== 'object' || run.cropFlags === null) throw new Error(`${name}: no guardó las marcas de revisión (cropFlags)`);
+  for (const sheet of new Set(run.rows.map((r) => r.sheet))) {
+    if (!Object.hasOwn(run.cropFlags, sheet)) throw new Error(`${name}: no guardó las marcas de revisión de ${sheet}`);
+  }
+  for (const [photo, flags] of Object.entries(run.cropFlags)) {
+    const crop = lote.get(photo);
+    if (!crop) throw new Error(`${name}: ${photo} no está en el lote`);
+    if (!sameFlags(flags, crop.cropFlags)) {
+      throw new Error(`${name}: las marcas de ${photo} (${JSON.stringify(flags)}) no son las del lote (${JSON.stringify(crop.cropFlags)})`);
+    }
+  }
 }
 
 function runInfo(run: BenchRunRecord): RunInfo {
@@ -284,27 +322,29 @@ function refinementReport(lote: Map<string, LoteCrop>, differences: ParityDiffer
 /**
  * El informe del conjunto B, derivado sin redondeos de las dos corridas, el protocolo, el lote
  * (`eval/results/DB-crops-web-lote-*.json`) y la paridad con iOS (`eval/results/DB-crops-ios-parity-*.json`). Las
- * marcas de revisión y el ajuste de cada recorte salen de la versión refinada del lote, la del producto. Lanza si una
- * corrida no es del conjunto B con su receta, o si una fila no es de un casillero del protocolo en una foto del lote.
+ * filas se componen con las marcas de revisión con que leyó cada corrida, que tienen que ser las de la versión refinada
+ * del lote (checkRun); el ajuste de cada recorte y el refinado salen del lote. Lanza si una corrida no pasa checkRun, o
+ * si una fila no es de un casillero del protocolo en una foto del lote.
  *
  * Una opción sin letra aceptada, también en blanco, ya es un error silencioso de summarizeRun (setB.test): no hace
  * falta sumarla aparte.
  */
 export function setBReport(input: {
-  local: BenchRunRecord;
-  cloud: BenchRunRecord;
+  local: SetBRunRecord;
+  cloud: SetBRunRecord;
   protocol: SetBProtocol;
   lote: unknown;
   parity: unknown;
 }): SetBReport {
   const { local, cloud, protocol } = input;
-  checkRun(local, 'local');
-  checkRun(cloud, 'cloud');
   const lote = lotePhotos(input.lote);
+  checkRun(local, 'local', lote);
+  checkRun(cloud, 'cloud', lote);
   const differences = parityDifferences(input.parity);
   const boxes = new Map(expectedFromProtocol(protocol).boxes.map((b) => [b.id, b]));
   const slips = new Map(protocol.slips.map((s) => [s.seat, s]));
-  const cropFlags = new Map([...lote].map(([photo, crop]) => [photo, crop.cropFlags]));
+  // Las de las dos corridas son iguales a las del lote (checkRun).
+  const cropFlags = new Map([...Object.entries(cloud.cropFlags), ...Object.entries(local.cropFlags)]);
   const seeds: Record<BreakdownKey, string[]> = {
     byPhone: ['iphone16', 'motog32'],
     byLight: ['buena', 'mala'],
