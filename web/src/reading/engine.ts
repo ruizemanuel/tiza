@@ -13,7 +13,7 @@ import { applyCloudRearm } from './rearm';
 import { recordedBatch } from './recorded';
 import type { RecordedReadings } from './recorded';
 import { slipToRead } from './slipToRead';
-import { CLAIM_TIMEOUT_MS, LEASE_MS, RENEW_MS } from './store';
+import { CLAIM_TIMEOUT_MS, LEASE_MS, RENEW_MS, UNCLAIMED_RETRY_MS } from './store';
 import type { QueueSlip } from './store';
 import type { ReadingStore } from './store';
 
@@ -21,10 +21,10 @@ import type { ReadingStore } from './store';
  * El motor de lectura de un equipo (spec §6.4): una tira a la vez, de la cola de tiras de los tickets aprobados.
  *
  * Cada vuelta mira la última foto de la cola, planea cada tira (chooseRecipe y planSlip) y lee la de captura más
- * temprana que tiene llamadas por hacer y no está salteada: la reclama (con conexión), carga sus imágenes y hace las
- * llamadas del plan en orden. Cada éxito deja un lote de lecturas; cada intento, bien o mal, queda en el registro, que
- * se guarda al terminar la tira. Sin nada que hacer, duerme hasta el próximo reintento o el fin de un salteo, un
- * `poke()` o una foto nueva de la cola.
+ * temprana que tiene llamadas por hacer y no está salteada: la reclama (con conexión; sin el reclamo, la lee solo si
+ * todo su plan es de Nano), carga sus imágenes y hace las llamadas del plan en orden. Cada éxito deja un lote de
+ * lecturas; cada intento, bien o mal, queda en el registro, que se guarda al terminar la tira. Sin nada que hacer,
+ * duerme hasta el próximo reintento o el fin de un salteo, un `poke()` o una foto nueva de la cola.
  *
  * "Leer ahora en la nube" deja en la tira una marca que vuelve a armar, una vez, sus claves de nube agotadas: el motor
  * la aplica antes de planear (rearm.ts).
@@ -56,8 +56,9 @@ export interface EngineDeps {
   onLocalFailure(): void;
   onLocalSuccess(): void; // una llamada local que agregó lecturas: la sesión reinicia su cuenta de fallas seguidas
   /**
-   * Una llamada de nube (o la cuenta de la demo) falló con lo que parece un error de red: la sesión sondea el origen.
-   * true si no llega (la sesión queda sin conexión); false si llega, y entonces la falla es una más.
+   * Una llamada de nube (o la cuenta de la demo) falló con lo que parece un error de red, o el reclamo de una tira con
+   * llamadas de nube dio `offline` con conexión: la sesión sondea el origen. true si no llega (la sesión queda sin
+   * conexión); false si llega, y entonces la falla es una más.
    */
   confirmUnreachable(): Promise<boolean>;
   onReached(): void; // una llamada de nube respondió: hay conexión
@@ -279,10 +280,11 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
   }
 
   /**
-   * El reclamo, u `offline` si la transacción no termina en CLAIM_TIMEOUT_MS: el motor lee sin reclamo, como sin
-   * conexión, y no la espera más. Un reclamo que la transacción toma después queda a su plazo, sin soltarlo: vence a
-   * LEASE_MS del pedido (su `until` sale de `now`), este equipo lo vuelve a tomar cuando quiera (claimDecision deja
-   * tomar un reclamo propio) y otro equipo espera como mucho eso. Soltarlo podría soltar uno nuevo de este mismo equipo.
+   * El reclamo, u `offline` si la transacción no termina en CLAIM_TIMEOUT_MS: el motor no la espera más, y attempt hace
+   * con ese `offline` lo mismo que con el de la transacción. Un reclamo que la transacción toma después queda a su
+   * plazo, sin soltarlo: vence a LEASE_MS del pedido (su `until` sale de `now`), este equipo lo vuelve a tomar cuando
+   * quiera (claimDecision deja tomar un reclamo propio) y otro equipo espera como mucho eso. Soltarlo podría soltar uno
+   * nuevo de este mismo equipo.
    */
   function claimWithin(id: string, captureId: string): Promise<Awaited<ReturnType<ReadingStore['claim']>>> {
     const deadline = clock.sleep(CLAIM_TIMEOUT_MS).then(() => 'offline' as const);
@@ -520,6 +522,15 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
         }
         if (result === 'stale') {
           skips.set(id, { unchanged: changeKey(slot.source) });
+          return false;
+        }
+        if (result === 'offline' && slot.calls.some((c) => isCloud(c.role))) {
+          // Con conexión y sin reclamo, una tira con llamadas de nube no se lee (D2): gastaría la cuota de nube dos
+          // veces, y otro equipo podría reclamar y leer la misma captura. La transacción no llegó al servidor, no
+          // terminó en CLAIM_TIMEOUT_MS, o la captura propia no llegó a tiempo: como una falla que parece de la red, se
+          // sondea el origen. Si no llega, la sesión ya quedó sin conexión; si llega, se reclama de nuevo en
+          // UNCLAIMED_RETRY_MS. Una tira de solo Nano sigue leyéndose sin reclamo: no gasta cuota (spec §6.4).
+          if (!(await cut())) skips.set(id, { until: clock.now() + UNCLAIMED_RETRY_MS });
           return false;
         }
         claimed = result === 'claimed';

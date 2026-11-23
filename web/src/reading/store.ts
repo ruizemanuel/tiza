@@ -34,8 +34,19 @@ export interface ReadingStore {
 export const LEASE_MS = 120_000;
 /** Cada cuánto el motor renueva el reclamo de la tira que está leyendo. */
 export const RENEW_MS = 30_000;
-/** Cuánto espera el motor la transacción de un reclamo: si no termina, lee sin reclamo, como sin conexión. */
+/** Cuánto espera el motor la transacción de un reclamo: si no termina, cuenta como `offline` (ver el motor, attempt). */
 export const CLAIM_TIMEOUT_MS = 20_000;
+/**
+ * Lo que el reclamo deja del plazo del motor para su segunda transacción: espera la captura propia que el servidor
+ * todavía no tiene como mucho CLAIM_TIMEOUT_MS − LEASE_RETRY_RESERVE_MS (claimSlip), y así responde dentro del plazo.
+ */
+export const LEASE_RETRY_RESERVE_MS = 3_000;
+/**
+ * Cuándo el motor vuelve a reclamar una tira con llamadas de nube cuyo reclamo dio `offline` con conexión (y la sonda
+ * llegó al origen): pronto, para que una captura cuyo lote llega apenas después de la espera se lea en segundos; y como
+ * cada reclamo tiene su plazo, nunca es un giro apretado.
+ */
+export const UNCLAIMED_RETRY_MS = 5_000;
 
 /**
  * La tira tal como la ve la cola: los tipos en el orden de las preguntas del ticket, el idioma del ticket y las

@@ -123,10 +123,11 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 /**
  * Antes de una transacción sobre `ref`: si la caché muestra escrituras de este equipo en `ref` que el servidor todavía
  * no confirmó, espera a que lleguen, y solo esas. Escucha el documento con `includeMetadataChanges` hasta una foto sin
- * `hasPendingWrites`, que el SDK manda cuando el servidor las confirma. Como mucho PENDING_WRITES_TIMEOUT_MS, y el
- * oyente se cierra siempre. Devuelve false sin conexión, si el oyente falla o si se cumple el tope.
+ * `hasPendingWrites`, que el SDK manda cuando el servidor las confirma. Como mucho `timeoutMs` (por defecto
+ * PENDING_WRITES_TIMEOUT_MS), y el oyente se cierra siempre. Devuelve false sin conexión, si el oyente falla o si se
+ * cumple el tope.
  */
-export async function docWritesReachedServer(ref: DocumentReference): Promise<boolean> {
+export async function docWritesReachedServer(ref: DocumentReference, timeoutMs: number = PENDING_WRITES_TIMEOUT_MS): Promise<boolean> {
   if (isOffline()) return false;
   const cached = await cachedSnapshot(ref);
   if (!cached?.metadata.hasPendingWrites) return true;
@@ -140,7 +141,7 @@ export async function docWritesReachedServer(ref: DocumentReference): Promise<bo
       stop?.();
       resolve(reached);
     };
-    const timer = setTimeout(() => finish(false), PENDING_WRITES_TIMEOUT_MS);
+    const timer = setTimeout(() => finish(false), timeoutMs);
     stop = onSnapshot(
       ref,
       { includeMetadataChanges: true },

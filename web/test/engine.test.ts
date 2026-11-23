@@ -14,7 +14,7 @@ import { DEMO_LIMIT_DETAIL, isDailyQuotaError, startEngine } from '../src/readin
 import type { EngineDeps, EngineProgress } from '../src/reading/engine';
 import { recordedBatch } from '../src/reading/recorded';
 import type { RecordedReadings } from '../src/reading/recorded';
-import { CLAIM_TIMEOUT_MS, LEASE_MS, RENEW_MS, queueSlip } from '../src/reading/store';
+import { CLAIM_TIMEOUT_MS, LEASE_MS, RENEW_MS, UNCLAIMED_RETRY_MS, queueSlip } from '../src/reading/store';
 import type { QueueSlip, ReadingStore } from '../src/reading/store';
 
 // remoteConfig.ts importa el módulo de Firebase; acá solo hacen falta sus valores por defecto.
@@ -1206,15 +1206,17 @@ describe('"leer ahora en la nube" vuelve a armar las lecturas de nube agotadas, 
 
 describe('el reclamo tiene un plazo (M5)', () => {
   const leaseEvents = (h: ReturnType<typeof setup>) => h.events.filter((e) => /^(claim|renew|release)/.test(e));
+  /** Las seis llamadas de la receta local con la lectura 2 de Nano (5 nano:per_box y nano:boxes_view), a la hora `at`. */
+  const nanoPlanAt = (at: number) => Array.from({ length: 6 }, () => at);
 
-  it('una transacción de reclamo que nunca termina: a los 20 s el motor lee sin reclamo, como sin conexión, y sigue con la tira siguiente', async () => {
-    const h = setup({ slips: [slipDoc(1), slipDoc(2)], prepare: (s) => (s.claimHold = new Promise(() => {})) });
+  it('una transacción de reclamo que nunca termina: a los 20 s el motor lee sin reclamo una tira de solo Nano, como sin conexión, y sigue con la tira siguiente', async () => {
+    const h = setup({ routing: LOCAL_ROUTING, slips: [slipDoc(1), slipDoc(2)], prepare: (s) => (s.claimHold = new Promise(() => {})) });
     await h.clock.run(CLAIM_TIMEOUT_MS - 1);
     expect(h.calls).toHaveLength(0);
     await h.clock.run(1);
-    expect(h.calls.filter((c) => c.seat === 1).map((c) => c.at - T0)).toEqual([20_000, 20_000]);
+    expect(h.calls.filter((c) => c.seat === 1).map((c) => c.at - T0)).toEqual(nanoPlanAt(20_000));
     await h.clock.run(CLAIM_TIMEOUT_MS + 10_000);
-    expect(h.calls.filter((c) => c.seat === 2).map((c) => c.at - T0)).toEqual([40_000, 40_000]);
+    expect(h.calls.filter((c) => c.seat === 2).map((c) => c.at - T0)).toEqual(nanoPlanAt(40_000));
     // Sin reclamo tomado no hay nada que renovar ni soltar.
     expect(leaseEvents(h)).toEqual([`claim ${h.ids[0]}`, `claim ${h.ids[1]}`]);
     expect(statuses(h.states(h.ids[0]))).toEqual(accepted);
@@ -1222,12 +1224,30 @@ describe('el reclamo tiene un plazo (M5)', () => {
     expect(CLAIM_TIMEOUT_MS).toBe(20_000);
   });
 
+  it('una transacción de reclamo que nunca termina, con llamadas de nube: a los 20 s el motor no lee, sondea, y la reclama de nuevo a los UNCLAIMED_RETRY_MS', async () => {
+    let probes = 0;
+    const h = setup({
+      prepare: (s) => (s.claimHold = new Promise(() => {})),
+      probe: () => {
+        probes++;
+        return true;
+      },
+    });
+    await h.clock.run(CLAIM_TIMEOUT_MS + UNCLAIMED_RETRY_MS - 1);
+    expect(leaseEvents(h)).toEqual([`claim ${h.id}`]);
+    expect(probes).toBe(1);
+    await h.clock.run(1);
+    expect(leaseEvents(h)).toEqual([`claim ${h.id}`, `claim ${h.id}`]);
+    expect(h.calls).toHaveLength(0);
+    expect(h.conn.online()).toBe(true);
+  });
+
   it('un reclamo que se toma tarde queda a su plazo: vence a LEASE_MS del pedido, el motor no lo renueva ni lo suelta, y este equipo lo vuelve a tomar', async () => {
     let settle = () => {};
-    const h = setup({ prepare: (s) => (s.claimHold = new Promise<void>((resolve) => (settle = resolve))) });
+    const h = setup({ routing: LOCAL_ROUTING, prepare: (s) => (s.claimHold = new Promise<void>((resolve) => (settle = resolve))) });
     void h.clock.sleep(25_000).then(() => settle());
     await h.clock.run(30_000);
-    expect(h.calls.map((c) => c.at - T0)).toEqual([20_000, 20_000]);
+    expect(h.calls.map((c) => c.at - T0)).toEqual(nanoPlanAt(20_000));
     expect(h.store.claims.map((c) => [c.result, c.at - T0])).toEqual([['claimed', 0]]);
     expect(h.store.slips.get(h.id)!.claim).toEqual({ deviceId: DEVICE, until: T0 + LEASE_MS });
     await h.clock.run(200_000);
@@ -1239,6 +1259,67 @@ describe('el reclamo tiene un plazo (M5)', () => {
     h.store.recapture(h.id, 'cap-1b');
     await h.clock.run(10_000);
     expect(h.store.claims.at(-1)!.result).toBe('claimed');
+  });
+});
+
+describe('con conexión y sin reclamo, una tira con llamadas de nube no se lee (D2)', () => {
+  it('en línea, el reclamo da offline y la tira tiene llamadas de nube; la sonda llega: no lee, y la reclama de nuevo a los UNCLAIMED_RETRY_MS', async () => {
+    let probes = 0;
+    const h = setup({
+      prepare: (s) => (s.forcedClaim = () => 'offline'),
+      probe: () => {
+        probes++;
+        return true;
+      },
+    });
+    await h.clock.run(UNCLAIMED_RETRY_MS - 1);
+    expect(h.calls).toHaveLength(0);
+    expect(h.store.claims.map((c) => [c.result, c.at - T0])).toEqual([['offline', 0]]);
+    expect(probes).toBe(1);
+    expect(h.conn.online()).toBe(true);
+    await h.clock.run(1);
+    expect(h.store.claims.map((c) => [c.result, c.at - T0])).toEqual([
+      ['offline', 0],
+      ['offline', UNCLAIMED_RETRY_MS],
+    ]);
+    expect(h.calls).toHaveLength(0);
+
+    // Cuando el reclamo se toma, la tira se lee con él.
+    h.store.forcedClaim = null;
+    await h.clock.run(UNCLAIMED_RETRY_MS);
+    expect(h.store.claims.at(-1)!.result).toBe('claimed');
+    expect(roles(h.calls)).toEqual([
+      ['cloud:boxes_view', M31],
+      ['cloud:boxes_view_reversed', M35],
+    ]);
+    expect(UNCLAIMED_RETRY_MS).toBe(5_000);
+  });
+
+  it('en línea, el reclamo da offline y la sonda no llega: no lee, y la sesión queda sin conexión', async () => {
+    const h = setup({ prepare: (s) => (s.forcedClaim = () => 'offline'), probe: () => false });
+    await h.clock.run(60_000);
+    expect(h.calls).toHaveLength(0);
+    expect(h.conn.online()).toBe(false);
+    expect(h.store.claims.map((c) => c.result)).toEqual(['offline']);
+  });
+
+  it('en línea, el reclamo da offline y el plan es solo de Nano: lee sin reclamo, como hoy', async () => {
+    let probes = 0;
+    const h = setup({
+      routing: LOCAL_ROUTING,
+      prepare: (s) => (s.forcedClaim = () => 'offline'),
+      probe: () => {
+        probes++;
+        return true;
+      },
+    });
+    await h.clock.run();
+    expect(h.calls.map((c) => [c.role, c.box ?? null])).toEqual([...[1, 2, 3, 4, 5].map((n) => ['nano:per_box', n]), ['nano:boxes_view', null]]);
+    expect(h.store.claims.map((c) => c.result)).toEqual(['offline']);
+    expect(probes).toBe(0);
+    // Sin reclamo tomado no hay nada que renovar ni soltar.
+    expect(h.events.filter((e) => /^(renew|release)/.test(e))).toEqual([]);
+    expect(statuses(h.states())).toEqual(accepted);
   });
 });
 

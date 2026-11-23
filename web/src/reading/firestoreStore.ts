@@ -3,7 +3,7 @@ import { subscribeClasses, subscribeReadings, subscribeSlipImages, subscribeSlip
 import type { SlipEntry } from '../data/repo';
 import type { ReadingBatchDoc, SlipImagesDoc, TicketDoc } from '../data/schema';
 import { readingOpen } from './boxStates';
-import { LEASE_MS, queueSlip } from './store';
+import { CLAIM_TIMEOUT_MS, LEASE_MS, LEASE_RETRY_RESERVE_MS, queueSlip } from './store';
 import type { QueueSlip, ReadingStore } from './store';
 
 /*
@@ -137,7 +137,8 @@ export function createFirestoreStore(uid: string, deviceId: string, opts: Firest
     },
 
     async claim(slipId, captureId, now) {
-      const result = await claimSlip(uid, slipId, captureId, deviceId, now, LEASE_MS);
+      // Espera la captura propia dentro del plazo del motor, con lugar para la segunda transacción; renovar no espera.
+      const result = await claimSlip(uid, slipId, captureId, deviceId, now, LEASE_MS, CLAIM_TIMEOUT_MS - LEASE_RETRY_RESERVE_MS);
       if (result === 'claimed') claimedCapture.set(slipId, captureId);
       return result;
     },

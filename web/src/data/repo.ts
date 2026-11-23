@@ -25,8 +25,11 @@ import { NeedsConnectionError, cachedSnapshot, docWritesReachedServer, isOffline
  *   para mostrar lo que falta subir.
  * - Transacciones (reclamos, errores conceptuales, uso de la demo, retención): leen el servidor, no la caché, así que
  *   no ven lo que este equipo escribió y el servidor todavía no confirmó (una captura recién hecha, un ticket recién
- *   guardado). Regla: antes de una transacción, mirar la caché local. Los reclamos devuelven `offline` si la caché ya
- *   muestra la captura pedida y el servidor muestra otra o ninguna; otras escrituras pendientes de la tira (un
+ *   guardado). Regla: antes de una transacción, mirar la caché local. Si la caché ya muestra la captura pedida, con
+ *   escrituras pendientes, y el servidor muestra otra o ninguna (la caché adelantada), `claimSlip` espera a que lleguen
+ *   las escrituras de la tira (docWritesReachedServer) como mucho `ownCaptureWaitMs` y reintenta la transacción una
+ *   vez. Si no llegan, o en `renewClaim`, que no espera, los reclamos devuelven `offline`, y también si la caché muestra
+ *   la captura sin pendientes y el servidor otra: nunca un `stale` falso. Otras escrituras pendientes de la tira (un
  *   saveAttempts sin confirmar) no impiden reclamar ni renovar. Si su documento tiene escrituras pendientes,
  *   `addMisconception`, `setImagesDeleteAfter` y `scheduleImagesDeletion` esperan a que lleguen todas las escrituras
  *   pendientes del equipo (localWritesReachedServer, con waitForPendingWrites); `releaseClaim` espera solo las de su
@@ -311,23 +314,26 @@ export async function getReadings(uid: string, ticketId: string): Promise<Readin
 // ---------------------------------------------------------------------------------------------------------------
 // Cola de lectura
 
+/** Lo que dejó una transacción de reclamo. `behind`: la caché está adelantada (ver leaseOnce); nunca sale de lease. */
+type LeaseStep = ClaimResult | 'behind';
+
 /**
- * Toma o extiende el reclamo en una transacción, con las reglas de claimDecision. La transacción lee el servidor, que
- * no tiene lo que este equipo escribió sin confirmación (la captura recién guardada con putCapture), así que antes
- * mira la caché: si la caché ya muestra la captura `captureId` y el servidor muestra otra o ninguna, devuelve
- * `offline` en lugar de un `stale` falso. Otras escrituras pendientes de la tira (un saveAttempts sin confirmar) no
- * cambian la captura, así que no impiden reclamar ni renovar.
+ * Una transacción de reclamo, con las reglas de claimDecision. La transacción lee el servidor, que no tiene lo que este
+ * equipo escribió sin confirmación (la captura recién guardada con putCapture), así que antes mira la caché. Si la
+ * caché ya muestra la captura `captureId` y el servidor muestra otra o ninguna, no hay un `stale` falso: con escrituras
+ * pendientes en la caché, la captura de este equipo todavía no llegó (`behind`, la caché adelantada); sin ellas,
+ * `offline`. Otras escrituras pendientes de la tira (un saveAttempts sin confirmar) no cambian la captura, así que no
+ * impiden reclamar ni renovar.
  */
-async function lease(uid: string, slipId: string, captureId: string, deviceId: string, now: number, leaseMs: number): Promise<ClaimResult> {
-  if (isOffline()) return 'offline';
-  const ref = userDoc(uid, 'slips', slipId);
+async function leaseOnce(ref: DocumentReference, captureId: string, deviceId: string, now: number, leaseMs: number): Promise<LeaseStep> {
   const cached = await cachedSnapshot(ref);
   const cachedIsCurrent = cached !== null && cached.exists() && cached.get('captureId') === captureId;
+  const ownCapturePending = cachedIsCurrent && cached.metadata.hasPendingWrites;
   try {
-    return await runTransaction<ClaimResult>(getTizaDb(), async (tx) => {
+    return await runTransaction<LeaseStep>(getTizaDb(), async (tx) => {
       const snap = await tx.get(ref);
       const server = snap.exists() ? (snap.data() as SlipDoc) : null;
-      if (cachedIsCurrent && server?.captureId !== captureId) return 'offline';
+      if (cachedIsCurrent && server?.captureId !== captureId) return ownCapturePending ? 'behind' : 'offline';
       if (!server) return 'stale';
       const decision = claimDecision(server, captureId, deviceId, now);
       if (decision !== 'claim') return decision;
@@ -341,18 +347,49 @@ async function lease(uid: string, slipId: string, captureId: string, deviceId: s
 }
 
 /**
- * Reclama la tira por `leaseMs` para no duplicar trabajo con otro equipo. `stale` si la captura ya no es la vigente
- * (o la tira no existe); `taken` si otro equipo la tiene; `offline` sin conexión, si la transacción falla por
- * `unavailable` o si el servidor todavía no tiene lo que la caché de este equipo muestra de la tira (ver lease). Con
- * `offline` el motor lee igual, porque el resultado correcto no depende del reclamo (spec §6.4).
+ * Toma o extiende el reclamo (leaseOnce). Con la caché adelantada (una captura de este equipo que el servidor todavía
+ * no tiene) y `ownCaptureWaitMs` > 0, espera a que lleguen las escrituras de la tira (docWritesReachedServer) hasta
+ * `ownCaptureWaitMs` desde que empezó, y corre la transacción una vez más: así un reclamo pedido enseguida de capturar
+ * se toma apenas llega el lote, en lugar de dar `offline` y dejar que otro equipo lea la misma captura (D2). Si no
+ * llegan, o el servidor sigue sin la captura, `offline`. La transacción no puede esperar adentro: la espera va afuera.
  */
-export function claimSlip(uid: string, slipId: string, captureId: string, deviceId: string, now: number, leaseMs: number): Promise<ClaimResult> {
-  return lease(uid, slipId, captureId, deviceId, now, leaseMs);
+async function lease(uid: string, slipId: string, captureId: string, deviceId: string, now: number, leaseMs: number, ownCaptureWaitMs: number): Promise<ClaimResult> {
+  if (isOffline()) return 'offline';
+  const started = Date.now();
+  const ref = userDoc(uid, 'slips', slipId);
+  const first = await leaseOnce(ref, captureId, deviceId, now, leaseMs);
+  if (first !== 'behind') return first;
+  const left = ownCaptureWaitMs - (Date.now() - started);
+  if (left <= 0 || !(await docWritesReachedServer(ref, left))) return 'offline';
+  const second = await leaseOnce(ref, captureId, deviceId, now, leaseMs);
+  return second === 'behind' ? 'offline' : second;
 }
 
-/** Extiende el reclamo propio hasta `now + leaseMs`. Mismas reglas y resultados que claimSlip. */
+/**
+ * Reclama la tira por `leaseMs` para no duplicar trabajo con otro equipo. `stale` si la captura ya no es la vigente
+ * (o la tira no existe); `taken` si otro equipo la tiene; `offline` sin conexión, si la transacción falla por
+ * `unavailable` o si el servidor todavía no tiene lo que la caché de este equipo muestra de la tira, también después
+ * de esperar su captura como mucho `ownCaptureWaitMs` (ver lease). Con `offline` y conexión, el motor lee sin reclamo
+ * solo una tira cuyo plan es todo de Nano; una con llamadas de nube la vuelve a reclamar más tarde (D2).
+ */
+export function claimSlip(
+  uid: string,
+  slipId: string,
+  captureId: string,
+  deviceId: string,
+  now: number,
+  leaseMs: number,
+  ownCaptureWaitMs: number,
+): Promise<ClaimResult> {
+  return lease(uid, slipId, captureId, deviceId, now, leaseMs, ownCaptureWaitMs);
+}
+
+/**
+ * Extiende el reclamo propio hasta `now + leaseMs`. Mismas reglas y resultados que claimSlip, pero sin esperar: con la
+ * caché adelantada, `offline` enseguida.
+ */
 export function renewClaim(uid: string, slipId: string, captureId: string, deviceId: string, now: number, leaseMs: number): Promise<ClaimResult> {
-  return lease(uid, slipId, captureId, deviceId, now, leaseMs);
+  return lease(uid, slipId, captureId, deviceId, now, leaseMs, 0);
 }
 
 /**

@@ -24,6 +24,7 @@ const sdk = vi.hoisted(() => ({
   runTransaction: vi.fn(),
   waitForPendingWrites: vi.fn(),
   setDoc: vi.fn(),
+  updateDoc: vi.fn(),
   onSnapshot: vi.fn(),
 }));
 vi.mock('firebase/firestore', async (importOriginal) => ({
@@ -68,6 +69,10 @@ async function flush(): Promise<void> {
 
 const NOW = 1_000_000;
 const LEASE = 120_000;
+/** Cuánto espera claimSlip la captura propia: lo que pasa firestoreStore (CLAIM_TIMEOUT_MS − LEASE_RETRY_RESERVE_MS). */
+const OWN_WAIT = 17_000;
+/** Sin plazo para esperarla (como renewClaim): con la caché adelantada, offline enseguida. */
+const NO_WAIT = 0;
 const slip = (captureId: string, claim: { deviceId: string; until: number } | null = null): Data => ({
   ticketId: 'TICKET01',
   seat: 3,
@@ -92,7 +97,7 @@ afterEach(() => {
 describe('claimSlip: la caché antes de la transacción', () => {
   it('sin conexión: offline, sin tocar Firestore', async () => {
     vi.stubGlobal('navigator', { onLine: false });
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('offline');
     expect(sdk.getDocFromCache).not.toHaveBeenCalled();
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
@@ -100,7 +105,7 @@ describe('claimSlip: la caché antes de la transacción', () => {
   it('con navigator.onLine en true pero la sesión sin conexión (una llamada falló por la red): offline, sin tocar Firestore', async () => {
     markUnreachable();
     try {
-      expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+      expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('offline');
       expect(sdk.getDocFromCache).not.toHaveBeenCalled();
       expect(sdk.runTransaction).not.toHaveBeenCalled();
     } finally {
@@ -111,8 +116,9 @@ describe('claimSlip: la caché antes de la transacción', () => {
   it('con escrituras pendientes (un saveAttempts sin confirmar) y la misma captura en el servidor: claimed', async () => {
     cacheHas(slip('c2'), true);
     const tx = serverHas(slip('c2'));
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('claimed');
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('claimed');
     expect(sdk.getDocFromCache).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }));
+    expect(sdk.onSnapshot).not.toHaveBeenCalled();
     expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), {
       claim: { deviceId: 'me', until: NOW + LEASE },
     });
@@ -121,46 +127,46 @@ describe('claimSlip: la caché antes de la transacción', () => {
   it('con escrituras pendientes y la captura nueva que el servidor todavía no tiene: offline', async () => {
     cacheHas(slip('c2'), true);
     const tx = serverHas(slip('c1'));
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, NO_WAIT)).toBe('offline');
     expect(tx.update).not.toHaveBeenCalled();
   });
 
   it('la caché ya muestra la captura y el servidor no tiene la tira: offline, no stale', async () => {
     cacheHas(slip('c2'));
     const tx = serverHas(null);
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, NO_WAIT)).toBe('offline');
     expect(tx.update).not.toHaveBeenCalled();
   });
 
   it('la caché ya muestra la captura y el servidor tiene la anterior: offline, no stale', async () => {
     cacheHas(slip('c2'));
     const tx = serverHas(slip('c1'));
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, NO_WAIT)).toBe('offline');
     expect(tx.update).not.toHaveBeenCalled();
   });
 
   it('sin la tira en la caché y el servidor con otra captura: stale', async () => {
     cacheHas('missing');
     serverHas(slip('c3'));
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('stale');
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('stale');
   });
 
   it('sin la tira en la caché ni en el servidor: stale', async () => {
     cacheHas('missing');
     serverHas(null);
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('stale');
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('stale');
   });
 
   it('la caché y el servidor con otra captura, sin pendientes: stale', async () => {
     cacheHas(slip('c3'));
     serverHas(slip('c3'));
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('stale');
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('stale');
   });
 
   it('la caché y el servidor con la captura, sin reclamo: claimed, con el plazo escrito', async () => {
     cacheHas(slip('c2'));
     const tx = serverHas(slip('c2'));
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('claimed');
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('claimed');
     expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), {
       claim: { deviceId: 'me', until: NOW + LEASE },
     });
@@ -169,20 +175,20 @@ describe('claimSlip: la caché antes de la transacción', () => {
   it('el servidor con un reclamo vigente de otro equipo: taken', async () => {
     cacheHas(slip('c2'));
     const tx = serverHas(slip('c2', { deviceId: 'other', until: NOW + 1 }));
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('taken');
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('taken');
     expect(tx.update).not.toHaveBeenCalled();
   });
 
   it('la transacción falla por unavailable: offline', async () => {
     cacheHas(slip('c2'));
     sdk.runTransaction.mockRejectedValue(firestoreError('unavailable'));
-    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('offline');
   });
 
   it('otro error de la transacción se propaga', async () => {
     cacheHas(slip('c2'));
     sdk.runTransaction.mockRejectedValue(firestoreError('permission-denied'));
-    await expect(claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).rejects.toMatchObject({ code: 'permission-denied' });
   });
 
   it('renewClaim sigue las mismas reglas', async () => {
@@ -201,6 +207,108 @@ describe('claimSlip: la caché antes de la transacción', () => {
     expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), {
       claim: { deviceId: 'me', until: NOW + LEASE },
     });
+  });
+});
+
+describe('claimSlip: espera la captura propia que el servidor todavía no tiene (D2)', () => {
+  type Next = (s: ReturnType<typeof snap>) => void;
+
+  /**
+   * La captura c2 de este equipo, en camino al servidor. La caché la muestra con escrituras pendientes hasta que
+   * llegan; el oyente de la tira avisa una foto con pendientes y, con `arrives`, después una sin ellas, como el SDK con
+   * includeMetadataChanges cuando el servidor confirma el lote. Cada transacción ve el documento siguiente de `server`
+   * (el último se repite).
+   */
+  function ownCaptureInFlight(server: Data[], arrives: boolean) {
+    let pending = true;
+    sdk.getDocFromCache.mockImplementation(async () => snap(slip('c2'), pending));
+    const stop = vi.fn();
+    sdk.onSnapshot.mockImplementation((_ref: unknown, _opts: unknown, next: Next) => {
+      void (async () => {
+        await Promise.resolve();
+        next(snap(slip('c2'), true));
+        if (!arrives) return;
+        await Promise.resolve();
+        pending = false;
+        next(snap(slip('c2'), false));
+      })();
+      return stop;
+    });
+    const tx = { get: vi.fn(), update: vi.fn(), set: vi.fn(), delete: vi.fn() };
+    let runs = 0;
+    sdk.runTransaction.mockImplementation(async (_db: unknown, update: (t: typeof tx) => Promise<unknown>) => {
+      tx.get.mockResolvedValue(snap(server[Math.min(runs++, server.length - 1)]));
+      return update(tx);
+    });
+    return { tx, stop };
+  }
+
+  it('claimSlip: la captura propia todavía no llegó; espera sus escrituras y reintenta una vez: claimed', async () => {
+    const { tx, stop } = ownCaptureInFlight([slip('c1'), slip('c2')], true);
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('claimed');
+    expect(sdk.runTransaction).toHaveBeenCalledTimes(2);
+    expect(sdk.onSnapshot).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), { includeMetadataChanges: true }, expect.any(Function), expect.any(Function));
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(tx.update).toHaveBeenCalledTimes(1);
+    expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), {
+      claim: { deviceId: 'me', until: NOW + LEASE },
+    });
+  });
+
+  it('claimSlip: la captura propia no llega dentro de ownCaptureWaitMs: offline, sin segunda transacción, con el oyente cerrado', async () => {
+    vi.useFakeTimers();
+    const { tx, stop } = ownCaptureInFlight([slip('c1'), slip('c2')], false);
+    const result = claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT);
+    await flush();
+    expect(sdk.onSnapshot).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(OWN_WAIT - 1);
+    expect(stop).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await result).toBe('offline');
+    expect(sdk.runTransaction).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+
+  it('el plazo cuenta desde que empezó el reclamo: si la primera transacción tardó 5 s, espera la captura 12 s', async () => {
+    vi.useFakeTimers();
+    const { stop } = ownCaptureInFlight([slip('c1'), slip('c2')], false);
+    const run = sdk.runTransaction.getMockImplementation()!;
+    sdk.runTransaction.mockImplementationOnce(async (db: unknown, update: unknown) => {
+      await new Promise((resolve) => setTimeout(resolve, 5_000));
+      return run(db, update);
+    });
+    const result = claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT);
+    await vi.advanceTimersByTimeAsync(5_000);
+    await flush();
+    expect(sdk.onSnapshot).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(OWN_WAIT - 5_000 - 1);
+    expect(stop).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await result).toBe('offline');
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('claimSlip: llegó, pero el servidor sigue con otra captura: offline después de la segunda transacción', async () => {
+    const { tx } = ownCaptureInFlight([slip('c1')], true);
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('offline');
+    expect(sdk.runTransaction).toHaveBeenCalledTimes(2);
+    expect(tx.update).not.toHaveBeenCalled();
+  });
+
+  it('la caché muestra la captura sin escrituras pendientes y el servidor otra: offline enseguida, sin escuchar ni reintentar', async () => {
+    cacheHas(slip('c2'));
+    serverHas(slip('c1'));
+    expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('offline');
+    expect(sdk.runTransaction).toHaveBeenCalledTimes(1);
+    expect(sdk.onSnapshot).not.toHaveBeenCalled();
+  });
+
+  it('renewClaim con la caché adelantada: offline enseguida, sin esperar', async () => {
+    ownCaptureInFlight([slip('c1')], true);
+    expect(await renewClaim('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
+    expect(sdk.runTransaction).toHaveBeenCalledTimes(1);
+    expect(sdk.onSnapshot).not.toHaveBeenCalled();
   });
 });
 
