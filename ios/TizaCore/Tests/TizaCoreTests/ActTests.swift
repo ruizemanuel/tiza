@@ -1,0 +1,592 @@
+import Foundation
+import Testing
+@testable import TizaCore
+
+// The Act section against the `act` section of web.json, which web/test/swiftVectors.test.ts generates from
+// web/src/app/act/{noteFacts,fillTemplate,actInputs}.ts (Task 1); then what has no vector: the batch of notes of
+// web/src/app/act/StudentNotes.tsx with fake clients. A note goes one student at a time on the device; the first
+// expired deadline cuts the batch (Review Focus 4); a device without the model switches to one template per group
+// (plan D8), with no name ever reaching the cloud; and every note is sealed with its noteAad. Every failure names its
+// case, and every vector section has a floor on its case count.
+
+// MARK: - JSON shapes
+
+private struct QuestionJSON: Decodable {
+    let n: Int
+    let prompt: String
+    let type: AnswerType
+    let key: String
+    let acceptEquivalentFractions: Bool
+}
+
+private struct MisconceptionJSON: Decodable {
+    let id: String
+    let name: String
+    let explanation: String
+    let hint: String
+}
+
+private struct ErrorMapJSON: Decodable {
+    let question: Int
+    let answer: String
+    let misconceptionId: String
+}
+
+private struct TicketJSON: Decodable {
+    let topic: String
+    let grade: String
+    let language: ClassLanguage
+    let questions: [QuestionJSON]
+    let misconceptions: [MisconceptionJSON]
+    let errorMap: [ErrorMapJSON]
+
+    var content: TicketContent {
+        TicketContent(
+            topic: topic, grade: grade, language: language,
+            questions: questions.map {
+                Question(n: $0.n, prompt: $0.prompt, type: $0.type, key: $0.key, acceptEquivalentFractions: $0.acceptEquivalentFractions)
+            },
+            misconceptions: misconceptions.map {
+                Misconception(id: $0.id, name: $0.name, explanation: $0.explanation, hint: $0.hint)
+            },
+            errorMap: errorMap.map {
+                ErrorMapEntry(question: $0.question, answer: $0.answer, misconceptionId: $0.misconceptionId)
+            })
+    }
+}
+
+private struct GroupJSON: Decodable {
+    let key: String
+    let seats: [Int]
+}
+
+/// A diagnosis as the vectors write it: `groupOf` is left out here, since it says the same as `groups`.
+private struct DiagnosisJSON: Decodable {
+    struct SeatsJSON: Decodable {
+        let id: String
+        let seats: [Int]
+        let suggestedSeats: [Int]
+    }
+    struct UnclassifiedJSON: Decodable {
+        let answer: String
+        let seats: [Int]
+    }
+    struct QuestionDiagnosisJSON: Decodable {
+        let n: Int
+        let correct: [Int]
+        let blank: [Int]
+        let illegible: [Int]
+        let unresolved: [Int]
+        let misconceptions: [SeatsJSON]
+        let unclassified: [UnclassifiedJSON]
+    }
+    let submitted: [Int]
+    let missing: [Int]
+    let questions: [QuestionDiagnosisJSON]
+    let groups: [GroupJSON]
+
+    func diagnosis(_ name: String) throws -> Diagnosis {
+        let groups = try groups.map {
+            GroupSeats(key: try #require(GroupKey(rawValue: $0.key), "\(name): group \($0.key)"), seats: $0.seats)
+        }
+        var groupOf: [Int: GroupKey] = [:]
+        for group in groups {
+            for seat in group.seats { groupOf[seat] = group.key }
+        }
+        return Diagnosis(
+            submitted: submitted, missing: missing,
+            questions: questions.map { q in
+                QuestionDiagnosis(
+                    n: q.n, correct: q.correct, blank: q.blank, illegible: q.illegible, unresolved: q.unresolved,
+                    misconceptions: q.misconceptions.map {
+                        MisconceptionSeats(id: $0.id, seats: $0.seats, suggestedSeats: $0.suggestedSeats)
+                    },
+                    unclassified: q.unclassified.map { UnclassifiedAnswer(answer: $0.answer, seats: $0.seats) })
+            },
+            groups: groups, groupOf: groupOf)
+    }
+}
+
+private struct TicketDiagnosisJSON: Decodable {
+    let ticket: TicketJSON
+    let diagnosis: DiagnosisJSON
+
+    func value(_ name: String) throws -> TicketDiagnosis {
+        TicketDiagnosis(ticket: ticket.content, diagnosis: try diagnosis.diagnosis(name))
+    }
+}
+
+private struct NoteFactsCase: Decodable {
+    struct Expect: Decodable {
+        let correct: Int
+        let total: Int
+        let shown: [String]
+        let repeated: [String]
+        let overcome: [String]
+    }
+    let name: String
+    let current: TicketDiagnosisJSON
+    let previous: [TicketDiagnosisJSON]
+    let seat: Int
+    let expect: Expect
+}
+
+private struct FillTemplateCase: Decodable {
+    let name: String
+    let template: String
+    let studentName: String
+    let expect: String
+}
+
+private struct SettledGroupsCase: Decodable {
+    let name: String
+    let diagnosis: DiagnosisJSON
+    let expect: [GroupJSON]
+}
+
+private struct NoteTemplateInputCase: Decodable {
+    struct Expect: Decodable {
+        let language: ClassLanguage
+        let groupKind: String
+        let misconception: MisconceptionTextJSON?
+        let total: Int
+    }
+    struct MisconceptionTextJSON: Decodable {
+        let name: String
+        let explanation: String
+        let hint: String
+    }
+    let name: String
+    let ticket: TicketJSON
+    let key: String
+    let expect: Expect
+}
+
+private struct ClassMessageInputCase: Decodable {
+    struct Expect: Decodable {
+        struct Group: Decodable {
+            let label: String
+            let size: Int
+            let mistake: Bool
+        }
+        let language: ClassLanguage
+        let topic: String
+        let submitted: Int
+        let total: Int
+        let groups: [Group]
+    }
+    let name: String
+    let ticket: TicketJSON
+    let diagnosis: DiagnosisJSON
+    let seatCount: Int
+    let expect: Expect
+}
+
+private struct WebActVectors: Decodable {
+    struct Act: Decodable {
+        let noteFacts: [NoteFactsCase]
+        let fillTemplate: [FillTemplateCase]
+        let settledGroups: [SettledGroupsCase]
+        let noteTemplateInput: [NoteTemplateInputCase]
+        let classMessageInput: [ClassMessageInputCase]
+    }
+    let act: Act
+}
+
+private func actVectors() throws -> WebActVectors.Act {
+    try decodeVectors("web", as: WebActVectors.self).act
+}
+
+/// A key of the vectors (`ready`, `close_look` or `m:<id>`) as a SettledKey.
+private func settledKey(_ raw: String, _ name: String) throws -> SettledKey {
+    let key = try #require(GroupKey(rawValue: raw), "\(name): key \(raw)")
+    switch key {
+    case .ready: return .ready
+    case .closeLook: return .closeLook
+    case .misconception(let id): return .misconception(id)
+    case .toReview, .notSubmitted: throw VectorCaseError(description: "\(name): \(raw) is not a group with a result")
+    }
+}
+
+private struct VectorCaseError: Error, CustomStringConvertible {
+    let description: String
+}
+
+// MARK: - Summaries: two values are equal only if their lines are (strings by their scalars, as the web's ===).
+
+private func summary(_ names: [String]) -> String {
+    "[" + names.map(escapedScalars).joined(separator: ", ") + "]"
+}
+
+private func summary(_ f: NoteFacts) -> String {
+    "\(f.correct)/\(f.total) shown=\(summary(f.shown)) repeated=\(summary(f.repeated)) overcome=\(summary(f.overcome))"
+}
+
+private func summary(_ groups: [(key: SettledKey, seats: [Int])]) -> [String] {
+    groups.map { "\(escapedScalars($0.key.rawValue)) \($0.seats)" }
+}
+
+private func summary(_ m: MisconceptionText?) -> String {
+    m.map { "\(escapedScalars($0.name)) \(escapedScalars($0.explanation)) \(escapedScalars($0.hint))" } ?? "null"
+}
+
+private func summary(_ i: NoteTemplateInput) -> String {
+    "\(i.language.rawValue) \(i.groupKind.rawValue) \(summary(i.misconception)) total=\(i.total)"
+}
+
+private func summary(_ i: ClassMessageInput) -> String {
+    let groups = i.groups.map { "\(escapedScalars($0.label)) \($0.size) mistake=\($0.mistake)" }
+    return "\(i.language.rawValue) \(escapedScalars(i.topic)) \(i.submitted)/\(i.total) [\(groups.joined(separator: " | "))]"
+}
+
+// MARK: - A ticket and a class for the batch
+
+private let classId = "class-1"
+private let ticketId = "TCKT0001"
+private let cloudModel = "gemini-3.5-flash-lite"
+private let createdAt = 1_800_000_000_000.0
+private let classKey = Data((0..<32).map { UInt8($0) })
+
+/// Four questions and two errors, in Spanish.
+private let actTicket = TicketContent(
+    topic: "Fracciones", grade: "5", language: .es,
+    questions: (1...4).map { Question(n: $0, prompt: "P\($0)", type: .integer, key: "\($0)", acceptEquivalentFractions: false) },
+    misconceptions: [
+        Misconception(id: "m1", name: "Suma partes", explanation: "Suma numerador y denominador.", hint: "Usá tiras."),
+        Misconception(id: "m2", name: "Resta al revés", explanation: "Resta el mayor del menor.", hint: "Recta numérica."),
+    ],
+    errorMap: [])
+
+/// Seats 1 and 4 ready, 2 with m1, 3 to look at closely; 5 still to review and 6 did not submit: they get no note.
+private let actDiagnosis = Diagnosis(
+    submitted: [1, 2, 3, 4, 5], missing: [6],
+    questions: (1...4).map { n in
+        QuestionDiagnosis(
+            n: n, correct: n == 2 ? [1, 4] : [1, 2, 4], blank: n == 3 ? [3] : [], illegible: [], unresolved: [5],
+            misconceptions: [
+                MisconceptionSeats(id: "m1", seats: n == 2 ? [2] : [], suggestedSeats: []),
+                MisconceptionSeats(id: "m2", seats: [], suggestedSeats: []),
+            ],
+            unclassified: [])
+    },
+    groups: [
+        GroupSeats(key: .ready, seats: [1, 4]), GroupSeats(key: .misconception("m1"), seats: [2]),
+        GroupSeats(key: .closeLook, seats: [3]), GroupSeats(key: .toReview, seats: [5]),
+        GroupSeats(key: .notSubmitted, seats: [6]),
+    ],
+    groupOf: [1: .ready, 4: .ready, 2: .misconception("m1"), 3: .closeLook, 5: .toReview, 6: .notSubmitted])
+
+/// Seat 4 has no name on the roster: its note goes with its number in the class's language.
+private let roster: [Int: String] = [1: "Ava M.", 2: "Bruno", 3: "Sofía", 5: "Lía", 6: "Tomás"]
+
+private func batchInput(names: [Int: String] = roster, ticket: TicketContent = actTicket) -> NoteBatchInput {
+    NoteBatchInput(
+        classId: classId, ticketId: ticketId, current: TicketDiagnosis(ticket: ticket, diagnosis: actDiagnosis),
+        previous: [], key: classKey, names: names)
+}
+
+private struct Boom: Error {}
+
+/// Answers each call by its route with `respond`, and keeps the calls it got. `hangAt`: the on-device call with that
+/// index (from 0) never answers and ignores cancellation, until `release`.
+private actor FakeClient: ModelClient {
+    private(set) var calls: [ModelCall] = []
+    private let respond: @Sendable (ModelCall) throws -> ModelResponse
+    private let hangAt: Int?
+    private var onDeviceCalls = 0
+    private var parked: [CheckedContinuation<ModelResponse, any Error>] = []
+
+    init(hangAt: Int? = nil, _ respond: @escaping @Sendable (ModelCall) throws -> ModelResponse) {
+        self.hangAt = hangAt
+        self.respond = respond
+    }
+
+    func generate(_ call: ModelCall) async throws -> ModelResponse {
+        calls.append(call)
+        if call.route == .onDevice {
+            defer { onDeviceCalls += 1 }
+            if onDeviceCalls == hangAt { return try await withCheckedThrowingContinuation { parked.append($0) } }
+        }
+        return try respond(call)
+    }
+
+    func calls(on route: ModelRoute) -> [ModelCall] {
+        calls.filter { $0.route == route }
+    }
+
+    /// Lets the parked calls end, long after the runner gave up on them.
+    func release() {
+        for call in parked { call.resume(throwing: Boom()) }
+        parked = []
+    }
+}
+
+private let personalText = #"{"text": "Muy buen trabajo hoy."}"#
+private let templateText = #"{"text": "¡Bien hecho, {name}! Seguimos con las fracciones."}"#
+
+/// A note on the device and a template in the cloud, each from its own source.
+private let answers: @Sendable (ModelCall) throws -> ModelResponse = { call in
+    switch call.route {
+    case .onDevice: ModelResponse(text: personalText, source: .onDevice)
+    case .cloud: ModelResponse(text: templateText, source: .inCloud)
+    case .preferOnDevice: throw Boom()
+    }
+}
+
+/// What the batch saved, in order, and the progress it reported.
+private actor Sink {
+    private(set) var notes: [NoteDoc] = []
+    private(set) var progress: [String] = []
+
+    func save(_ note: NoteDoc) {
+        notes.append(note)
+    }
+
+    func report(_ done: Int, _ total: Int) {
+        progress.append("\(done)/\(total)")
+    }
+}
+
+private func run(
+    _ input: NoteBatchInput, onDevice: Bool, client: FakeClient, sink: Sink, timeoutMs: Double = onDeviceTimeoutMs
+) async -> NoteBatchOutcome {
+    await writeNotes(
+        input, onDevice: onDevice, client: client, cloudModel: cloudModel, timeoutMs: timeoutMs,
+        now: { createdAt }, progress: { await sink.report($0, $1) }, save: { await sink.save($0) })
+}
+
+/// The note's text, opened with the class key and the note's own noteAad.
+private func opened(_ note: NoteDoc) throws -> String {
+    try open(key: classKey, envelope: note.sealed, aad: noteAad(classId: classId, ticketId: ticketId, seat: note.seat))
+}
+
+@Suite struct ActTests {
+    // MARK: - Vectors
+
+    @Test func noteFactsMatchesWeb() throws {
+        let cases = try actVectors().noteFacts
+        #expect(cases.count >= 5)
+        for c in cases {
+            let got = noteFacts(
+                try c.current.value(c.name), previous: try c.previous.map { try $0.value(c.name) }, seat: c.seat)
+            let e = c.expect
+            let expected = NoteFacts(correct: e.correct, total: e.total, shown: e.shown, repeated: e.repeated, overcome: e.overcome)
+            #expect(summary(got) == summary(expected), "\(c.name)")
+        }
+    }
+
+    @Test func fillTemplateMatchesWeb() throws {
+        let cases = try actVectors().fillTemplate
+        #expect(cases.count >= 4)
+        for c in cases {
+            #expect(escapedScalars(fillTemplate(c.template, name: c.studentName)) == escapedScalars(c.expect), "\(c.name)")
+        }
+    }
+
+    @Test func settledGroupsMatchesWeb() throws {
+        let cases = try actVectors().settledGroups
+        #expect(cases.count >= 2)
+        for c in cases {
+            let expected = try c.expect.map { (key: try settledKey($0.key, c.name), seats: $0.seats) }
+            #expect(summary(settledGroups(try c.diagnosis.diagnosis(c.name))) == summary(expected), "\(c.name)")
+        }
+    }
+
+    @Test func noteTemplateInputMatchesWeb() throws {
+        let cases = try actVectors().noteTemplateInput
+        #expect(cases.count >= 4)
+        for c in cases {
+            let e = c.expect
+            let expected = NoteTemplateInput(
+                language: e.language,
+                groupKind: try #require(TemplateGroupKind(rawValue: e.groupKind), "\(c.name): \(e.groupKind)"),
+                misconception: e.misconception.map { MisconceptionText(name: $0.name, explanation: $0.explanation, hint: $0.hint) },
+                total: e.total)
+            let got = noteTemplateInput(c.ticket.content, try settledKey(c.key, c.name))
+            #expect(summary(got) == summary(expected), "\(c.name)")
+        }
+    }
+
+    @Test func classMessageInputMatchesWeb() throws {
+        let cases = try actVectors().classMessageInput
+        #expect(cases.count >= 2)
+        for c in cases {
+            let e = c.expect
+            let expected = ClassMessageInput(
+                language: e.language, topic: e.topic, submitted: e.submitted, total: e.total,
+                groups: e.groups.map { ClassMessageGroup(label: $0.label, size: $0.size, mistake: $0.mistake) })
+            let got = classMessageInput(c.ticket.content, try c.diagnosis.diagnosis(c.name), seatCount: c.seatCount)
+            #expect(summary(got) == summary(expected), "\(c.name)")
+        }
+    }
+
+    // MARK: - The batch of notes
+
+    /// One student at a time on the device, in seat order, with their name and their facts; only the students of a
+    /// group with a result, and nothing goes to the cloud.
+    @Test func personalNotesGoOneAtATimeOnTheDevice() async throws {
+        let client = FakeClient(answers)
+        let sink = Sink()
+        let outcome = await run(batchInput(), onDevice: true, client: client, sink: sink)
+
+        #expect(outcome == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, stop: .none))
+        #expect(await client.calls(on: .cloud).isEmpty)
+        let calls = await client.calls(on: .onDevice)
+        #expect(calls.count == 4)
+        #expect(calls.map(\.cloudModel) == [nil, nil, nil, nil])
+        #expect(calls.map { $0.userText.contains("Student: Ava M.\n") } == [true, false, false, false])
+        #expect(calls[1].userText.contains("Student: Bruno\n"))
+        #expect(calls[1].userText.contains("Result: 3 of 4 questions correct."))
+        #expect(calls[1].userText.contains(#"Misconceptions shown on this ticket: "Suma partes""#))
+        #expect(calls[3].userText.contains("Student: N.º 4\n"), "a seat without a name goes with its number")
+        #expect(await sink.notes.map(\.seat) == [1, 2, 3, 4])
+        #expect(await sink.progress == ["0/4", "1/4", "2/4", "3/4", "4/4"])
+    }
+
+    /// The first expired deadline cuts the batch: the rest are not asked for, the batch does not switch to templates
+    /// (a hung model is not a missing one, not even on the first note), and the notes already written stay (Review
+    /// Focus 4). The runner's own deadline is exercised on the first note, where no answer races the timer (the full
+    /// `swift test` starves the cooperative pool, see TaskRunnerTests); a later one comes as the runner reports it.
+    @Test func timeoutStopsTheBatch() async throws {
+        let hung = FakeClient(hangAt: 0, answers)
+        let hungSink = Sink()
+        let first = await run(batchInput(), onDevice: true, client: hung, sink: hungSink, timeoutMs: 50)
+        await hung.release()
+        #expect(first == NoteBatchOutcome(saved: 0, failed: 1, notAsked: 3, stop: .localTimedOut))
+        #expect(await hung.calls(on: .onDevice).count == 1, "no call after the deadline")
+        #expect(await hung.calls(on: .cloud).isEmpty)
+        #expect(await hungSink.notes.isEmpty)
+
+        let later = FakeClient { call in
+            if call.route == .onDevice && call.userText.contains("Student: Bruno\n") { throw OnDeviceModelError.timedOut }
+            return try answers(call)
+        }
+        let laterSink = Sink()
+        let second = await run(batchInput(), onDevice: true, client: later, sink: laterSink)
+        #expect(second == NoteBatchOutcome(saved: 1, failed: 1, notAsked: 2, stop: .localTimedOut))
+        #expect(await later.calls(on: .onDevice).count == 2)
+        #expect(await later.calls(on: .cloud).isEmpty)
+        #expect(await laterSink.notes.map(\.seat) == [1])
+        let timedOut = TaskError(failure: .modelError, detail: "", ms: 50, underlying: OnDeviceModelError.timedOut)
+        #expect(noteBatchStop(after: timedOut) == .localTimedOut)
+    }
+
+    /// A device without the model (`assetsUnavailable`, which the app's client throws as `unavailable`): the batch
+    /// switches to one template per group, written in the cloud, with each name filled in here, saved as templates
+    /// from the cloud.
+    @Test func assetsUnavailableSwitchesToTemplates() async throws {
+        let client = FakeClient { call in
+            if call.route == .onDevice { throw OnDeviceModelError.unavailable }
+            return try answers(call)
+        }
+        let sink = Sink()
+        let outcome = await run(batchInput(), onDevice: true, client: client, sink: sink)
+
+        #expect(outcome == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, stop: .localUnavailable))
+        #expect(await client.calls(on: .onDevice).count == 1, "availability is known by trying once")
+        let cloud = await client.calls(on: .cloud)
+        #expect(cloud.count == 3, "one template per group with a result")
+        #expect(cloud.map(\.cloudModel) == [cloudModel, cloudModel, cloudModel])
+        let notes = await sink.notes
+        #expect(notes.map(\.seat) == [1, 4, 2, 3], "group by group")
+        #expect(notes.allSatisfy { $0.kind == .template && $0.source == .inCloud })
+        #expect(try notes.map(opened) == [
+            "¡Bien hecho, Ava M.! Seguimos con las fracciones.", "¡Bien hecho, N.º 4! Seguimos con las fracciones.",
+            "¡Bien hecho, Bruno! Seguimos con las fracciones.", "¡Bien hecho, Sofía! Seguimos con las fracciones.",
+        ])
+        let unavailable = TaskError(failure: .modelError, detail: "", ms: 1, underlying: OnDeviceModelError.unavailable)
+        #expect(noteBatchStop(after: unavailable) == .localUnavailable)
+        #expect(noteBatchStop(after: TaskError(failure: .badJson, detail: "", ms: 1)) == .none)
+        #expect(noteBatchStop(after: TaskError(failure: .modelError, detail: "", ms: 1, underlying: Boom())) == .none)
+    }
+
+    /// Plan D8: any failure of the device's model on the first note of a batch says it cannot write notes here, as
+    /// `unavailable` does; after a first note written, a failure only counts, and the batch goes on.
+    @Test func aDeviceFailureOnTheFirstNoteSwitchesLaterOnesOnlyCount() async throws {
+        let first = FakeClient { call in
+            if call.route == .onDevice { throw Boom() }
+            return try answers(call)
+        }
+        let firstSink = Sink()
+        let switched = await run(batchInput(), onDevice: true, client: first, sink: firstSink)
+        #expect(switched == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, stop: .localUnavailable))
+        #expect(await first.calls(on: .onDevice).count == 1)
+
+        let later = FakeClient { call in
+            if call.route == .onDevice && call.userText.contains("Student: Bruno\n") { throw Boom() }
+            return try answers(call)
+        }
+        let laterSink = Sink()
+        let counted = await run(batchInput(), onDevice: true, client: later, sink: laterSink)
+        #expect(counted == NoteBatchOutcome(saved: 3, failed: 1, notAsked: 0, stop: .none))
+        #expect(await later.calls(on: .onDevice).count == 4)
+        #expect(await later.calls(on: .cloud).isEmpty)
+        #expect(await laterSink.notes.map(\.seat) == [1, 3, 4])
+    }
+
+    /// The template calls carry no name: the fake client receives the texts, and none contains a name of the roster
+    /// (the names go in on this iPhone). A ticket whose text carries a name sends nothing.
+    @Test func templateNeverCarriesAName() async throws {
+        let client = FakeClient(answers)
+        let sink = Sink()
+        let outcome = await run(batchInput(), onDevice: false, client: client, sink: sink)
+
+        #expect(outcome == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, stop: .none))
+        #expect(await client.calls(on: .onDevice).isEmpty)
+        let cloud = await client.calls(on: .cloud)
+        #expect(cloud.count == 3)
+        let names = Array(roster.values)
+        for call in cloud {
+            #expect(!forbiddenMatcher(names)(call.userText))
+            #expect(!forbiddenMatcher(names)(call.system))
+            for name in names { #expect(!call.userText.contains(name), "\(name) in a template call") }
+            #expect(!call.userText.contains("N.º 4"), "nor a seat number")
+        }
+        #expect(try opened(await sink.notes[0]) == "¡Bien hecho, Ava M.! Seguimos con las fracciones.")
+
+        // A misconception the teacher wrote with a student's name in it: the runner refuses that group's call.
+        var named = actTicket
+        named.misconceptions[0].hint = "Como hizo Bruno, usá tiras."
+        let refused = FakeClient(answers)
+        let refusedSink = Sink()
+        let partial = await run(batchInput(ticket: named), onDevice: false, client: refused, sink: refusedSink)
+        #expect(partial == NoteBatchOutcome(saved: 3, failed: 1, notAsked: 0, stop: .none))
+        #expect(await refused.calls(on: .cloud).count == 2, "the group of m1 sent nothing")
+        #expect(await refusedSink.notes.map(\.seat) == [1, 4, 3])
+    }
+
+    /// Each note is sealed with the class key bound to noteAad(classId, ticketId, seat) and saved as the web's
+    /// NoteDoc, with its kind, its real source and its time: another seat's AAD does not open it.
+    @Test func noteSealsWithNoteAad() async throws {
+        let client = FakeClient(answers)
+        let sink = Sink()
+        _ = await run(batchInput(), onDevice: true, client: client, sink: sink)
+
+        let notes = await sink.notes
+        #expect(notes.count == 4)
+        for note in notes {
+            #expect(note.ticketId == ticketId)
+            #expect(note.classId == classId)
+            #expect(note.kind == .personal)
+            #expect(note.source == .onDevice)
+            #expect(note.createdAt == createdAt)
+            #expect(try opened(note) == "Muy buen trabajo hoy.")
+            let otherSeat = try noteAad(classId: classId, ticketId: ticketId, seat: note.seat + 1)
+            #expect(throws: EnvelopeError.authFailed) { try open(key: classKey, envelope: note.sealed, aad: otherSeat) }
+            let otherTicket = try noteAad(classId: classId, ticketId: "TCKT0002", seat: note.seat)
+            #expect(throws: EnvelopeError.authFailed) { try open(key: classKey, envelope: note.sealed, aad: otherTicket) }
+        }
+        // Each note has its own nonce.
+        #expect(Set(notes.map(\.sealed)).count == notes.count)
+    }
+
+    /// Without a group with a result there is nothing to write, and no call.
+    @Test func noSettledGroupNoCall() async {
+        var input = batchInput()
+        input.current.diagnosis.groups = [GroupSeats(key: .toReview, seats: [1, 2]), GroupSeats(key: .notSubmitted, seats: [3])]
+        let client = FakeClient(answers)
+        let sink = Sink()
+        #expect(await run(input, onDevice: true, client: client, sink: sink) == NoteBatchOutcome(saved: 0, failed: 0, notAsked: 0, stop: .none))
+        #expect(await client.calls.isEmpty)
+    }
+}

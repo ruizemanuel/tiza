@@ -1,6 +1,533 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "act.failure.bad_json" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model answered in a form that Tiza cannot use."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo respondió con una forma que Tiza no puede usar."
+          }
+        }
+      }
+    },
+    "act.failure.missing_cloud_model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No cloud model is set up for this task."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay un modelo en la nube configurado para esta tarea."
+          }
+        }
+      }
+    },
+    "act.failure.model_error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model did not answer, or answered with an error."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo no respondió, o respondió con un error."
+          }
+        }
+      }
+    },
+    "act.failure.privacy_violation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ticket contains the name of a student of this class, so nothing was sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este ticket contiene el nombre de un alumno de este curso, así que no se envió nada."
+          }
+        }
+      }
+    },
+    "act.failure.route_not_allowed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This task cannot run on that route, so nothing was sent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta tarea no puede ir por esa ruta, así que no se envió nada."
+          }
+        }
+      }
+    },
+    "act.failure.route_violation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The answer did not come by the route that was asked, so it was discarded."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta no llegó por la ruta que se pidió, así que se descartó."
+          }
+        }
+      }
+    },
+    "act.message.lead.ios" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A text for all the families, without individual data. It is written on this iPhone if Apple's on-device model is available, and in the cloud if not."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un texto para todas las familias, sin datos individuales. Se escribe en este iPhone si el modelo de Apple del dispositivo está disponible, y en la nube si no."
+          }
+        }
+      }
+    },
+    "act.message.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message for the families"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensaje para las familias"
+          }
+        }
+      }
+    },
+    "act.message.working" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing the message…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribiendo el mensaje…"
+          }
+        }
+      }
+    },
+    "act.message.write" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write the message"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir el mensaje"
+          }
+        }
+      }
+    },
+    "act.notes.badKey" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key on this device does not open this class. Link this device again on the class page to write notes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave de este equipo no abre este curso. Volvé a vincular este equipo en la página del curso para escribir notas."
+          }
+        }
+      }
+    },
+    "act.notes.classPage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to the class page"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ir a la página del curso"
+          }
+        }
+      }
+    },
+    "act.notes.deviceStopped.ios" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple's on-device model stopped answering: try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo de Apple del dispositivo dejó de responder: probá de nuevo más tarde."
+          }
+        }
+      }
+    },
+    "act.notes.failed.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld note could not be written. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo escribir %lld nota. Probá de nuevo."
+          }
+        }
+      }
+    },
+    "act.notes.failed.other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld notes could not be written. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron escribir %lld notas. Probá de nuevo."
+          }
+        }
+      }
+    },
+    "act.notes.history" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the earlier tickets of this class…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo los tickets anteriores del curso…"
+          }
+        }
+      }
+    },
+    "act.notes.leadDevice.ios" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two or three sentences for each student or their family, written on this iPhone with Apple's on-device model: the result on this ticket and the errors from earlier tickets of this class. No cloud model sees the names or the notes; each note is saved encrypted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos o tres oraciones para cada alumno o su familia, escritas en este iPhone con el modelo de Apple del dispositivo: el resultado en este ticket y los errores de tickets anteriores del curso. Ningún modelo en la nube ve los nombres ni las notas; cada nota se guarda cifrada."
+          }
+        }
+      }
+    },
+    "act.notes.leadTemplate.ios" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple's on-device model is not available on this iPhone, so each group gets a template from a cloud model, without names or history, and the names are filled in here. Each note is saved encrypted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo de Apple del dispositivo no está disponible en este iPhone, así que cada grupo recibe una plantilla de un modelo en la nube, sin nombres ni historial, y los nombres se completan acá. Cada nota se guarda cifrada."
+          }
+        }
+      }
+    },
+    "act.notes.noKey" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes are encrypted with the key of the class, and this device does not have it. Link this device on the class page to write them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notas se cifran con la clave del curso, y este equipo no la tiene. Vinculá este equipo en la página del curso para escribirlas."
+          }
+        }
+      }
+    },
+    "act.notes.notWritten.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld note was not written."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se escribió %lld nota."
+          }
+        }
+      }
+    },
+    "act.notes.notWritten.other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld notes were not written."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se escribieron %lld notas."
+          }
+        }
+      }
+    },
+    "act.notes.progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing note %lld of %lld…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribiendo la nota %lld de %lld…"
+          }
+        }
+      }
+    },
+    "act.notes.shareAll.ios" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share all the notes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir todas las notas"
+          }
+        }
+      }
+    },
+    "act.notes.skipped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Students still being read or reviewed, and those who did not submit, get no note."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los alumnos cuyas tiras falta leer o revisar, y los que no entregaron, no reciben nota."
+          }
+        }
+      }
+    },
+    "act.notes.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes for each student"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas por alumno"
+          }
+        }
+      }
+    },
+    "act.notes.unreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This note could not be opened with the key of this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta nota no se pudo abrir con la clave de este equipo."
+          }
+        }
+      }
+    },
+    "act.notes.writeDevice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write the notes on this device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir las notas en este equipo"
+          }
+        }
+      }
+    },
+    "act.notes.writeTemplates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write templates by group (in the cloud, without names)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir plantillas por grupo (en la nube, sin nombres)"
+          }
+        }
+      }
+    },
+    "act.nothingYet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No group has a result yet: read and review some slips first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía ningún grupo tiene un resultado: primero hay que leer y revisar tiras."
+          }
+        }
+      }
+    },
+    "act.offline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This needs a connection."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto necesita conexión."
+          }
+        }
+      }
+    },
+    "act.open.ios" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write the notes and the message for the families"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir las notas y el mensaje para las familias"
+          }
+        }
+      }
+    },
     "act.plan.activity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -48,6 +575,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plan de refuerzo"
+          }
+        }
+      }
+    },
+    "act.rewrite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write it again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir de nuevo"
+          }
+        }
+      }
+    },
+    "act.share.share" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir…"
           }
         }
       }
@@ -3924,23 +4485,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grado: %@"
-          }
-        }
-      }
-    },
-    "ticket.later.ios" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not on the iPhone yet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todavía no está en el iPhone."
           }
         }
       }

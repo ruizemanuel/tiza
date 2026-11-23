@@ -4,8 +4,8 @@ import SwiftUI
 import TizaCore
 
 /// The page of a ticket, as the ticket pages of the web (web/src/app/pages/TicketLayout.tsx): its heading (topic,
-/// class, grade, status) and the sections Capture, Read, Review, Results and Act. On the iPhone all but Act work; Act
-/// holds its place until its task.
+/// class, grade, status) and the sections Capture, Read, Review, Results and Act, each opening its own screen once the
+/// ticket is approved.
 struct TicketView: View {
     let ticketId: String
 
@@ -98,9 +98,15 @@ struct TicketView: View {
                 sectionTitle(tr("ticket.page.results"))
             }
             Section {
-                Text(tr("ticket.later.ios"))
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.slate)
+                if ticket.status == .approved {
+                    NavigationLink {
+                        ActView(ticketId: ticketId)
+                    } label: {
+                        linkText(tr("act.open.ios"))
+                    }
+                } else {
+                    Text(tr("home.ticket.draft")).foregroundStyle(Theme.slate)
+                }
             } header: {
                 sectionTitle(tr("ticket.page.act"))
             }

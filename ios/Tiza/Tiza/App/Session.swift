@@ -15,6 +15,8 @@ import TizaCore
 ///   opened on this iPhone included.
 /// - `engine` reads the slip queue in the cloud while there is a user, their settings and the config have arrived, and
 ///   the app is not in the background: every change of what it follows goes to it (`syncEngine`).
+/// - The image retention (plan D16) is asked for when the app opens (a user arrives) and each time it comes to the
+///   foreground; it runs once the config has arrived and the app is online (`syncRetention`), at most once an hour.
 @MainActor @Observable final class Session {
     private(set) var user: User?
     /// Auth has reported the first user (or that there is none): until then the app shows nothing, so no screen sees a
@@ -32,10 +34,16 @@ import TizaCore
     private(set) var repo: FirestoreRepo?
     /// The rosters of the user's classes, opened on this iPhone. Home's class listener feeds it.
     let roster = RosterService()
+    /// The student notes written on this iPhone, and what this app session learned of Apple's on-device model.
+    let notes = NotesService()
     let deviceId: String
     /// The app is in the foreground. The Shell sets it from the scene phase; the heartbeat follows it.
     var scenePhaseActive = false {
-        didSet { heartbeat.update(repo: repo, active: scenePhaseActive) }
+        didSet {
+            heartbeat.update(repo: repo, active: scenePhaseActive)
+            if scenePhaseActive && !oldValue { retentionPending = true }
+            syncRetention()
+        }
     }
     /// The app is in the background. The Shell sets it from the scene phase; the reading engine runs while it is false,
     /// so it keeps reading while the app is only inactive (Control Center, the app switcher, a system alert).
@@ -58,6 +66,9 @@ import TizaCore
 
     @ObservationIgnored private let configService = ConfigService()
     @ObservationIgnored private let heartbeat: DeviceHeartbeat
+    @ObservationIgnored private let retention = RetentionRunner()
+    /// The app opened or came to the foreground, and no retention pass was asked for since.
+    @ObservationIgnored private var retentionPending = false
     @ObservationIgnored private var authListener: (any NSObjectProtocol)?
     @ObservationIgnored private var listeners: [any ListenerRegistration] = []
 
@@ -79,11 +90,13 @@ import TizaCore
             configLoaded = true
             if self.config != config { self.config = config }
             syncEngine()
+            syncRetention()
         }
         Task { [weak self, connectivity] in
             for await online in await connectivity.updates() {
                 self?.online = online
                 self?.syncEngine()
+                self?.syncRetention()
             }
         }
     }
@@ -101,9 +114,12 @@ import TizaCore
         settingsLoaded = false
         devices = [:]
         roster.reset(uid: newUser?.uid)
+        notes.reset(uid: newUser?.uid)
         repo = newUser.map { FirestoreRepo(uid: $0.uid) }
         heartbeat.update(repo: repo, active: scenePhaseActive)
         syncEngine()
+        retentionPending = repo != nil
+        syncRetention()
         guard let repo else { return }
 
         let uid = repo.uid
@@ -133,6 +149,13 @@ import TizaCore
         guard repo?.uid == uid else { return }
         devices = Dictionary(entries.map { ($0.id, $0.doc) }, uniquingKeysWith: { first, _ in first })
         syncEngine()
+    }
+
+    /// Runs the retention pass asked for, once the app is in the foreground with a user, the config and a connection.
+    private func syncRetention() {
+        guard retentionPending, scenePhaseActive, configLoaded, online, let repo else { return }
+        retentionPending = false
+        retention.runIfDue(repo: repo, online: online, retentionDays: config.retentionDays, policy: policy)
     }
 
     /// Hands the engine what it follows; it ignores what did not change.

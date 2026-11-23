@@ -84,6 +84,13 @@ struct FirestoreRepo: Sendable {
         }
     }
 
+    /// The tickets of a class, read once, newest first: from the server, or from the cache when it cannot be reached.
+    /// The notes read the approved ones before theirs, for each student's history.
+    func getTickets(classId: String) async throws -> Entries<TicketDoc> {
+        let snap = try await collection("tickets").whereField("classId", isEqualTo: classId).getDocuments()
+        return entries(snap, "tickets", TicketDoc.init(data:)).sorted { newestFirst($0.id, $0.doc.createdAt, $1.id, $1.doc.createdAt) }
+    }
+
     /// The ticket; nil if it does not exist or does not decode.
     func subscribeTicket(
         _ ticketId: String, _ cb: @escaping @Sendable (TicketDoc?) -> Void, onError: (@Sendable () -> Void)? = nil
@@ -186,9 +193,22 @@ struct FirestoreRepo: Sendable {
                 }
                 return (id: d.documentID, doc: doc, hasPendingWrites: d.metadata.hasPendingWrites)
             }
-            // The web's bySeat: by seat, then by id.
-            cb(slips.sorted { $0.doc.seat != $1.doc.seat ? $0.doc.seat < $1.doc.seat : $0.id.utf16.lexicographicallyPrecedes($1.id.utf16) })
+            cb(slips.sorted { bySeat($0.id, $0.doc.seat, $1.id, $1.doc.seat) })
         }
+    }
+
+    /// The slips of the ticket, read once, by seat, as the web's getSlips: from the server, or from the cache when it
+    /// cannot be reached.
+    func getSlips(ticketId: String) async throws -> Entries<SlipDoc> {
+        let snap = try await collection("slips").whereField("ticketId", isEqualTo: ticketId).getDocuments()
+        return entries(snap, "slips", SlipDoc.init(data:)).sorted { bySeat($0.id, $0.doc.seat, $1.id, $1.doc.seat) }
+    }
+
+    /// Every slip of the user, read once, by id, as the web's getAllSlips: only the metadata (the images are in
+    /// another document). The image retention reads them.
+    func getAllSlips() async throws -> Entries<SlipDoc> {
+        let snap = try await collection("slips").getDocuments()
+        return entries(snap, "slips", SlipDoc.init(data:)).sorted { $0.id.utf16.lexicographicallyPrecedes($1.id.utf16) }
     }
 
     /// The images of the slip, read once: from the server, or from the cache when it cannot be reached; nil if they do
@@ -231,6 +251,11 @@ struct FirestoreRepo: Sendable {
         }
     }
 
+    /// The reading batches of the ticket, read once, in subscribeReadings' order, as the web's getReadings.
+    func getReadings(ticketId: String) async throws -> [ReadingBatchDoc] {
+        readingBatches(try await collection("readings").whereField("ticketId", isEqualTo: ticketId).getDocuments())
+    }
+
     // MARK: - Suggestions and plans
 
     /// The suggestions of the ticket, as the web's subscribeSuggestions: by question, then by answer and by id in code
@@ -240,14 +265,13 @@ struct FirestoreRepo: Sendable {
     ) -> ListenerRegistration {
         collection("suggestions").whereField("ticketId", isEqualTo: ticketId).addSnapshotListener { snap, error in
             guard let snap else { return failed("subscribeSuggestions", error, onError) }
-            cb(entries(snap, "suggestions", SuggestionDoc.init(data:)).sorted { a, b in
-                if a.doc.question != b.doc.question { return a.doc.question < b.doc.question }
-                if !a.doc.answer.utf16.elementsEqual(b.doc.answer.utf16) {
-                    return a.doc.answer.utf16.lexicographicallyPrecedes(b.doc.answer.utf16)
-                }
-                return a.id.utf16.lexicographicallyPrecedes(b.id.utf16)
-            })
+            cb(suggestions(snap))
         }
+    }
+
+    /// The suggestions of the ticket, read once, in subscribeSuggestions' order.
+    func getSuggestions(ticketId: String) async throws -> Entries<SuggestionDoc> {
+        suggestions(try await collection("suggestions").whereField("ticketId", isEqualTo: ticketId).getDocuments())
     }
 
     /// Confirms or rejects a suggestion, as the web's setSuggestionStatus: only `status`, and `misconceptionId` when
@@ -267,6 +291,95 @@ struct FirestoreRepo: Sendable {
             guard let snap else { return failed("subscribePlan", error, onError) }
             cb(decoded(snap, "plans", PlanDoc.init(data:)))
         }
+    }
+
+    // MARK: - Notes
+
+    /// Writes the note, already sealed, under `notes/{ticketId}-{seat}`, replacing the one there, as the web's
+    /// saveNote. It works offline.
+    func saveNote(_ note: NoteDoc) {
+        let ref = document("notes", slipId(ticketId: note.ticketId, seat: note.seat))
+        ref.setData(note.data(), completion: WriteErrors.completion(op: "saveNote", path: ref.path))
+    }
+
+    /// The notes of the ticket, by seat, as the web's subscribeNotes.
+    func subscribeNotes(
+        ticketId: String, _ cb: @escaping @Sendable (Entries<NoteDoc>) -> Void, onError: (@Sendable () -> Void)? = nil
+    ) -> ListenerRegistration {
+        collection("notes").whereField("ticketId", isEqualTo: ticketId).addSnapshotListener { snap, error in
+            guard let snap else { return failed("subscribeNotes", error, onError) }
+            cb(entries(snap, "notes", NoteDoc.init(data:)).sorted { bySeat($0.id, $0.doc.seat, $1.id, $1.doc.seat) })
+        }
+    }
+
+    // MARK: - Image retention
+
+    /// Sets the date from which the slip's images may be deleted to `when`, only if they are of the capture
+    /// `captureId` and have no date yet (TizaCore's scheduleDecision), as the web's scheduleImagesDeletion: a date
+    /// another device set is never moved. The transaction reads the server, so first it waits for this device's
+    /// pending writes of the document (a capture just saved), at most `pendingWritesTimeout`. Offline, if those writes
+    /// do not arrive in time, or if the transaction fails as `unavailable`, it answers `notNow` without writing. The
+    /// transaction downloads the whole document (up to 1 MiB): the caller remembers what is settled.
+    func scheduleImagesDeletion(slipId: String, captureId: String, when: Double, online: Bool) async throws
+        -> ScheduleResult
+    {
+        let ref = document("slipImages", slipId)
+        guard await docWritesReachedServer(ref, online: online, timeout: Self.pendingWritesTimeout) else { return .notNow }
+        do {
+            let value = try await Firestore.firestore().runTransaction { transaction, errorPointer -> Any? in
+                let snap: DocumentSnapshot
+                do {
+                    snap = try transaction.getDocument(ref)
+                } catch {
+                    errorPointer?.pointee = error as NSError
+                    return nil
+                }
+                let result = scheduleDecision(snap.data(), captureId: captureId)
+                if result == .scheduled { transaction.updateData(SlipImagesDoc.deleteAfterUpdate(when), forDocument: ref) }
+                return result
+            }
+            guard let result = value as? ScheduleResult else { throw UnexpectedTransactionResult() }
+            return result
+        } catch {
+            if isUnavailable(error) { return .notNow }
+            throw error
+        }
+    }
+
+    /// Deletes the images whose date has come (`deleteAfter` ≤ `now`) and returns how many it deleted, as the web's
+    /// deleteExpiredImages. It skips those with writes of this device the server does not have yet (a new capture),
+    /// and each deletion reads the date again in a transaction (TizaCore's imagesExpired), in case a new capture
+    /// replaced the document. A deletion that fails is logged and the rest go on. Offline it deletes nothing.
+    func deleteExpiredImages(now: Double, online: Bool) async throws -> Int {
+        guard online else { return 0 }
+        let expired = try await collection("slipImages").whereField("deleteAfter", isLessThanOrEqualTo: now)
+            .getDocuments()
+        var deleted = 0
+        for d in expired.documents {
+            let ref = d.reference
+            if let cached = try? await ref.getDocument(source: .cache), cached.metadata.hasPendingWrites { continue }
+            do {
+                let value = try await Firestore.firestore().runTransaction { transaction, errorPointer -> Any? in
+                    let snap: DocumentSnapshot
+                    do {
+                        snap = try transaction.getDocument(ref)
+                    } catch {
+                        errorPointer?.pointee = error as NSError
+                        return nil
+                    }
+                    guard imagesExpired(snap.data(), now: now) else { return false }
+                    transaction.deleteDocument(ref)
+                    return true
+                }
+                if value as? Bool == true { deleted += 1 }
+            } catch {
+                let ns = error as NSError
+                log.error(
+                    "deleteExpiredImages: slipImages/\(d.documentID, privacy: .public) was not deleted (\(ns.domain, privacy: .public) \(ns.code))"
+                )
+            }
+        }
+        return deleted
     }
 
     // MARK: - The reading queue
@@ -496,6 +609,22 @@ private func decoded<D>(_ snap: DocumentSnapshot, _ name: String, _ decode: ([St
 /// The web's order: the larger time first, then by id in UTF-16 code units (JavaScript's `<`).
 private func newestFirst(_ aId: String, _ aTime: Double, _ bId: String, _ bTime: Double) -> Bool {
     aTime != bTime ? aTime > bTime : aId.utf16.lexicographicallyPrecedes(bId.utf16)
+}
+
+/// The web's bySeat: by seat, then by id in code units.
+private func bySeat(_ aId: String, _ aSeat: Int, _ bId: String, _ bSeat: Int) -> Bool {
+    aSeat != bSeat ? aSeat < bSeat : aId.utf16.lexicographicallyPrecedes(bId.utf16)
+}
+
+/// The suggestions of a query, as the web orders them: by question, then by answer and by id in code units.
+private func suggestions(_ snap: QuerySnapshot) -> FirestoreRepo.Entries<SuggestionDoc> {
+    entries(snap, "suggestions", SuggestionDoc.init(data:)).sorted { a, b in
+        if a.doc.question != b.doc.question { return a.doc.question < b.doc.question }
+        if !a.doc.answer.utf16.elementsEqual(b.doc.answer.utf16) {
+            return a.doc.answer.utf16.lexicographicallyPrecedes(b.doc.answer.utf16)
+        }
+        return a.id.utf16.lexicographicallyPrecedes(b.id.utf16)
+    }
 }
 
 private func failed(_ what: String, _ error: (any Error)?, _ onError: (@Sendable () -> Void)?) {
