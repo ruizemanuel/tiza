@@ -528,12 +528,17 @@ struct FirestoreRepo: Sendable {
     // MARK: - Settings and devices
 
     /// The settings; nil if the teacher has not saved any yet. A field may be missing: the web saves only what changes.
+    /// `fromCache`: the snapshot comes from the local cache, not the server, so a nil from it does not say the server
+    /// has no settings (starting offline, the cache may lack them). It listens to metadata changes too, as the web's
+    /// subscribeSettings: so the server's snapshot that only confirms what the cache showed arrives (Firestore does not
+    /// call back for it otherwise).
     func subscribeSettings(
-        _ cb: @escaping @Sendable (SettingsDoc?) -> Void, onError: (@Sendable () -> Void)? = nil
+        _ cb: @escaping @Sendable (_ settings: SettingsDoc?, _ fromCache: Bool) -> Void,
+        onError: (@Sendable () -> Void)? = nil
     ) -> ListenerRegistration {
-        settingsDocument.addSnapshotListener { snap, error in
+        settingsDocument.addSnapshotListener(includeMetadataChanges: true) { snap, error in
             guard let snap else { return failed("subscribeSettings", error, onError) }
-            cb(snap.data().map(SettingsDoc.init(data:)))
+            cb(snap.data().map(SettingsDoc.init(data:)), snap.metadata.isFromCache)
         }
     }
 

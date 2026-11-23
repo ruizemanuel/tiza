@@ -8,8 +8,9 @@ import TizaCore
 /// the same states:
 ///
 /// - One status line by the ticket's recipe: the engine's progress, the next readings in the cloud, or why the slips
-///   wait (the computer, no connection, Only my devices). With no device that can read, the page offers to enter the
-///   answers by hand: the review with the boxes still waiting for a reading, without candidates.
+///   wait (the computer, no connection, Only my devices, or the saved settings that have not arrived). With no device
+///   that can read, the page offers to enter the answers by hand: the review with the boxes still waiting for a
+///   reading, without candidates.
 /// - "Read now in the cloud" when images may go to the cloud and pressing it would give the cloud something to read:
 ///   it writes the marks that re-arm the exhausted cloud keys (cloudRearmFor) and sends the ticket to the cloud for
 ///   this session.
@@ -57,8 +58,8 @@ struct ReadView: View {
     private func content(_ slips: [QueueSlip]) -> some View {
         let host = session.engine
         let page = readPageState(
-            slips, routing: host.routing(now: epochMilliseconds()), forced: host.isForced(ticketId),
-            pending: model.pending, progress: host.progress, config: session.config)
+            slips, routing: host.routing(now: epochMilliseconds()), settingsLoaded: host.inputs.settingsLoaded,
+            forced: host.isForced(ticketId), pending: model.pending, progress: host.progress, config: session.config)
         return List {
             if page.line != nil || page.offer != .hidden {
                 Section {
@@ -99,6 +100,8 @@ struct ReadView: View {
             Notice(text: tr("read.wait.devicesOnly.ios"), warning: false)
         case .offline:
             Notice(text: tr("read.wait.offline"), warning: false)
+        case .waitingForSettings:
+            Notice(text: tr("read.wait.settings"), warning: false)
         case .noReader:
             VStack(alignment: .leading, spacing: 8) {
                 Notice(text: tr("read.none"), warning: true)

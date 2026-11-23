@@ -2296,6 +2296,23 @@
         }
       }
     },
+    "read.wait.settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for your settings: the slips wait"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando tus ajustes: las tiras esperan"
+          }
+        }
+      }
+    },
     "recovery.codeLabel" : {
       "extractionState" : "manual",
       "localizations" : {

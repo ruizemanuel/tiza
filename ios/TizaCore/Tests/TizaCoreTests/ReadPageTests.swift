@@ -133,6 +133,63 @@ private func exhausted(_ seat: Int) -> QueueSlip {
     }
 }
 
+/// When the saved settings count as loaded, as the web's `settingsLoaded` (web/src/app/session.tsx, 570cd7d and
+/// 253dd91, and web/test/appShell.test.tsx's "sesión: settingsLoaded" cases): a snapshot from the server, or a
+/// document with the image preference; never a cache's "no settings", which may only mean that the cache does not have
+/// what the teacher saved on another device.
+@Suite struct SettingsLoadedTests {
+    private let devicesOnly = SettingsDoc(imagePreference: .devicesOnly)
+
+    @Test func nothingArrivedNothingLoaded() {
+        #expect(!SettingsListenState.initial.loaded)
+        #expect(SettingsListenState.initial.preference == .auto)
+    }
+
+    @Test func aCachedNoSettingsIsNotLoaded() {
+        let state = SettingsListenState.initial.arrived(nil, fromCache: true)
+        #expect(!state.loaded)
+        #expect(state.preference == .auto)
+    }
+
+    @Test func theServersNoSettingsIsLoaded() {
+        let state = SettingsListenState.initial.arrived(nil, fromCache: true).arrived(nil, fromCache: false)
+        #expect(state.loaded)
+        #expect(state.preference == .auto)
+    }
+
+    @Test func savedSettingsFromTheCacheAreLoaded() {
+        let state = SettingsListenState.initial.arrived(devicesOnly, fromCache: true)
+        #expect(state.loaded)
+        #expect(state.preference == .devicesOnly)
+    }
+
+    /// The listener hears metadata changes too: when the connection goes, the cache repeats the server's "no
+    /// settings", and what the server said still holds.
+    @Test func theServersWordHoldsWhenTheCacheRepeatsIt() {
+        let state = SettingsListenState.initial.arrived(nil, fromCache: false).arrived(nil, fromCache: true)
+        #expect(state.loaded)
+    }
+
+    /// Offline, a write of this device without the image preference (the web's language change) is what the cache
+    /// shows: it is not the saved preference until the server answers.
+    @Test func aCachedDocumentWithoutThePreferenceIsNotLoaded() {
+        let partial = SettingsListenState.initial.arrived(nil, fromCache: true)
+            .arrived(SettingsDoc(imagePreference: nil), fromCache: true)
+        #expect(!partial.loaded)
+        let answered = partial.arrived(devicesOnly, fromCache: false)
+        #expect(answered.loaded)
+        #expect(answered.preference == .devicesOnly)
+    }
+
+    /// A failed listener is not called again: the settings are not loaded, and the last document stays.
+    @Test func aFailedListenerIsNotLoaded() {
+        let failed = SettingsListenState.initial.arrived(devicesOnly, fromCache: false).failing()
+        #expect(!failed.loaded)
+        #expect(failed.preference == .devicesOnly)
+        #expect(!SettingsListenState.initial.failing().loaded)
+    }
+}
+
 private func hostInputs(
     uid: String? = "u1", awake: Bool = true, settingsLoaded: Bool = true, preference: ImagePreference = .auto,
     config: TizaConfig = .defaults, configLoaded: Bool = true, online: Bool = true, devices: [String: DeviceDoc] = [:]
@@ -240,71 +297,94 @@ private func step(
 @Suite struct ReadStatusLineTests {
     private let reading = EngineProgress(slipId: "TCKT0001-3", done: 3, total: 12, recipe: .cloud)
 
+    /// The line with the settings loaded and the connection the decision implies.
+    private func line(
+        _ decision: RecipeDecision, imagesToCloud: Bool, waiting: Bool = true, progress: EngineProgress? = nil
+    ) -> ReadStatusLine? {
+        readStatusLine(
+            decision: decision, imagesToCloud: imagesToCloud, settingsLoaded: true, online: decision != .wait(.offline),
+            waiting: waiting, progress: progress)
+    }
+
     @Test func waitingSlipsSayWhyTheyWait() {
-        #expect(readStatusLine(decision: .wait(.offline), imagesToCloud: true, waiting: true, progress: nil) == .offline)
-        #expect(
-            readStatusLine(decision: .wait(.waitingForComputer), imagesToCloud: true, waiting: true, progress: nil)
-                == .waitingForComputer)
-        #expect(
-            readStatusLine(decision: .wait(.waitingForComputer), imagesToCloud: false, waiting: true, progress: nil)
-                == .waitingForComputerDevicesOnly)
-        #expect(readStatusLine(decision: .none, imagesToCloud: false, waiting: true, progress: nil) == .noReader)
+        #expect(line(.wait(.offline), imagesToCloud: true) == .offline)
+        #expect(line(.wait(.waitingForComputer), imagesToCloud: true) == .waitingForComputer)
+        #expect(line(.wait(.waitingForComputer), imagesToCloud: false) == .waitingForComputerDevicesOnly)
+        #expect(line(.none, imagesToCloud: false) == .noReader)
     }
 
     /// The wait is about this ticket: it comes before the engine's progress on other slips.
     @Test func theWaitComesBeforeTheProgress() {
-        #expect(readStatusLine(decision: .wait(.offline), imagesToCloud: true, waiting: true, progress: reading) == .offline)
-        #expect(readStatusLine(decision: .none, imagesToCloud: false, waiting: true, progress: reading) == .noReader)
+        #expect(line(.wait(.offline), imagesToCloud: true, progress: reading) == .offline)
+        #expect(line(.none, imagesToCloud: false, progress: reading) == .noReader)
     }
 
     /// As the web's notice: with nothing waiting there is nothing to wait for.
     @Test func nothingWaitingNoWaitNotice() {
-        #expect(readStatusLine(decision: .wait(.offline), imagesToCloud: true, waiting: false, progress: nil) == nil)
-        #expect(readStatusLine(decision: .none, imagesToCloud: false, waiting: false, progress: nil) == nil)
+        #expect(line(.wait(.offline), imagesToCloud: true, waiting: false) == nil)
+        #expect(line(.none, imagesToCloud: false, waiting: false) == nil)
+    }
+
+    /// Web 25098c6 and 807e8f3: without the saved settings the router assumes "Only my devices" and the real preference
+    /// is not known, so "No device can read" or "Only my devices: the slips wait" may not be true. Online the slips
+    /// wait for the settings; offline, for the connection.
+    @Test func withoutTheSettingsTheSlipsWaitForThemOrForTheConnection() {
+        for decision in [RecipeDecision.none, .wait(.waitingForComputer)] {
+            #expect(
+                readStatusLine(
+                    decision: decision, imagesToCloud: false, settingsLoaded: false, online: true, waiting: true,
+                    progress: nil) == .waitingForSettings)
+            #expect(
+                readStatusLine(
+                    decision: decision, imagesToCloud: false, settingsLoaded: false, online: false, waiting: true,
+                    progress: reading) == .offline)
+            #expect(
+                readStatusLine(
+                    decision: decision, imagesToCloud: false, settingsLoaded: false, online: true, waiting: false,
+                    progress: nil) == nil)
+        }
     }
 
     @Test func theCloudRecipeShowsTheProgressOrWhatComesNext() {
-        #expect(readStatusLine(decision: .cloud, imagesToCloud: true, waiting: true, progress: reading) == .reading(done: 3, total: 12))
-        #expect(readStatusLine(decision: .cloud, imagesToCloud: true, waiting: true, progress: nil) == .nextInCloud)
-        #expect(readStatusLine(decision: .cloud, imagesToCloud: true, waiting: false, progress: nil) == .nextInCloud)
+        #expect(line(.cloud, imagesToCloud: true, progress: reading) == .reading(done: 3, total: 12))
+        #expect(line(.cloud, imagesToCloud: true) == .nextInCloud)
+        #expect(line(.cloud, imagesToCloud: true, waiting: false) == .nextInCloud)
         // The engine has nothing to do (slipId nil): no "Reading".
         let idle = EngineProgress(slipId: nil, done: 12, total: 12, recipe: nil)
-        #expect(readStatusLine(decision: .cloud, imagesToCloud: true, waiting: false, progress: idle) == .nextInCloud)
+        #expect(line(.cloud, imagesToCloud: true, waiting: false, progress: idle) == .nextInCloud)
     }
 
     /// The engine read a slip of another ticket the teacher sent to the cloud: its progress shows here too, as in the
     /// web's panel.
     @Test func theProgressShowsWithAnyRecipeOfThisTicket() {
         #expect(
-            readStatusLine(decision: .wait(.waitingForComputer), imagesToCloud: true, waiting: false, progress: reading)
+            line(.wait(.waitingForComputer), imagesToCloud: true, waiting: false, progress: reading)
                 == .reading(done: 3, total: 12))
     }
 
     @Test func theLocalRecipeShowsNothing() {
-        #expect(
-            readStatusLine(decision: .local(reading2: .nano, arbiter: false), imagesToCloud: true, waiting: true, progress: nil)
-                == nil)
+        #expect(line(.local(reading2: .nano, arbiter: false), imagesToCloud: true) == nil)
     }
 }
 
 @Suite struct CloudOfferTests {
     @Test func withoutCloudImagesThereIsNoButton() {
-        let offer = cloudOffer([queue(slipDoc(1))], forced: false, pending: [:], imagesToCloud: false, lists: lists, policy: policy)
+        let offer = cloudOffer([queue(slipDoc(1))], forced: false, pending: [:], imagesToCloud: false, online: true, lists: lists, policy: policy)
         #expect(offer == .hidden)
     }
 
     @Test func pendingSlipsOfferTheButtonAndThenSayTheCloudReadsThem() {
         let slips = [queue(slipDoc(1)), settled(2)]
         #expect(
-            cloudOffer(slips, forced: false, pending: [:], imagesToCloud: true, lists: lists, policy: policy)
+            cloudOffer(slips, forced: false, pending: [:], imagesToCloud: true, online: true, lists: lists, policy: policy)
                 == .button(nothingLeft: false))
-        #expect(cloudOffer(slips, forced: true, pending: [:], imagesToCloud: true, lists: lists, policy: policy) == .reading)
+        #expect(cloudOffer(slips, forced: true, pending: [:], imagesToCloud: true, online: true, lists: lists, policy: policy) == .reading)
     }
 
     @Test func settledSlipsOfferNothing() {
         let slips = [settled(1), settled(2)]
-        #expect(cloudOffer(slips, forced: false, pending: [:], imagesToCloud: true, lists: lists, policy: policy) == .hidden)
-        #expect(cloudOffer(slips, forced: true, pending: [:], imagesToCloud: true, lists: lists, policy: policy) == .hidden)
+        #expect(cloudOffer(slips, forced: false, pending: [:], imagesToCloud: true, online: true, lists: lists, policy: policy) == .hidden)
+        #expect(cloudOffer(slips, forced: true, pending: [:], imagesToCloud: true, online: true, lists: lists, policy: policy) == .hidden)
     }
 
     /// The button appears where pressing it gives the cloud something to read: the exhausted cloud keys it re-arms
@@ -313,16 +393,38 @@ private func step(
         let slip = exhausted(1)
         #expect(!cloudWorkLeft(slip, pending: nil, lists: lists, policy: policy))
         #expect(
-            cloudOffer([slip], forced: false, pending: [:], imagesToCloud: true, lists: lists, policy: policy)
+            cloudOffer([slip], forced: false, pending: [:], imagesToCloud: true, online: true, lists: lists, policy: policy)
                 == .button(nothingLeft: false))
         let mark = try #require(cloudRearmFor(slip.slip))
         #expect(
-            cloudOffer([slip], forced: true, pending: [slip.id: mark], imagesToCloud: true, lists: lists, policy: policy)
+            cloudOffer([slip], forced: true, pending: [slip.id: mark], imagesToCloud: true, online: true, lists: lists, policy: policy)
                 == .reading)
         // Sent before, and the request has nothing left: the page says so and offers a new one.
         #expect(
-            cloudOffer([slip], forced: true, pending: [:], imagesToCloud: true, lists: lists, policy: policy)
+            cloudOffer([slip], forced: true, pending: [:], imagesToCloud: true, online: true, lists: lists, policy: policy)
                 == .button(nothingLeft: true))
+    }
+
+    /// Web a6e2792: offline, the cloud recipe waits, so a ticket sent to the cloud says neither that its slips are read
+    /// in the cloud now nor that no cloud reading is left to try; the offline notice stays. With work left there is
+    /// neither text nor button, as the web; with nothing left the button stays, without "nothing left".
+    @Test func offlineASentTicketClaimsNothing() throws {
+        let pending = [queue(slipDoc(1)), settled(2)]
+        #expect(
+            cloudOffer(pending, forced: true, pending: [:], imagesToCloud: true, online: false, lists: lists, policy: policy)
+                == .hidden)
+        let slip = exhausted(1)
+        let mark = try #require(cloudRearmFor(slip.slip))
+        #expect(
+            cloudOffer([slip], forced: true, pending: [slip.id: mark], imagesToCloud: true, online: false, lists: lists, policy: policy)
+                == .hidden)
+        #expect(
+            cloudOffer([slip], forced: true, pending: [:], imagesToCloud: true, online: false, lists: lists, policy: policy)
+                == .button(nothingLeft: false))
+        // Not sent: offline the button is offered as online.
+        #expect(
+            cloudOffer(pending, forced: false, pending: [:], imagesToCloud: true, online: false, lists: lists, policy: policy)
+                == .button(nothingLeft: false))
     }
 
     @Test func theMarksAreThoseOfTheOpenSlipsWithExhaustedCloudKeys() {
@@ -336,7 +438,7 @@ private func step(
     @Test func automaticWithTheComputerActiveWaitsAndOffersTheCloud() {
         let r = routing(.auto, devices: ["pc": computer(activeAgo: hour)])
         let page = readPageState(
-            [queue(slipDoc(1)), settled(2)], routing: r, forced: false, pending: [:], progress: nil, config: .defaults)
+            [queue(slipDoc(1)), settled(2)], routing: r, settingsLoaded: true, forced: false, pending: [:], progress: nil, config: .defaults)
         #expect(page.statuses[0] == Array(repeating: .pending, count: 5))
         #expect(page.statuses[1] == Array(repeating: .accepted, count: 5))
         #expect(page.line == .waitingForComputer)
@@ -346,14 +448,14 @@ private func step(
     /// "Read now in the cloud" is rule 2 of chooseRecipe: the ticket goes to the cloud at once.
     @Test func sentToTheCloudItReadsThere() {
         let r = routing(.auto, devices: ["pc": computer(activeAgo: hour)])
-        let page = readPageState([queue(slipDoc(1))], routing: r, forced: true, pending: [:], progress: nil, config: .defaults)
+        let page = readPageState([queue(slipDoc(1))], routing: r, settingsLoaded: true, forced: true, pending: [:], progress: nil, config: .defaults)
         #expect(page.line == .nextInCloud)
         #expect(page.offer == .reading)
     }
 
     @Test func onlyMyDevicesWithoutAComputerHasNoReader() {
         let page = readPageState(
-            [queue(slipDoc(1))], routing: routing(.devicesOnly), forced: false, pending: [:], progress: nil,
+            [queue(slipDoc(1))], routing: routing(.devicesOnly), settingsLoaded: true, forced: false, pending: [:], progress: nil,
             config: .defaults)
         #expect(page.line == .noReader)
         #expect(page.offer == .hidden)
@@ -361,22 +463,46 @@ private func step(
 
     @Test func onlyMyDevicesWithAComputerWaitsForIt() {
         let r = routing(.devicesOnly, devices: ["pc": computer(activeAgo: hour)])
-        let page = readPageState([queue(slipDoc(1))], routing: r, forced: false, pending: [:], progress: nil, config: .defaults)
+        let page = readPageState([queue(slipDoc(1))], routing: r, settingsLoaded: true, forced: false, pending: [:], progress: nil, config: .defaults)
         #expect(page.line == .waitingForComputerDevicesOnly)
     }
 
     @Test func cloudOfflineWaits() {
         let page = readPageState(
-            [queue(slipDoc(1))], routing: routing(.cloud, online: false), forced: false, pending: [:], progress: nil,
+            [queue(slipDoc(1))], routing: routing(.cloud, online: false), settingsLoaded: true, forced: false, pending: [:], progress: nil,
             config: .defaults)
         #expect(page.line == .offline)
+    }
+
+    /// Sent to the cloud, then offline (airplane mode after "Read now in the cloud"): the page says only that the
+    /// slips wait for the connection.
+    @Test func sentToTheCloudThenOfflineOnlyWaits() {
+        let page = readPageState(
+            [queue(slipDoc(1))], routing: routing(.auto, online: false), settingsLoaded: true, forced: true, pending: [:],
+            progress: nil, config: .defaults)
+        #expect(page.line == .offline)
+        #expect(page.offer == .hidden)
+    }
+
+    /// Without the saved settings the routing is "Only my devices" (iosRouting with nil): the page waits for the
+    /// settings online and for the connection offline, and offers no cloud.
+    @Test func withoutTheSettingsThePageWaitsForThem() {
+        for (online, line) in [(true, ReadStatusLine.waitingForSettings), (false, .offline)] {
+            for devices in [[:], ["pc": computer(activeAgo: hour)]] {
+                let page = readPageState(
+                    [queue(slipDoc(1))], routing: routing(nil, devices: devices, online: online), settingsLoaded: false,
+                    forced: false, pending: [:], progress: nil, config: .defaults)
+                #expect(page.line == line, "online \(online), \(devices.count) devices")
+                #expect(page.offer == .hidden)
+            }
+        }
     }
 
     @Test func aFailedAttemptShowsPendingRetrying() {
         let failed = RoleAttempts(
             count: 1, failures: 1, nextAt: now + 60_000, exhausted: false, lastFailure: "model_error", models: [M31])
         let slip = queue(slipDoc(1, attempts: SlipAttempts(captureId: "cap-1", log: ["cloud:boxes_view": failed], exhaustedBoxes: [])))
-        let page = readPageState([slip], routing: routing(.cloud), forced: false, pending: [:], progress: nil, config: .defaults)
+        let page = readPageState([slip], routing: routing(.cloud), settingsLoaded: true, forced: false, pending: [:], progress: nil, config: .defaults)
         #expect(page.statuses[0] == Array(repeating: .pendingRetrying, count: 5))
     }
 }

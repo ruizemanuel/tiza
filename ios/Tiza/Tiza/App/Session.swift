@@ -9,8 +9,11 @@ import TizaCore
 /// the project config from Remote Config and the connection. It exists only when Firebase is configured.
 ///
 /// - `settings` are the saved ones with the web's default filled in ("Automatic" when the teacher has saved no
-///   preference). `settingsLoaded` says they are this user's: false until their listener first answers, and false
-///   again if it fails. The image preference never carries over from one account to another.
+///   preference). `settingsLoaded` says they are this user's, as TizaCore's SettingsListenState decides (web 570cd7d,
+///   253dd91): false until a snapshot of their listener comes from the server or carries the image preference (a
+///   cache's "no settings" does not count: starting offline, the cache may lack what the teacher saved on another
+///   device), and false again if it fails. What the listener said is kept per user: the image preference never carries
+///   over from one account to another.
 /// - What was read belongs to the user who read it: a change of account drops it before listening again, the names
 ///   opened on this iPhone included.
 /// - `engine` reads the slip queue in the cloud while there is a user, their settings and the config have arrived, and
@@ -24,6 +27,8 @@ import TizaCore
     private(set) var authResolved = false
     private(set) var settings = SettingsDoc(imagePreference: .auto)
     private(set) var settingsLoaded = false
+    /// What this user's settings listener has said; `settings` and `settingsLoaded` follow it.
+    @ObservationIgnored private var settingsState = SettingsListenState.initial
     private(set) var config = TizaConfig.defaults
     /// Remote Config has announced its first config (the last activated values or the defaults).
     private(set) var configLoaded = false
@@ -58,11 +63,6 @@ import TizaCore
 
     /// The consensus policy of the project's config, as the web's review and results use it.
     var policy: ConsensusPolicy { ConsensusPolicy(arbiterAutoAccept: config.arbiterAutoAccept) }
-
-    /// Whether a device that reads locally was active in the last 24 hours (spec §6.4, "Automatic").
-    var localReaderActiveWithin24h: Bool {
-        TizaCore.localReaderActiveWithin24h(Array(devices.values), now: epochMilliseconds())
-    }
 
     @ObservationIgnored private let configService = ConfigService()
     @ObservationIgnored private let heartbeat: DeviceHeartbeat
@@ -110,6 +110,7 @@ import TizaCore
         user = newUser
         for listener in listeners { listener.remove() }
         listeners = []
+        settingsState = .initial
         settings = SettingsDoc(imagePreference: .auto)
         settingsLoaded = false
         devices = [:]
@@ -125,23 +126,29 @@ import TizaCore
         let uid = repo.uid
         listeners.append(
             repo.subscribeSettings(
-                { [weak self] doc in Task { @MainActor in self?.settingsArrived(doc, uid: uid) } },
+                { [weak self] doc, fromCache in
+                    Task { @MainActor in self?.settingsArrived(doc, fromCache: fromCache, uid: uid) }
+                },
                 onError: { [weak self] in Task { @MainActor in self?.settingsFailed(uid: uid) } }))
         listeners.append(
             repo.subscribeDevices { [weak self] entries in Task { @MainActor in self?.devicesArrived(entries, uid: uid) } })
     }
 
-    private func settingsArrived(_ doc: SettingsDoc?, uid: String) {
+    private func settingsArrived(_ doc: SettingsDoc?, fromCache: Bool, uid: String) {
         guard repo?.uid == uid else { return }
-        let next = SettingsDoc(imagePreference: doc?.imagePreference ?? .auto)
-        if settings != next { settings = next }
-        settingsLoaded = true
-        syncEngine()
+        settingsChanged(settingsState.arrived(doc, fromCache: fromCache))
     }
 
     private func settingsFailed(uid: String) {
         guard repo?.uid == uid else { return }
-        settingsLoaded = false
+        settingsChanged(settingsState.failing())
+    }
+
+    private func settingsChanged(_ next: SettingsListenState) {
+        settingsState = next
+        let shown = SettingsDoc(imagePreference: next.preference)
+        if settings != shown { settings = shown }
+        if settingsLoaded != next.loaded { settingsLoaded = next.loaded }
         syncEngine()
     }
 

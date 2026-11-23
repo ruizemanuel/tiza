@@ -16,17 +16,29 @@ public enum ReadStatusLine: Equatable, Sendable {
     case offline
     /// No device can read the slips: the page offers to enter the answers by hand.
     case noReader
+    /// "Waiting for your settings: the slips wait": online, before the saved settings arrived (or after their listener
+    /// failed), when the preference the slips wait on is not known.
+    case waitingForSettings
 }
 
 /// The status line: why the slips wait, if some box waits for a reading and the recipe does not read now (the web's
 /// notice); otherwise the engine's progress while it reads (its last slip read, `slipId`, not nil); otherwise what
 /// comes next with the cloud recipe. The wait comes first: it is about this ticket, and the progress may be of another
-/// one. `imagesToCloud` tells the two waits for the computer apart. nil: nothing to say (the local recipe does not
-/// exist on the iPhone).
-public func readStatusLine(decision: RecipeDecision, imagesToCloud: Bool, waiting: Bool, progress: EngineProgress?)
-    -> ReadStatusLine?
-{
+/// one. `imagesToCloud` tells the two waits for the computer apart. Without the saved settings (`settingsLoaded`
+/// false) the router assumes "Only my devices" and the real preference is not known, so "no device can read" or "wait
+/// for the computer" may not be true: the slips wait for the settings, or offline for the connection (`online`), as the
+/// web's waitNotice (web 25098c6, 807e8f3). nil: nothing to say (the local recipe does not exist on the iPhone).
+public func readStatusLine(
+    decision: RecipeDecision, imagesToCloud: Bool, settingsLoaded: Bool, online: Bool, waiting: Bool,
+    progress: EngineProgress?
+) -> ReadStatusLine? {
     if waiting {
+        let waits =
+            switch decision {
+            case .wait, .none: true
+            case .cloud, .local: false
+            }
+        if waits && !settingsLoaded { return online ? .waitingForSettings : .offline }
         switch decision {
         case .wait(.offline): return .offline
         case .wait(.waitingForComputer): return imagesToCloud ? .waitingForComputer : .waitingForComputerDevicesOnly
@@ -55,17 +67,19 @@ public enum CloudOffer: Equatable, Sendable {
 /// cloud something to read in some slip, that is, `cloudWorkLeft` with the marks it would write (cloudRearmFor), so a
 /// slip whose cloud readings ran out offers it too. Once pressed (`forced`), while the cloud has something left with
 /// the saved marks and the ones the page asked for (`pending`, which may not have arrived yet), the page says the slips
-/// are read in the cloud, as the web's.
+/// are read in the cloud, as the web's. Offline (`online` false) the cloud recipe waits, so the page says neither that
+/// the slips are read in the cloud now nor that nothing is left to try, as the web's `online && …` (web a6e2792): with
+/// cloud work left it shows neither text nor button, and the offline notice stays.
 public func cloudOffer(
-    _ slips: [QueueSlip], forced: Bool, pending: [String: CloudRearm], imagesToCloud: Bool, lists: ModelLists,
-    policy: ConsensusPolicy
+    _ slips: [QueueSlip], forced: Bool, pending: [String: CloudRearm], imagesToCloud: Bool, online: Bool,
+    lists: ModelLists, policy: ConsensusPolicy
 ) -> CloudOffer {
     guard imagesToCloud else { return .hidden }
     if forced && slips.contains(where: { cloudWorkLeft($0, pending: pending[$0.id], lists: lists, policy: policy) }) {
-        return .reading
+        return online ? .reading : .hidden
     }
     let wouldRead = slips.contains { cloudWorkLeft($0, pending: cloudRearmFor($0.slip), lists: lists, policy: policy) }
-    return wouldRead ? .button(nothingLeft: forced) : .hidden
+    return wouldRead ? .button(nothingLeft: forced && online) : .hidden
 }
 
 /// The marks "Read now in the cloud" writes, by slip id: those of the slips that may still lack a reading and have
@@ -93,11 +107,12 @@ public struct ReadPageState: Equatable, Sendable {
 }
 
 /// The read page of a ticket: `slips` are its slips with the readings of their current captures (queueSlip),
-/// `routing` the iPhone's (iosRouting), `forced` whether the teacher sent this ticket to the cloud in this session,
-/// `pending` the marks the page wrote and `progress` the engine's last.
+/// `routing` the iPhone's (iosRouting), `settingsLoaded` whether the saved settings have arrived (SettingsListenState),
+/// `forced` whether the teacher sent this ticket to the cloud in this session, `pending` the marks the page wrote and
+/// `progress` the engine's last.
 public func readPageState(
-    _ slips: [QueueSlip], routing: RoutingInput, forced: Bool, pending: [String: CloudRearm], progress: EngineProgress?,
-    config: TizaConfig
+    _ slips: [QueueSlip], routing: RoutingInput, settingsLoaded: Bool, forced: Bool, pending: [String: CloudRearm],
+    progress: EngineProgress?, config: TizaConfig
 ) -> ReadPageState {
     let policy = ConsensusPolicy(arbiterAutoAccept: config.arbiterAutoAccept)
     let statuses = slips.map { q in
@@ -112,7 +127,10 @@ public func readPageState(
     let toCloud = imagesToCloud(preference: input.preference, cloudImagesEnabled: input.cloudImagesEnabled)
     return ReadPageState(
         statuses: statuses,
-        line: readStatusLine(decision: chooseRecipe(input), imagesToCloud: toCloud, waiting: waiting, progress: progress),
+        line: readStatusLine(
+            decision: chooseRecipe(input), imagesToCloud: toCloud, settingsLoaded: settingsLoaded, online: input.online,
+            waiting: waiting, progress: progress),
         offer: cloudOffer(
-            slips, forced: forced, pending: pending, imagesToCloud: toCloud, lists: config.models, policy: policy))
+            slips, forced: forced, pending: pending, imagesToCloud: toCloud, online: input.online, lists: config.models,
+            policy: policy))
 }
