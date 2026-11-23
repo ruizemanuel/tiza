@@ -20,9 +20,13 @@ public func leaseDecision(
     }
 }
 
-/// Whether releasing drops the server's claim: only this device's.
-public func releasesClaim(_ server: SlipDoc?, deviceId: String) -> Bool {
-    server?.claim.map { codeUnitEqual($0.deviceId, deviceId) } ?? false
+/// Whether releasing drops the server's claim: only the very claim the releasing store wrote (`mine`: this device's,
+/// with the `until` of its last claim or renewal). The web checks the device only; on the iPhone an engine stopped by
+/// the background releases in the background, and by then a newer engine of this same device may have claimed the slip
+/// again, with a later `until`: that claim stays.
+public func releasesClaim(_ server: SlipDoc?, mine: SlipClaim) -> Bool {
+    guard let claim = server?.claim else { return false }
+    return codeUnitEqual(claim.deviceId, mine.deviceId) && claim.until == mine.until
 }
 
 extension SlipDoc {

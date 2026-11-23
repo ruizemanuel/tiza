@@ -66,12 +66,17 @@ public struct EngineDeps: Sendable {
     /// A cloud call answered: there is a connection.
     public var onReached: @Sendable () -> Void
     public var onProgress: @Sendable (EngineProgress) -> Void
+    /// The turns of the models (R4). The app passes one that lives as long as it does, so the 4 s between two calls to
+    /// a model hold across engines (an engine runs once, and the app makes a new one after the background); nil, the
+    /// engine's own.
+    public var pacer: Pacer?
 
     public init(
         store: any ReadingStore, client: any ModelClient, clock: any EngineClock, deviceId: String,
         config: @escaping @Sendable () -> TizaConfig, routing: @escaping @Sendable () -> RoutingInput,
         forceCloud: @escaping @Sendable (String) -> Bool, confirmUnreachable: @escaping @Sendable () async -> Bool,
-        onReached: @escaping @Sendable () -> Void, onProgress: @escaping @Sendable (EngineProgress) -> Void
+        onReached: @escaping @Sendable () -> Void, onProgress: @escaping @Sendable (EngineProgress) -> Void,
+        pacer: Pacer? = nil
     ) {
         self.store = store
         self.client = client
@@ -83,6 +88,7 @@ public struct EngineDeps: Sendable {
         self.confirmUnreachable = confirmUnreachable
         self.onReached = onReached
         self.onProgress = onProgress
+        self.pacer = pacer
     }
 }
 
@@ -207,7 +213,7 @@ public actor ReadingEngine {
 
     public init(_ deps: EngineDeps) {
         self.deps = deps
-        pacer = Pacer(clock: deps.clock)
+        pacer = deps.pacer ?? Pacer(clock: deps.clock)
     }
 
     /// Subscribes to the queue and starts reading. An engine runs once: after `stop()` it does not start again.

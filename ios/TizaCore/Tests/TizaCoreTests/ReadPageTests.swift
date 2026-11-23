@@ -133,6 +133,110 @@ private func exhausted(_ seat: Int) -> QueueSlip {
     }
 }
 
+private func hostInputs(
+    uid: String? = "u1", awake: Bool = true, settingsLoaded: Bool = true, preference: ImagePreference = .auto,
+    config: TizaConfig = .defaults, configLoaded: Bool = true, online: Bool = true, devices: [String: DeviceDoc] = [:]
+) -> EngineHostInputs {
+    EngineHostInputs(
+        uid: uid, awake: awake, settingsLoaded: settingsLoaded, preference: preference, config: config,
+        configLoaded: configLoaded, online: online, devices: devices)
+}
+
+private func step(
+    _ next: EngineHostInputs, from previous: EngineHostInputs? = nil, wasActive: Bool = false, at time: Double = now
+) -> EngineHostStep {
+    engineHostStep(from: previous, computerWasActive: wasActive, to: next, deviceId: "iphone", now: time)
+}
+
+/// Fix round 1: the engine host's decision. It runs the engine while the app is awake (not in the background), and
+/// pokes it when what decides its recipe changes, including the computer's 24 h window lapsing by time alone, for
+/// which it gives the time to step again.
+@Suite struct EngineHostStepTests {
+    @Test func itRunsWithAUserTheirSettingsTheConfigAndTheAppAwake() {
+        #expect(step(hostInputs()).runFor == "u1")
+        #expect(step(hostInputs(uid: nil)).runFor == nil)
+        #expect(step(hostInputs(awake: false)).runFor == nil)
+        #expect(step(hostInputs(settingsLoaded: false)).runFor == nil)
+        #expect(step(hostInputs(configLoaded: false)).runFor == nil)
+        #expect(step(hostInputs(uid: "u2")).runFor == "u2")
+    }
+
+    /// An engine that starts reads the queue anyway: nothing to poke.
+    @Test func theFirstStepDoesNotPoke() {
+        #expect(!step(hostInputs(devices: ["pc": computer(activeAgo: hour)])).poke)
+    }
+
+    @Test func whatDecidesTheRecipePokes() {
+        let base = hostInputs()
+        var config = TizaConfig.defaults
+        config.cloudImagesEnabled = false
+        for next in [
+            hostInputs(preference: .cloud), hostInputs(settingsLoaded: false), hostInputs(config: config),
+            hostInputs(online: false),
+        ] {
+            #expect(step(next, from: base).poke)
+        }
+        #expect(!step(base, from: base).poke)
+    }
+
+    /// The iPhone's own heartbeat every 5 minutes, or the computer's while it stays active, changes nothing.
+    @Test func aHeartbeatThatKeepsTheComputerAsItWasDoesNotPoke() {
+        let before = hostInputs(devices: ["pc": computer(activeAgo: hour), "iphone": DeviceDoc(kind: .ios, canReadLocal: false, lastActiveAt: now - 300_000)])
+        let after = hostInputs(devices: ["pc": computer(activeAgo: 0), "iphone": DeviceDoc(kind: .ios, canReadLocal: false, lastActiveAt: now)])
+        let s = step(after, from: before, wasActive: true)
+        #expect(s.computerActive)
+        #expect(!s.poke)
+    }
+
+    /// The review's finding: with slips captured near the end of the computer's 24 h, "Automatic" waits for it; when
+    /// the window ends the engine must look again and read them in the cloud.
+    @Test func theWindowLapsingByTimeAlonePokesAtItsEnd() throws {
+        let pc = computer(activeAgo: 23 * hour)
+        let inputs = hostInputs(devices: ["pc": pc])
+        let first = step(inputs)
+        #expect(first.computerActive)
+        let end = try #require(first.wakeAt)
+        #expect(end == pc.lastActiveAt + 24 * hour + 1)
+        // Just before the end nothing changes; at the end the same inputs give no computer, and a poke.
+        let before = step(inputs, from: inputs, wasActive: true, at: end - 1)
+        #expect(before.computerActive && !before.poke)
+        let at = step(inputs, from: inputs, wasActive: true, at: end)
+        #expect(!at.computerActive)
+        #expect(at.poke)
+        #expect(at.wakeAt == nil)
+        // The routing at that moment reads in the cloud.
+        #expect(!iosRouting(preference: .auto, config: .defaults, devices: ["pc": pc], deviceId: "iphone", online: true, forceCloud: false, now: end).localReaderActiveWithin24h)
+    }
+
+    /// The same lapse seen first by a heartbeat that came after it: the flag the host kept says it changed.
+    @Test func aLapseSeenByALaterHeartbeatPokes() {
+        let pc = computer(activeAgo: 25 * hour)
+        let before = hostInputs(devices: ["pc": pc, "iphone": DeviceDoc(kind: .ios, canReadLocal: false, lastActiveAt: now - 300_000)])
+        let after = hostInputs(devices: ["pc": pc, "iphone": DeviceDoc(kind: .ios, canReadLocal: false, lastActiveAt: now)])
+        #expect(step(after, from: before, wasActive: true).poke)
+    }
+
+    @Test func aComputerComingBackPokes() {
+        let base = hostInputs()
+        let s = step(hostInputs(devices: ["pc": computer(activeAgo: 0)]), from: base, wasActive: false)
+        #expect(s.computerActive && s.poke)
+    }
+
+    /// The flag turns false when the last active reader's window ends: an earlier reader's end changes nothing.
+    @Test func theWindowEndIsTheLastActiveReaders() {
+        let late = computer(activeAgo: hour)
+        let devices = ["pc": computer(activeAgo: 23 * hour), "laptop": late]
+        #expect(computerWindowEnd(devices: devices, deviceId: "iphone", now: now) == late.lastActiveAt + 24 * hour + 1)
+        // Readers that do not count: one past its 24 h, one that does not read locally, this device's own card.
+        let none = [
+            "old": computer(activeAgo: 24 * hour + 1), "phone": computer(activeAgo: 0, canReadLocal: false),
+            "iphone": DeviceDoc(kind: .ios, canReadLocal: true, lastActiveAt: now),
+        ]
+        #expect(computerWindowEnd(devices: none, deviceId: "iphone", now: now) == nil)
+        #expect(step(hostInputs(devices: none)).wakeAt == nil)
+    }
+}
+
 @Suite struct ReadStatusLineTests {
     private let reading = EngineProgress(slipId: "TCKT0001-3", done: 3, total: 12, recipe: .cloud)
 
@@ -319,11 +423,27 @@ private func exhausted(_ seat: Int) -> QueueSlip {
         #expect(d.claim?.until == now + 1 + leaseMs)
     }
 
-    @Test func onlyOurClaimIsReleased() {
-        #expect(releasesClaim(slipDoc(1, claim: SlipClaim(deviceId: "me", until: now)), deviceId: "me"))
-        #expect(!releasesClaim(slipDoc(1, claim: SlipClaim(deviceId: "pc", until: now)), deviceId: "me"))
-        #expect(!releasesClaim(slipDoc(1), deviceId: "me"))
-        #expect(!releasesClaim(nil, deviceId: "me"))
+    /// Fix round 1, (c): a release drops only the very claim its store wrote. A stopped engine's release that lands
+    /// after a newer engine of this same device claimed the slip again finds a later `until` and leaves it.
+    @Test func onlyTheClaimThisStoreWroteIsReleased() {
+        let mine = SlipClaim(deviceId: "me", until: now + leaseMs)
+        #expect(releasesClaim(slipDoc(1, claim: mine), mine: mine))
+        let newer = SlipClaim(deviceId: "me", until: now + 5_000 + leaseMs)
+        #expect(!releasesClaim(slipDoc(1, claim: newer), mine: mine))
+        #expect(!releasesClaim(slipDoc(1, claim: SlipClaim(deviceId: "pc", until: mine.until)), mine: mine))
+        #expect(!releasesClaim(slipDoc(1), mine: mine))
+        #expect(!releasesClaim(nil, mine: mine))
+    }
+
+    /// The token is what leaseDecision writes: a renewal's claim replaces it, and that one is released.
+    @Test func aRenewedClaimIsTheOneReleased() throws {
+        let first = try #require(
+            leaseDecision(cachedCaptureId: nil, server: slipDoc(1), captureId: "cap-1", deviceId: "me", now: now).claim)
+        let held = slipDoc(1, claim: first)
+        let renewed = try #require(
+            leaseDecision(cachedCaptureId: nil, server: held, captureId: "cap-1", deviceId: "me", now: now + renewMs).claim)
+        #expect(releasesClaim(slipDoc(1, claim: renewed), mine: renewed))
+        #expect(!releasesClaim(slipDoc(1, claim: renewed), mine: first))
     }
 
     @Test func theSlipUpdatesReadBack() throws {

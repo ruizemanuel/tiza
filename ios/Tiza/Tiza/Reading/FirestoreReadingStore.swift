@@ -20,8 +20,9 @@ final class FirestoreReadingStore: ReadingStore {
     /// The session's connection now: the claims give `offline` at once without it.
     private let online: @Sendable () -> Bool
     private let watches = ImageWatches()
-    /// Slip → the capture of the last claim taken: a renewal extends only that one.
-    private let claimed = OSAllocatedUnfairLock(initialState: [String: String]())
+    /// Slip → the capture of the last claim taken and the claim this store last wrote on it: a renewal extends only that
+    /// capture's, and a release drops only that claim, never a newer one of another engine of this device.
+    private let claimed = OSAllocatedUnfairLock(initialState: [String: (captureId: String, claim: SlipClaim)]())
 
     init(repo: FirestoreRepo, deviceId: String, online: @escaping @Sendable () -> Bool) {
         self.repo = repo
@@ -42,20 +43,25 @@ final class FirestoreReadingStore: ReadingStore {
     }
 
     func claim(slipId: String, captureId: String, now: Double) async throws -> ClaimResult {
-        let result = try await repo.lease(
+        let outcome = try await repo.lease(
             slipId: slipId, captureId: captureId, deviceId: deviceId, now: now, online: online())
-        if result == .claimed { claimed.withLock { $0[slipId] = captureId } }
-        return result
+        if let claim = outcome.claim { claimed.withLock { $0[slipId] = (captureId, claim) } }
+        return outcome.result
     }
 
     func renew(slipId: String, now: Double) async throws {
-        guard let captureId = claimed.withLock({ $0[slipId] }) else { return }
-        _ = try await repo.lease(slipId: slipId, captureId: captureId, deviceId: deviceId, now: now, online: online())
+        guard let captureId = claimed.withLock({ $0[slipId]?.captureId }) else { return }
+        let outcome = try await repo.lease(
+            slipId: slipId, captureId: captureId, deviceId: deviceId, now: now, online: online())
+        guard let claim = outcome.claim else { return }
+        // Still this store's slip (no release came meanwhile): its token is the renewed claim.
+        claimed.withLock { if $0[slipId] != nil { $0[slipId] = (captureId, claim) } }
     }
 
+    /// Drops the claim this store wrote, and only that one. With none (it never claimed the slip), nothing to drop.
     func release(slipId: String) async throws {
-        claimed.withLock { $0[slipId] = nil }
-        try await repo.releaseClaim(slipId: slipId, deviceId: deviceId, online: online())
+        guard let mine = claimed.withLock({ $0.removeValue(forKey: slipId)?.claim }) else { return }
+        try await repo.releaseClaim(slipId: slipId, mine: mine, online: online())
     }
 
     func append(_ batch: ReadingBatchDoc) async throws {

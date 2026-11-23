@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The frame of the whole app, as web/src/app/Shell.tsx: the project-wide notices on top (no connection, cloud images
 /// off for the project, a change the server rejected), and below them the sign-in screen or the tabs. It also tells
-/// the session whether the app is in the foreground.
+/// the session whether the app is in the foreground (the heartbeat) and whether it is in the background (the reading
+/// engine).
 struct Shell: View {
     @Environment(Session.self) private var session
     @Environment(\.scenePhase) private var scenePhase
@@ -19,6 +20,7 @@ struct Shell: View {
         .animation(.default, value: WriteErrors.shared.failed)
         .onChange(of: scenePhase, initial: true) {
             session.scenePhaseActive = scenePhase == .active
+            session.scenePhaseBackground = scenePhase == .background
         }
     }
 

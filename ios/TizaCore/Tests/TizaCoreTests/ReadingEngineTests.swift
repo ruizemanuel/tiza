@@ -255,6 +255,9 @@ private struct Setup {
     var prepare: (FakeStore, TestClock) -> Void = { _, _ in }
     /// What the connection probe finds: by default, the server.
     var probe: @Sendable () -> Bool = { true }
+    /// The engine takes its models' turns on a pacer it is given (`h.pacer`, on the test clock), as the app's, which
+    /// lives longer than one engine; otherwise on its own.
+    var sharedPacer = false
 }
 
 private final class Harness: Sendable {
@@ -265,6 +268,8 @@ private final class Harness: Sendable {
     let knobs: Knobs
     let engine: ReadingEngine
     let ids: [String]
+    /// The pacer given to the engine, if `sharedPacer`.
+    let pacer: Pacer?
     private let progressBox: Box<[EngineProgress]>
 
     var id: String { ids[0] }
@@ -284,6 +289,8 @@ private final class Harness: Sendable {
         let client = ScriptedClient(clock: clock, store: store, knobs: knobs, reply: o.reply)
         let conn = FakeConnectivity(clock: clock, probe: o.probe)
         let progressBox = Box<[EngineProgress]>([])
+        let pacer = o.sharedPacer ? Pacer(clock: clock) : nil
+        self.pacer = pacer
         self.clock = clock
         self.store = store
         self.knobs = knobs
@@ -302,7 +309,7 @@ private final class Harness: Sendable {
                 forceCloud: { _ in knobs.forced },
                 confirmUnreachable: { conn.confirmUnreachable() },
                 onReached: { conn.reached() },
-                onProgress: { p in progressBox.update { $0.append(p) } }))
+                onProgress: { p in progressBox.update { $0.append(p) } }, pacer: pacer))
     }
 
     func statuses(_ id: String? = nil) -> [String] {
@@ -589,6 +596,24 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
                 for (a, b) in zip(starts, starts.dropFirst()) { #expect(b - a >= modelMinIntervalMs, "\(model)") }
             }
         }
+    }
+
+    /// Fix round 1, (b): R4 holds across engines. The app restarts the engine (background and back), and the new one
+    /// takes its turns on the same pacer as the one before, so its first call to a model waits the 4 s since the last.
+    @Test("Un motor nuevo con el pacer de la app: su primera llamada a cada modelo espera 4 s desde la del motor anterior")
+    func aNewEngineOnTheAppPacerWaitsForTheEarlierEnginesCalls() async throws {
+        var o = Setup()
+        o.sharedPacer = true
+        let h = Harness(o)
+        let pacer = try #require(h.pacer)
+        // The engine before called both models at T0; the new one starts 1 s later.
+        await pacer.wait(for: M31)
+        await pacer.wait(for: M35)
+        h.clock.advance(to: T0 + 1_000)
+        await h.engine.start()
+        await h.run(10_000)
+        #expect(h.calls.map { "\($0.role.rawValue) \($0.at - T0)" } == ["cloud:boxes_view 4000.0", "cloud:boxes_view_reversed 4000.0"])
+        await h.engine.stop()
     }
 
     @Test("13. el interruptor de Remote Config se apaga entre la primera y la segunda llamada de nube: la segunda no se hace y no se registra su intento")

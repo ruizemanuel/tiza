@@ -170,15 +170,22 @@ struct FirestoreRepo: Sendable {
 
     // MARK: - The reading queue
 
+    /// What a claim transaction did: its result and, when `claimed`, the claim it wrote, which a release of this same
+    /// claim names (TizaCore's releasesClaim).
+    struct LeaseOutcome: Sendable {
+        let result: ClaimResult
+        let claim: SlipClaim?
+    }
+
     /// Takes or extends this device's claim on the slip for `leaseMs`, in a transaction, as the web's lease (claimSlip
     /// and renewClaim). `online` is the session's connection now: without it, `offline` at once. Before the
     /// transaction it looks at the cache: if the cache already shows the capture `captureId` and the server shows
     /// another or none, `offline` instead of a false `stale` (TizaCore's leaseDecision). A transaction that fails as
     /// `unavailable` is `offline` too.
     func lease(slipId: String, captureId: String, deviceId: String, now: Double, online: Bool) async throws
-        -> ClaimResult
+        -> LeaseOutcome
     {
-        guard online else { return .offline }
+        guard online else { return LeaseOutcome(result: .offline, claim: nil) }
         let ref = document("slips", slipId)
         let cachedCaptureId = (try? await ref.getDocument(source: .cache))?.data()?["captureId"] as? String
         do {
@@ -194,30 +201,30 @@ struct FirestoreRepo: Sendable {
                     cachedCaptureId: cachedCaptureId, server: snap.data().flatMap(SlipDoc.init(data:)),
                     captureId: captureId, deviceId: deviceId, now: now)
                 if let claim = decision.claim { transaction.updateData(SlipDoc.claimUpdate(claim), forDocument: ref) }
-                return decision.result.rawValue
+                return LeaseOutcome(result: decision.result, claim: decision.claim)
             }
-            guard let raw = value as? String, let result = ClaimResult(rawValue: raw) else {
-                throw UnexpectedTransactionResult()
-            }
-            return result
+            guard let outcome = value as? LeaseOutcome else { throw UnexpectedTransactionResult() }
+            return outcome
         } catch {
-            if isUnavailable(error) { return .offline }
+            if isUnavailable(error) { return LeaseOutcome(result: .offline, claim: nil) }
             throw error
         }
     }
 
-    /// Releases the claim only if it is this device's, as the web's releaseClaim. The transaction reads the server, so
-    /// first it waits for the writes of this slip the server has not confirmed (the saveAttempts the engine has just
-    /// written), at most `pendingWritesTimeout`: otherwise the commit would fail and be retried. Offline, or if those
-    /// writes do not arrive in time, it does nothing and the claim ends at its term. `unavailable` is not an error.
-    func releaseClaim(slipId: String, deviceId: String, online: Bool) async throws {
+    /// Releases the claim `mine` (the one the caller's lease wrote), as the web's releaseClaim, but only if the server
+    /// still has that very claim: a newer one of this same device, from another engine, stays (TizaCore's
+    /// releasesClaim). The transaction reads the server, so first it waits for the writes of this slip the server has
+    /// not confirmed (the saveAttempts the engine has just written), at most `pendingWritesTimeout`: otherwise the
+    /// commit would fail and be retried. Offline, or if those writes do not arrive in time, it does nothing and the
+    /// claim ends at its term. `unavailable` is not an error.
+    func releaseClaim(slipId: String, mine: SlipClaim, online: Bool) async throws {
         let ref = document("slips", slipId)
         guard await docWritesReachedServer(ref, online: online) else { return }
         do {
             _ = try await Firestore.firestore().runTransaction { transaction, errorPointer -> Any? in
                 do {
                     let snap = try transaction.getDocument(ref)
-                    if releasesClaim(snap.data().flatMap(SlipDoc.init(data:)), deviceId: deviceId) {
+                    if releasesClaim(snap.data().flatMap(SlipDoc.init(data:)), mine: mine) {
                         transaction.updateData(SlipDoc.claimUpdate(nil), forDocument: ref)
                     }
                 } catch {

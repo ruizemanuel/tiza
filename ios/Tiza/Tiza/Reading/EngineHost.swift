@@ -8,11 +8,14 @@ private let log = Logger(subsystem: "app.tiza", category: "reading")
 /// This iPhone's reading engine, as useEngine in web/src/app/reading/useEngine.ts without the local reading, the tabs
 /// and the demo (plan D5: the iPhone reads only in the cloud).
 ///
-/// - It runs while there is a user, their settings and Remote Config have arrived, and the app is in the foreground;
-///   it stops in the background and on signing out. An engine runs once, so each start makes a new one, with a new
-///   store (ruling R9b).
-/// - It pokes the engine when the connection, the preference, the configuration or the devices change, and when a
-///   capture of the queue changes.
+/// - TizaCore's engineHostStep decides each step: the engine runs while there is a user, their settings and Remote
+///   Config have arrived, and the app is not in the background (inactive, as with Control Center or a system alert,
+///   keeps it running). It stops in the background and on signing out. An engine runs once, so each start makes a new
+///   one, with a new store (ruling R9b).
+/// - The engine is poked when the connection, the preference or the configuration changes, when the computer's
+///   24-hour window starts or ends (the host steps again at its end, `wakeAt`), and when a capture of the queue changes.
+/// - Every engine takes its models' turns on `AppPacer.shared`, so the 4 s between two calls to a model (R4) hold
+///   across engines.
 /// - `routing()` is TizaCore's iosRouting: the preference (Only my devices until the settings arrive), the project's
 ///   switches, `deviceCanReadLocal` always false (ruling R9c), whether a computer read in the last 24 hours, and the
 ///   connection of `Connectivity.onlineNow`, which is already false when `confirmUnreachable()` gives true and stays so
@@ -20,28 +23,14 @@ private let log = Logger(subsystem: "app.tiza", category: "reading")
 /// - "Read now in the cloud" marks a ticket in memory for this session of the app and this user.
 /// - It logs each start, stop and change of recipe (category `reading`).
 @MainActor @Observable final class EngineHost {
-    /// What the host follows from the session.
-    struct Inputs: Equatable {
-        var uid: String?
-        var foreground: Bool
-        var settingsLoaded: Bool
-        var preference: ImagePreference
-        var config: TizaConfig
-        var configLoaded: Bool
-        var online: Bool
-        /// The teacher's devices, by id.
-        var devices: [String: DeviceDoc]
-
-        static let none = Inputs(
-            uid: nil, foreground: false, settingsLoaded: false, preference: .auto, config: .defaults, configLoaded: false,
-            online: true, devices: [:])
-    }
-
     /// The engine's last progress; nil while it does not run.
     private(set) var progress: EngineProgress?
     /// The tickets sent to the cloud with "Read now in the cloud".
     private(set) var forcedTickets: Set<String> = []
-    private(set) var inputs = Inputs.none
+    private(set) var inputs = EngineHostInputs.none
+    /// Whether a computer that reads locally was active in the last 24 hours, as of the last step: the read page
+    /// shows the same recipe as the engine's, and changes with it when the window ends.
+    private(set) var computerActive = false
 
     @ObservationIgnored private let deviceId: String
     @ObservationIgnored private let connectivity: Connectivity
@@ -52,6 +41,10 @@ private let log = Logger(subsystem: "app.tiza", category: "reading")
     /// Goes up with each start and stop: the progress of an older engine does not count.
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var loggedRecipe: RecipeDecision?
+    /// False until the first step: the first one has no previous inputs.
+    @ObservationIgnored private var stepped = false
+    /// The step at the end of the computer's window.
+    @ObservationIgnored private var wakeTask: Task<Void, Never>?
 
     init(deviceId: String, connectivity: Connectivity) {
         self.deviceId = deviceId
@@ -59,11 +52,14 @@ private let log = Logger(subsystem: "app.tiza", category: "reading")
         shared = EngineShared(deviceId: deviceId)
     }
 
-    /// The routing input of now, without "Read now in the cloud", as the read page's recipe sees it.
+    /// The routing input of now, without "Read now in the cloud", as the read page's recipe sees it: with the
+    /// computer's flag of the last step, so the page changes when the host pokes the engine.
     func routing(now: Double) -> RoutingInput {
-        iosRouting(
+        var r = iosRouting(
             preference: inputs.settingsLoaded ? inputs.preference : nil, config: inputs.config, devices: inputs.devices,
             deviceId: deviceId, online: inputs.online, forceCloud: false, now: now)
+        r.localReaderActiveWithin24h = computerActive
+        return r
     }
 
     func isForced(_ ticketId: String) -> Bool {
@@ -79,36 +75,46 @@ private let log = Logger(subsystem: "app.tiza", category: "reading")
         poke()
     }
 
-    func update(_ next: Inputs) {
-        let previous = inputs
-        guard next != previous else { return }
-        inputs = next
-        if next.uid != previous.uid {
+    func update(_ next: EngineHostInputs) {
+        guard !stepped || next != inputs else { return }
+        step(to: next)
+    }
+
+    /// One step of engineHostStep: start, stop or poke the engine, and the next step by time alone.
+    private func step(to next: EngineHostInputs) {
+        let now = epochMilliseconds()
+        let previous = stepped ? inputs : nil
+        let s = engineHostStep(from: previous, computerWasActive: computerActive, to: next, deviceId: deviceId, now: now)
+        stepped = true
+        if next.uid != previous?.uid {
             forcedTickets = []
             shared.setForced([])
         }
+        inputs = next
+        if computerActive != s.computerActive { computerActive = s.computerActive }
         shared.set(preference: next.settingsLoaded ? next.preference : nil, config: next.config, devices: next.devices)
 
-        let shouldRun = next.uid != nil && next.settingsLoaded && next.configLoaded && next.foreground
-        if engine != nil && (!shouldRun || engineUid != next.uid) { stopEngine() }
-        if shouldRun, engine == nil, let uid = next.uid {
+        if engine != nil && engineUid != s.runFor { stopEngine() }
+        if let uid = s.runFor, engine == nil {
             startEngine(uid: uid)
-        } else if next.preference != previous.preference || next.settingsLoaded != previous.settingsLoaded
-            || next.config != previous.config || next.online != previous.online
-            || computerActive(next) != computerActive(previous)
-        {
+        } else if s.poke {
             poke()
         }
+        scheduleWake(at: s.wakeAt, now: now)
         logRecipe()
     }
 
-    /// Whether the devices make "Automatic" wait for the computer: a change of the device list itself (this iPhone's
-    /// own heartbeat, every 5 minutes) changes nothing for the engine.
-    private func computerActive(_ i: Inputs) -> Bool {
-        iosRouting(
-            preference: nil, config: i.config, devices: i.devices, deviceId: deviceId, online: i.online, forceCloud: false,
-            now: epochMilliseconds()
-        ).localReaderActiveWithin24h
+    /// Steps again with the same inputs at `at`, the end of the computer's window: a lapse by time alone changes the
+    /// recipe, and nothing else would tell the engine.
+    private func scheduleWake(at: Double?, now: Double) {
+        wakeTask?.cancel()
+        wakeTask = nil
+        guard let at else { return }
+        wakeTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(max(0, at - now)))
+            guard !Task.isCancelled, let self else { return }
+            step(to: inputs)
+        }
     }
 
     // MARK: - The engine
@@ -133,7 +139,8 @@ private let log = Logger(subsystem: "app.tiza", category: "reading")
             confirmUnreachable: { await connectivity.confirmUnreachable() },
             onReached: { Task { await connectivity.reached() } },
             // The host lives as long as the session; the engine holds it only until it ends.
-            onProgress: { p in Task { @MainActor in self.progressArrived(p, generation: mine) } })
+            onProgress: { p in Task { @MainActor in self.progressArrived(p, generation: mine) } },
+            pacer: AppPacer.shared)
         let engine = ReadingEngine(deps)
         ref.set(engine)
         self.engine = engine
@@ -177,6 +184,12 @@ private func recipeName(_ r: RecipeDecision) -> String {
     case .none: "none"
     case .local: "local"
     }
+}
+
+/// The turns of the models for the whole app (R4: at least 4 s between two calls to one model from this device). It
+/// outlives the engines, so a new engine after the background still waits for the last call of the one before.
+enum AppPacer {
+    static let shared = Pacer(clock: SystemEngineClock())
 }
 
 /// The engine's time: epoch milliseconds from the system clock, and sleeps that end early, without throwing, when

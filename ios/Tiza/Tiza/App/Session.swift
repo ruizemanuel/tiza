@@ -14,7 +14,7 @@ import TizaCore
 /// - What was read belongs to the user who read it: a change of account drops it before listening again, the names
 ///   opened on this iPhone included.
 /// - `engine` reads the slip queue in the cloud while there is a user, their settings and the config have arrived, and
-///   the app is in the foreground: every change of what it follows goes to it (`syncEngine`).
+///   the app is not in the background: every change of what it follows goes to it (`syncEngine`).
 @MainActor @Observable final class Session {
     private(set) var user: User?
     /// Auth has reported the first user (or that there is none): until then the app shows nothing, so no screen sees a
@@ -35,10 +35,12 @@ import TizaCore
     let deviceId: String
     /// The app is in the foreground. The Shell sets it from the scene phase; the heartbeat follows it.
     var scenePhaseActive = false {
-        didSet {
-            heartbeat.update(repo: repo, active: scenePhaseActive)
-            syncEngine()
-        }
+        didSet { heartbeat.update(repo: repo, active: scenePhaseActive) }
+    }
+    /// The app is in the background. The Shell sets it from the scene phase; the reading engine runs while it is false,
+    /// so it keeps reading while the app is only inactive (Control Center, the app switcher, a system alert).
+    var scenePhaseBackground = true {
+        didSet { syncEngine() }
     }
 
     let auth = AuthService()
@@ -133,8 +135,8 @@ import TizaCore
     /// Hands the engine what it follows; it ignores what did not change.
     private func syncEngine() {
         engine.update(
-            EngineHost.Inputs(
-                uid: repo?.uid, foreground: scenePhaseActive, settingsLoaded: settingsLoaded,
+            EngineHostInputs(
+                uid: repo?.uid, awake: !scenePhaseBackground, settingsLoaded: settingsLoaded,
                 preference: settings.imagePreference ?? .auto, config: config, configLoaded: configLoaded, online: online,
                 devices: devices))
     }

@@ -60,8 +60,8 @@ public func claimDecision(_ slip: SlipDoc, captureId: String, deviceId: String, 
     return .claim
 }
 
-/// 24 hours, in ms.
-private let dayMs = 86_400_000.0
+/// 24 hours, in ms: the window of `localReaderActiveWithin24h` (and of `computerWindowEnd`).
+let dayMs = 86_400_000.0
 
 /// Whether a device that reads locally was active in the last 24 hours, the edge included (spec §6.4, "Automatic").
 public func localReaderActiveWithin24h(_ devices: [DeviceDoc], now: Double) -> Bool {
