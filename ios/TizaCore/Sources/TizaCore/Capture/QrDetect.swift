@@ -9,8 +9,7 @@ import Vision
 /// symbol in its own order TL, TR, BR, BL (of the QR, not of the image), in image pixels with the Y axis down. A symbol
 /// whose payload is not a string is left out. Throws what Vision throws.
 public func detectQrCodes(in image: CGImage) throws -> [QrDetection] {
-    let request = VNDetectBarcodesRequest()
-    request.symbologies = [.qr]
+    let request = qrRequest()
     try VNImageRequestHandler(cgImage: image, orientation: .up, options: [:]).perform([request])
     let width = Double(image.width)
     let height = Double(image.height)
@@ -22,6 +21,29 @@ public func detectQrCodes(in image: CGImage) throws -> [QrDetection] {
         return QrDetection(text: text, corners: corners)
     }
     return dedupeDetections(detections)
+}
+
+/// The barcode request for QR codes. On the iPhone and on macOS it is Vision's current revision on the device Vision
+/// picks, the one the parity tests measured against the web.
+///
+/// On the iOS simulator (measured on iOS 26.2 with Xcode 26.2) there is no Neural Engine, only the simulator's GPU and
+/// the CPU. There, revisions 3 and 4 fail with Vision error 9, "Could not create inference context", on the default
+/// device and on the GPU, and find no code on the CPU. So "Use sample photos" rejected every photo. Revision 2 on the
+/// CPU finds both codes of all 12 sample photos. Its constant, `VNDetectBarcodesRequestRevision2`, has been deprecated
+/// since iOS 18, so it is written as its number, which keeps the build free of warnings.
+private func qrRequest() -> VNDetectBarcodesRequest {
+    let request = VNDetectBarcodesRequest()
+    #if targetEnvironment(simulator)
+    request.revision = 2
+    request.symbologies = [.qr]
+    let cpu = (try? request.supportedComputeStageDevices[.main])?.first { device in
+        if case .cpu = device { true } else { false }
+    }
+    if let cpu { request.setComputeDevice(cpu, for: .main) }
+    #else
+    request.symbologies = [.qr]
+    #endif
+    return request
 }
 
 private func centre(_ corners: [CGPoint]) -> CGPoint {
