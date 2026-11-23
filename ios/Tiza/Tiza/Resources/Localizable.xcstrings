@@ -4234,19 +4234,19 @@
         }
       }
     },
-    "source.sent.note" : {
+    "source.sent.note.stored.ios" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nothing: it was written on this device"
+            "value" : "nothing: the note was written on a device"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nada: se escribió en este dispositivo"
+            "value" : "nada: la nota se escribió en un dispositivo"
           }
         }
       }
@@ -4455,19 +4455,19 @@
         }
       }
     },
-    "source.why.template" : {
+    "source.why.template.stored.ios" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Templates are always written by a cloud model, without names; the names are filled in on this device"
+            "value" : "Templates are always written by a cloud model, without names; the names are filled in on a device"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las plantillas siempre las escribe un modelo en la nube, sin nombres; los nombres se completan en este dispositivo"
+            "value" : "Las plantillas siempre las escribe un modelo en la nube, sin nombres; los nombres se completan en un dispositivo"
           }
         }
       }

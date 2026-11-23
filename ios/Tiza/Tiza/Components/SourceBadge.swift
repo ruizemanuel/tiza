@@ -115,26 +115,29 @@ struct SourceBadge: View {
         var soft: Color { self == .onDevice ? Theme.chalkSoft : Theme.slateSoft }
     }
 
-    /// Why that route, true for the task: the tasks that always use the cloud have their own reason; a student's note
-    /// says only that it was written on a device, never in the cloud, since a saved note records neither the device nor
-    /// the model (the web writes them too, with Gemini Nano; ruling R15c); the class message says whether Apple's model
-    /// answered. Readings take the reason of their source: one read on a device may have been read by the teacher's
-    /// computer, so that reason holds on any device that shows it.
+    /// Why that route, true for the task: the tasks that always use the cloud have their own reason; the class message
+    /// says whether Apple's model answered. A saved note, or a template's note, records neither the device that wrote
+    /// it nor the model, and the web writes them too (with Gemini Nano, on a computer), so its texts name no device
+    /// (rulings R15c and R15d): a student's note was written on a device, never in the cloud, and a template's names
+    /// were filled in on a device. Readings take the reason of their source: one read on a device may have been read by
+    /// the teacher's computer, so that reason holds on any device that shows it.
     static func reasonKey(_ route: Route, _ task: SourceTask) -> String {
         switch (route, task) {
-        case (.inCloud, .classify), (.inCloud, .plan), (.inCloud, .template): "source.why.\(task.rawValue)"
+        case (.inCloud, .classify), (.inCloud, .plan): "source.why.\(task.rawValue)"
+        case (.inCloud, .template): "source.why.template.stored.ios"
         case (.onDevice, .note): "source.why.note.stored.ios"
         case (_, .message): "source.why.message.\(route.rawValue).ios"
         default: "source.why.\(route.rawValue)"
         }
     }
 
-    /// What was sent, by task. The class message written on the device sent nothing, like a note; a reading on a
-    /// device went to no cloud model.
+    /// What was sent, by task. The class message written on the device sent nothing, like a note, whose text names no
+    /// device (ruling R15d); a reading on a device went to no cloud model.
     static func sentKey(_ route: Route, _ task: SourceTask) -> String {
         switch (route, task) {
         case (.onDevice, .message): "source.sent.message.ON_DEVICE"
         case (.onDevice, .read): "source.sent.read.ON_DEVICE"
+        case (_, .note): "source.sent.note.stored.ios"
         default: "source.sent.\(task.rawValue)"
         }
     }
