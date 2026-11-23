@@ -1551,6 +1551,99 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     expect(h.conn.online()).toBe(true);
     expect(h.calls).toHaveLength(0);
   });
+
+  // Tarea 2b: la cuenta anónima de la demo vive solo en este navegador y el motor corre en una pestaña a la vez (el lock
+  // `tiza-reading-engine`), así que la razón del reclamo (D2: dos equipos que leen la misma captura y gastan la cuota de
+  // nube dos veces) no aplica. Con Firestore caído y Hosting arriba, el reclamo daba `offline`, el motor salteaba la
+  // tira antes de admit() y la cuenta que falla (D5) nunca llegaba.
+  it('demo: the engine never calls store.claim, and reads the slip', async () => {
+    let claim: ReturnType<typeof vi.spyOn> | undefined;
+    const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, prepare: (s) => (claim = vi.spyOn(s, 'claim')) });
+    await h.clock.run(10_000);
+    expect(claim).not.toHaveBeenCalled();
+    expect(h.events.filter((e) => /^(claim|renew|release)/.test(e))).toEqual([]);
+    expect(roles(h.calls)).toEqual([
+      ['cloud:boxes_view', M31],
+      ['cloud:boxes_view_reversed', M35],
+    ]);
+    expect(recordedSeats(h)).toEqual([]);
+    expect(statuses(h.states())).toEqual(accepted);
+  });
+
+  it('demo: with the claim store failing like Firestore down, three account failures that are not the network pause the cloud as uncountable and the sample slips get the recorded reading', async () => {
+    let claim: ReturnType<typeof vi.spyOn> | undefined;
+    let probes = 0;
+    const timeout = new UsageTimeoutError(10_000);
+    const h = setup({
+      slips: [slipDoc(1, { sample: true }), slipDoc(3), slipDoc(2, { sample: true })],
+      isDemo: true,
+      recorded: { ...recorded, slips: { ...recorded.slips, '2': recorded.slips['1'] } },
+      prepare: (s) => {
+        // Firestore caído: el reclamo da offline y la cuenta de la demo falla sin ser la red (D7: el plazo de 10 s).
+        s.forcedClaim = () => 'offline';
+        s.countFails = timeout;
+        claim = vi.spyOn(s, 'claim');
+      },
+      // Hosting sigue arriba: la sonda llega al origen.
+      probe: () => {
+        probes++;
+        return true;
+      },
+    });
+    await h.clock.run(200_000);
+    expect(claim).not.toHaveBeenCalled();
+    expect(h.store.countTries).toBe(UNCOUNTABLE_AFTER);
+    expect(h.calls).toHaveLength(0);
+    expect(probes).toBe(0);
+    expect(h.progress.at(-1)).toMatchObject({ demoLimit: false, demoUncountable: true });
+    // Un lote grabado por cada tira de ejemplo; la foto propia, sin él, espera.
+    expect(recordedSeats(h).sort()).toEqual([1, 2]);
+    expect(statuses(h.states(h.ids[0]))).toEqual(accepted);
+    expect(statuses(h.states(h.ids[2]))).toEqual(accepted);
+    expect(h.store.slip(h.ids[1]).readings).toEqual([]);
+    expect(statuses(h.states(h.ids[1]))).toEqual(TYPES.map(() => ['pending', null]));
+  });
+
+  it('outside the demo, the claim rules of Task 1 are unchanged', async () => {
+    // Lo mismo fuera de la demo: con conexión y sin reclamo, la tira con llamadas de nube no se lee (D2). Se sondea, se
+    // reclama de nuevo cada UNCLAIMED_RETRY_MS, y la cuenta de la demo no llega a pedirse.
+    let probes = 0;
+    const h = setup({
+      slips: [slipDoc(1, { sample: true })],
+      isDemo: false,
+      recorded,
+      prepare: (s) => {
+        s.forcedClaim = () => 'offline';
+        s.countFails = new UsageTimeoutError(10_000);
+      },
+      probe: () => {
+        probes++;
+        return true;
+      },
+    });
+    await h.clock.run(2 * UNCLAIMED_RETRY_MS);
+    expect(h.store.claims.map((c) => [c.result, c.at - T0])).toEqual([
+      ['offline', 0],
+      ['offline', UNCLAIMED_RETRY_MS],
+      ['offline', 2 * UNCLAIMED_RETRY_MS],
+    ]);
+    expect(probes).toBe(3);
+    expect(h.store.countTries).toBe(0);
+    expect(h.calls).toHaveLength(0);
+    expect(h.store.batches).toHaveLength(0);
+
+    // Con el reclamo tomado, se lee con él: se renueva mientras dura y se suelta al final.
+    h.store.forcedClaim = null;
+    h.store.countFails = null;
+    await h.clock.run(UNCLAIMED_RETRY_MS);
+    expect(h.store.claims.at(-1)!.result).toBe('claimed');
+    expect(roles(h.calls)).toEqual([
+      ['cloud:boxes_view', M31],
+      ['cloud:boxes_view_reversed', M35],
+    ]);
+    expect(h.events.filter((e) => e.startsWith('release'))).toEqual([`release ${h.id}`]);
+    expect(recordedSeats(h)).toEqual([]);
+  });
 });
 
 describe('el reclamo se suelta en segundo plano (tarea 18, enmienda F4)', () => {

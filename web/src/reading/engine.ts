@@ -22,10 +22,10 @@ import type { ReadingStore } from './store';
  *
  * Cada vuelta mira la última foto de la cola, planea cada tira (chooseRecipe y planSlip) y lee la de captura más
  * temprana que tiene llamadas por hacer (o, en la demo, la lectura grabada por recibir) y no está salteada: la reclama
- * (con conexión; sin el reclamo, la lee solo si todo su plan es de Nano), carga sus imágenes y hace las llamadas del
- * plan en orden. Cada éxito deja un lote de lecturas; cada intento, bien o mal, queda en el registro, que se guarda al
- * terminar la tira. Sin nada que hacer, duerme hasta el próximo reintento o el fin de un salteo, un `poke()` o una foto
- * nueva de la cola.
+ * (con conexión y fuera de la demo; sin el reclamo, la lee solo si todo su plan es de Nano), carga sus imágenes y hace
+ * las llamadas del plan en orden. Cada éxito deja un lote de lecturas; cada intento, bien o mal, queda en el registro,
+ * que se guarda al terminar la tira. Sin nada que hacer, duerme hasta el próximo reintento o el fin de un salteo, un
+ * `poke()` o una foto nueva de la cola.
  *
  * "Leer ahora en la nube" deja en la tira una marca que vuelve a armar, una vez, sus claves de nube agotadas: el motor
  * la aplica antes de planear (rearm.ts).
@@ -57,7 +57,7 @@ export interface EngineDeps {
   routing(): Omit<RoutingInput, 'forceCloud'>; // `online`, la conexión de la sesión: pasa a false si confirmUnreachable da true
   forceCloud(slipId: string): boolean;
   deviceId: string;
-  isDemo: boolean;
+  isDemo: boolean; // la cuenta anónima de la demo: lee sin reclamo, y sus tiras de ejemplo pueden recibir la lectura grabada
   recorded: RecordedReadings | null;
   onProgress(p: EngineProgress): void;
   onLocalFailure(): void;
@@ -587,14 +587,20 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     await store.saveAttempts(id, captureId, log, last.plan.exhaustedBoxes, [...touched]);
   }
 
-  /** Reclama, carga y lee la tira. false si se salteó (reclamo ajeno, captura vieja, imágenes que no cargan, error). */
+  /**
+   * Reclama, carga y lee la tira. false si se salteó (reclamo ajeno, captura vieja, imágenes que no cargan, error).
+   * En la demo no reclama (tarea 2b): su cuenta anónima vive solo en este navegador y el motor corre en una pestaña a la
+   * vez (el lock de useEngine), así que ningún otro equipo puede leer la misma captura ni gastar la cuota dos veces, que
+   * es la razón del reclamo (D2). Así, con Firestore caído y el origen que responde, la tira llega a admit() y la cuenta
+   * que falla lleva a la pausa `uncountable` (D5) en lugar de un salteo tras otro.
+   */
   async function attempt(slot: Slot): Promise<boolean> {
     const { id } = slot.source;
     const { captureId } = slot.source.slip;
     let claimed = false;
     let lease: { stop(): void } | null = null;
     try {
-      if (deps.routing().online) {
+      if (!deps.isDemo && deps.routing().online) {
         const result = await claimWithin(id, captureId);
         if (result === 'taken') {
           const claim = current(id)?.slip.claim;
