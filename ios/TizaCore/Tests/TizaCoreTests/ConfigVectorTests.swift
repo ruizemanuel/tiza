@@ -107,3 +107,68 @@ private struct WebVectors: Decodable {
         }
     }
 }
+
+/// Live walk-through W2: Remote Config's real-time listener reports `Unable to connect` (RemoteConfigUpdateError 8001)
+/// once firebase-ios-sdk 12.19.3 has spent its retries, and then makes no attempt until the app enters the foreground
+/// or a listener is added, and only after its back-off (RCNConfigRealtime.m). The app adds the listener again when the
+/// connection comes back, and once more after a wait while online, never from the error itself (the SDK would answer
+/// again at once while its back-off lasts) and never offline; it fetches at each resume.
+@Suite struct RealtimeConfigStateTests {
+    private let usual = ConfigResume(fetch: true, resubscribe: false, ignoreFetchInterval: false)
+
+    @Test func aFailedListenerIsResubscribedAndFetchedWhenTheConnectionComesBack() {
+        var state = RealtimeConfigState()
+        let wait = state.listenerFailed(online: false)
+        #expect(wait == nil, "offline: the connection's return does it")
+        let back = state.resume(online: true, foreground: false)
+        #expect(back == ConfigResume(fetch: true, resubscribe: true, ignoreFetchInterval: true))
+        // Once: the next resume, with the listener given another chance, only fetches as usual.
+        let next = state.resume(online: true, foreground: false)
+        #expect(next == usual)
+    }
+
+    @Test func offlineNothingIsTriedAndTheFailureWaits() {
+        var state = RealtimeConfigState()
+        _ = state.listenerFailed(online: false)
+        let offline = state.resume(online: false, foreground: false)
+        let offlineForeground = state.resume(online: false, foreground: true)
+        let retry = state.retryDue(online: false)
+        #expect(offline == .nothing && offlineForeground == .nothing && !retry)
+        let back = state.resume(online: true, foreground: false)
+        #expect(back.resubscribe)
+    }
+
+    /// Back from the background the SDK opens a stream itself: the app only fetches, ignoring the interval if the
+    /// listener had failed.
+    @Test func backFromTheBackgroundOnlyFetches() {
+        var state = RealtimeConfigState()
+        _ = state.listenerFailed(online: true)
+        let first = state.resume(online: true, foreground: true)
+        #expect(first == ConfigResume(fetch: true, resubscribe: false, ignoreFetchInterval: true))
+        let retry = state.retryDue(online: true)
+        #expect(!retry, "the SDK's own attempt is the listener's new chance")
+        let second = state.resume(online: true, foreground: true)
+        #expect(second == usual)
+    }
+
+    /// Online, a failed listener is added again after the wait, once; failing again it waits again, with no loop.
+    @Test func onlineAFailedListenerIsAddedAgainAfterTheWait() {
+        var state = RealtimeConfigState()
+        let wait = state.listenerFailed(online: true)
+        #expect(wait == realtimeConfigRetryMs)
+        #expect(realtimeConfigRetryMs >= 180_000, "past the SDK's first back-off")
+        let due = state.retryDue(online: true)
+        let again = state.retryDue(online: true)
+        #expect(due && !again)
+        let waitAgain = state.listenerFailed(online: true)
+        let dueAgain = state.retryDue(online: true)
+        #expect(waitAgain == realtimeConfigRetryMs && dueAgain)
+    }
+
+    @Test func aWorkingListenerIsLeftAlone() {
+        var state = RealtimeConfigState()
+        let retry = state.retryDue(online: true)
+        let resume = state.resume(online: true, foreground: false)
+        #expect(!retry && resume == usual)
+    }
+}

@@ -54,8 +54,17 @@ import TizaCore
     /// The app is in the background. The Shell sets it from the scene phase; the reading engine runs while it is false,
     /// so it keeps reading while the app is only inactive (Control Center, the app switcher, a system alert).
     var scenePhaseBackground = true {
-        didSet { syncEngine() }
+        didSet {
+            if scenePhaseBackground && !oldValue { leftForBackground = true }
+            if !scenePhaseBackground && oldValue && leftForBackground {
+                leftForBackground = false
+                configService.resume(online: online, foreground: true)
+            }
+            syncEngine()
+        }
     }
+    /// The app went to the background and has not returned yet (the first scene phase at launch is not a return).
+    @ObservationIgnored private var leftForBackground = false
 
     let auth = AuthService()
     let connectivity: Connectivity
@@ -86,7 +95,7 @@ import TizaCore
         authListener = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             self?.userChanged(user)
         }
-        configService.start { [weak self] config in
+        configService.start(online: { [connectivity] in connectivity.onlineNow }) { [weak self] config in
             guard let self else { return }
             configLoaded = true
             if self.config != config { self.config = config }
@@ -95,9 +104,13 @@ import TizaCore
         }
         Task { [weak self, connectivity] in
             for await online in await connectivity.updates() {
-                self?.online = online
-                self?.syncEngine()
-                self?.syncRetention()
+                guard let self else { return }
+                let cameBack = online && !self.online
+                self.online = online
+                syncEngine()
+                syncRetention()
+                // Remote Config's real-time listener does not come back by itself after a lost connection.
+                if cameBack { configService.resume(online: true, foreground: false) }
             }
         }
     }
