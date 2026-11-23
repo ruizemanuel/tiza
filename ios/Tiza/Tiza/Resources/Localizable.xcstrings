@@ -2925,6 +2925,23 @@
         }
       }
     },
+    "results.suggestion.full.ios" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ticket already has %lld errors: choose one of them on the computer, or reject the suggestion."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este ticket ya tiene %lld errores: elegí uno de ellos en la compu, o rechazá la sugerencia."
+          }
+        }
+      }
+    },
     "results.suggestion.new" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4268,19 +4285,19 @@
         }
       }
     },
-    "source.sent.note.stored.ios" : {
+    "source.sent.note" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nothing: the note was written on a device"
+            "value" : "nothing: it was written on one of your devices"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nada: la nota se escribió en un dispositivo"
+            "value" : "nada: se escribió en uno de tus dispositivos"
           }
         }
       }
@@ -4455,19 +4472,19 @@
         }
       }
     },
-    "source.why.note.stored.ios" : {
+    "source.why.note" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A note with a student's name is written only on a device, never in the cloud"
+            "value" : "A note with the name of a student is written only on one of your devices, never in the cloud"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una nota con el nombre de un alumno se escribe solo en un dispositivo, nunca en la nube"
+            "value" : "Una nota con el nombre de un alumno se escribe solo en uno de tus dispositivos, nunca en la nube"
           }
         }
       }

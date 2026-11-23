@@ -83,7 +83,8 @@ private struct SuggestionCard: View {
                 SuggestionBadge(suggestions: [s])
             }
             if fresh != nil && full {
-                Text(tr("results.suggestion.full", maxMisconceptions))
+                // The web's text asks to choose one of the ticket's errors; the iPhone has no picker (plan D14).
+                Text(tr("results.suggestion.full.ios", maxMisconceptions))
                     .font(.subheadline)
                     .foregroundStyle(Theme.slate)
             }

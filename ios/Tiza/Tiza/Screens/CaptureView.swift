@@ -10,7 +10,8 @@ import UIKit
 /// - On top, "Submitted 12 of 14" over the ticket's slips, this iPhone's unconfirmed writes included (so offline it
 ///   counts what was captured here); tapping it shows who is missing, by name if this iPhone opens the roster.
 /// - The camera, with the auto-shutter (plan D11) and a shutter button that is always there. Without a camera (the
-///   simulator, or the camera not allowed) the page says why and the rest still works.
+///   simulator, or the camera not allowed) the page says why and the rest still works. While the camera runs and the
+///   app is active, the screen does not lock on its own: hands-free capture of a class touches nothing for minutes.
 /// - On the sample ticket, "Use sample photos" passes the 12 sample photos through the same steps, one at a time.
 /// - Below, one line per capture, newest first: the number and name saved, the boxes that go to review (with "Take it
 ///   again"), or why it was not saved and what to do. A slip in view of another ticket, or with a seat outside the
@@ -46,7 +47,8 @@ struct CaptureView: View {
         }
         .onAppear { model.startCamera() }
         .onDisappear { model.stopCamera() }
-        .onChange(of: scenePhase) {
+        .onChange(of: scenePhase, initial: true) {
+            model.sceneActive = scenePhase == .active
             // Back from iOS Settings, where the camera may have been allowed.
             if scenePhase == .active && model.camera == .denied { model.startCamera() }
         }
@@ -359,7 +361,13 @@ struct CaptureView: View {
     }
 
     private(set) var slips: Slips = .loading
-    private(set) var camera: Camera = .starting
+    private(set) var camera: Camera = .starting {
+        didSet { syncIdleTimer() }
+    }
+    /// The app is active (the scene phase): the screen stays on only then.
+    @ObservationIgnored var sceneActive = false {
+        didSet { syncIdleTimer() }
+    }
     /// Newest first.
     private(set) var entries: [Entry] = []
     /// The id of the capture that finished last, for VoiceOver.
@@ -387,6 +395,8 @@ struct CaptureView: View {
     @ObservationIgnored private var running = false
     @ObservationIgnored private var added = 0
     @ObservationIgnored private var wantsCamera = false
+    /// This page turned iOS's idle timer off.
+    @ObservationIgnored private var idleTimerHeld = false
 
     /// Listens to the ticket's slips for `repo`'s user; nil stops.
     func start(_ repo: FirestoreRepo?, deviceId: String, ticketId: String) {
@@ -406,6 +416,7 @@ struct CaptureView: View {
     isolated deinit {
         listener?.remove()
         controller?.stop()
+        if idleTimerHeld { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     private func slipsArrived(_ s: Slips, uid: String) {
@@ -442,6 +453,17 @@ struct CaptureView: View {
     func stopCamera() {
         wantsCamera = false
         controller?.stop()
+        syncIdleTimer()
+    }
+
+    /// The screen stays on (iOS's idle timer off) while the capture camera runs and the app is active, and goes back to
+    /// iOS's Auto-Lock when the camera stops, the page goes away or the app leaves the foreground. Only this page turns
+    /// it off, so it gives it back as false.
+    private func syncIdleTimer() {
+        let hold = wantsCamera && camera == .running && sceneActive
+        guard hold != idleTimerHeld else { return }
+        idleTimerHeld = hold
+        UIApplication.shared.isIdleTimerDisabled = hold
     }
 
     func takePhoto() {

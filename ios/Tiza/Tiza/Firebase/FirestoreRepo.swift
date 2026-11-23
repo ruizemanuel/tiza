@@ -275,7 +275,8 @@ struct FirestoreRepo: Sendable {
     }
 
     /// Confirms or rejects a suggestion, as the web's setSuggestionStatus: only `status`, and `misconceptionId` when
-    /// one is given. iOS never classifies nor adds an error to the ticket (plan D14).
+    /// one is given. iOS never classifies answers (plan D14); a confirmed new error is added to the ticket first, by
+    /// `addMisconception` (ruling R14a).
     func setSuggestionStatus(_ id: String, _ status: SuggestionStatus, misconceptionId: String? = nil) {
         let ref = document("suggestions", id)
         ref.updateData(

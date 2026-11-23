@@ -112,19 +112,24 @@ struct ReviewView: View {
 
     private func navigation(index: Int, items: [ReviewItem]) -> some View {
         HStack {
-            Button(tr("review.prev")) { go(-1, from: index, in: items) }
+            Button { go(-1, from: index, in: items) } label: { navLabel(tr("review.prev")) }
                 .disabled(index == 0)
-                .frame(minWidth: Theme.target, minHeight: Theme.target)
             Spacer()
             Text(tr("review.position", index + 1, items.count))
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(Theme.slate)
             Spacer()
-            Button(tr("review.next")) { go(1, from: index, in: items) }
+            Button { go(1, from: index, in: items) } label: { navLabel(tr("review.next")) }
                 .disabled(index == items.count - 1)
-                .frame(minWidth: Theme.target, minHeight: Theme.target)
         }
         .tint(Theme.chalk)
+    }
+
+    /// Previous and Next: the 44 pt target is the label's own frame, so the whole of it takes the tap (D18).
+    private func navLabel(_ text: String) -> some View {
+        Text(text)
+            .frame(minWidth: Theme.target, minHeight: Theme.target)
+            .contentShape(Rectangle())
     }
 
     private func go(_ delta: Int, from index: Int, in items: [ReviewItem]) {
