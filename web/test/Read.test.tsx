@@ -351,6 +351,13 @@ describe('página de lectura', () => {
       ).toBeTruthy();
     });
 
+    it('aviso del tope de la demo con Nano listo y la receta de nube (ticket forzado): usa read.demoLimit, no la variante .local', () => {
+      // Nano está listo, pero el ticket marcado para la nube sigue la receta de nube: este equipo no lee sus tiras.
+      start(session({ isForced: (id) => id === TICKET_ID, progress: atLimit }));
+      expect(screen.getByText(NOTICE)).toBeTruthy();
+      expect(screen.queryByText(/This device keeps reading your own photos/)).toBeNull();
+    });
+
     it('sin la pausa, ni el aviso', () => {
       start(session({ ...noLocal, progress: { ...atLimit, demoLimit: false } }));
       expect(screen.queryByText(/daily cloud limit/)).toBeNull();
@@ -458,6 +465,36 @@ describe('página de lectura', () => {
   it('sin conexión: las tiras esperan', () => {
     start(session({ routing: { ...ROUTING, preference: 'cloud', online: false } }));
     expect(screen.getByText('No connection: the slips wait')).toBeTruthy();
+  });
+
+  it('sin conexión, un ticket forzado no muestra read.forced ni read.forcedNone, y muestra el aviso de sin conexión', () => {
+    const forcedNoLocal = { capability: 'unavailable' as const, isForced: (id: string) => id === TICKET_ID };
+    const routing = (online: boolean) => ({ routing: { ...ROUTING, deviceCanReadLocal: false, online } });
+    const FORCED = "This ticket's slips are read in the cloud now.";
+    const FORCED_NONE = "No cloud reading is left to try on this ticket's slips.";
+
+    // Con trabajo para la nube: con conexión dice que se leen ahí; sin conexión, solo que las tiras esperan.
+    start(session({ ...forcedNoLocal, ...routing(true) }));
+    expect(screen.getByText(FORCED)).toBeTruthy();
+    cleanup();
+    start(session({ ...forcedNoLocal, ...routing(false) }));
+    expect(screen.getByText('No connection: the slips wait')).toBeTruthy();
+    expect(screen.queryByText(FORCED)).toBeNull();
+    expect(screen.queryByText(FORCED_NONE)).toBeNull();
+    cleanup();
+
+    // Sin nada por probar en la nube (las dos lecturas de nube agotadas): con conexión lo dice; sin conexión, tampoco.
+    const entry = slipEntry(1);
+    const spent = { count: 4, failures: 4, nextAt: 500, exhausted: true, lastFailure: 'model_error', models: ['gemini-3.5-flash-lite'] };
+    entry.doc = { ...entry.doc, attempts: { captureId: 'cap-1', log: { 'cloud:boxes_view': spent, 'cloud:boxes_view_reversed': spent }, exhaustedBoxes: [1, 2, 3, 4] } };
+    h.slips = [entry];
+    h.batches = [];
+    start(session({ ...forcedNoLocal, ...routing(true) }));
+    expect(screen.getByText(FORCED_NONE)).toBeTruthy();
+    cleanup();
+    start(session({ ...forcedNoLocal, ...routing(false) }));
+    expect(screen.queryByText(FORCED)).toBeNull();
+    expect(screen.queryByText(FORCED_NONE)).toBeNull();
   });
 
   it('el motor corre en otra pestaña: los conteos y las tiras se ven, y los dos botones quedan apagados con el motivo', () => {

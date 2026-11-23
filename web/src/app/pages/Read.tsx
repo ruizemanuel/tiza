@@ -65,12 +65,14 @@ function waitNotice(decision: RecipeDecision): StringKey | null {
 
 /**
  * Demo: el aviso de la nube en pausa en el motor de esta pestaña, o null sin pausa. El tope diario del visitante la
- * pausa hasta el día local siguiente; una cuenta que falla sin ser la red, unos minutos (D5).
+ * pausa hasta el día local siguiente; una cuenta que falla sin ser la red, unos minutos (D5). La variante `.local`
+ * (este equipo sigue leyendo) va solo con la receta local: con Nano listo, un ticket marcado para la nube no se lee acá.
  */
 function cloudPauseNotice(reading: ReadingSession, decision: RecipeDecision): StringKey | null {
   if (reading.engine !== 'running') return null;
-  if (reading.progress?.demoLimit) return reading.capability === 'ready' ? 'read.demoLimit.local' : 'read.demoLimit';
-  if (reading.progress?.demoUncountable) return decision.recipe === 'local' ? 'read.demoUncountable.local' : 'read.demoUncountable';
+  const local = decision.recipe === 'local';
+  if (reading.progress?.demoLimit) return local ? 'read.demoLimit.local' : 'read.demoLimit';
+  if (reading.progress?.demoUncountable) return local ? 'read.demoUncountable.local' : 'read.demoUncountable';
   return null;
 }
 
@@ -113,6 +115,9 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
   // "Se leen ahora en la nube" solo si la receta de nube tiene algo que leer; si no, lo dice y el botón vuelve.
   const policy = { arbiterAutoAccept: config.arbiterAutoAccept };
   const cloudWork = forced && slips.some((s) => cloudWorkLeft({ slip: s.doc, readings: s.readings, types: s.types }, rearms.get(s.id), config.models, policy));
+  // Sin conexión, la receta de nube espera: ni "se leen ahora en la nube" ni "no queda nada por probar"; queda el aviso
+  // de sin conexión.
+  const online = reading.routing.online;
 
   /**
    * "Leer ahora en la nube": un pedido nuevo. Marca el ticket para la nube y vuelve a armar una vez las lecturas de nube
@@ -180,10 +185,10 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
             </Button>
           </div>
         ) : cloudWork ? (
-          <p className="tz-status">{t('read.forced')}</p>
+          online && <p className="tz-status">{t('read.forced')}</p>
         ) : (
           <>
-            {forced && <p className="tz-status">{t('read.forcedNone')}</p>}
+            {forced && online && <p className="tz-status">{t('read.forcedNone')}</p>}
             <div className="tz-actions">
               <Button variant="secondary" onClick={readInCloud} disabled={otherTab} aria-describedby={otherTab ? otherTabId : undefined}>
                 {t('read.forceCloud')}
