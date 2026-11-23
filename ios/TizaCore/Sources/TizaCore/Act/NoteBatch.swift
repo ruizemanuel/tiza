@@ -34,6 +34,14 @@ public struct NoteFailure: Equatable, Sendable {
     }
 }
 
+/// Whether a failed on-device note is asked again, once, before it counts (ruling R17g): only when its answer held no
+/// JSON object (`bad_json` with `no_json_object` or `malformed_json`; Apple's model sometimes answers a note without
+/// one, live walk-through W1). An answer that broke a note rule, had other text around its object or came from
+/// another source, and any model error, count at once.
+func asksNoteAgain(after error: TaskError) -> Bool {
+    error.failure == .badJson && (error.rule == "no_json_object" || error.rule == "malformed_json")
+}
+
 /// Why a call failed, to log: the runner's code, with the rule a `bad_json` answer broke (`bad_json:bracketed`,
 /// `bad_json:malformed_json`…, TaskError.rule), or for a `model_error` what the client threw: `timed_out`,
 /// `unavailable`, or any other error's domain and code (`model_error:<domain>#<code>`), never its message, which may
@@ -104,13 +112,18 @@ public struct NoteBatchOutcome: Equatable, Sendable {
     public var end: End
     /// Each note counted in `failed`, in the order they failed, with why.
     public var failures: [NoteFailure]
+    /// Each note asked again because its first answer held no JSON object (ruling R17g), with why the first failed.
+    public var retried: [NoteFailure]
 
-    public init(saved: Int, failed: Int, notAsked: Int, end: End, failures: [NoteFailure] = []) {
+    public init(
+        saved: Int, failed: Int, notAsked: Int, end: End, failures: [NoteFailure] = [], retried: [NoteFailure] = []
+    ) {
         self.saved = saved
         self.failed = failed
         self.notAsked = notAsked
         self.end = end
         self.failures = failures
+        self.retried = retried
     }
 }
 
@@ -127,7 +140,9 @@ func noteName(_ seat: Int, names: [Int: String], language: ClassLanguage) -> Str
 /// source of its text and `now()` as its time. A cancelled task stops between two notes.
 ///
 /// - `onDevice`: in seat order, `runOnDevice(StudentNoteTask)` with the student's name and `noteFacts` with the
-///   earlier tickets, saved as `personal`. A failed note ends the on-device notes when:
+///   earlier tickets, saved as `personal`. A note whose answer held no JSON object is asked again once, with a fresh
+///   call, and only a note that fails again counts (`asksNoteAgain`, ruling R17g; listed in `retried`); on-device
+///   calls are not paced. A failed note ends the on-device notes when:
 ///   - a deadline passed (`localTimedOut`), on any note: the rest are not asked for (`deviceStopped`, Review Focus 4);
 ///   - the device has no model (`localUnavailable`), on any note, or the model did not answer the first note of the
 ///     batch (a `model_error`): availability is known only by trying (plan D8, narrowed by ruling R17d), so online
@@ -191,8 +206,13 @@ public func writeNotes(
             let note = StudentNoteInput(
                 language: ticket.language, studentName: noteName(seat, names: input.names, language: ticket.language),
                 facts: noteFacts(input.current, previous: input.previous, seat: seat))
-            let result = await runOnDevice(StudentNoteTask.self, client, note, timeoutMs: timeoutMs)
+            var result = await runOnDevice(StudentNoteTask.self, client, note, timeoutMs: timeoutMs)
             if Task.isCancelled { return outcome }
+            if case .failure(let error) = result, asksNoteAgain(after: error) {
+                outcome.retried.append(NoteFailure(seat: seat, reason: noteFailureReason(error)))
+                result = await runOnDevice(StudentNoteTask.self, client, note, timeoutMs: timeoutMs)
+                if Task.isCancelled { return outcome }
+            }
             switch result {
             case .success(let s):
                 inARow = 0

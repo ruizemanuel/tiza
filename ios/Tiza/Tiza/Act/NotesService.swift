@@ -17,7 +17,8 @@ private let log = Logger(subsystem: "app.tiza", category: "notes")
 ///   later batch of this app session starts with templates (`onDeviceUnavailable`, ruling R17d). Offline, the batch
 ///   ends instead, and so does a batch that switched while the app was not active: neither sets the flag.
 /// - The first expired deadline, or two failed notes in a row (as the web), ends a batch; the next one tries the
-///   device again. Each failed note is logged with its seat and why (code and rule only, category `notes`).
+///   device again. A note whose answer held no JSON object is asked again once first (ruling R17g). Each note asked
+///   again, and each failed note, is logged with its seat and why (code and rule only, category `notes`).
 /// - Each note is sealed with the class key and saved as it is written; one batch at a time. A change of user cancels
 ///   the batch between two notes.
 @MainActor @Observable final class NotesService {
@@ -135,6 +136,9 @@ private let log = Logger(subsystem: "app.tiza", category: "notes")
         task = nil
         last = Outcome(ticketId: ticketId, result: outcome)
         // Only the seat and the code or rule: never a name, a note or the model's answer.
+        for retry in outcome.retried {
+            log.notice("notes: seat \(retry.seat) asked again after: \(retry.reason, privacy: .public)")
+        }
         for failure in outcome.failures {
             log.notice("notes: seat \(failure.seat) failed: \(failure.reason, privacy: .public)")
         }

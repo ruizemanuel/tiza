@@ -407,6 +407,19 @@ private func failed(_ seat: Int, _ reason: String) -> NoteFailure {
     NoteFailure(seat: seat, reason: reason)
 }
 
+/// Counts calls from a sendable closure: `next()` gives 1, 2, 3…
+private final class CallCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    func next() -> Int {
+        lock.withLock {
+            count += 1
+            return count
+        }
+    }
+}
+
 /// The note's text, opened with the class key and the note's own noteAad.
 private func opened(_ note: NoteDoc) throws -> String {
     try open(key: classKey, envelope: note.sealed, aad: noteAad(classId: classId, ticketId: ticketId, seat: note.seat))
@@ -560,6 +573,7 @@ private func opened(_ note: NoteDoc) throws -> String {
 
     /// Ruling R17d: a first note that comes back as text, not JSON (`bad_json`), means the model answered, so it counts
     /// like any later failure: no switch to templates (so no session flag), online or offline, and the batch goes on.
+    /// Ruling R17g: it is asked again once first, and failing twice it counts as one failure.
     @Test func aFirstNoteThatIsNotJsonOnlyCounts() async throws {
         for online in [true, false] {
             let client = FakeClient { call in
@@ -574,10 +588,59 @@ private func opened(_ note: NoteDoc) throws -> String {
                 outcome
                     == NoteBatchOutcome(
                         saved: 3, failed: 1, notAsked: 0, end: .complete,
-                        failures: [failed(1, "bad_json:no_json_object")]), "online \(online)")
-            #expect(await client.calls(on: .onDevice).count == 4)
+                        failures: [failed(1, "bad_json:no_json_object")], retried: [failed(1, "bad_json:no_json_object")]),
+                "online \(online)")
+            #expect(await client.calls(on: .onDevice).count == 5, "seat 1 asked twice")
             #expect(await client.calls(on: .cloud).isEmpty)
             #expect(await sink.notes.map(\.seat) == [2, 3, 4])
+        }
+    }
+
+    /// Ruling R17g (live walk-through W1: Apple's model sometimes answers a note with no JSON object at all): a note
+    /// whose answer is `bad_json` for want of an object (`no_json_object`, `malformed_json`) is asked again once, with
+    /// a fresh call, before it counts; saved if the second answer holds up.
+    @Test func aNoteWithoutJsonIsAskedAgainOnceAndSaved() async throws {
+        for (first, rule) in [("Claro: muy buen trabajo hoy.", "no_json_object"), ("{\"text\": \"Muy\nbien.\"}", "malformed_json")] {
+            let asked = CallCounter()
+            let client = FakeClient { call in
+                if call.route == .onDevice && call.userText.contains("Student: Bruno\n") && asked.next() == 1 {
+                    return ModelResponse(text: first, source: .onDevice)
+                }
+                return try answers(call)
+            }
+            let sink = Sink()
+            let outcome = await run(batchInput(), onDevice: true, client: client, sink: sink)
+            #expect(
+                outcome
+                    == NoteBatchOutcome(
+                        saved: 4, failed: 0, notAsked: 0, end: .complete, retried: [failed(2, "bad_json:\(rule)")]),
+                "\(rule)")
+            #expect(await client.calls(on: .onDevice).count == 5)
+            #expect(await sink.notes.map(\.seat) == [1, 2, 3, 4])
+            #expect(await sink.progress == ["0/4", "1/4", "2/4", "3/4", "4/4"], "a retried note counts once")
+        }
+    }
+
+    /// Ruling R17g: only a missing object is asked again. An answer that broke a note rule, came with other text
+    /// around the object, or came from another source, counts at once, as do model errors (no retry).
+    @Test func aRuleFailureIsNotAskedAgain() async throws {
+        let answersNotRetried: [(String, InferenceSource, String)] = [
+            (#"{"text": "Querida [familia de Bruno], muy buen trabajo hoy."}"#, .onDevice, "bad_json:bracketed"),
+            (#"Esta es la nota: {"text": "Muy buen trabajo hoy."}"#, .onDevice, "bad_json:text_around_object"),
+            (personalText, .inCloud, "route_violation"),
+        ]
+        for (text, source, reason) in answersNotRetried {
+            let client = FakeClient { call in
+                if call.route == .onDevice && call.userText.contains("Student: Bruno\n") {
+                    return ModelResponse(text: text, source: source)
+                }
+                return try answers(call)
+            }
+            let outcome = await run(batchInput(), onDevice: true, client: client, sink: Sink())
+            #expect(
+                outcome == NoteBatchOutcome(saved: 3, failed: 1, notAsked: 0, end: .complete, failures: [failed(2, reason)]),
+                "\(reason)")
+            #expect(await client.calls(on: .onDevice).count == 4, "\(reason): seat 2 asked once")
         }
     }
 
@@ -617,8 +680,9 @@ private func opened(_ note: NoteDoc) throws -> String {
             cut
                 == NoteBatchOutcome(
                     saved: 1, failed: 2, notAsked: 1, end: .checksFailed,
-                    failures: [failed(2, "bad_json:no_json_object"), failed(3, "bad_json:no_json_object")]))
-        #expect(await stopped.calls(on: .onDevice).count == 3, "seat 4 is not asked for")
+                    failures: [failed(2, "bad_json:no_json_object"), failed(3, "bad_json:no_json_object")],
+                    retried: [failed(2, "bad_json:no_json_object"), failed(3, "bad_json:no_json_object")]))
+        #expect(await stopped.calls(on: .onDevice).count == 5, "seats 2 and 3 asked twice, seat 4 not asked for")
         #expect(await stopped.calls(on: .cloud).isEmpty)
         #expect(await stoppedSink.notes.map(\.seat) == [1])
         #expect(await stoppedSink.progress == ["0/4", "1/4", "2/4", "3/4"])
@@ -633,8 +697,9 @@ private func opened(_ note: NoteDoc) throws -> String {
         #expect(await run(batchInput(), onDevice: true, client: apart, sink: apartSink)
             == NoteBatchOutcome(
                 saved: 2, failed: 2, notAsked: 0, end: .complete,
-                failures: [failed(2, "bad_json:no_json_object"), failed(4, "bad_json:no_json_object")]))
-        #expect(await apart.calls(on: .onDevice).count == 4)
+                failures: [failed(2, "bad_json:no_json_object"), failed(4, "bad_json:no_json_object")],
+                retried: [failed(2, "bad_json:no_json_object"), failed(4, "bad_json:no_json_object")]))
+        #expect(await apart.calls(on: .onDevice).count == 6)
 
         // A model error and then an answer that fails the checks: the model is what stopped.
         let mixed = FakeClient { call in
@@ -646,6 +711,7 @@ private func opened(_ note: NoteDoc) throws -> String {
         }
         let mixedCut = await run(batchInput(), onDevice: true, client: mixed, sink: Sink())
         #expect(mixedCut.end == .deviceStopped && mixedCut.failed == 2 && mixedCut.notAsked == 1)
+        #expect(mixedCut.retried == [failed(3, "bad_json:no_json_object")], "a model error is not asked again")
 
         // With a key that seals nothing, a note the model wrote fails to be saved but is not a failure of the model:
         // seat 1's does not start the count (the cut still waits for seats 2 and 3), and with the model writing every
@@ -659,8 +725,9 @@ private func opened(_ note: NoteDoc) throws -> String {
                 saved: 0, failed: 3, notAsked: 1, end: .checksFailed,
                 failures: [
                     failed(1, "seal_failed"), failed(2, "bad_json:no_json_object"), failed(3, "bad_json:no_json_object"),
-                ]))
-        #expect(await unsealed.calls(on: .onDevice).count == 3)
+                ],
+                retried: [failed(2, "bad_json:no_json_object"), failed(3, "bad_json:no_json_object")]))
+        #expect(await unsealed.calls(on: .onDevice).count == 5)
         let sealingOnly = FakeClient(answers)
         #expect(await run(badKey, onDevice: true, client: sealingOnly, sink: Sink())
             == NoteBatchOutcome(
