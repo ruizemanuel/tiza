@@ -23,8 +23,9 @@ import { useSession } from '../session';
  * La página de lectura de `/ticket/:ticketId/read`: cuántos casilleros hay en cada estado, el panel "Este equipo", los
  * avisos de la receta y la lista de tiras. Los estados salen de Firestore (displayStates con el `exhaustedBoxes`
  * guardado), así que todos los equipos, y las pestañas que no corren el motor, ven lo mismo. En la demo, si el motor de
- * esta pestaña tiene la nube en pausa por el tope diario del visitante (su progreso lo dice), un aviso lo explica y
- * "Leer ahora en la nube" queda apagado. TicketLayout ya muestra "no existe" y los errores de lectura del ticket.
+ * esta pestaña tiene la nube en pausa por el tope diario del visitante o porque no puede contar sus llamadas (su
+ * progreso lo dice), un aviso lo explica y "Leer ahora en la nube" queda apagado. TicketLayout ya muestra "no existe" y
+ * los errores de lectura del ticket.
  */
 export function Read() {
   const t = useT();
@@ -62,6 +63,17 @@ function waitNotice(decision: RecipeDecision): StringKey | null {
   return null;
 }
 
+/**
+ * Demo: el aviso de la nube en pausa en el motor de esta pestaña, o null sin pausa. El tope diario del visitante la
+ * pausa hasta el día local siguiente; una cuenta que falla sin ser la red, unos minutos (D5).
+ */
+function cloudPauseNotice(reading: ReadingSession, decision: RecipeDecision): StringKey | null {
+  if (reading.engine !== 'running') return null;
+  if (reading.progress?.demoLimit) return reading.capability === 'ready' ? 'read.demoLimit.local' : 'read.demoLimit';
+  if (reading.progress?.demoUncountable) return decision.recipe === 'local' ? 'read.demoUncountable.local' : 'read.demoUncountable';
+  return null;
+}
+
 interface ViewProps {
   uid: string;
   ticketId: string;
@@ -91,9 +103,10 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
   const notice = waiting ? waitNotice(decision) : null;
   const otherTab = reading.engine === 'other_tab';
   const otherTabId = `${id}-other-tab`;
-  // Demo: el tope diario del visitante pausa la nube del motor de esta pestaña hasta el día local siguiente.
-  const demoLimit = reading.engine === 'running' && reading.progress?.demoLimit === true;
-  const demoLimitId = `${id}-demo-limit`;
+  // Demo: la nube en pausa en el motor de esta pestaña. Su aviso es también el motivo del botón apagado.
+  const pauseNotice = cloudPauseNotice(reading, decision);
+  const cloudPaused = pauseNotice !== null;
+  const pauseNoticeId = `${id}-cloud-pause`;
   // Con todas las tiras resueltas, la nube no leería nada: ni el botón ni el aviso de que se leen ahí (tarea 18, m1).
   const anyOpen = slips.some((s) => readingOpen({ slip: s.doc, readings: s.readings, types: s.types }));
   const canForce = anyOpen && reading.routing.preference === 'auto' && imagesToCloud(reading.routing);
@@ -152,17 +165,17 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
         </Banner>
       )}
 
-      {demoLimit && anyOpen && (
+      {pauseNotice && anyOpen && (
         <Banner tone="info">
-          <span id={demoLimitId}>{t(reading.capability === 'ready' ? 'read.demoLimit.local' : 'read.demoLimit')}</span>
+          <span id={pauseNoticeId}>{t(pauseNotice)}</span>
         </Banner>
       )}
 
       {canForce &&
-        (demoLimit ? (
-          // La nube no lee nada hasta mañana: ni "se leen ahora en la nube" ni un botón que no haría nada.
+        (cloudPaused ? (
+          // La nube no lee nada mientras dura la pausa: ni "se leen ahora en la nube" ni un botón que no haría nada.
           <div className="tz-actions">
-            <Button variant="secondary" disabled aria-describedby={demoLimitId}>
+            <Button variant="secondary" disabled aria-describedby={pauseNoticeId}>
               {t('read.forceCloud')}
             </Button>
           </div>
@@ -179,7 +192,7 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
           </>
         ))}
 
-      <DevicePanel reading={reading} decision={decision} otherTabId={otherTabId} demoLimit={demoLimit} />
+      <DevicePanel reading={reading} decision={decision} otherTabId={otherTabId} cloudPaused={cloudPaused} />
 
       <section className="tz-section" aria-labelledby={`${id}-slips`}>
         <h2 className="tz-section-title" id={`${id}-slips`}>
@@ -218,18 +231,19 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
 /**
  * "Este equipo": si lee en local y el botón para activarlo (tras el gesto, con el progreso de la descarga), la receta
  * que sigue, cuánto lleva el motor y, si el motor corre en otra pestaña, ese aviso, que también explica por qué los
- * botones no se pueden usar acá. Con la nube en pausa por el tope de la demo, no dice que lee en la nube.
+ * botones no se pueden usar acá. Con la nube en pausa en la demo (el tope, o una cuenta que falla), no dice que lee en
+ * la nube.
  */
 function DevicePanel({
   reading,
   decision,
   otherTabId,
-  demoLimit,
+  cloudPaused,
 }: {
   reading: ReadingSession;
   decision: RecipeDecision;
   otherTabId: string;
-  demoLimit: boolean;
+  cloudPaused: boolean;
 }) {
   const t = useT();
   const id = useId();
@@ -237,10 +251,10 @@ function DevicePanel({
   const otherTab = reading.engine === 'other_tab';
   const checking = capability === 'unknown' || capability === 'checking';
   const state: StringKey = checking ? 'read.device.checking' : capability === 'ready' ? 'read.device.ready' : 'read.device.off';
-  const next: StringKey | null = decision.recipe === 'local' ? 'read.next.local' : decision.recipe === 'cloud' && !demoLimit ? 'read.next.cloud' : null;
+  const next: StringKey | null = decision.recipe === 'local' ? 'read.next.local' : decision.recipe === 'cloud' && !cloudPaused ? 'read.next.cloud' : null;
   // "Leyendo 12 de 36": solo mientras el motor de esta pestaña lee (slipId es la tira recién leída; null, sin nada que hacer).
   const active =
-    reading.engine === 'running' && progress?.slipId && (progress.recipe === 'local' || (progress.recipe === 'cloud' && !demoLimit)) ? progress : null;
+    reading.engine === 'running' && progress?.slipId && (progress.recipe === 'local' || (progress.recipe === 'cloud' && !cloudPaused)) ? progress : null;
 
   return (
     <section className="tz-section tz-read-device" aria-labelledby={`${id}-device`}>

@@ -26,7 +26,7 @@ export const EN = {
   'shell.cloudImagesOff': "Cloud images are off for the whole project: the app works as 'Only my devices'",
   'shell.writeError': 'A change could not be saved. Sign in again or reload the page.',
   'shell.demo':
-    "Demo: a sample class with fictional names. Cloud calls have a per-visitor limit; when your daily limit or the shared daily quota runs out, you see a recorded reading of these same sample slips, labelled 'Recorded reading'. You can also create a new ticket.",
+    "Demo: a sample class with fictional names. Cloud calls have a per-visitor limit; when your daily limit or the shared daily quota runs out, or the cloud fails, you see a recorded reading of these same sample slips, labelled 'Recorded reading'. You can also create a new ticket.",
 
   'signin.title': 'Exit tickets on paper',
   'signin.lead': 'Print a short ticket, photograph the answers and review what your class wrote.',
@@ -350,6 +350,10 @@ export const EN = {
     "You've reached this demo's daily cloud limit for this visitor. Your own photos will be read tomorrow, or turn on reading on this device; the sample photos use the recorded reading.",
   'read.demoLimit.local':
     "You've reached this demo's daily cloud limit for this visitor. This device keeps reading your own photos with Gemini Nano, and what needs the cloud waits until tomorrow; the sample photos use the recorded reading.",
+  'read.demoUncountable':
+    "This demo can't count its cloud calls right now, so cloud reading is paused for a few minutes. Your own photos wait; the sample photos use the recorded reading.",
+  'read.demoUncountable.local':
+    "This demo can't count its cloud calls right now, so cloud reading is paused for a few minutes. This device keeps reading your own photos with Gemini Nano, and what needs the cloud waits; the sample photos use the recorded reading.",
   'read.wait.computer': 'Your computer was active in the last 24 hours: it will read these slips',
   'read.wait.offline': 'No connection: the slips wait',
   'read.none': 'No device can read: turn on reading on a computer with Gemini Nano, enter the answers by hand or allow the cloud',
@@ -563,7 +567,7 @@ export const EN = {
   'source.why.ON_DEVICE': 'Gemini Nano read it on one of your devices',
   'source.why.IN_CLOUD': 'There is no local model, or you chose the cloud',
   'source.why.RECORDED':
-    "The daily limit of cloud calls ran out (yours as a demo visitor, or the cloud's shared quota): you are seeing a reading recorded earlier with these same slips",
+    'These sample slips could not be read in the cloud now (the cloud failed, the demo could not count the call, or the daily limit of cloud calls ran out: yours as a demo visitor, or the shared quota): you are seeing a reading recorded earlier with these same slips',
   'source.why.generate': 'Writing a ticket always uses a cloud model',
   'source.why.classify': 'Classifying answers always uses a cloud model',
   'source.why.plan': 'Writing a reteach plan always uses a cloud model',
@@ -602,7 +606,7 @@ export const ES: Record<StringKey, string> = {
   'shell.cloudImagesOff': "Las imágenes en la nube están apagadas para todo el proyecto: la app funciona como 'Solo mis dispositivos'",
   'shell.writeError': 'No se pudo guardar un cambio. Volvé a ingresar o recargá la página.',
   'shell.demo':
-    "Demo: curso de ejemplo con nombres ficticios. Las llamadas a la nube tienen un límite por visitante; cuando se agota tu límite diario o la cuota diaria compartida, ves una lectura grabada de estas mismas tiras de ejemplo, con la etiqueta 'Lectura grabada'. También podés crear un ticket nuevo.",
+    "Demo: curso de ejemplo con nombres ficticios. Las llamadas a la nube tienen un límite por visitante; cuando se agota tu límite diario o la cuota diaria compartida, o la nube falla, ves una lectura grabada de estas mismas tiras de ejemplo, con la etiqueta 'Lectura grabada'. También podés crear un ticket nuevo.",
 
   'signin.title': 'Tickets de salida en papel',
   'signin.lead': 'Imprimí un ticket corto, fotografiá las respuestas y revisá qué escribió tu curso.',
@@ -926,6 +930,10 @@ export const ES: Record<StringKey, string> = {
     'Llegaste al límite diario de la nube de esta demo para este visitante. Tus propias fotos se leen mañana, o activá la lectura en este equipo; las fotos de ejemplo usan la lectura grabada.',
   'read.demoLimit.local':
     'Llegaste al límite diario de la nube de esta demo para este visitante. Este equipo sigue leyendo tus propias fotos con Gemini Nano, y lo que necesita la nube espera hasta mañana; las fotos de ejemplo usan la lectura grabada.',
+  'read.demoUncountable':
+    'Esta demo no puede contar sus llamadas a la nube en este momento, así que la lectura en la nube queda en pausa unos minutos. Tus propias fotos esperan; las fotos de ejemplo usan la lectura grabada.',
+  'read.demoUncountable.local':
+    'Esta demo no puede contar sus llamadas a la nube en este momento, así que la lectura en la nube queda en pausa unos minutos. Este equipo sigue leyendo tus propias fotos con Gemini Nano, y lo que necesita la nube espera; las fotos de ejemplo usan la lectura grabada.',
   'read.wait.computer': 'Tu compu estuvo activa en las últimas 24 horas: va a leer estas tiras',
   'read.wait.offline': 'Sin conexión: las tiras esperan',
   'read.none': 'Ningún equipo puede leer: activá la lectura en una compu con Gemini Nano, cargá las respuestas a mano o permití la nube',
@@ -1139,7 +1147,7 @@ export const ES: Record<StringKey, string> = {
   'source.why.ON_DEVICE': 'Gemini Nano lo leyó en uno de tus dispositivos',
   'source.why.IN_CLOUD': 'No hay modelo local, o elegiste la nube',
   'source.why.RECORDED':
-    'Se agotó el límite diario de llamadas a la nube (el tuyo como visitante de la demo, o la cuota compartida): ves una lectura grabada antes con estas mismas tiras',
+    'Estas tiras de ejemplo no se pudieron leer en la nube ahora (la nube falló, la demo no pudo contar la llamada, o se agotó el límite diario de llamadas a la nube: el tuyo como visitante de la demo, o la cuota compartida): ves una lectura grabada antes con estas mismas tiras',
   'source.why.generate': 'Escribir un ticket siempre usa un modelo en la nube',
   'source.why.classify': 'Clasificar respuestas siempre usa un modelo en la nube',
   'source.why.plan': 'Escribir un plan de refuerzo siempre usa un modelo en la nube',

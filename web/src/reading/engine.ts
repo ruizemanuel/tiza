@@ -1,5 +1,5 @@
 import { RETRY_WAITS_MS, attemptKey, chooseRecipe, imagesToCloud, recordAttempt } from '@tiza/shared';
-import type { AttemptKey, AttemptLog, PlannedCall, RecipeDecision, Reading, RoutingInput } from '@tiza/shared';
+import type { AttemptKey, AttemptLog, PlannedCall, RecipeDecision, Reading, RoleAttempts, RoutingInput } from '@tiza/shared';
 import { DEMO_LIMIT_DETAIL, isDailyQuotaError } from '../ai/modelClient';
 import type { ModelClient } from '../ai/modelClient';
 import { arbitrateBox, readPerBox, readView } from '../ai/readSlip';
@@ -21,13 +21,19 @@ import type { ReadingStore } from './store';
  * El motor de lectura de un equipo (spec §6.4): una tira a la vez, de la cola de tiras de los tickets aprobados.
  *
  * Cada vuelta mira la última foto de la cola, planea cada tira (chooseRecipe y planSlip) y lee la de captura más
- * temprana que tiene llamadas por hacer y no está salteada: la reclama (con conexión; sin el reclamo, la lee solo si
- * todo su plan es de Nano), carga sus imágenes y hace las llamadas del plan en orden. Cada éxito deja un lote de
- * lecturas; cada intento, bien o mal, queda en el registro, que se guarda al terminar la tira. Sin nada que hacer,
- * duerme hasta el próximo reintento o el fin de un salteo, un `poke()` o una foto nueva de la cola.
+ * temprana que tiene llamadas por hacer (o, en la demo, la lectura grabada por recibir) y no está salteada: la reclama
+ * (con conexión; sin el reclamo, la lee solo si todo su plan es de Nano), carga sus imágenes y hace las llamadas del
+ * plan en orden. Cada éxito deja un lote de lecturas; cada intento, bien o mal, queda en el registro, que se guarda al
+ * terminar la tira. Sin nada que hacer, duerme hasta el próximo reintento o el fin de un salteo, un `poke()` o una foto
+ * nueva de la cola.
  *
  * "Leer ahora en la nube" deja en la tira una marca que vuelve a armar, una vez, sus claves de nube agotadas: el motor
  * la aplica antes de planear (rearm.ts).
+ *
+ * En la demo, una tira de ejemplo recibe la lectura grabada en lugar de la nube (spec §6.4 y §9) con el 429 de la cuota
+ * del día, pasado el tope del visitante, ante una caída (D4: outageSeen en alguna de sus claves de nube) y mientras la
+ * demo no puede contar sus llamadas (D5: la pausa `uncountable`). Las fotos propias nunca: siguen con los reintentos o
+ * esperan.
  *
  * La cola puede tardar en mostrar lo que este equipo acaba de escribir. Por eso el motor recuerda las lecturas y el
  * registro que escribió de cada captura y los suma a la foto de la cola: así nunca vuelve a planear una llamada que ya
@@ -40,6 +46,7 @@ export interface EngineProgress {
   total: number; // tiras de la cola
   recipe: RecipeDecision['recipe'] | null; // la receta con que se leyó `slipId`
   demoLimit: boolean; // la nube está en pausa por el tope diario del visitante de la demo, hasta el día local siguiente
+  demoUncountable: boolean; // la nube está en pausa porque la demo no pudo contar sus llamadas (UNCOUNTABLE_PAUSE_MS)
 }
 
 export interface EngineDeps {
@@ -83,7 +90,8 @@ interface Slot {
   source: QueueSlip; // el objeto de la cola
   q: QueueSlip; // con lo que este equipo escribió y la cola todavía no muestra
   decision: RecipeDecision;
-  calls: PlannedCall[]; // sin las de nube si la tira ya tiene la lectura grabada
+  calls: PlannedCall[]; // sin las de nube si la tira ya tiene la lectura grabada o la recibe ahora
+  recordNow: boolean; // demo: una tira de ejemplo después de una caída (D4) recibe la lectura grabada, sin llamar
   wakeAt: number | null;
   done: boolean;
 }
@@ -93,12 +101,36 @@ type Skip = { until: number } | { unchanged: string };
 
 /**
  * La nube en pausa para todo el motor, porque una llamada no pudo salir: `limit`, la demo llegó a su tope diario (hasta
- * el día local siguiente, cuando la cuenta vuelve a cero); `uncounted`, la cuenta falló por otra cosa que la red.
+ * el día local siguiente, cuando la cuenta vuelve a cero); `uncounted`, la cuenta falló por otra cosa que la red;
+ * `uncountable`, falló así UNCOUNTABLE_AFTER veces seguidas (D5).
  */
-type CloudPause = { why: 'limit' | 'uncounted'; until: number };
+type CloudPause = { why: 'limit' | 'uncounted' | 'uncountable'; until: number };
 
 /** Cuánto espera la nube tras una cuenta de la demo que falló por otra cosa que la red: lo mismo que un primer reintento. */
 const UNCOUNTED_PAUSE_MS = RETRY_WAITS_MS[0];
+
+/** Las cuentas seguidas que fallan sin ser la red tras las que la demo da la nube por incontable un rato (D5). */
+export const UNCOUNTABLE_AFTER = 3;
+/** Cuánto dura esa pausa: después, la cuenta se vuelve a intentar. */
+export const UNCOUNTABLE_PAUSE_MS = 600_000;
+
+/** Las fallas de una clave de nube que, con la última del modelo, cuentan como una caída (D4). */
+export const OUTAGE_FAILED_ATTEMPTS = 2;
+
+/**
+ * Si el registro de una clave de nube muestra una caída (D4): la clave está agotada, o lleva OUTAGE_FAILED_ATTEMPTS
+ * fallas con la última `model_error` (al menos RETRY_WAITS_MS[0] fallando). Una falla suelta no alcanza, y una de red
+ * confirmada por la sonda no se anota, así que no cuenta.
+ */
+export function outageSeen(entry: RoleAttempts | undefined): boolean {
+  if (!entry) return false;
+  return entry.exhausted || (entry.failures >= OUTAGE_FAILED_ATTEMPTS && entry.lastFailure === 'model_error');
+}
+
+/** Si alguna clave de nube del registro muestra una caída. */
+function cloudOutage(log: AttemptLog): boolean {
+  return Object.entries(log).some(([key, entry]) => key.startsWith('cloud:') && outageSeen(entry));
+}
 
 /** El comienzo del día local siguiente a `now`. */
 function nextLocalDay(now: number): number {
@@ -135,12 +167,24 @@ function units(calls: PlannedCall[]): PlannedCall[] {
   return calls.flatMap((c) => (c.role === 'nano:per_box' ? c.boxes.map((n) => ({ ...c, boxes: [n] })) : [c]));
 }
 
+/** Si la tira tiene algo que hacer ahora: llamadas, o la lectura grabada después de una caída. */
+function hasWork(s: Slot): boolean {
+  return s.calls.length > 0 || s.recordNow;
+}
+
 function byCapture(a: Slot, b: Slot): number {
   return a.source.slip.capturedAt - b.source.slip.capturedAt || (a.source.id < b.source.id ? -1 : a.source.id > b.source.id ? 1 : 0);
 }
 
 function sameProgress(a: EngineProgress, b: EngineProgress): boolean {
-  return a.slipId === b.slipId && a.done === b.done && a.total === b.total && a.recipe === b.recipe && a.demoLimit === b.demoLimit;
+  return (
+    a.slipId === b.slipId &&
+    a.done === b.done &&
+    a.total === b.total &&
+    a.recipe === b.recipe &&
+    a.demoLimit === b.demoLimit &&
+    a.demoUncountable === b.demoUncountable
+  );
 }
 
 export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
@@ -151,6 +195,7 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
   const images = new Map<string, { captureId: string; toRead: SlipToRead }>();
   const releasing = new Set<string>(); // tiras cuyo reclamo se está soltando en segundo plano
   let pause: CloudPause | null = null;
+  let uncountedInARow = 0; // cuentas de la demo seguidas que fallaron sin ser la red; un `go` o un `limit` la vuelven a cero
   let latest: QueueSlip[] = [];
   let stopped = false;
   let version = 0; // sube con cada foto de la cola y cada poke
@@ -216,17 +261,21 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     const routing = routingNow();
     const q = withWritten(source);
     const decision = chooseRecipe({ ...routing, forceCloud: deps.forceCloud(source.id) });
-    if (!readingOpen(q)) return { source, q, decision, calls: [], wakeAt: null, done: true };
+    if (!readingOpen(q)) return { source, q, decision, calls: [], recordNow: false, wakeAt: null, done: true };
     const { states, plan } = slipStates(q, decision, cfg.models, { arbiterAutoAccept: cfg.arbiterAutoAccept }, routing.online, now);
-    // Demo: con la lectura grabada ya agregada, la tira no vuelve a la nube. Con la nube en pausa, sus llamadas no se
-    // planean y la tira espera sin gastar intentos; pasado el tope, una tira de ejemplo igual va a readNow, que le da la
-    // lectura grabada sin volver a contar.
+    // Demo: con la lectura grabada ya agregada, la tira no vuelve a la nube. Una tira de ejemplo cuyo registro muestra
+    // una caída en alguna clave de nube (D4; de esta sesión o de otra) la recibe antes de cualquier llamada de nube, sin
+    // llamar, aunque su plan de nube esté vacío porque esas claves se agotaron. Con la nube en pausa, sus llamadas no se
+    // planean y la tira espera sin gastar intentos; pasado el tope, o mientras la demo no puede contar sus llamadas, una
+    // tira de ejemplo igual va a readNow, que le da la lectura grabada sin volver a contar.
     const recorded = q.readings.some((r) => r.source === 'RECORDED');
+    const recordNow = cloudOutage(storedAttempts(q.slip).log) && recordable(q, now);
     const paused = cloudPause(now);
-    const offCloud = recorded || (paused !== null && !(paused.why === 'limit' && recordable(q, now)));
+    const toRecorded = (paused?.why === 'limit' || paused?.why === 'uncountable') && recordable(q, now);
+    const offCloud = recorded || recordNow || (paused !== null && !toRecorded);
     const calls = offCloud ? plan.calls.filter((c) => !isCloud(c.role)) : plan.calls;
-    const done = calls.length === 0 && plan.wakeAt === null && !states.some((s) => s.status === 'pending');
-    return { source, q, decision, calls, wakeAt: plan.wakeAt, done };
+    const done = !recordNow && calls.length === 0 && plan.wakeAt === null && !states.some((s) => s.status === 'pending');
+    return { source, q, decision, calls, recordNow, wakeAt: plan.wakeAt, done };
   }
 
   function survey(now: number): Slot[] {
@@ -259,8 +308,15 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
 
   function report(slipId: string | null, recipe: EngineProgress['recipe'], always: boolean): void {
     const slots = survey(clock.now());
-    const demoLimit = cloudPause(clock.now())?.why === 'limit';
-    const p: EngineProgress = { slipId, done: slots.filter((s) => s.done).length, total: slots.length, recipe, demoLimit };
+    const why = cloudPause(clock.now())?.why;
+    const p: EngineProgress = {
+      slipId,
+      done: slots.filter((s) => s.done).length,
+      total: slots.length,
+      recipe,
+      demoLimit: why === 'limit',
+      demoUncountable: why === 'uncountable',
+    };
     if (!always && lastProgress && sameProgress(lastProgress, p)) return;
     lastProgress = p;
     try {
@@ -378,21 +434,34 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
    * (no se anota, no gasta reintentos ni cuenta como fallida en el panel de transparencia):
    * - `limit`: la demo llegó a su tope, ahora o antes; la nube queda en pausa hasta el día local siguiente, sin volver
    *   a contar. Una tira de ejemplo recibe la lectura grabada.
+   * - `uncountable`: la cuenta falló sin ser la red UNCOUNTABLE_AFTER veces seguidas, ahora o antes (D5); la nube queda
+   *   en pausa UNCOUNTABLE_PAUSE_MS, sin volver a contar, y al vencer la cuenta se vuelve a intentar. Una tira de
+   *   ejemplo recibe la lectura grabada; las propias esperan.
    * - `stop`: la cuenta falló. Por la red (Firestore `unavailable` y la sonda que no llega al origen), la sesión queda
-   *   sin conexión; por otra cosa, la nube queda en pausa UNCOUNTED_PAUSE_MS.
+   *   sin conexión; por otra cosa (también un UsageTimeoutError, D7), la nube queda en pausa UNCOUNTED_PAUSE_MS.
+   * Una cuenta que responde, `go` o `limit`, vuelve a cero las fallas seguidas; un corte confirmado no las toca.
    */
-  async function admit(): Promise<'go' | 'limit' | 'stop'> {
-    if (cloudPause(clock.now())?.why === 'limit') return 'limit';
+  async function admit(): Promise<'go' | 'limit' | 'uncountable' | 'stop'> {
+    const paused = cloudPause(clock.now());
+    if (paused?.why === 'limit' || paused?.why === 'uncountable') return paused.why;
     try {
-      if (await store.countCloudCall()) return 'go';
+      const allowed = await store.countCloudCall();
+      uncountedInARow = 0;
+      if (allowed) return 'go';
       pause = { why: 'limit', until: nextLocalDay(clock.now()) };
       return 'limit';
     } catch (error) {
       // Un corte confirmado ya dejó la sesión sin conexión; cualquier otra falla de la cuenta pausa la nube.
-      if (!(isNetworkError(error) && (await cut()))) {
-        console.warn('motor de lectura: no se pudo contar una llamada de la demo; la nube espera un minuto', error);
-        pause = { why: 'uncounted', until: clock.now() + UNCOUNTED_PAUSE_MS };
+      if (isNetworkError(error) && (await cut())) return 'stop';
+      uncountedInARow++;
+      if (uncountedInARow >= UNCOUNTABLE_AFTER) {
+        const minutes = UNCOUNTABLE_PAUSE_MS / 60_000;
+        console.warn(`motor de lectura: la cuenta de la demo falló ${uncountedInARow} veces seguidas; la nube espera ${minutes} minutos`, error);
+        pause = { why: 'uncountable', until: clock.now() + UNCOUNTABLE_PAUSE_MS };
+        return 'uncountable';
       }
+      console.warn('motor de lectura: no se pudo contar una llamada de la demo; la nube espera un minuto', error);
+      pause = { why: 'uncounted', until: clock.now() + UNCOUNTED_PAUSE_MS };
       return 'stop';
     }
   }
@@ -428,7 +497,10 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       remembered.log = log;
       touched.add(key);
     };
-    /** Demo: agrega la lectura grabada si la tira es de ejemplo y todavía no la tiene. true si la tira la tiene. */
+    /**
+     * Demo: agrega la lectura grabada si la tira es de ejemplo y todavía no la tiene. true si la tira la tiene. No es
+     * una llamada a un modelo: no anota nada en el registro.
+     */
     const addRecorded = async (): Promise<boolean> => {
       if (recorded || !deps.isDemo || !deps.recorded) return recorded;
       const batch = recordedBatch(deps.recorded, q.slip, deps.deviceId, clock.now());
@@ -439,6 +511,12 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
     };
 
     const abandoned = () => stopped || !isCurrent();
+
+    // Demo: una tira de ejemplo cuyo registro ya muestra una caída (D4) recibe la lectura grabada sin llamar a la nube.
+    if (slot.recordNow) {
+      if (abandoned()) return;
+      await addRecorded();
+    }
 
     for (const call of units(slot.calls)) {
       const cloud = isCloud(call.role);
@@ -455,8 +533,9 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
         const admitted = await admit();
         if (abandoned()) return;
         if (admitted !== 'go') {
-          // Pasado el tope, una tira de ejemplo sigue con la lectura grabada (y sin más nube); si no, la tira espera.
-          if (admitted === 'limit' && (await addRecorded())) {
+          // Pasado el tope, o sin poder contar (D5), una tira de ejemplo sigue con la lectura grabada (y sin más nube);
+          // si no, la tira espera.
+          if (admitted !== 'stop' && (await addRecorded())) {
             if (abandoned()) return;
             continue;
           }
@@ -492,9 +571,10 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
         notify('onLocalFailure');
         break;
       }
-      // La cuota diaria de la nube (un 429 real): la llamada salió y falló, así que se anota; una tira de ejemplo de la
-      // demo recibe la lectura grabada.
-      if (isDailyQuotaError(outcome.detail)) {
+      // La llamada salió y falló, así que se anota. Una tira de ejemplo de la demo recibe la lectura grabada, y ya no
+      // vuelve a la nube, con la cuota diaria de la nube (un 429 real) o ante una caída (D4): con esta falla, la clave
+      // quedó agotada o lleva OUTAGE_FAILED_ATTEMPTS fallas con la última del modelo.
+      if (isDailyQuotaError(outcome.detail) || outageSeen(log[key])) {
         await addRecorded();
         if (abandoned()) return;
       }
@@ -547,11 +627,11 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
         return false;
       }
       // Mientras el reclamo iba al servidor pudo llegar más de la tira (sus lecturas, si la cola estaba cargando):
-      // se lee con el plan de la cola de ahora. Con otra captura o sin llamadas pendientes, se suelta y se sigue.
+      // se lee con el plan de la cola de ahora. Con otra captura o sin nada pendiente, se suelta y se sigue.
       const source = current(id);
       if (!source || source.slip.captureId !== captureId) return false;
       const fresh = planOne(source, clock.now());
-      if (fresh.calls.length === 0) return false;
+      if (!hasWork(fresh)) return false;
       await readNow(fresh, toRead);
       return true;
     } catch (error) {
@@ -586,7 +666,7 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       try {
         const seen = version;
         const slots = survey(clock.now());
-        const ready = slots.filter((s) => s.calls.length > 0 && !skipped(s, clock.now()) && !releasing.has(s.source.id)).sort(byCapture);
+        const ready = slots.filter((s) => hasWork(s) && !skipped(s, clock.now()) && !releasing.has(s.source.id)).sort(byCapture);
         let read: Slot | null = null;
         for (const slot of ready) {
           if (stopped) break;

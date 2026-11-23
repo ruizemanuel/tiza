@@ -37,7 +37,8 @@ import { NeedsConnectionError, cachedSnapshot, docWritesReachedServer, isOffline
  *   pendientes del equipo (localWritesReachedServer, con waitForPendingWrites); `releaseClaim` espera solo las de su
  *   tira (docWritesReachedServer, con un oyente del documento). Las dos esperas tienen un tope, y sin conexión fallan
  *   enseguida con el resultado que documenta cada función. `deleteExpiredImages` saltea las imágenes con escrituras
- *   pendientes. `incrementUsage` no lo necesita: `meta/usage` solo se escribe por transacción.
+ *   pendientes. `incrementUsage` no lo necesita: `meta/usage` solo se escribe por transacción; su transacción tiene un
+ *   plazo (USAGE_TIMEOUT_MS), porque una que no termina frenaría la demo.
  * - Consultas: filtran por un solo campo, sin orderBy (alcanzan los índices automáticos), y se ordenan acá. Las
  *   lecturas de una vez (get*) traen lo del servidor o, sin conexión, lo de la caché, y fallan si no está ahí.
  * - Cada subscribe* devuelve la función para cancelar. Sus errores van a console.error y a `onError`, si se pasa.
@@ -553,15 +554,39 @@ export function subscribeNotes(uid: string, ticketId: string, cb: (notes: Entry<
 // ---------------------------------------------------------------------------------------------------------------
 // Demo y retención
 
-/** Cuenta una llamada de la demo en `day`, en una transacción, y devuelve las llamadas del día. Necesita conexión. */
-export async function incrementUsage(uid: string, day: string): Promise<number> {
+/** Cuánto espera incrementUsage a que termine su transacción (D7). */
+export const USAGE_TIMEOUT_MS = 10_000;
+
+/** La transacción de la cuenta de la demo no terminó en el plazo: para quien cuenta, una falla que no es de la red. */
+export class UsageTimeoutError extends Error {
+  constructor(ms: number) {
+    super(`la cuenta de la demo no terminó en ${ms} ms`);
+    this.name = 'UsageTimeoutError';
+  }
+}
+
+/**
+ * Cuenta una llamada de la demo en `day`, en una transacción, y devuelve las llamadas del día. Necesita conexión. Si
+ * la transacción no termina en `timeoutMs`, rechaza con UsageTimeoutError y deja de esperarla; si termina después, la
+ * llamada quedó contada sin salir, lo mismo que con una llamada que falla.
+ */
+export async function incrementUsage(uid: string, day: string, timeoutMs: number = USAGE_TIMEOUT_MS): Promise<number> {
   const ref = userDoc(uid, 'meta', 'usage');
-  return runTransaction(getTizaDb(), async (tx) => {
+  const counted = runTransaction(getTizaDb(), async (tx) => {
     const snap = await tx.get(ref);
     const next = nextUsage(snap.exists() ? (snap.data() as UsageDoc) : null, day);
     tx.set(ref, next);
     return next.calls;
   });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new UsageTimeoutError(timeoutMs)), timeoutMs);
+  });
+  try {
+    return await Promise.race([counted, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

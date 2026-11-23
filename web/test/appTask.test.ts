@@ -158,6 +158,38 @@ describe('runWithAppClient y el tope de la demo', () => {
     expect(!r.ok && demoFailure(r)).toBe('demo_limit');
   });
 
+  describe('una llamada prefer_on_device sin contar sale como on_device (D6)', () => {
+    const message = { language: 'en' as const, topic: 'Fractions', submitted: 10, total: 12, groups: [{ label: 'Ready', size: 10, mistake: false }] };
+    const routes = () => h.generate.mock.calls.map(([call]) => (call as ModelCall).route);
+
+    it('demo sin conexión: prefer_on_device sale como on_device y no se cuenta', async () => {
+      vi.stubGlobal('navigator', { onLine: false });
+      const b = budget(80);
+      h.generate.mockResolvedValue({ text: JSON.stringify({ text: 'Dear families…' }), source: 'ON_DEVICE' } satisfies ModelResponse);
+      const r = await runWithAppClient('x', b, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
+      expect(r).toMatchObject({ ok: true, source: 'ON_DEVICE' });
+      expect(routes()).toEqual(['on_device']);
+      expect(b.count).not.toHaveBeenCalled();
+    });
+
+    it('demo con el modelo local listo: prefer_on_device sale como on_device y no se cuenta', async () => {
+      const b = { ...budget(80), deviceReady: true };
+      h.generate.mockResolvedValue({ text: JSON.stringify({ text: 'Dear families…' }), source: 'ON_DEVICE' } satisfies ModelResponse);
+      const r = await runWithAppClient('x', b, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
+      expect(r).toMatchObject({ ok: true, source: 'ON_DEVICE' });
+      expect(routes()).toEqual(['on_device']);
+      expect(b.count).not.toHaveBeenCalled();
+    });
+
+    it('contada (con conexión y sin el modelo local listo), sigue como prefer_on_device; sin presupuesto, también', async () => {
+      const b = budget(80);
+      await runWithAppClient('x', b, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
+      await runWithAppClient('x', null, (client) => runTask(client, 'class_message', message, { route: 'prefer_on_device', cloudModel: MODELS[0] }));
+      expect(b.count).toHaveBeenCalledTimes(1);
+      expect(routes()).toEqual(['prefer_on_device', 'prefer_on_device']);
+    });
+  });
+
   it('demoFailure no confunde otras fallas', () => {
     expect(demoFailure({ ok: false, failure: 'model_error', detail: '[429] GenerateRequestsPerDayPerProjectPerModel-FreeTier', ms: 0 })).toBeNull();
     expect(demoFailure({ ok: false, failure: 'bad_json', detail: DEMO_LIMIT_DETAIL, ms: 0 })).toBeNull();

@@ -1,16 +1,17 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ON_DEVICE_MODEL } from '@tiza/shared';
-import type { AnswerType, AttemptKey, AttemptLog, Question, Reading, RoutingInput } from '@tiza/shared';
+import type { AnswerType, AttemptKey, AttemptLog, Question, Reading, RoleAttempts, RoutingInput } from '@tiza/shared';
 import type { ModelClient, ModelResponse } from '../src/ai/modelClient';
 import { transparencyCounts } from '../src/app/results/transparency';
 import { createConnectivity } from '../src/data/connectivity';
+import { UsageTimeoutError } from '../src/data/repo';
 import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
 import type { TizaConfig } from '../src/data/remoteConfig';
 import { claimDecision } from '../src/data/schema';
 import type { ReadingBatchDoc, SlipDoc, SlipImagesDoc } from '../src/data/schema';
 import { displayStates, slipStates } from '../src/reading/boxStates';
 import { cloudRearmFor } from '../src/reading/rearm';
-import { DEMO_LIMIT_DETAIL, isDailyQuotaError, startEngine } from '../src/reading/engine';
+import { DEMO_LIMIT_DETAIL, OUTAGE_FAILED_ATTEMPTS, UNCOUNTABLE_AFTER, UNCOUNTABLE_PAUSE_MS, isDailyQuotaError, outageSeen, startEngine } from '../src/reading/engine';
 import type { EngineDeps, EngineProgress } from '../src/reading/engine';
 import { recordedBatch } from '../src/reading/recorded';
 import type { RecordedReadings } from '../src/reading/recorded';
@@ -400,7 +401,7 @@ describe('startEngine', () => {
     expect(saved.log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 0, models: [M31] });
     expect(saved.log['cloud:boxes_view_reversed']).toMatchObject({ count: 1, failures: 0, models: [M35] });
     expect(h.events.at(-1)).toBe(`release ${h.id}`);
-    expect(h.progress[0]).toEqual({ slipId: h.id, done: 1, total: 1, recipe: 'cloud', demoLimit: false });
+    expect(h.progress[0]).toEqual({ slipId: h.id, done: 1, total: 1, recipe: 'cloud', demoLimit: false, demoUncountable: false });
   });
 
   it('2. la lectura 2 falla una vez con model_error: sin lectura de ese rol, nextAt + 60 s, y se reintenta con 3.5-lite', async () => {
@@ -1338,6 +1339,220 @@ describe('dos lectores de una captura no se pisan los intentos (D3)', () => {
   });
 });
 
+describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)', () => {
+  const recorded: RecordedReadings = {
+    ticketId: TICKET,
+    slips: {
+      '1': [
+        ...VALUES.map((raw, i): BoxReading => ({ box: i + 1, readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: M31, raw, ms: 900, at: 50 })),
+        ...VALUES.map((raw, i): BoxReading => ({ box: i + 1, readerId: 'cloud:boxes_view_reversed', kind: 'boxes_view', source: 'IN_CLOUD', model: M35, raw, ms: 800, at: 70 })),
+      ],
+    },
+  };
+  const isRecorded = (b: ReadingBatchDoc) => b.readings.every((r) => r.source === 'RECORDED');
+  const recordedSeats = (h: ReturnType<typeof setup>) => h.store.batches.filter(isRecorded).map((b) => b.seat);
+  const cloudFails: ReplyFn = (c) => (c.role.startsWith('cloud:') ? new Error('model overloaded') : VALUES);
+  const reversedFails: ReplyFn = (c) => (c.role === 'cloud:boxes_view_reversed' ? new Error('internal') : VALUES);
+  const exhaustedStates = TYPES.map(() => ['needs_review', 'retries_exhausted']);
+  const attempts = (over: Partial<RoleAttempts>): RoleAttempts => ({ count: 1, failures: 1, nextAt: T0 - 1000, exhausted: false, lastFailure: 'model_error', models: [M31], ...over });
+  const withLog = (log: AttemptLog): Partial<SlipDoc> => ({ attempts: { captureId: 'cap-1', log, exhaustedBoxes: [] } });
+  const denied = Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
+
+  let warn: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => warn.mockRestore());
+
+  it('demo, tira de ejemplo: la segunda falla model_error de una clave de nube trae la lectura grabada y ninguna llamada de nube más a esa tira', async () => {
+    const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, reply: cloudFails });
+    await h.clock.run();
+    // Una falla de cada lectura: todavía no.
+    expect(h.store.batches).toHaveLength(0);
+    await h.clock.run(60_000);
+    expect(h.calls.map((c) => [c.role, c.at - T0])).toEqual([
+      ['cloud:boxes_view', 0],
+      ['cloud:boxes_view_reversed', 0],
+      ['cloud:boxes_view', 60_000],
+    ]);
+    // El lote grabado llega después del segundo intento fallido, y la lectura 2 ya no sale.
+    const second = h.events.lastIndexOf(h.events.filter((e) => e.startsWith('call cloud:boxes_view ')).at(-1)!);
+    expect(h.events.slice(second + 1).filter((e) => /^(call|append)/.test(e))).toEqual(['append 1 cloud:boxes_view,cloud:boxes_view_reversed']);
+    expect(recordedSeats(h)).toEqual([1]);
+    expect(h.store.batches).toHaveLength(1);
+    expect(statuses(h.states())).toEqual(accepted);
+    // La lectura grabada no es un intento: el registro solo tiene lo que salió al modelo.
+    const last = h.store.saves.at(-1)!;
+    expect(last.touched).toEqual(['cloud:boxes_view']);
+    expect(last.log['cloud:boxes_view']).toMatchObject({ count: 2, failures: 2, lastFailure: 'model_error' });
+    expect(last.log['cloud:boxes_view_reversed']).toMatchObject({ count: 1, failures: 1 });
+    await h.clock.run(2_000_000);
+    expect(h.calls).toHaveLength(3);
+    expect(h.store.batches).toHaveLength(1);
+  });
+
+  it.each([
+    ['la lectura 2 agotada y la lectura 1 sin intentos', { 'cloud:boxes_view_reversed': attempts({ count: 4, failures: 4, exhausted: true, models: [M35, M31, M35, M31] }) }],
+    ['las dos agotadas (ningún llamado de nube en el plan)', {
+      'cloud:boxes_view': attempts({ count: 4, failures: 4, exhausted: true, models: [M31, M31, M31, M35] }),
+      'cloud:boxes_view_reversed': attempts({ count: 1, failures: 1, exhausted: true, lastFailure: 'bad_shape', models: [M35] }),
+    }],
+    ['la lectura 1 con dos fallas model_error (de una sesión anterior)', { 'cloud:boxes_view': attempts({ count: 2, failures: 2, nextAt: T0 + 200_000, models: [M31, M35] }) }],
+  ] as const)('demo, tira de ejemplo con una clave agotada en el registro guardado: recibe la grabada sin llamar (%s)', async (_what, log) => {
+    const h = setup({ slips: [slipDoc(1, { sample: true, ...withLog(log) })], isDemo: true, recorded });
+    await h.clock.run(2_000_000);
+    expect(h.calls).toHaveLength(0);
+    expect(h.store.countTries).toBe(0);
+    expect(recordedSeats(h)).toEqual([1]);
+    expect(h.store.batches).toHaveLength(1);
+    expect(statuses(h.states())).toEqual(accepted);
+    expect(h.store.saves.at(-1)!.touched).toEqual([]);
+  });
+
+  it('demo, foto propia: dos fallas no traen lectura grabada; sigue con los reintentos y, al agotarse, va a revisión (retries_exhausted)', async () => {
+    const h = setup({ isDemo: true, recorded, reply: reversedFails });
+    await h.clock.run(1_200_000);
+    expect(h.calls.filter((c) => c.role === 'cloud:boxes_view_reversed').map((c) => c.at - T0)).toEqual([0, 60_000, 300_000, 1_200_000]);
+    expect(allReadings(h.store).some((r) => r.source === 'RECORDED')).toBe(false);
+    expect(h.store.saves.at(-1)!.log['cloud:boxes_view_reversed']).toMatchObject({ count: 4, failures: 4, exhausted: true });
+    expect(statuses(h.states())).toEqual(exhaustedStates);
+  });
+
+  it('fuera de la demo, una tira con sample: true: nunca recibe lectura grabada', async () => {
+    const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: false, recorded, reply: reversedFails });
+    await h.clock.run(1_200_000);
+    expect(h.calls.filter((c) => c.role === 'cloud:boxes_view_reversed').map((c) => c.at - T0)).toEqual([0, 60_000, 300_000, 1_200_000]);
+    expect(allReadings(h.store).some((r) => r.source === 'RECORDED')).toBe(false);
+    expect(statuses(h.states())).toEqual(exhaustedStates);
+    await h.clock.run(10_000_000);
+    expect(allReadings(h.store).some((r) => r.source === 'RECORDED')).toBe(false);
+  });
+
+  it('una falla de red confirmada por la sonda no cuenta para la caída', async () => {
+    const FETCH_FAILED = 'AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/models/m:generateContent: Failed to fetch (AI/fetch-error)';
+    const net = { cut: true };
+    // La lectura 1 ya falló una vez con model_error: una falla más anotada traería la lectura grabada.
+    const before = attempts({});
+    const h = setup({
+      slips: [slipDoc(1, { sample: true, ...withLog({ 'cloud:boxes_view': before }) })],
+      isDemo: true,
+      recorded,
+      reply: () => (net.cut ? new Error(FETCH_FAILED) : VALUES),
+      probe: () => !net.cut,
+    });
+    await h.clock.run(10_000);
+    expect(roles(h.calls)).toEqual([['cloud:boxes_view', M35]]);
+    expect(h.conn.online()).toBe(false);
+    expect(h.store.saves.at(-1)!.log['cloud:boxes_view']).toEqual(before);
+    expect(h.store.batches).toHaveLength(0);
+
+    // Con la red de vuelta, la tira sigue como cualquier otra (su par del mismo modelo se relee al minuto).
+    net.cut = false;
+    await h.clock.run(200_000);
+    expect(h.conn.online()).toBe(true);
+    expect(allReadings(h.store).some((r) => r.source === 'RECORDED')).toBe(false);
+    expect(statuses(h.states())).toEqual(accepted);
+  });
+
+  it('demo: tres cuentas seguidas que fallan sin ser la red dejan la nube en pausa uncountable 10 minutos; las tiras de ejemplo reciben la grabada y las propias esperan; progress.demoUncountable es true', async () => {
+    expect([UNCOUNTABLE_AFTER, UNCOUNTABLE_PAUSE_MS]).toEqual([3, 600_000]);
+    const own = slipDoc(3);
+    const h = setup({
+      slips: [slipDoc(1, { sample: true }), own, slipDoc(2, { sample: true })],
+      isDemo: true,
+      recorded: { ...recorded, slips: { ...recorded.slips, '2': recorded.slips['1'] } },
+      prepare: (s) => (s.countFails = denied),
+    });
+    // Las dos primeras fallas pausan la nube un minuto cada una, como hoy.
+    await h.clock.run(119_999);
+    expect(h.store.countTries).toBe(2);
+    expect(h.progress.at(-1)).toMatchObject({ demoLimit: false, demoUncountable: false });
+    expect(h.store.batches).toHaveLength(0);
+
+    await h.clock.run(1);
+    expect(h.store.countTries).toBe(3);
+    expect(recordedSeats(h)).toEqual([1]);
+    expect(warn).toHaveBeenCalledWith('motor de lectura: la cuenta de la demo falló 3 veces seguidas; la nube espera 10 minutos', denied);
+    // En la pausa, cada tira de ejemplo recibe la lectura grabada sin volver a contar (la segunda, tras el turno del
+    // modelo en el pacer); la propia espera sin llamadas.
+    await h.clock.run(10_000);
+    expect(h.store.countTries).toBe(3);
+    expect(h.calls).toHaveLength(0);
+    expect(recordedSeats(h)).toEqual([1, 2]);
+    expect(statuses(h.states(h.ids[0]))).toEqual(accepted);
+    expect(statuses(h.states(h.ids[2]))).toEqual(accepted);
+    expect(statuses(h.states(h.ids[1]))).toEqual(TYPES.map(() => ['pending', null]));
+    expect(h.progress.at(-1)).toMatchObject({ slipId: null, demoLimit: false, demoUncountable: true });
+    expect(transparencyCounts([], h.store.batches, h.ids.map((id) => h.store.slip(id).slip.attempts.log)).calls.failed).toBe(0);
+
+    // Diez minutos sin contar; al vencer la pausa, la cuenta se vuelve a intentar.
+    await h.clock.run(T0 + 120_000 + UNCOUNTABLE_PAUSE_MS - 1 - h.clock.now());
+    expect(h.store.countTries).toBe(3);
+    expect(h.calls).toHaveLength(0);
+    h.store.countFails = null;
+    await h.clock.run(1);
+    expect(h.calls.map((c) => [c.seat, c.role, c.at - T0])).toEqual([
+      [3, 'cloud:boxes_view', 720_000],
+      [3, 'cloud:boxes_view_reversed', 720_000],
+    ]);
+    expect(statuses(h.states(h.ids[1]))).toEqual(accepted);
+    expect(h.progress.at(-1)).toMatchObject({ demoUncountable: false });
+  });
+
+  it('demo: una cuenta que sale bien vuelve a cero las fallas seguidas', async () => {
+    const ref: { store?: MemoryStore } = {};
+    const h = setup({
+      slips: [slipDoc(1), slipDoc(2)],
+      isDemo: true,
+      prepare: (s) => {
+        ref.store = s;
+        s.countFails = denied;
+      },
+      // Mientras se lee la tira 1, la cuenta vuelve a fallar: la tira 2 la encuentra fallando.
+      reply: (c) => {
+        if (c.seat === 1 && c.role === 'cloud:boxes_view_reversed') ref.store!.countFails = denied;
+        return VALUES;
+      },
+    });
+    await h.clock.run(60_000);
+    expect(h.store.countTries).toBe(2);
+    // Una cuenta que sale bien (la tira 1 se lee), y después dos fallas más.
+    h.store.countFails = null;
+    await h.clock.run(60_000 + 4_000 + 60_000);
+    expect(h.calls.filter((c) => c.seat === 1)).toHaveLength(2);
+    expect(statuses(h.states(h.ids[0]))).toEqual(accepted);
+    expect(h.store.countTries).toBe(2 + 2 + 2);
+    // Son dos seguidas, no cuatro: la nube espera un minuto, no diez.
+    expect(h.progress.at(-1)).toMatchObject({ demoUncountable: false });
+    await h.clock.run(60_000);
+    expect(h.store.countTries).toBe(7);
+    expect(h.progress.at(-1)).toMatchObject({ demoUncountable: true });
+  });
+
+  it('demo: un UsageTimeoutError cuenta como una falla de la cuenta que no es de red', async () => {
+    let probes = 0;
+    const timeout = new UsageTimeoutError(10_000);
+    const h = setup({
+      isDemo: true,
+      prepare: (s) => (s.countFails = timeout),
+      probe: () => {
+        probes++;
+        return true;
+      },
+    });
+    await h.clock.run(59_999);
+    expect(h.store.countTries).toBe(1);
+    expect(warn).toHaveBeenCalledWith('motor de lectura: no se pudo contar una llamada de la demo; la nube espera un minuto', timeout);
+    await h.clock.run(60_001);
+    expect(h.store.countTries).toBe(3);
+    expect(h.progress.at(-1)).toMatchObject({ demoUncountable: true });
+    // Ni una sonda: no es un corte de la red, y la sesión sigue con conexión.
+    expect(probes).toBe(0);
+    expect(h.conn.online()).toBe(true);
+    expect(h.calls).toHaveLength(0);
+  });
+});
+
 describe('el reclamo se suelta en segundo plano (tarea 18, enmienda F4)', () => {
   it('la tira siguiente empieza aunque el reclamo de la anterior todavía se esté soltando', async () => {
     const h = setup({ slips: [slipDoc(1), slipDoc(2)], prepare: (s) => (s.releaseHold = new Promise(() => {})) });
@@ -1440,6 +1655,19 @@ describe('recordedBatch', () => {
         { ...r(2, 100, 'cloud:boxes_view', M31), source: 'RECORDED', at: T0 },
       ],
     });
+  });
+});
+
+describe('outageSeen', () => {
+  const entry = (over: Partial<RoleAttempts>): RoleAttempts => ({ count: 1, failures: 1, nextAt: T0, exhausted: false, lastFailure: 'model_error', models: [M31], ...over });
+
+  it('una clave agotada, o con OUTAGE_FAILED_ATTEMPTS fallas y la última model_error', () => {
+    expect(OUTAGE_FAILED_ATTEMPTS).toBe(2);
+    expect(outageSeen(undefined)).toBe(false);
+    expect(outageSeen(entry({}))).toBe(false);
+    expect(outageSeen(entry({ count: 2, failures: 2, lastFailure: 'bad_json' }))).toBe(false);
+    expect(outageSeen(entry({ count: 2, failures: 2, lastFailure: 'model_error' }))).toBe(true);
+    expect(outageSeen(entry({ count: 1, failures: 1, exhausted: true, lastFailure: 'bad_shape' }))).toBe(true);
   });
 });
 

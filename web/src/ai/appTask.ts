@@ -52,14 +52,13 @@ export function isDemoFailure(failure: string): failure is DemoFailure {
 /**
  * El cliente, contando antes de hacerla cada llamada que puede llegar a la nube. Contar necesita el servidor.
  * - `cloud` se cuenta siempre. Sin conexión no se puede contar: falla enseguida, como "hace falta conexión".
- * - `prefer_on_device` con el modelo local listo en este equipo (`budget.deviceReady`) sale sin contar: el SDK usa el
- *   dispositivo cuando su availability() es 'available', así que un visitante en el tope igual escribe el mensaje con
- *   Gemini Nano (tarea 18, F7). Si la disponibilidad cambia entre la capacidad que vio la página y la llamada, esa
- *   llamada podría llegar a la nube sin contar.
+ * - `prefer_on_device` con el modelo local listo en este equipo (`budget.deviceReady`) sale sin contar, como
+ *   `on_device`: un visitante en el tope igual escribe el mensaje con Gemini Nano (tarea 18, F7). Si la disponibilidad
+ *   cambia entre la capacidad que vio la página y la llamada, la llamada falla: no llega a la nube sin contar (D6).
  * - `prefer_on_device` sin el modelo local listo, con conexión, se cuenta, aunque después pueda responder el
- *   dispositivo: cuál responde se sabe recién después, y contarla igual es lo prudente. Sin conexión sale sin contar:
- *   el SDK solo puede usar el dispositivo, así que ninguna llamada llega a la nube sin contar (si el dispositivo no
- *   puede, la llamada falla).
+ *   dispositivo: cuál responde se sabe recién después, y contarla igual es lo prudente. Sin conexión sale sin contar,
+ *   también como `on_device`: ninguna llamada llega a la nube sin contar, ni siquiera si la conexión vuelve en medio
+ *   (si el dispositivo no puede, la llamada falla).
  * Una llamada que no sale lanza, y runTask la devuelve como `model_error` con ese mensaje en `detail`. Pasado el tope,
  * o si no se pudo contar, el resto de la tarea tampoco sale a la nube y ya no vuelve a contar.
  */
@@ -68,7 +67,8 @@ function countedClient(client: ModelClient, budget: DemoBudget): ModelClient {
   return {
     initDeviceModel: (onProgress) => client.initDeviceModel(onProgress),
     async generate(call: ModelCall) {
-      if (call.route === 'on_device' || (call.route === 'prefer_on_device' && (budget.deviceReady === true || isOffline()))) return client.generate(call);
+      if (call.route === 'on_device') return client.generate(call);
+      if (call.route === 'prefer_on_device' && (budget.deviceReady === true || isOffline())) return client.generate({ ...call, route: 'on_device' });
       if (blocked !== null) throw new Error(blocked);
       let calls: number;
       try {

@@ -4,9 +4,12 @@ import type { AttemptLog } from '@tiza/shared';
 import {
   NeedsConnectionError,
   PENDING_WRITES_TIMEOUT_MS,
+  USAGE_TIMEOUT_MS,
+  UsageTimeoutError,
   addMisconception,
   claimSlip,
   createClass,
+  incrementUsage,
   releaseClaim,
   renewClaim,
   saveAttempts,
@@ -647,6 +650,30 @@ describe('addMisconception: espera el ticket recién guardado, y sin conexión l
     const tx = serverHas(ticket(8));
     await expect(addMisconception('u1', 'TICKET01', fresh)).rejects.toThrow(/8/);
     expect(tx.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('incrementUsage: la cuenta de la demo tiene un plazo (D7)', () => {
+  it('incrementUsage: si la transacción no termina en 10 s, rechaza con UsageTimeoutError', async () => {
+    expect(USAGE_TIMEOUT_MS).toBe(10_000);
+    vi.useFakeTimers();
+    sdk.runTransaction.mockReturnValue(new Promise(() => {}));
+    let outcome: unknown = 'pending';
+    incrementUsage('u1', '2026-11-23').then(
+      (calls) => (outcome = calls),
+      (error: unknown) => (outcome = error),
+    );
+    await vi.advanceTimersByTimeAsync(USAGE_TIMEOUT_MS - 1);
+    expect(outcome).toBe('pending');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(outcome).toBeInstanceOf(UsageTimeoutError);
+    expect(sdk.runTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('una transacción que termina a tiempo devuelve las llamadas del día', async () => {
+    const tx = serverHas({ day: '2026-11-23', calls: 4 });
+    expect(await incrementUsage('u1', '2026-11-23')).toBe(5);
+    expect(tx.set).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/meta/usage' }), { day: '2026-11-23', calls: 5 });
   });
 });
 

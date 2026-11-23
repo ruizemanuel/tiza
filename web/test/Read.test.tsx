@@ -180,7 +180,7 @@ describe('página de lectura', () => {
   });
 
   it('"Este equipo": lee en local, la receta que sigue y "Leyendo 12 de 36 en este equipo"', () => {
-    start(session({ progress: { slipId: `${TICKET_ID}-1`, done: 12, total: 36, recipe: 'local', demoLimit: false } }));
+    start(session({ progress: { slipId: `${TICKET_ID}-1`, done: 12, total: 36, recipe: 'local', demoLimit: false, demoUncountable: false } }));
     expect(screen.getByText('This device reads slips with Gemini Nano.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Turn on reading on this device' })).toBeNull();
     expect(screen.getByText('Next readings: on this device')).toBeTruthy();
@@ -321,7 +321,7 @@ describe('página de lectura', () => {
 
   describe('el tope diario del visitante de la demo pausa la nube', () => {
     const noLocal = { capability: 'unavailable' as const, routing: { ...ROUTING, deviceCanReadLocal: false } };
-    const atLimit = { slipId: null, done: 0, total: 2, recipe: null, demoLimit: true };
+    const atLimit = { slipId: null, done: 0, total: 2, recipe: null, demoLimit: true, demoUncountable: false };
     const NOTICE =
       "You've reached this demo's daily cloud limit for this visitor. Your own photos will be read tomorrow, or turn on reading on this device; the sample photos use the recorded reading.";
 
@@ -393,6 +393,63 @@ describe('página de lectura', () => {
       expect(
         screen.getByText(
           'Llegaste al límite diario de la nube de esta demo para este visitante. Este equipo sigue leyendo tus propias fotos con Gemini Nano, y lo que necesita la nube espera hasta mañana; las fotos de ejemplo usan la lectura grabada.',
+        ),
+      ).toBeTruthy();
+    });
+  });
+
+  describe('la demo no puede contar sus llamadas a la nube (D5)', () => {
+    const uncountable = { slipId: null, done: 0, total: 2, recipe: null, demoLimit: false, demoUncountable: true };
+    const cloudRecipe = { capability: 'unavailable' as const, routing: { ...ROUTING, deviceCanReadLocal: false, localReaderActiveWithin24h: false } };
+    const NOTICE =
+      "This demo can't count its cloud calls right now, so cloud reading is paused for a few minutes. Your own photos wait; the sample photos use the recorded reading.";
+    const NOTICE_LOCAL =
+      "This demo can't count its cloud calls right now, so cloud reading is paused for a few minutes. This device keeps reading your own photos with Gemini Nano, and what needs the cloud waits; the sample photos use the recorded reading.";
+
+    it('con progress.demoUncountable y la receta de nube, muestra read.demoUncountable y "Read now in the cloud" deshabilitado con ese motivo', () => {
+      start(session({ ...cloudRecipe, progress: uncountable }));
+      const notice = screen.getByText(NOTICE);
+      expect(screen.queryByText(NOTICE_LOCAL)).toBeNull();
+      expect(screen.queryByText(/daily cloud limit/)).toBeNull();
+      expect(screen.queryByText('Next readings: in the cloud')).toBeNull();
+      const button = screen.getByRole('button', { name: 'Read now in the cloud' }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-describedby')).toBe(notice.id);
+    });
+
+    it('con la receta local, muestra la variante .local', () => {
+      start(session({ progress: uncountable }));
+      const notice = screen.getByText(NOTICE_LOCAL);
+      expect(screen.queryByText(NOTICE)).toBeNull();
+      expect(screen.getByText('Next readings: on this device')).toBeTruthy();
+      const button = screen.getByRole('button', { name: 'Read now in the cloud' }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-describedby')).toBe(notice.id);
+    });
+
+    it('sin la pausa, ni el aviso', () => {
+      start(session({ ...cloudRecipe, progress: { ...uncountable, demoUncountable: false } }));
+      expect(screen.queryByText(/can't count its cloud calls/)).toBeNull();
+      expect((screen.getByRole('button', { name: 'Read now in the cloud' }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('en español', () => {
+      render(
+        <I18nProvider lang="es" onLangChange={() => {}}>
+          <ClassKeysContext value={classKeys(memoryKeyStore())}>
+            <ReadingContext value={session({ ...cloudRecipe, progress: uncountable })}>
+              <MemoryRouter initialEntries={[`/ticket/${TICKET_ID}/read`]}>
+                <Routes>
+                  <Route path="/ticket/:ticketId/read" element={<Read />} />
+                </Routes>
+              </MemoryRouter>
+            </ReadingContext>
+          </ClassKeysContext>
+        </I18nProvider>,
+      );
+      expect(
+        screen.getByText(
+          'Esta demo no puede contar sus llamadas a la nube en este momento, así que la lectura en la nube queda en pausa unos minutos. Tus propias fotos esperan; las fotos de ejemplo usan la lectura grabada.',
         ),
       ).toBeTruthy();
     });
