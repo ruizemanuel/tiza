@@ -18,7 +18,8 @@ const SEAT_KEY = /^[1-9][0-9]*$/;
 /**
  * La línea k del texto es el número de lista k, con los espacios de los bordes recortados; una línea vacía es un número
  * sin nombre. Cada línea no vacía después de `seatCount` es un problema `extra_line:<línea>` (desde 1, en el texto
- * pegado). Acepta LF y CRLF.
+ * pegado). Acepta LF y CRLF. Un surrogate suelto (un emoji cortado al pegar) se guarda como U+FFFD: JSON.stringify lo
+ * escribiría como un escape que iOS no acepta, y no abriría la lista entera.
  */
 export function parseNamesText(text: string, seatCount: number): { roster: Roster; problems: string[] } {
   const names: Record<string, string> = {};
@@ -27,7 +28,7 @@ export function parseNamesText(text: string, seatCount: number): { roster: Roste
     const name = line.trim();
     if (!name) return;
     const seat = index + 1;
-    if (seat <= seatCount) names[String(seat)] = name;
+    if (seat <= seatCount) names[String(seat)] = name.toWellFormed();
     else problems.push(`extra_line:${seat}`);
   });
   return { roster: { names }, problems };

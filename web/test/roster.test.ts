@@ -29,6 +29,17 @@ describe('parseNamesText: una línea por número de lista', () => {
   it('con CRLF, el número de la línea de más sigue siendo el del texto pegado', () => {
     expect(parseNamesText('A\r\n\r\nC\r\nD', 2).problems).toEqual(['extra_line:3', 'extra_line:4']);
   });
+
+  // JSON.stringify escribe un surrogate suelto como un escape, y iOS rechaza la lista entera al leerla.
+  it('parseNamesText reemplaza un surrogate suelto por U+FFFD y deja igual un emoji, las tildes, la eñe y un apóstrofo', () => {
+    const lone = 'Ana ' + String.fromCharCode(0xd83d);
+    const emoji = 'Luz ' + String.fromCodePoint(0x1f600);
+    const { roster, problems } = parseNamesText([lone, emoji, 'Ñandú Benítez', "O'Neill"].join('\n'), 4);
+    expect(problems).toEqual([]);
+    expect(roster.names).toEqual({ '1': 'Ana ' + String.fromCharCode(0xfffd), '2': emoji, '3': 'Ñandú Benítez', '4': "O'Neill" });
+    const backslash = String.fromCharCode(0x5c);
+    expect(JSON.stringify(roster)).not.toContain(backslash);
+  });
 });
 
 describe('displayName', () => {
