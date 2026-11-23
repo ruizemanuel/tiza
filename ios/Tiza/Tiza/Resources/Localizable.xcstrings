@@ -205,19 +205,36 @@
         }
       }
     },
-    "act.notes.deviceStopped.ios" : {
+    "act.notes.deviceStopped.one.ios" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple's on-device model stopped answering: try again later."
+            "value" : "Apple's on-device model stopped writing notes on this iPhone, and %lld note was not written. Try again later."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El modelo de Apple del dispositivo dejó de responder: probá de nuevo más tarde."
+            "value" : "El modelo de Apple del dispositivo dejó de escribir notas en este iPhone, y no se escribió %lld nota. Probá de nuevo más tarde."
+          }
+        }
+      }
+    },
+    "act.notes.deviceStopped.other.ios" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple's on-device model stopped writing notes on this iPhone, and %lld notes were not written. Try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo de Apple del dispositivo dejó de escribir notas en este iPhone, y no se escribieron %lld notas. Probá de nuevo más tarde."
           }
         }
       }
@@ -320,40 +337,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Las notas se cifran con la clave del curso, y este equipo no la tiene. Vinculá este equipo en la página del curso para escribirlas."
-          }
-        }
-      }
-    },
-    "act.notes.notWritten.one" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld note was not written."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se escribió %lld nota."
-          }
-        }
-      }
-    },
-    "act.notes.notWritten.other" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld notes were not written."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se escribieron %lld notas."
           }
         }
       }

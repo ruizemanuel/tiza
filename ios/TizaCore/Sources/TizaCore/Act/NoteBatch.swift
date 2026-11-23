@@ -50,21 +50,30 @@ public struct NoteBatchInput: Sendable {
 
 /// How a batch ended.
 public struct NoteBatchOutcome: Equatable, Sendable {
+    public enum End: Equatable, Sendable {
+        /// Every note was asked for: on the device, or as templates from the start.
+        case complete
+        /// The device has no model, or its model failed the first note of the batch (plan D8): the rest went as
+        /// templates, and the app writes templates for the rest of its session.
+        case switchedToTemplates
+        /// The device's model stopped writing notes, as the web's "Gemini Nano stopped": a deadline passed, or two
+        /// notes in a row failed. The rest were not asked for.
+        case deviceStopped
+    }
+
     /// Notes sealed and handed to `save`.
     public var saved: Int
-    /// Notes asked for that could not be written or sealed (a timed-out one among them).
+    /// Notes asked for that could not be written or sealed (the ones that stopped the batch among them).
     public var failed: Int
-    /// Notes left unasked after the device's model stopped answering.
+    /// Notes left unasked after the device's model stopped writing them.
     public var notAsked: Int
-    /// Why the on-device notes stopped: `localUnavailable` says the rest went as templates (the app then writes
-    /// templates for the rest of its session, plan D8).
-    public var stop: NoteBatchStop
+    public var end: End
 
-    public init(saved: Int, failed: Int, notAsked: Int, stop: NoteBatchStop) {
+    public init(saved: Int, failed: Int, notAsked: Int, end: End) {
         self.saved = saved
         self.failed = failed
         self.notAsked = notAsked
-        self.stop = stop
+        self.end = end
     }
 }
 
@@ -81,10 +90,15 @@ func noteName(_ seat: Int, names: [Int: String], language: ClassLanguage) -> Str
 /// source of its text and `now()` as its time. A cancelled task stops between two notes.
 ///
 /// - `onDevice`: in seat order, `runOnDevice(StudentNoteTask)` with the student's name and `noteFacts` with the
-///   earlier tickets, saved as `personal`. The first expired deadline ends the batch: the rest are not asked for
-///   (`localTimedOut`). A device without the model (`localUnavailable`), and any failure of the device's model on the
-///   first note of the batch (plan D8: availability is known only by trying), switch the rest of the batch to
-///   templates. Any other failure counts, and the batch goes on.
+///   earlier tickets, saved as `personal`. A failed note ends the on-device notes when:
+///   - a deadline passed (`localTimedOut`), on any note: the rest are not asked for (`deviceStopped`, Review Focus 4);
+///   - it is the first note of the batch, whatever the failure (`bad_json` and `route_violation` too), or the device
+///     has no model (`localUnavailable`): availability is known only by trying (plan D8), so the rest of the batch
+///     switches to templates (`switchedToTemplates`);
+///   - it is the second failure in a row, as StudentNotes.tsx's `inARow >= 2`: the rest are not asked for
+///     (`deviceStopped`). Only the model's failures count, and a note the model wrote resets the count, even if it
+///     could not be sealed.
+///   Any other failure counts, and the batch goes on.
 /// - Templates (without `onDevice`, or after the switch): for each group with students left, one
 ///   `runCloud(NoteTemplateTask)` with `cloudModel` and the roster's names as forbidden texts, so no name goes out;
 ///   `fillTemplate` puts each student's name in on this iPhone, saved as `template`. A failed template fails the notes
@@ -97,7 +111,7 @@ public func writeNotes(
     let ticket = input.current.ticket
     let groups = settledGroups(input.current.diagnosis)
     let seats = groups.flatMap(\.seats).sorted()
-    var outcome = NoteBatchOutcome(saved: 0, failed: 0, notAsked: 0, stop: .none)
+    var outcome = NoteBatchOutcome(saved: 0, failed: 0, notAsked: 0, end: .complete)
     var done = 0
     guard !seats.isEmpty else { return outcome }
 
@@ -122,6 +136,7 @@ public func writeNotes(
     await progress(0, seats.count)
     var left = onDevice ? [] : seats
     if onDevice {
+        var inARow = 0  // the model's failures in a row
         notes: for (i, seat) in seats.enumerated() {
             if Task.isCancelled { return outcome }
             let note = StudentNoteInput(
@@ -131,22 +146,21 @@ public func writeNotes(
             if Task.isCancelled { return outcome }
             switch result {
             case .success(let s):
+                inARow = 0
                 await count(await seal(s.output.text, seat: seat, kind: .personal, source: s.source))
             case .failure(let error):
-                var stop = noteBatchStop(after: error)
-                if stop == .none && i == 0 && error.failure == .modelError { stop = .localUnavailable }
-                switch stop {
-                case .none:
-                    await count(false)
-                case .localTimedOut:
-                    outcome.stop = .localTimedOut
-                    outcome.notAsked = seats.count - (i + 1)
-                    await count(false)
-                    return outcome
-                case .localUnavailable:
-                    outcome.stop = .localUnavailable
+                inARow += 1
+                let stop = noteBatchStop(after: error)
+                if stop != .localTimedOut && (stop == .localUnavailable || i == 0) {
+                    outcome.end = .switchedToTemplates
                     left = Array(seats[i...])
                     break notes
+                }
+                await count(false)
+                if stop == .localTimedOut || inARow >= 2 {
+                    outcome.end = .deviceStopped
+                    outcome.notAsked = seats.count - (i + 1)
+                    return outcome
                 }
             }
         }

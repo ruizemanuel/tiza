@@ -429,7 +429,7 @@ private func opened(_ note: NoteDoc) throws -> String {
         let sink = Sink()
         let outcome = await run(batchInput(), onDevice: true, client: client, sink: sink)
 
-        #expect(outcome == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, stop: .none))
+        #expect(outcome == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, end: .complete))
         #expect(await client.calls(on: .cloud).isEmpty)
         let calls = await client.calls(on: .onDevice)
         #expect(calls.count == 4)
@@ -452,7 +452,7 @@ private func opened(_ note: NoteDoc) throws -> String {
         let hungSink = Sink()
         let first = await run(batchInput(), onDevice: true, client: hung, sink: hungSink, timeoutMs: 50)
         await hung.release()
-        #expect(first == NoteBatchOutcome(saved: 0, failed: 1, notAsked: 3, stop: .localTimedOut))
+        #expect(first == NoteBatchOutcome(saved: 0, failed: 1, notAsked: 3, end: .deviceStopped))
         #expect(await hung.calls(on: .onDevice).count == 1, "no call after the deadline")
         #expect(await hung.calls(on: .cloud).isEmpty)
         #expect(await hungSink.notes.isEmpty)
@@ -463,7 +463,7 @@ private func opened(_ note: NoteDoc) throws -> String {
         }
         let laterSink = Sink()
         let second = await run(batchInput(), onDevice: true, client: later, sink: laterSink)
-        #expect(second == NoteBatchOutcome(saved: 1, failed: 1, notAsked: 2, stop: .localTimedOut))
+        #expect(second == NoteBatchOutcome(saved: 1, failed: 1, notAsked: 2, end: .deviceStopped))
         #expect(await later.calls(on: .onDevice).count == 2)
         #expect(await later.calls(on: .cloud).isEmpty)
         #expect(await laterSink.notes.map(\.seat) == [1])
@@ -482,7 +482,7 @@ private func opened(_ note: NoteDoc) throws -> String {
         let sink = Sink()
         let outcome = await run(batchInput(), onDevice: true, client: client, sink: sink)
 
-        #expect(outcome == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, stop: .localUnavailable))
+        #expect(outcome == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, end: .switchedToTemplates))
         #expect(await client.calls(on: .onDevice).count == 1, "availability is known by trying once")
         let cloud = await client.calls(on: .cloud)
         #expect(cloud.count == 3, "one template per group with a result")
@@ -500,8 +500,82 @@ private func opened(_ note: NoteDoc) throws -> String {
         #expect(noteBatchStop(after: TaskError(failure: .modelError, detail: "", ms: 1, underlying: Boom())) == .none)
     }
 
+    /// Plan D8 with no structured output on the device: a first note that comes back as text, not JSON (`bad_json`),
+    /// switches the batch to templates instead of spending a full generation on every student.
+    @Test func aFirstNoteThatIsNotJsonSwitchesToTemplates() async throws {
+        let client = FakeClient { call in
+            if call.route == .onDevice { return ModelResponse(text: "Claro: muy buen trabajo hoy.", source: .onDevice) }
+            return try answers(call)
+        }
+        let sink = Sink()
+        let outcome = await run(batchInput(), onDevice: true, client: client, sink: sink)
+        #expect(outcome == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, end: .switchedToTemplates))
+        #expect(await client.calls(on: .onDevice).count == 1)
+        #expect(await client.calls(on: .cloud).count == 3)
+        #expect(await sink.notes.allSatisfy { $0.kind == .template && $0.source == .inCloud })
+    }
+
+    /// Plan D8: a first note from a source that is not the device's (`route_violation`) switches to templates too.
+    @Test func aRouteViolationOnTheFirstNoteSwitchesToTemplates() async throws {
+        let client = FakeClient { call in
+            if call.route == .onDevice { return ModelResponse(text: personalText, source: .inCloud) }
+            return try answers(call)
+        }
+        let sink = Sink()
+        let outcome = await run(batchInput(), onDevice: true, client: client, sink: sink)
+        #expect(outcome == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, end: .switchedToTemplates))
+        #expect(await client.calls(on: .onDevice).count == 1)
+        #expect(await client.calls(on: .cloud).count == 3)
+        #expect(await sink.notes.allSatisfy { $0.kind == .template && $0.source == .inCloud })
+    }
+
+    /// As StudentNotes.tsx's `inARow >= 2`: after a first note written, the second failure in a row ends the batch,
+    /// and the rest are not asked for (no templates: the next batch tries the device again). A note the model wrote
+    /// resets the count; one it wrote that could not be sealed still does, since only the model's failures count.
+    @Test func twoFailuresInARowStopTheBatch() async throws {
+        let notJson: @Sendable (ModelCall) throws -> ModelResponse = { call in
+            let failing = ["Student: Bruno\n", "Student: Sofía\n"].contains { call.userText.contains($0) }
+            if call.route == .onDevice && failing { return ModelResponse(text: "Claro.", source: .onDevice) }
+            return try answers(call)
+        }
+        let stopped = FakeClient(notJson)
+        let stoppedSink = Sink()
+        let cut = await run(batchInput(), onDevice: true, client: stopped, sink: stoppedSink)
+        #expect(cut == NoteBatchOutcome(saved: 1, failed: 2, notAsked: 1, end: .deviceStopped))
+        #expect(await stopped.calls(on: .onDevice).count == 3, "seat 4 is not asked for")
+        #expect(await stopped.calls(on: .cloud).isEmpty)
+        #expect(await stoppedSink.notes.map(\.seat) == [1])
+        #expect(await stoppedSink.progress == ["0/4", "1/4", "2/4", "3/4"])
+
+        // Seats 2 and 4 fail, 3 between them: never two in a row.
+        let apart = FakeClient { call in
+            let failing = ["Student: Bruno\n", "Student: N.º 4\n"].contains { call.userText.contains($0) }
+            if call.route == .onDevice && failing { return ModelResponse(text: "Claro.", source: .onDevice) }
+            return try answers(call)
+        }
+        let apartSink = Sink()
+        #expect(await run(batchInput(), onDevice: true, client: apart, sink: apartSink)
+            == NoteBatchOutcome(saved: 2, failed: 2, notAsked: 0, end: .complete))
+        #expect(await apart.calls(on: .onDevice).count == 4)
+
+        // With a key that seals nothing, a note the model wrote fails to be saved but is not a failure of the model:
+        // seat 1's does not start the count (the cut still waits for seats 2 and 3), and with the model writing every
+        // note the batch neither stops nor switches to templates on the first note.
+        var badKey = batchInput()
+        badKey.key = Data(repeating: 7, count: 16)
+        let unsealed = FakeClient(notJson)
+        let unsealedSink = Sink()
+        #expect(await run(badKey, onDevice: true, client: unsealed, sink: unsealedSink)
+            == NoteBatchOutcome(saved: 0, failed: 3, notAsked: 1, end: .deviceStopped))
+        #expect(await unsealed.calls(on: .onDevice).count == 3)
+        let sealingOnly = FakeClient(answers)
+        #expect(await run(badKey, onDevice: true, client: sealingOnly, sink: Sink())
+            == NoteBatchOutcome(saved: 0, failed: 4, notAsked: 0, end: .complete))
+        #expect(await sealingOnly.calls(on: .onDevice).count == 4)
+    }
+
     /// Plan D8: any failure of the device's model on the first note of a batch says it cannot write notes here, as
-    /// `unavailable` does; after a first note written, a failure only counts, and the batch goes on.
+    /// `unavailable` does; after a first note written, a single failure only counts, and the batch goes on.
     @Test func aDeviceFailureOnTheFirstNoteSwitchesLaterOnesOnlyCount() async throws {
         let first = FakeClient { call in
             if call.route == .onDevice { throw Boom() }
@@ -509,7 +583,7 @@ private func opened(_ note: NoteDoc) throws -> String {
         }
         let firstSink = Sink()
         let switched = await run(batchInput(), onDevice: true, client: first, sink: firstSink)
-        #expect(switched == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, stop: .localUnavailable))
+        #expect(switched == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, end: .switchedToTemplates))
         #expect(await first.calls(on: .onDevice).count == 1)
 
         let later = FakeClient { call in
@@ -518,7 +592,7 @@ private func opened(_ note: NoteDoc) throws -> String {
         }
         let laterSink = Sink()
         let counted = await run(batchInput(), onDevice: true, client: later, sink: laterSink)
-        #expect(counted == NoteBatchOutcome(saved: 3, failed: 1, notAsked: 0, stop: .none))
+        #expect(counted == NoteBatchOutcome(saved: 3, failed: 1, notAsked: 0, end: .complete))
         #expect(await later.calls(on: .onDevice).count == 4)
         #expect(await later.calls(on: .cloud).isEmpty)
         #expect(await laterSink.notes.map(\.seat) == [1, 3, 4])
@@ -531,7 +605,7 @@ private func opened(_ note: NoteDoc) throws -> String {
         let sink = Sink()
         let outcome = await run(batchInput(), onDevice: false, client: client, sink: sink)
 
-        #expect(outcome == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, stop: .none))
+        #expect(outcome == NoteBatchOutcome(saved: 4, failed: 0, notAsked: 0, end: .complete))
         #expect(await client.calls(on: .onDevice).isEmpty)
         let cloud = await client.calls(on: .cloud)
         #expect(cloud.count == 3)
@@ -550,7 +624,7 @@ private func opened(_ note: NoteDoc) throws -> String {
         let refused = FakeClient(answers)
         let refusedSink = Sink()
         let partial = await run(batchInput(ticket: named), onDevice: false, client: refused, sink: refusedSink)
-        #expect(partial == NoteBatchOutcome(saved: 3, failed: 1, notAsked: 0, stop: .none))
+        #expect(partial == NoteBatchOutcome(saved: 3, failed: 1, notAsked: 0, end: .complete))
         #expect(await refused.calls(on: .cloud).count == 2, "the group of m1 sent nothing")
         #expect(await refusedSink.notes.map(\.seat) == [1, 4, 3])
     }
@@ -586,7 +660,7 @@ private func opened(_ note: NoteDoc) throws -> String {
         input.current.diagnosis.groups = [GroupSeats(key: .toReview, seats: [1, 2]), GroupSeats(key: .notSubmitted, seats: [3])]
         let client = FakeClient(answers)
         let sink = Sink()
-        #expect(await run(input, onDevice: true, client: client, sink: sink) == NoteBatchOutcome(saved: 0, failed: 0, notAsked: 0, stop: .none))
+        #expect(await run(input, onDevice: true, client: client, sink: sink) == NoteBatchOutcome(saved: 0, failed: 0, notAsked: 0, end: .complete))
         #expect(await client.calls.isEmpty)
     }
 }

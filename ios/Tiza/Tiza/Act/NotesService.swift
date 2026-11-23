@@ -15,7 +15,8 @@ private let log = Logger(subsystem: "app.tiza", category: "notes")
 /// - If that model is not on this iPhone (or fails on the first note of a batch), the batch switches to one template
 ///   per group in the cloud, with the names filled in here, and every later batch of this app session starts with
 ///   templates (`onDeviceUnavailable`).
-/// - The first expired deadline ends a batch; the next one tries the device again.
+/// - The first expired deadline, or two failed notes in a row (as the web), ends a batch; the next one tries the
+///   device again.
 /// - Each note is sealed with the class key and saved as it is written; one batch at a time. A change of user cancels
 ///   the batch between two notes.
 @MainActor @Observable final class NotesService {
@@ -118,12 +119,12 @@ private let log = Logger(subsystem: "app.tiza", category: "notes")
 
     private func finished(_ ticketId: String, _ outcome: NoteBatchOutcome, uid: String) {
         guard self.uid == uid, run?.ticketId.utf16.elementsEqual(ticketId.utf16) == true else { return }
-        if outcome.stop == .localUnavailable { onDeviceUnavailable = true }
+        if outcome.end == .switchedToTemplates { onDeviceUnavailable = true }
         run = nil
         task = nil
         last = Outcome(ticketId: ticketId, result: outcome)
         log.notice(
-            "notes: saved \(outcome.saved) failed \(outcome.failed) not asked \(outcome.notAsked) stop \(String(describing: outcome.stop), privacy: .public)"
+            "notes: saved \(outcome.saved) failed \(outcome.failed) not asked \(outcome.notAsked) end \(String(describing: outcome.end), privacy: .public)"
         )
     }
 

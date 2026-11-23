@@ -200,15 +200,14 @@ private struct NotesSection: View {
         return templates && !session.online ? tr("act.offline") : nil
     }
 
-    /// What the last batch of this ticket left to say: Apple's model stopped answering (with the notes not written),
-    /// or notes that could not be written.
+    /// What the last batch of this ticket left to say, as the web's notices: Apple's model stopped writing notes (with
+    /// every note not written, the failed ones and those not asked for), or notes that could not be written.
     private var outcomeText: String? {
         guard let last = session.notes.last, last.ticketId.utf16.elementsEqual(ticketId.utf16) else { return nil }
         let r = last.result
-        if r.stop == .localTimedOut {
+        if r.end == .deviceStopped {
             let missing = r.failed + r.notAsked
-            let count = tr(missing == 1 ? "act.notes.notWritten.one" : "act.notes.notWritten.other", missing)
-            return "\(tr("act.notes.deviceStopped.ios")) \(count)"
+            return tr(missing == 1 ? "act.notes.deviceStopped.one.ios" : "act.notes.deviceStopped.other.ios", missing)
         }
         guard r.failed > 0 else { return nil }
         return tr(r.failed == 1 ? "act.notes.failed.one" : "act.notes.failed.other", r.failed)
