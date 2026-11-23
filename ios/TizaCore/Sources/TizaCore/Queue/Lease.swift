@@ -9,15 +9,26 @@
 public func leaseDecision(
     cachedCaptureId: String?, server: SlipDoc?, captureId: String, deviceId: String, now: Double
 ) -> (result: ClaimResult, claim: SlipClaim?) {
-    let cachedIsCurrent = cachedCaptureId.map { codeUnitEqual($0, captureId) } ?? false
-    let serverIsCurrent = server.map { codeUnitEqual($0.captureId, captureId) } ?? false
-    if cachedIsCurrent && !serverIsCurrent { return (.offline, nil) }
+    if serverLacksOwnCapture(cachedCaptureId: cachedCaptureId, server: server, captureId: captureId) {
+        return (.offline, nil)
+    }
     guard let server else { return (.stale, nil) }
     switch claimDecision(server, captureId: captureId, deviceId: deviceId, now: now) {
     case .stale: return (.stale, nil)
     case .taken: return (.taken, nil)
     case .claim: return (.claimed, SlipClaim(deviceId: deviceId, until: (now + leaseMs).rounded()))
     }
+}
+
+/// Whether the server lacks the capture `captureId` that this device's cache already shows (`cachedCaptureId`, nil if
+/// the slip is not in the cache): a capture written here that has not reached the server yet. A transaction reads the
+/// server, ahead of this device's own write queue, so right after a capture it finds the slip's old capture or none.
+/// It is the transaction's only `offline`: the repository then waits for the slip's own writes to reach the server and
+/// tries again, since reading without a claim would let another device claim and read the same capture once it lands.
+public func serverLacksOwnCapture(cachedCaptureId: String?, server: SlipDoc?, captureId: String) -> Bool {
+    let cachedIsCurrent = cachedCaptureId.map { codeUnitEqual($0, captureId) } ?? false
+    let serverIsCurrent = server.map { codeUnitEqual($0.captureId, captureId) } ?? false
+    return cachedIsCurrent && !serverIsCurrent
 }
 
 /// Whether releasing drops the server's claim: only the very claim the releasing store wrote (`mine`: this device's,

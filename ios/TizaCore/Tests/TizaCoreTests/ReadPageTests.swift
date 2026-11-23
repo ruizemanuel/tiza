@@ -423,6 +423,30 @@ private func step(
         #expect(d.claim?.until == now + 1 + leaseMs)
     }
 
+    /// Fix round 2 (the live claim race): a transaction reads the server, ahead of this device's own write queue. Right
+    /// after a capture on this iPhone the server still has the slip's old capture (or none) while the cache shows the
+    /// new one. That case, and only that one, is the transaction's `offline`; the repository then waits for the slip's
+    /// own writes and tries again instead of reading without a claim.
+    @Test func theServerLacksOurOwnCaptureOnlyWhenTheCacheIsAhead() {
+        let old = slipDoc(1, captureId: "older")
+        #expect(serverLacksOwnCapture(cachedCaptureId: "cap-1", server: old, captureId: "cap-1"))
+        #expect(serverLacksOwnCapture(cachedCaptureId: "cap-1", server: nil, captureId: "cap-1"))
+        #expect(!serverLacksOwnCapture(cachedCaptureId: "cap-1", server: slipDoc(1), captureId: "cap-1"))
+        #expect(!serverLacksOwnCapture(cachedCaptureId: nil, server: old, captureId: "cap-1"))
+        #expect(!serverLacksOwnCapture(cachedCaptureId: "older", server: old, captureId: "cap-1"))
+        // The transaction's decision is `offline` exactly then, and never writes a claim on another capture.
+        let caches: [String?] = [nil, "cap-1", "older"]
+        let servers: [SlipDoc?] = [nil, old, slipDoc(1), slipDoc(1, claim: SlipClaim(deviceId: "pc", until: now + 1))]
+        for cached in caches {
+            for server in servers {
+                let d = leaseDecision(cachedCaptureId: cached, server: server, captureId: "cap-1", deviceId: "me", now: now)
+                let behind = serverLacksOwnCapture(cachedCaptureId: cached, server: server, captureId: "cap-1")
+                #expect((d.result == .offline) == behind, "\(String(describing: cached)) \(String(describing: server?.captureId))")
+                if d.claim != nil { #expect(server?.captureId == "cap-1") }
+            }
+        }
+    }
+
     /// Fix round 1, (c): a release drops only the very claim its store wrote. A stopped engine's release that lands
     /// after a newer engine of this same device claimed the slip again finds a later `until` and leaves it.
     @Test func onlyTheClaimThisStoreWroteIsReleased() {

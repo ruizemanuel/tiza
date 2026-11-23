@@ -175,18 +175,42 @@ struct FirestoreRepo: Sendable {
     struct LeaseOutcome: Sendable {
         let result: ClaimResult
         let claim: SlipClaim?
+        /// The server lacked the capture this device's cache shows (TizaCore's serverLacksOwnCapture).
+        var serverBehind = false
+
+        static let offline = LeaseOutcome(result: .offline, claim: nil)
     }
 
+    /// How long a claim waits for the slip's own capture to reach the server: within the engine's claim deadline
+    /// (`claimTimeoutMs`, 20 s), so the engine gets the claim or `offline` from the lease itself.
+    static let ownCaptureTimeout: Duration = .seconds(15)
+
     /// Takes or extends this device's claim on the slip for `leaseMs`, in a transaction, as the web's lease (claimSlip
-    /// and renewClaim). `online` is the session's connection now: without it, `offline` at once. Before the
-    /// transaction it looks at the cache: if the cache already shows the capture `captureId` and the server shows
-    /// another or none, `offline` instead of a false `stale` (TizaCore's leaseDecision). A transaction that fails as
-    /// `unavailable` is `offline` too.
+    /// and renewClaim). `online` is the session's connection now: without it, `offline` at once. A transaction that
+    /// fails as `unavailable` is `offline` too.
+    ///
+    /// A transaction reads the server, ahead of this device's own write queue. Right after a capture on this iPhone
+    /// the server still has the slip's old capture (or none) while the cache shows the new one: the web's lease
+    /// answers `offline` then, and the engine reads without a claim, so another device claims and reads the same
+    /// capture once its batch lands (seen live in task 13, step 5). Here the lease waits instead for the slip's own
+    /// writes to reach the server, at most `ownCaptureTimeout`, and runs the transaction once more; only if they do not
+    /// arrive does it answer `offline`.
     func lease(slipId: String, captureId: String, deviceId: String, now: Double, online: Bool) async throws
         -> LeaseOutcome
     {
-        guard online else { return LeaseOutcome(result: .offline, claim: nil) }
+        guard online else { return .offline }
         let ref = document("slips", slipId)
+        let first = try await leaseOnce(ref, captureId: captureId, deviceId: deviceId, now: now)
+        guard first.serverBehind else { return first }
+        guard await docWritesReachedServer(ref, online: online, timeout: Self.ownCaptureTimeout) else { return .offline }
+        let second = try await leaseOnce(ref, captureId: captureId, deviceId: deviceId, now: now)
+        return second.serverBehind ? .offline : second
+    }
+
+    /// One claim transaction, after a look at the cache (TizaCore's leaseDecision).
+    private func leaseOnce(_ ref: DocumentReference, captureId: String, deviceId: String, now: Double) async throws
+        -> LeaseOutcome
+    {
         let cachedCaptureId = (try? await ref.getDocument(source: .cache))?.data()?["captureId"] as? String
         do {
             let value = try await Firestore.firestore().runTransaction { transaction, errorPointer -> Any? in
@@ -201,12 +225,14 @@ struct FirestoreRepo: Sendable {
                     cachedCaptureId: cachedCaptureId, server: snap.data().flatMap(SlipDoc.init(data:)),
                     captureId: captureId, deviceId: deviceId, now: now)
                 if let claim = decision.claim { transaction.updateData(SlipDoc.claimUpdate(claim), forDocument: ref) }
-                return LeaseOutcome(result: decision.result, claim: decision.claim)
+                // leaseDecision's only `offline` is the server lacking this device's capture.
+                return LeaseOutcome(
+                    result: decision.result, claim: decision.claim, serverBehind: decision.result == .offline)
             }
             guard let outcome = value as? LeaseOutcome else { throw UnexpectedTransactionResult() }
             return outcome
         } catch {
-            if isUnavailable(error) { return LeaseOutcome(result: .offline, claim: nil) }
+            if isUnavailable(error) { return .offline }
             throw error
         }
     }
@@ -219,7 +245,7 @@ struct FirestoreRepo: Sendable {
     /// claim ends at its term. `unavailable` is not an error.
     func releaseClaim(slipId: String, mine: SlipClaim, online: Bool) async throws {
         let ref = document("slips", slipId)
-        guard await docWritesReachedServer(ref, online: online) else { return }
+        guard await docWritesReachedServer(ref, online: online, timeout: Self.pendingWritesTimeout) else { return }
         do {
             _ = try await Firestore.firestore().runTransaction { transaction, errorPointer -> Any? in
                 do {
@@ -263,15 +289,15 @@ struct FirestoreRepo: Sendable {
     /// As the web's docWritesReachedServer: whether the writes of this device on `ref` that the server has not
     /// confirmed reached it. True at once if the cache shows none (or does not have the document); otherwise it listens
     /// to the document with its metadata until a snapshot without pending writes, which comes when the server confirms
-    /// them, at most `pendingWritesTimeout`. False offline, if the listener fails or the time runs out; the listener is
-    /// always removed.
-    private func docWritesReachedServer(_ ref: DocumentReference, online: Bool) async -> Bool {
+    /// them, at most `timeout`. False offline, if the listener fails or the time runs out; the listener is always
+    /// removed.
+    private func docWritesReachedServer(_ ref: DocumentReference, online: Bool, timeout: Duration) async -> Bool {
         guard online else { return false }
         guard let cached = try? await ref.getDocument(source: .cache), cached.metadata.hasPendingWrites else {
             return true
         }
         return await withCheckedContinuation { continuation in
-            PendingWritesWait(continuation).start(ref, timeout: Self.pendingWritesTimeout)
+            PendingWritesWait(continuation).start(ref, timeout: timeout)
         }
     }
 
