@@ -25,7 +25,12 @@ private let log = Logger(subsystem: "app.tiza", category: "reading")
 ///   goes through TizaCore's `cloudSchema`, where an `enum` of integers becomes a plain integer: readView still checks
 ///   the numbering. A schema outside that subset fails the call. Apple's model takes a schema only as a FoundationModels
 ///   type (`Generable`), which the app never imports, so on the sessions the schema goes after the task's text, as the
-///   SDK itself would put it in the prompt, and the runner reads the JSON out of the answer (`extractJsonObject`).
+///   SDK itself would put it in the prompt (TizaCore's `onDeviceSessionPrompt`), and the runner reads the JSON out of the
+///   answer (`extractJsonObject`).
+/// - Apple's model writes at most `onDeviceResponseTokenLimit` tokens per answer, on both sessions: without a limit it
+///   may write until its 4,096-token window is full and only then fail (the class message did, for some 51 s), while
+///   the hybrid waits for it. An answer cut at the limit is not an error for the SDK, so the hybrid does not fall back to
+///   the cloud then; the runner refuses the cut answer (`bad_json`).
 /// - Errors (ruling R9a): the SDK wraps a transport failure in `GenerateContentError.internalError(underlying:)`, whose
 ///   NSError hides it; the client throws the transport error itself, so `isNetworkFailure` sees a cut and the engine
 ///   probes the origin instead of spending a retry. Any other error goes as the SDK threw it.
@@ -94,7 +99,7 @@ final class FirebaseModelClient: ModelClient {
         let route = ModelRoute.onDevice.rawValue
         let start = ContinuousClock.now
         do {
-            let response = try await session.respond(to: sessionPrompt(call))
+            let response = try await session.respond(to: sessionPrompt(call), options: Self.onDeviceOptions)
             let source = Self.source(of: response.rawResponse)
             record(route, Self.systemModelVersion, answered: source, "ok", since: start)
             return ModelResponse(text: response.content, source: source)
@@ -114,14 +119,14 @@ final class FirebaseModelClient: ModelClient {
                 primary: .systemModel(),
                 secondary: .geminiModel(name: modelName, requestOptions: RequestOptions(timeout: cloudTimeoutMs / 1000))),
             instructions: call.system)
-        // The cloud side is bound by the schema; Apple's model reads it in the prompt.
+        // The cloud side is bound by the schema; Apple's model reads it in the prompt, and its answer is limited.
         let prompt = sessionPrompt(call)
-        let config = try jsonConfig(call.schema)
+        let options = ResponseGenerationOptions.hybrid(gemini: try jsonConfig(call.schema), foundationModels: Self.onDeviceOptions)
         let route = ModelRoute.preferOnDevice.rawValue
         let start = ContinuousClock.now
         do {
             let response = try await Self.withDeadline(ms: cloudTimeoutMs) {
-                let response = try await session.respond(to: prompt, options: config)
+                let response = try await session.respond(to: prompt, options: options)
                 return ModelResponse(text: response.content, source: Self.source(of: response.rawResponse))
             }
             record(route, modelName, answered: response.source, "ok", since: start)
@@ -140,14 +145,14 @@ final class FirebaseModelClient: ModelClient {
         return GenerationConfig(responseMIMEType: "application/json", responseSchema: firebaseSchema(schema))
     }
 
-    /// The text of a session call: the task's text and then its schema, compact with sorted keys, which the task's
-    /// instructions ("Answer only with JSON that follows the schema") refer to.
+    /// The text of a session call: the task's text and then its schema (TizaCore's `onDeviceSessionPrompt`, which the
+    /// tests measure against Apple's window).
     private func sessionPrompt(_ call: ModelCall) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        let schema = (try? encoder.encode(call.schema)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return "\(call.userText)\n\nJSON schema: \(schema)"
+        onDeviceSessionPrompt(userText: call.userText, schema: call.schema)
     }
+
+    /// Apple's side of a session: an answer of at most `onDeviceResponseTokenLimit` tokens.
+    private static let onDeviceOptions = FirebaseAI.GenerationOptions(maximumResponseTokens: onDeviceResponseTokenLimit)
 
     private static func source(of response: GenerateContentResponse) -> InferenceSource {
         response.modelVersion == systemModelVersion ? .onDevice : .inCloud

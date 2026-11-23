@@ -285,6 +285,46 @@ private func batchInput(names: [Int: String] = roster, ticket: TicketContent = a
         previous: [], key: classKey, names: names)
 }
 
+/// A ticket of five questions and three errors in Spanish, as the class message that ran past Apple's window live;
+/// `long` stretches every text the teacher writes.
+private func windowTicket(long: Bool) -> TicketContent {
+    let stretch = long ? " con una descripción más larga de lo habitual para el tema de la clase de hoy" : ""
+    return TicketContent(
+        topic: "Fracciones equivalentes y comparación de fracciones" + stretch, grade: "5.º", language: .es,
+        questions: [
+            Question(n: 1, prompt: "1/2 + 1/4", type: .fraction, key: "3/4", acceptEquivalentFractions: true),
+            Question(n: 2, prompt: "¿Qué fracción es equivalente a 2/3? A) 4/6 B) 3/4 C) 2/6", type: .choice, key: "A", acceptEquivalentFractions: false),
+            Question(n: 3, prompt: "3/5 de 20", type: .integer, key: "12", acceptEquivalentFractions: false),
+            Question(n: 4, prompt: "Simplificá 6/8", type: .fraction, key: "3/4", acceptEquivalentFractions: false),
+            Question(n: 5, prompt: "¿Cuál es mayor? A) 2/5 B) 3/7", type: .choice, key: "B", acceptEquivalentFractions: false),
+        ],
+        misconceptions: [
+            Misconception(id: "m1", name: "Suma numeradores y denominadores" + stretch, explanation: "Suma por separado los numeradores y los denominadores.", hint: "Usá tiras de fracciones."),
+            Misconception(id: "m2", name: "Compara solo los denominadores" + stretch, explanation: "Cree que el denominador más grande da la fracción mayor.", hint: "Usá la recta numérica."),
+            Misconception(id: "m3", name: "No simplifica hasta la mínima expresión" + stretch, explanation: "Divide una sola vez y se detiene.", hint: "Buscá el máximo común divisor."),
+        ],
+        errorMap: [])
+}
+
+/// Six students: two ready, each error shown, one to look at closely; seat 5 showed two errors.
+private let windowDiagnosis = Diagnosis(
+    submitted: [1, 2, 3, 4, 5, 6], missing: [],
+    questions: (1...5).map { n in
+        QuestionDiagnosis(
+            n: n, correct: [1, 4], blank: [], illegible: [], unresolved: [],
+            misconceptions: [
+                MisconceptionSeats(id: "m1", seats: n == 1 ? [2, 5] : [], suggestedSeats: []),
+                MisconceptionSeats(id: "m2", seats: n == 5 ? [3, 5] : [], suggestedSeats: []),
+                MisconceptionSeats(id: "m3", seats: n == 4 ? [6] : [], suggestedSeats: []),
+            ],
+            unclassified: [])
+    },
+    groups: [
+        GroupSeats(key: .ready, seats: [1, 4]), GroupSeats(key: .misconception("m1"), seats: [2, 5]),
+        GroupSeats(key: .misconception("m2"), seats: [3]), GroupSeats(key: .misconception("m3"), seats: [6]),
+    ],
+    groupOf: [:])
+
 private struct Boom: Error {}
 
 /// Answers each call by its route with `respond`, and keeps the calls it got. `hangAt`: the on-device call with that
@@ -662,5 +702,44 @@ private func opened(_ note: NoteDoc) throws -> String {
         let sink = Sink()
         #expect(await run(input, onDevice: true, client: client, sink: sink) == NoteBatchOutcome(saved: 0, failed: 0, notAsked: 0, end: .complete))
         #expect(await client.calls.isEmpty)
+    }
+
+    // MARK: - Apple's context window
+
+    /// What the client sends Apple's model, built here as the client builds it (the task's instructions, its text and
+    /// the schema line), fits Apple's 4,096-token session window together with the response limit, counted at three
+    /// characters a token, the low end of Apple's figure for English and Spanish. For a realistic ticket of five
+    /// questions and six students, like the class message that ran past the window live (Step 5), the prompt is
+    /// under a fifth of the window, so what filled the window was the answer, which the limit now bounds. A class
+    /// with every text stretched still fits.
+    @Test func onDevicePromptsFitTheWindowWithTheResponseLimit() {
+        for long in [false, true] {
+            let ticket = windowTicket(long: long)
+            let message = classMessageInput(ticket, windowDiagnosis, seatCount: 6)
+            let messageTokens = estimatedOnDeviceTokens(ClassMessageTask.system)
+                + estimatedOnDeviceTokens(
+                    onDeviceSessionPrompt(userText: ClassMessageTask.userText(message), schema: ClassMessageTask.schema(message)))
+            let facts = noteFacts(TicketDiagnosis(ticket: ticket, diagnosis: windowDiagnosis), previous: [], seat: 5)
+            let note = StudentNoteInput(language: .es, studentName: "Valentina Rodríguez Fernández", facts: facts)
+            let noteTokens = estimatedOnDeviceTokens(StudentNoteTask.system)
+                + estimatedOnDeviceTokens(
+                    onDeviceSessionPrompt(userText: StudentNoteTask.userText(note), schema: StudentNoteTask.schema(note)))
+            #expect(messageTokens + onDeviceResponseTokenLimit <= onDeviceContextTokens, "long \(long): message \(messageTokens)")
+            #expect(noteTokens + onDeviceResponseTokenLimit <= onDeviceContextTokens, "long \(long): note \(noteTokens)")
+            if !long {
+                #expect(messageTokens < onDeviceContextTokens / 5, "the live class message: \(messageTokens)")
+                #expect(noteTokens < onDeviceContextTokens / 5, "a note: \(noteTokens)")
+            }
+        }
+    }
+
+    /// The prompt the client sends is the task's text and then its schema on one line, the schema the instructions
+    /// refer to; and the response limit leaves room for the longest text the rules ask for: five sentences of a
+    /// message, as JSON, take under half of it.
+    @Test func theSessionPromptAndTheResponseLimit() {
+        #expect(onDeviceSessionPrompt(userText: "Write.", schema: textSchema)
+            == #"Write.\#n\#nJSON schema: {"properties":{"text":{"type":"string"}},"required":["text"],"type":"object"}"#)
+        let longest = #"{"text": "El ticket de hoy fue sobre fracciones equivalentes y comparación de fracciones, y lo entregaron los seis alumnos del curso. Dos alumnos ya están listos para avanzar con el tema. Dos alumnos van a trabajar en sumar fracciones con un denominador común, y otro va a practicar cómo comparar fracciones con la recta numérica. Con un alumno vamos a mirar de cerca sus respuestas para acompañarlo mejor. La próxima clase vamos a repasar estas ideas con tiras de fracciones y ejercicios cortos."}"#
+        #expect(estimatedOnDeviceTokens(longest) * 2 <= onDeviceResponseTokenLimit, "\(estimatedOnDeviceTokens(longest))")
     }
 }
