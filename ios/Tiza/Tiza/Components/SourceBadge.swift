@@ -116,13 +116,14 @@ struct SourceBadge: View {
     }
 
     /// Why that route, true for the task: the tasks that always use the cloud have their own reason; a student's note
-    /// is written only on this iPhone with Apple's model; the class message says whether Apple's model answered.
-    /// Readings take the reason of their source: one read on a device may have been read by the teacher's computer,
-    /// so that reason holds on any device that shows it.
+    /// says only that it was written on a device, never in the cloud, since a saved note records neither the device nor
+    /// the model (the web writes them too, with Gemini Nano; ruling R15c); the class message says whether Apple's model
+    /// answered. Readings take the reason of their source: one read on a device may have been read by the teacher's
+    /// computer, so that reason holds on any device that shows it.
     static func reasonKey(_ route: Route, _ task: SourceTask) -> String {
         switch (route, task) {
         case (.inCloud, .classify), (.inCloud, .plan), (.inCloud, .template): "source.why.\(task.rawValue)"
-        case (.onDevice, .note): "source.why.note.ios"
+        case (.onDevice, .note): "source.why.note.stored.ios"
         case (_, .message): "source.why.message.\(route.rawValue).ios"
         default: "source.why.\(route.rawValue)"
         }

@@ -4421,19 +4421,19 @@
         }
       }
     },
-    "source.why.note.ios" : {
+    "source.why.note.stored.ios" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A note with the name of a student is written only on this iPhone, with Apple's on-device model"
+            "value" : "A note with a student's name is written only on a device, never in the cloud"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una nota con el nombre de un alumno se escribe solo en este iPhone, con el modelo de Apple del dispositivo"
+            "value" : "Una nota con el nombre de un alumno se escribe solo en un dispositivo, nunca en la nube"
           }
         }
       }
