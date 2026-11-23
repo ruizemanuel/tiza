@@ -1,9 +1,23 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { DEBUG_TOKEN_ASSIGNMENT, findLeaks, readEnvValue } from './leakCheck.mjs';
+import { fileURLToPath } from 'node:url';
+import {
+  DEBUG_TOKEN_ASSIGNMENT,
+  FORBIDDEN_PATHS,
+  GOOGLE_API_KEY,
+  SIGNING_TEAM_IN_PROJECT,
+  findForbiddenPaths,
+  findLeaks,
+  findLeaksIn,
+  readEnvValue,
+  trackedFiles,
+} from './leakCheck.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 /** Una carpeta temporal con estos archivos (ruta relativa → contenido); se borra al terminar la prueba. */
 function tempDir(t, files) {
@@ -96,4 +110,93 @@ test('readEnvValue gives undefined for a missing file, a missing key or an empty
   assert.equal(readEnvValue(join(dir, 'missing.env'), 'KEY'), undefined);
   assert.equal(readEnvValue(join(dir, 'a.env'), 'OTHER'), undefined);
   assert.equal(readEnvValue(join(dir, 'a.env'), 'KEY'), undefined);
+});
+
+/** Runs git in `dir` and fails the test if it fails. */
+function git(dir, ...args) {
+  const result = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+  assert.equal(result.status, 0, `git ${args.join(' ')}: ${result.stderr}`);
+}
+
+/** The label of the rule whose label starts with `start`. */
+function labelOf(start) {
+  return FORBIDDEN_PATHS.find((rule) => rule.label.startsWith(start)).label;
+}
+
+test('findForbiddenPaths flags the Firebase app file, Local.xcconfig, Xcode user data and build output, nothing else', () => {
+  const paths = [
+    'ios/DerivedData/Build/Products/Debug-iphonesimulator/Tiza.app/Info.plist',
+    'ios/Tiza/Config/Base.xcconfig',
+    'ios/Tiza/Config/Local.xcconfig',
+    'ios/Tiza/Config/Local.xcconfig.example',
+    'ios/Tiza/Tiza.xcodeproj/xcshareddata/xcschemes/Tiza.xcscheme',
+    'ios/Tiza/Tiza.xcodeproj/xcuserdata/someone.xcuserdatad/xcschemes/xcschememanagement.plist',
+    'ios/Tiza/Tiza/GoogleService-Info-app.tiza.plist',
+    'ios/Tiza/Tiza/GoogleService-Info.plist',
+    'ios/Tiza/Tiza/Info.plist',
+    'web/src/firebase.ts',
+  ];
+  assert.deepEqual(findForbiddenPaths(paths), [
+    { path: paths[0], label: labelOf('DerivedData') },
+    { path: paths[2], label: labelOf('Local.xcconfig') },
+    { path: paths[5], label: labelOf('xcuserdata') },
+    { path: paths[6], label: labelOf('GoogleService-Info') },
+    { path: paths[7], label: labelOf('GoogleService-Info') },
+  ]);
+});
+
+test('a GoogleService-Info.plist or a Local.xcconfig added to the index is found, and only once it is added', (t) => {
+  const dir = tempDir(t, {
+    'ios/.gitignore': 'Tiza/Config/Local.xcconfig\nTiza/Tiza/GoogleService-Info.plist\n',
+    'ios/Tiza/Config/Local.xcconfig': 'DEVELOPMENT_TEAM = ABCDE12345\n',
+    'ios/Tiza/Config/Local.xcconfig.example': 'DEVELOPMENT_TEAM = ABCDE12345\n',
+    'ios/Tiza/Tiza/GoogleService-Info.plist': '<plist version="1.0"><dict/></plist>\n',
+  });
+  git(dir, 'init', '-q');
+  git(dir, 'add', 'ios/.gitignore', 'ios/Tiza/Config/Local.xcconfig.example');
+  assert.deepEqual(trackedFiles(dir), ['ios/.gitignore', 'ios/Tiza/Config/Local.xcconfig.example']);
+  assert.deepEqual(findForbiddenPaths(trackedFiles(dir)), []);
+
+  // -f: the .gitignore keeps them out of a plain `git add`, so a leak takes a forced add (or a lost .gitignore).
+  git(dir, 'add', '-f', 'ios/Tiza/Tiza/GoogleService-Info.plist', 'ios/Tiza/Config/Local.xcconfig');
+  assert.deepEqual(findForbiddenPaths(trackedFiles(dir)), [
+    { path: 'ios/Tiza/Config/Local.xcconfig', label: labelOf('Local.xcconfig') },
+    { path: 'ios/Tiza/Tiza/GoogleService-Info.plist', label: labelOf('GoogleService-Info') },
+  ]);
+});
+
+test('trackedFiles throws outside a git repository and for a missing folder', (t) => {
+  const dir = tempDir(t, { 'a.txt': 'x' });
+  assert.throws(() => trackedFiles(dir), /git ls-files/);
+  assert.throws(() => trackedFiles(join(dir, 'missing')));
+});
+
+test('the API key and signing team needles catch real values, not the placeholders the repository uses', (t) => {
+  const key = 'AIza' + 'Sy0123456789abcdefghijklmnopqrstu-_';
+  const dir = tempDir(t, {
+    'leaky/GoogleService-Info.plist': `<key>API_KEY</key>\n<string>${key}</string>\n`,
+    'leaky/project.pbxproj': '\t\t\t\tDEVELOPMENT_TEAM = ABCDE12345;\n',
+    'leaky/attributes.pbxproj': '\t\t\t\t\t\tDevelopmentTeam = ABCDE12345;\n',
+    'clean/Local.xcconfig.example': 'DEVELOPMENT_TEAM = ABCDE12345\n',
+    'clean/README.md': "xcodebuild … DEVELOPMENT_TEAM=<your team id> build\nAIza is how a key starts\n",
+    'clean/project.pbxproj': '\t\t\t\tCODE_SIGN_STYLE = Automatic;\n',
+  });
+  const files = ['clean/Local.xcconfig.example', 'clean/README.md', 'clean/project.pbxproj',
+    'leaky/GoogleService-Info.plist', 'leaky/attributes.pbxproj', 'leaky/project.pbxproj'];
+  assert.deepEqual(findLeaksIn(dir, files, [GOOGLE_API_KEY, SIGNING_TEAM_IN_PROJECT]), [
+    { file: 'leaky/GoogleService-Info.plist', needle: GOOGLE_API_KEY },
+    { file: 'leaky/attributes.pbxproj', needle: SIGNING_TEAM_IN_PROJECT },
+    { file: 'leaky/project.pbxproj', needle: SIGNING_TEAM_IN_PROJECT },
+  ]);
+});
+
+test('this repository tracks no Firebase app file, Local.xcconfig, Xcode user data or build output', () => {
+  assert.deepEqual(findForbiddenPaths(trackedFiles(ROOT)), []);
+});
+
+test('no file tracked under ios/ holds a Google API key or a signing team', () => {
+  // A tracked file deleted from the working tree, not yet staged, has nothing to read.
+  const files = trackedFiles(ROOT).filter((path) => path.startsWith('ios/') && existsSync(join(ROOT, path)));
+  assert.ok(files.includes('ios/Tiza/Tiza.xcodeproj/project.pbxproj'), 'the Tiza project is tracked');
+  assert.deepEqual(findLeaksIn(ROOT, files, [GOOGLE_API_KEY, SIGNING_TEAM_IN_PROJECT]), []);
 });

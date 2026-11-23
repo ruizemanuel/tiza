@@ -9,8 +9,9 @@ import os
 // el modelo del sistema se nombra solo con los tipos del SDK de Firebase.
 
 enum ModelExperiments {
-    /// El modelo que midieron E1 y E5. No es el par del producto: la receta en la nube lee con `gemini-3.5-flash-lite`
-    /// (lectura A) y `gemini-3.1-flash-lite` (lectura B), spec §6.4 (20 nov).
+    /// El modelo que midieron E1 y E5. No es el par del producto: desde el 21 nov, la receta en la nube lee con
+    /// `gemini-3.1-flash-lite` la vista de casilleros (lectura 1) y con `gemini-3.5-flash-lite` la vista invertida
+    /// (lectura 2), spec §6.4. Los nombres salen de Remote Config (`cloud_reader1_models`, `cloud_reader2_models`).
     static let cloudModel = "gemini-3.8-flash"
     /// El secundario cuando E3 tiene que correr por la sesión híbrida.
     static let cloudLiteModel = "gemini-3.5-flash-lite"
