@@ -172,9 +172,15 @@ The sample class needs no printed slips and no camera.
 - Step 1: Google sign-in, with an account that had no Tiza data, came back to the app.
 - Step 2: Home said "No classes yet. Create one on the computer." and offered **Load sample class**. Tapping it added the class "Grade 5 · Room 12", with 14 students and its Students row showing "Linked", and its ticket "Adding and comparing fractions".
 - Step 3: Settings showed the three options, Only my devices, Automatic (marked "Default") and Cloud, and Cloud was chosen.
-- **Step 4 is pending on the simulator.** In R8 the simulator rejected all 12 sample photos with Vision error 9. That was fixed after R8 in `ios/TizaCore/Sources/TizaCore/Capture/QrDetect.swift`, and step 4 still has to be run again on the simulator.
+- Step 4, the capture: at first the simulator rejected all 12 sample photos with Vision error 9. After the fix in `ios/TizaCore/Sources/TizaCore/Capture/QrDetect.swift` (see "Limits"), "Use sample photos" gave "Submitted 12 of 14" in about 17 s, and rejected nothing.
+- Step 4, the reading: it started in the cloud and accepted boxes, but it did not finish during R8. 17 minutes after the capture, 20 of the 60 boxes were accepted and 40 were still waiting for a reading. Reading 1's model, `gemini-3.1-flash-lite`, had answered 29 of its 34 calls with a server error (HTTP 500), while reading 2's model answered 13 of its 14. So R8 has no final result for the sample on the simulator ([R8](../docs/validaciones-arranque.md#r8-ios-build-instructions-from-a-clean-clone)).
 
 **Checked** on the iPhone 16 in plan 3, with the labels in Spanish: the class and the ticket appeared, and 12 of 12 photos were saved, with the 5 boxes of seat 10 sent to review. In a later cloud reading of the 12 sample photos on the same iPhone, 52 of the 60 boxes were accepted, 2 were blank and 6 went to review, with no silent error. All the numbers are in [R5](../docs/validaciones-arranque.md#r5-app-check-enforced).
+
+**When a cloud model fails,** the box waits for a reading. It is never accepted on one reading alone, and the app tries again on its own. This is what R8 saw while reading 1's model answered with server errors:
+
+- The read page said "Next readings: in the cloud" and offered "Read now in the cloud".
+- In the results, "How this ticket was read" counted the boxes as "Waiting for a reading", and the calls as "Failed calls".
 
 ## Tests
 
@@ -202,4 +208,4 @@ npm test
 - **On the simulator, QR codes are read with an older revision of Vision's detector, on the CPU.** The current revision does not run there (`ios/TizaCore/Sources/TizaCore/Capture/QrDetect.swift`). The iPhone and macOS use the current one, so a sample photo can come out a little differently on the simulator than on an iPhone.
 - **On the simulator** the link-code scanner cannot start. The class screen then offers only the recovery code, as the code says; that screen was not looked at on the simulator.
 
-What was measured on the iPhone, with its numbers, is in [`docs/validaciones-arranque.md`](../docs/validaciones-arranque.md): R2, R5 and R7, and the sections for plan 3 at the end.
+What was measured on the iPhone and the simulator, with its numbers, is in [`docs/validaciones-arranque.md`](../docs/validaciones-arranque.md): R2, R5, R7 and R8, and the sections for plan 3 at the end.

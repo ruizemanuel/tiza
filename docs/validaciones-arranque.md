@@ -14,6 +14,7 @@ The evidence files are in `eval/results/`. "Spec's pair" is `gemini-3.8-flash` +
 | R4: free quota | Console readings (no file); call counts in `A-cloud-2026-11-17-pc-litelite.json`, `A-cloud-2026-11-17-pc-hosted.json`, `A-cloud-2026-11-17-pc-lite35-lite31.json` | Free requests per day, per project: `gemini-3.8-flash` 20, `gemini-3.5-flash-lite` 500, `gemini-3.1-flash-lite` 500. Spec's pair: 20 slips per day for the whole project. New pair: up to 500 per day, at most 15 per minute. | spec's pair: fail. New pair: enough by Emanuel's judgement of 2026-11-20, not a measured threshold | The new pair, with no billing. The demo keeps the per-user limit and the recorded reading. |
 | R5: App Check enforced | `A-cloud-2026-11-17-pc-hosted.json`; `ios-models-2026-11-17.json` (`E5-appcheck`, `E5a`, `E5b`); the iOS app (plan 3, task 13): device log and Firestore readings (no file) | Web: `exchangeRecaptchaEnterpriseToken` 200 in 407 ms; 10 calls from the published site, all 200 with the App Check header. iOS: debug token exchanged in 843 ms; TizaLab's two calls to `gemini-3.8-flash` hit the 60 s limit. The Tiza app, with the debug provider: first model answer at 2026-11-23 00:22:37 UTC, `gemini-3.1-flash-lite`, 2941 ms; in that run 24 of 25 calls answered, and the one that hit the 60 s limit was retried and answered. | web: pass. iOS: pass (a model answered calls from the iOS app with the debug provider; enforcement on that day not read) | None to the design. |
 | R7: roster encryption between web and iOS | Vectors: `shared/vectors/crypto.json`, copied unchanged to `ios/TizaCore/Tests/TizaCoreTests/Vectors/`. Live test: device log and Firestore reads (no file) | Vectors: pass on macOS and on the iPhone 17 simulator, iOS 26.2 (after task 11: 248 tests on macOS, 247 on the simulator). Live, iPhone 16 and the published web app: the 3 names, one of them non-ASCII, identical on the iPhone after scanning the link QR; another class's recovery code and another account's link QR rejected; the class document unchanged in Firestore. | pass | None: the one-time roster handover by QR is not needed. |
+| R8: iOS build instructions from a clean clone | No file: the simulator's screen and the app's log (clone of `278fbc9`, then `f19fcc2`; project `tiza-e1a49`, D17) | `ios/README.md` followed as written on a new iPhone 17 simulator, iOS 26.2: build, not-set-up screen, token, sign-in, sample class, "Submitted 12 of 14" in about 17 s after the fix. Cloud reading at 16:01 UTC: 20 of 60 boxes accepted, 40 waiting; reading 1 (`gemini-3.1-flash-lite`) got server errors (500) on 29 of 34 calls. | pass, with one defect fixed (sample photos rejected on the simulator, Vision error 9); signed build and a new Firebase project not tried | QR detection on the simulator uses Vision's revision 2 on the CPU (`be9f16d`); README gaps added (`f19fcc2`). |
 | R9: independence of the cloud readings | `A-cloud-2026-11-17-pc-litelite.json`, `A-cloud-2026-11-17-pc-lite35-lite31.json`, `R2-web-cloud-lite35-lite31-2026-11-17.json` | Spec's pair: `gemini-3.8-flash` gave no reading on 2026-11-16, 2026-11-17 or 2026-11-20. New pair: 0 `sharedWrongValues` on set A (24 boxes with two readings) and on the printed slips (110). | spec's pair: not measured. New pair: pass on the criterion (0 `sharedWrongValues`), with independence shown only weakly | The cloud recipe uses the new pair. Set B is to measure independence again (plan 4). |
 | R10: cloud recipe accuracy | `A-cloud-2026-11-17-pc-litelite.json`, `A-cloud-2026-11-17-pc-hosted.json`, `A-cloud-2026-11-17-pc-lite35-lite31.json`, `R2-web-cloud-lite35-lite31-2026-11-17.json` | New pair: 0 silent errors in 23 accepted on set A and in 109 accepted on the printed slips. 4 of 20 calls failed on set A, 2 of 48 on the printed slips. Arbiter: not measured. | spec's pair: not measured. New pair: pass with changes | The new pair, with an ordered fallback list per reading, a retry queue and a "pending, retrying" state: not measured yet. The arbiter starts off, and is turned on only if a measurement shows that it adds no silent errors. |
 | R11: offline local inference | `A-local-2026-11-16-pc-offline.json`, `R11-offline-witness-2026-11-16-pc.json`; `ios-models-2026-11-17.json` (`E4-E1`, `E4-E2`) | Web: all 42 readings `ON_DEVICE`, every network sample offline over the whole run. iOS: both sessions answered on the device with `network=unsatisfied`. | pass, on web and iOS (web in local development, with App Check in debug mode) | None. |
@@ -196,6 +197,60 @@ Risk: the roster encryption is compatible between the web and iOS: a roster seal
 - **Evidence:** the vectors and the test runs above. The live test has no file: the result codes are in the app's log, streamed to the Mac with `devicectl`, and the Firestore readings were taken by the PC.
 - **Verdict:** pass. A roster sealed by the web opens on the iPhone with the same names, the non-ASCII one included. The key reached the phone through the link QR, and no key appeared in Firestore: the class document was unchanged, nothing new appeared under the user's document, and only the device heartbeats changed. The vectors pass on macOS and on iOS 26.2. A recovery code of another class and a link QR of another account were rejected.
 - **Design change:** none. The fallback, a one-time handover of the roster by QR, is not needed.
+
+## R8: iOS build instructions from a clean clone
+
+Risk: `ios/README.md` leaves out a step, so someone with only the repository cannot build, run and try the iPhone app. If so: every missing step goes into the README and is tried again.
+
+- **How it was run (plan 3, task 16, 2026-11-23):**
+  - The controller cloned the repository from GitHub into a new folder on the Mac, at commit `278fbc9`, the README's commit, and followed only `ios/README.md`.
+  - The Mac has Xcode 26.2 and no Apple account in Xcode.
+  - The existing simulator called "iPhone 17" was renamed, and a new "iPhone 17" with iOS 26.2 was created, so the README's commands, which name the simulator, ran as written on a new install.
+  - Firebase project: `tiza-e1a49`, not a new project (plan D17). Sign-in used a Google account with no Tiza data.
+- **What ran as written, and what was seen** (the screens were in Spanish):
+  - **Section 3, the simulator block, before any Firebase file:** `xcodebuild` ended with `** BUILD SUCCEEDED **`, signed for the simulator with "Sign to Run Locally". Then `simctl boot`, `open -a Simulator`, `simctl install` and `simctl launch --console-pty`. The app opened on "Tiza no está configurada", with the text for the missing `GoogleService-Info.plist`.
+  - **Section 2:**
+    - The plist was copied to `ios/Tiza/Tiza/`. `Local.xcconfig` was made from the example, and the value that `PlistBuddy` printed went into `TIZA_REVERSED_CLIENT_ID`. `DEVELOPMENT_TEAM` stayed at the example's placeholder.
+    - `git status --porcelain` printed nothing: both files and `ios/DerivedData` are ignored.
+    - The same build with `clean build` succeeded, still signed with "Sign to Run Locally".
+    - At launch, the console printed `Tiza App Check debug token: <token>`, and the App Check SDK's own line with the same token. The sign-in screen appeared.
+  - **Section 4:** Emanuel registered the token in the Firebase console by the README's path.
+  - **Section 5:**
+    - Google sign-in came back to the app.
+    - Home showed "Todavía no hay cursos. Creá uno en la compu." and "Cargar el curso de ejemplo". Tapping it added the sample class (14 students, linked to this install) and its approved ticket.
+    - Settings showed the three options for where slips are read, with "Automático" as the default, and "Nube" was chosen. Settings also showed the debug token with its copy button.
+    - The capture page said "Este dispositivo no tiene una cámara que Tiza pueda usar." and offered "Usar fotos de ejemplo".
+- **Defect found and fixed:**
+  - On the simulator, "Usar fotos de ejemplo" rejected all 12 photos ("No se pudo procesar esta foto. Probá de nuevo.", "Entregaron 0 de 14"). The app's log gave `Error Domain=com.apple.Vision Code=9 "Could not create inference context"` from `VNDetectBarcodesRequest`.
+  - Why: the simulator has no Neural Engine. There, revisions 3 and 4 of the barcode request fail with that error on the default device and on the GPU, and find no QR code on the CPU. Revision 2 on the CPU finds both QR codes of all 12 sample photos.
+  - Fix, commit `be9f16d`, for the simulator only (`#if targetEnvironment(simulator)` in `ios/TizaCore/Sources/TizaCore/Capture/QrDetect.swift`). The iPhone and macOS keep Vision's current revision, which the parity tests measured; the macOS QR parity gave the same numbers after the fix.
+  - The new `SamplePhotoTests` failed on the iOS 26.2 simulator before the fix, with 24 issues, all Vision error 9. After the fix they pass there and on macOS.
+  - On these 12 photos, revision 2 differs a little from the iPhone's detector. All 12 refine on the simulator; on the iPhone, seat 10 does not, and seats 6 and 11 have another `boxFit`. The README says so.
+- **After the fix** (the clone updated to `f19fcc2` and installed over the app on the same simulator, which kept its token and sign-in):
+  - **Capture:** "Usar fotos de ejemplo" gave "Entregaron 12 de 14" in about 17 s (15:44:06 to 15:44:23 UTC), and nothing was rejected.
+  - **Reading in the cloud:** the read page went from "Leyendo 0 de 12 en la nube" to "Próximas lecturas: en la nube" (15:44 to 15:48 UTC). After one "Leer ahora en la nube" (15:50 UTC) and the engine's own retries, the results' transparency panel showed at 16:01 UTC: 20 boxes accepted with two readings in agreement, 0 by tiebreak, 0 reviewed, 0 to review, and 40 waiting for a reading. It counted 17 calls in the cloud and 31 failed calls.
+  - **Why the reading did not finish:** from the app's log (category `reading`, 15:40 to 16:01 UTC):
+    - Reading 1, `gemini-3.1-flash-lite` on the boxes view, got `com.google.firebase.firebaseai.BackendError` 500 on 29 of its 34 calls; 4 were answered and 1 timed out.
+    - Reading 2, `gemini-3.5-flash-lite` on the reversed view, was answered on 13 of its 14 calls.
+    - A 500 is a server error of the model backend. It is not App Check, which would be a 403, and not the app.
+    - The boxes stayed waiting for a reading: none was accepted on one reading.
+    - The same models had answered the iPhone on 2026-11-22 and 23 (R5).
+- **Gaps found in the README and fixed** (commit `f19fcc2`):
+  - The debug token's name, which the console asks for besides the value.
+  - Node.js with npm for `npx firebase-tools` and `npm test`.
+  - Downloading the iOS 26.2 simulator runtime in Xcode if it is missing.
+  - What to do when another simulator has the same name.
+  - Each "Checked" label now says what R8 ran.
+  - Separately, the code fix above.
+- **Not run:**
+  - A new Firebase project: R8 used `tiza-e1a49` (D17), so the README's section 1 is still marked "Not run". The limitation is that a step that is only needed on a new project, such as enabling a service, would not have shown up.
+  - The signed build and its install on an iPhone: the Mac has no Apple account in Xcode.
+  - The screen for a missing `TIZA_REVERSED_CLIENT_ID`.
+  - The full cloud reading of the sample on the simulator, cut short by the 500s above.
+  - Whether `gemini-3.1-flash-lite` answered other accounts or apps at that time.
+- **Evidence:** no file. The results come from the simulator's screen and the app's log, read by the controller.
+- **Verdict:** pass, with one defect fixed. From a clean clone, the README builds the app, installs it on a new simulator, registers its token, signs in, loads the sample class and captures its 12 photos, after the code fix and the README gaps above. The cloud reading of the sample started and accepted boxes but did not finish, because reading 1's model backend failed with 500s; that is not a gap in the README. Limitations: the same Firebase project (D17), and no signed build.
+- **Design change:** none. One code change: QR detection on the simulator uses revision 2 on the CPU (`be9f16d`).
 
 ## R9: Independence of the two cloud readings
 
