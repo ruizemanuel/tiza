@@ -96,6 +96,7 @@ export function LabHome() {
         <li><Link to="/lab/print">Imprimir tiras</Link></li>
         <li><Link to="/lab/slip">Enderezar tiras</Link></li>
         <li><Link to="/lab/set-a">Conjunto A</Link></li>
+        <li><Link to="/lab/set-c">Conjunto C (sintético, EMNIST)</Link></li>
       </ul>
 
       <section>

@@ -1,34 +1,27 @@
 import { useRef, useState, type CSSProperties } from 'react';
-import { LAYOUT_T1, summarizeRun, type QrDetection } from '@tiza/shared';
+import { LAYOUT_T1, summarizeRun } from '@tiza/shared';
 import loteUrl from '../../../eval/results/DB-crops-web-lote-2026-11-21.json?url';
 import parityUrl from '../../../eval/results/DB-crops-ios-parity-2026-11-22.json?url';
 import setBProtocol from '../../../eval/sets/B/protocol.json';
 import r2Expected from '../../../eval/sets/R2/expected.json';
 import type { ModelClient } from '../ai/modelClient';
-import type { RecipeId } from '../ai/readSlip';
 import { CLOUD_MODELS } from '../ai/runTask';
-import { cropBorderIntrusion, measureBoxEdges, type BoxEdgeOffsets, type CropIntrusion } from '../imaging/boxEdges';
-import { detectQrs } from '../imaging/detectQr';
-import { fileToPixelBuffer, toJpegBlob, type PixelBuffer } from '../imaging/pixelBuffer';
-import { rectifyFromDetections, type RectifiedSlip, type RectifyResult } from '../imaging/rectifySlip';
+import type { BoxEdgeOffsets, CropIntrusion } from '../imaging/boxEdges';
 import type { Refinement } from '../imaging/refine';
 import { BlobImage, RunRows, RunSettings, RunSummary } from './BenchView';
 import {
   DEFAULT_PAUSE_S,
   LAB_EQUIVALENCE,
   describe,
-  downloadBeforeOverwrite,
   downloadJson,
-  downloadsAtEnd,
   downloadText,
   localDate,
   localStamp,
-  resumeRecord,
   runFileName,
-  type BenchRunRecord,
   type RunSettingsValue,
 } from './benchRecord';
-import { runBench, type BenchProgress } from './runBench';
+import { loadProgress, progressKey, runSaved, type SavedRunRecord } from './benchSession';
+import { processPhoto, type BatchItem } from './processPhoto';
 import { expectedFromProtocol } from './setB';
 import { setBMarkdown, setBReport, type SetBRunRecord } from './setBReport';
 import {
@@ -37,17 +30,11 @@ import {
   REFINE_REASONS,
   R2_MAX_EDGE_OFFSET_MM,
   batchFile,
-  errorRecord,
   expectedProblems,
   failureText,
-  photoRecord,
   planRun,
-  refinedRecord,
   toBenchSlip,
-  versionRecord,
-  withFailure,
   type BatchPhoto,
-  type BatchStep,
   type ExpectedFile,
   type Rectification,
   type RefinedRecord,
@@ -75,13 +62,8 @@ const EDGES = ['left', 'right', 'top', 'bottom'] as const;
 const SIDE_NAMES: Record<keyof CropIntrusion, string> = { left: 'izq.', right: 'der.', top: 'sup.', bottom: 'inf.' };
 const RED: CSSProperties = { color: '#c62828', fontWeight: 'bold' };
 
-/** Las imágenes de una foto enderezada, de cada versión, en JPEG. La foto entera no se guarda. */
-interface VersionImages { raw: SlipImages; refined: SlipImages | null }
-interface BatchItem { record: BatchPhoto; images: VersionImages | null }
-
-interface RunRecord extends BenchRunRecord {
+interface RunRecord extends SavedRunRecord {
   set: SetId;
-  stopped: BenchProgress['stopped']; // device_timeouts: la corrida se cortó porque Gemini Nano dejó de responder
   boxCount: number;
   images: typeof READER_IMAGES;
   rectification: Rectification; // la versión de los recortes y la vista que se leyeron
@@ -97,92 +79,6 @@ type Prep =
   | { state: 'done'; ms: number }
   | { state: 'error'; message: string };
 
-/** Lo medido sobre una versión: los bordes impresos con su matriz y los lados con borde de cada recorte. Puede lanzar. */
-function measureVersion(photo: PixelBuffer, slip: RectifiedSlip, boxCount: number): VersionRecord {
-  return versionRecord(slip.slipToImage, measureBoxEdges(photo, slip.slipToImage, boxCount), slip.boxes.map(cropBorderIntrusion));
-}
-
-/** Los recortes, la vista y el montaje invertido de una versión, en JPEG. */
-async function slipImages({ boxes, boxesView, boxesViewReversed }: RectifiedSlip): Promise<SlipImages> {
-  const [crops, view, reversed] = await Promise.all([
-    Promise.all(boxes.map((b) => toJpegBlob(b))),
-    toJpegBlob(boxesView),
-    toJpegBlob(boxesViewReversed),
-  ]);
-  return { boxes: crops, view, reversed };
-}
-
-/**
- * Lee una foto: QR, enderezado con la homografía de los QR (`raw`) y con la refinada con los bordes impresos
- * (`refined`), lo medido sobre cada una (ver measureVersion) y las imágenes que van al modelo (ver READER_IMAGES).
- * Nunca lanza: la excepción de un paso queda en el registro con el paso. Antes de enderezar, el registro guarda lo que
- * se sabía; después, guarda ticket, N.º y escala, y una falla al medir o al refinar no impide armar las imágenes.
- */
-async function processPhoto(file: File, boxCount: number): Promise<BatchItem> {
-  const name = file.name;
-  let photo: PixelBuffer;
-  try {
-    photo = await fileToPixelBuffer(file);
-  } catch (e) {
-    return { record: errorRecord(name, 'decode', describe(e)), images: null };
-  }
-  const size = { width: photo.width, height: photo.height };
-  let detections: QrDetection[];
-  let detectMs: number;
-  try {
-    const t0 = performance.now();
-    detections = await detectQrs(photo);
-    detectMs = performance.now() - t0;
-  } catch (e) {
-    return { record: errorRecord(name, 'detect', describe(e), size), images: null };
-  }
-  let result: RectifyResult;
-  try {
-    result = rectifyFromDetections(photo, detections, boxCount, { refine: false });
-  } catch (e) {
-    return { record: errorRecord(name, 'rectify', describe(e), { ...size, detectMs, qr: detections }), images: null };
-  }
-  const read = { photo: name, ...size, detectMs, detections, result };
-  if (!result.ok) return { record: photoRecord({ ...read, raw: null, refined: null }), images: null };
-
-  const rawSlip = result.slip;
-  let failure: [BatchStep, string] | null = null;
-  let raw: VersionRecord;
-  try {
-    raw = measureVersion(photo, rawSlip, boxCount);
-  } catch (e) {
-    raw = versionRecord(rawSlip.slipToImage, null, null);
-    failure = ['edges', describe(e)];
-  }
-
-  let refinedRun: { slip: RectifiedSlip; refinement: Refinement } | null = null;
-  try {
-    const r = rectifyFromDetections(photo, detections, boxCount, { refine: true });
-    if (!r.ok) throw new Error(`con refine no se enderezó: ${r.reason}`);
-    if (r.slip.refinement === null) throw new Error('con refine no hay refinado');
-    refinedRun = { slip: r.slip, refinement: r.slip.refinement };
-  } catch (e) {
-    failure = ['refine', describe(e)];
-  }
-  let refined: RefinedRecord | null = null;
-  if (refinedRun) {
-    try {
-      refined = refinedRecord(refinedRun.refinement, measureVersion(photo, refinedRun.slip, boxCount), refinedRun.slip);
-    } catch (e) {
-      refined = refinedRecord(refinedRun.refinement, versionRecord(refinedRun.slip.slipToImage, null, null), refinedRun.slip);
-      failure = ['refine', describe(e)];
-    }
-  }
-
-  const record = failure ? withFailure(photoRecord({ ...read, raw, refined }), ...failure) : photoRecord({ ...read, raw, refined });
-  try {
-    const [rawImages, refinedImages] = await Promise.all([slipImages(rawSlip), refinedRun ? slipImages(refinedRun.slip) : null]);
-    return { record, images: { raw: rawImages, refined: refinedImages } };
-  } catch (e) {
-    return { record: withFailure(record, 'images', describe(e)), images: null };
-  }
-}
-
 // La hora y los cronómetros viven fuera del componente: solo los usan los manejadores de eventos.
 function nowIso(): string {
   return new Date().toISOString();
@@ -197,31 +93,6 @@ async function timedMs(work: () => Promise<unknown>): Promise<number> {
 function downloadBatch(records: BatchPhoto[], boxCount: number): void {
   const now = new Date();
   downloadJson(`lote-${localStamp(now)}.json`, batchFile(records, boxCount, now.toISOString()));
-}
-
-/** Dónde se guarda el avance de una corrida en este navegador. */
-function progressKey(set: string, recipe: string): string {
-  return `tiza.lab.bench.${set}.${recipe}`;
-}
-
-/** Guarda el avance de la corrida; false si el navegador no deja (sin espacio, o el almacenamiento bloqueado). */
-function saveProgress(record: RunRecord): boolean {
-  try {
-    localStorage.setItem(progressKey(record.set, record.recipe), JSON.stringify(record));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** El avance guardado de una corrida, o null si no hay o no se puede leer. */
-function loadProgress(set: SetId, recipe: RecipeId): unknown {
-  try {
-    const text = localStorage.getItem(progressKey(set, recipe));
-    return text === null ? null : JSON.parse(text);
-  } catch {
-    return null;
-  }
 }
 
 /** Por qué un registro no se puede continuar con lo que la página tiene elegido, o null si se puede. */
@@ -298,7 +169,8 @@ function VersionCells({ v }: { v: VersionRecord | null }) {
   );
 }
 
-function BatchTable({ items }: { items: BatchItem[] }) {
+/** La tabla del lote: por foto, el enderezado y lo medido en cada versión. */
+export function BatchTable({ items }: { items: BatchItem[] }) {
   return (
     <table>
       <thead>
@@ -406,7 +278,8 @@ function VersionSection(
   );
 }
 
-function BatchCard({ item }: { item: BatchItem }) {
+/** Una foto del lote: lo medido en cada versión, con sus recortes y su vista. */
+export function BatchCard({ item }: { item: BatchItem }) {
   const { record: r, images } = item;
   return (
     <section style={{ borderTop: '1px solid #999', marginTop: '1rem' }}>
@@ -489,7 +362,7 @@ export function SlipBatch() {
     // Una foto por vez: cada una ocupa hasta 48 MiB en memoria mientras se procesa.
     for (const [i, file] of fresh.entries()) {
       setProcessing(`Procesando ${i + 1}/${fresh.length}: ${file.name}…`);
-      const item = await processPhoto(file, boxCount);
+      const item = await processPhoto(file, file.name, boxCount);
       setItems((xs) => [...xs, item]);
     }
     setProcessing('');
@@ -515,10 +388,10 @@ export function SlipBatch() {
   }
 
   /**
-   * Corre la lectura de las tiras del plan. Con `saved`, continúa esa corrida con su receta, desempate, modelos, pausa y
-   * equipo: saltea sus hojas, y al terminar baja el registro unido. Después de cada tira, y al terminar, el registro
-   * se guarda en localStorage (progressKey). Una corrida nueva baja antes el avance guardado que va a pisar, si tiene
-   * filas; una cortada porque Gemini Nano dejó de responder se baja sola (downloadsAtEnd).
+   * Corre la lectura de las tiras del plan con runSaved. Con `saved`, continúa esa corrida con su receta, desempate,
+   * modelos, pausa y equipo: saltea sus hojas, y al terminar baja el registro unido. Después de cada tira, y al
+   * terminar, el registro se guarda en localStorage (progressKey). Una corrida nueva baja antes el avance guardado que
+   * va a pisar, si tiene filas; una cortada porque Gemini Nano dejó de responder se baja sola (downloadsAtEnd).
    */
   async function startRun(saved: RunRecord | null) {
     const { recipe, arbiter, models, pauseS, device } = saved ?? settings;
@@ -559,45 +432,24 @@ export function SlipBatch() {
         readWithQrHomography,
         skipped: plan.skipped,
       };
-    // Lo último que terminó: si la corrida se corta, el JSON guarda las tiras completas y el error.
-    let latest: BenchProgress = { rows: [], failures: [], calls: 0, stopped: null };
-    const publish = (finishedAt: string | null, error: string | null): RunRecord => {
-      const current = { ...resumeRecord(start, latest), finishedAt, error, stopped: latest.stopped };
-      setRecord(current);
-      setSaveFailed(!saveProgress(current));
-      return current;
-    };
-
-    if (!saved) {
-      const key = progressKey(start.set, start.recipe);
-      const old = downloadBeforeOverwrite(loadProgress(start.set, start.recipe), key);
-      if (old) downloadJson(old.fileName, old.data);
-    }
     setRunning(true);
     setResumeNotice('');
-    let last = publish(null, null);
     try {
-      const client = await getClient();
-      latest = await runBench(client, slips, {
-        recipe,
-        arbiter,
-        models: { ...models },
-        pauseS,
-        skip: new Set(start.rows.map((r) => r.sheet)),
+      await runSaved({
+        start,
+        resumed: saved !== null,
+        slips,
+        getClient,
         onProgress: setProgress,
-        onSlipDone: (partial) => {
-          latest = partial;
-          publish(null, null);
+        onRecord: (current, stored) => {
+          setRecord(current);
+          setSaveFailed(!stored);
         },
       });
-      last = publish(nowIso(), null);
-    } catch (e) {
-      last = publish(nowIso(), describe(e));
     } finally {
       setRunning(false);
       setProgress('');
     }
-    if (downloadsAtEnd(saved !== null, last)) downloadJson(runFileName(last), last);
   }
 
   function resumeFrom(saved: unknown) {

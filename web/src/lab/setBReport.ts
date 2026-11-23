@@ -29,7 +29,7 @@ export const COMPOSITION_ROLES: Record<Composition, [ReaderRole, ReaderRole]> = 
   local_nano_cloud: ['nano:per_box', 'cloud:boxes_view'],
   cloud: ['cloud:boxes_view', 'cloud:boxes_view_reversed'],
 };
-const COMPOSITION_TEXT: Record<Composition, string> = {
+export const COMPOSITION_TEXT: Record<Composition, string> = {
   local_nano_nano: 'receta local: Nano por casillero + Nano con la vista',
   local_nano_cloud: 'receta local con la lectura 2 en la nube: Nano por casillero + la nube con la vista',
   cloud: 'receta de nube: un modelo con la vista + otro con la vista invertida',
@@ -64,15 +64,14 @@ export interface Breakdown { rows: number; autoAccepted: number; silentErrors: n
 export interface SilentError { photo: string; boxId: string; expected: string; got: string | null }
 
 /**
- * Una composición en una parte. `summary`: summarizeRun con la equivalencia del laboratorio (su `sharedWrongValues`
- * mide la independencia del par). `rows`: filas (un casillero en una foto). `writtenBoxes`: casilleros escritos
- * distintos, los que el protocolo no espera en blanco (spec §10). `acceptedBoxes`: los escritos distintos con alguna
- * fila aceptada sin docente. `upperBound`: 3 / acceptedBoxes (regla de tres), solo sin errores silenciosos y con algún
- * casillero escrito aceptado; si no, null. `blankBoxes`: los distintos que el protocolo espera en blanco, y cuántos
- * tienen alguna fila aceptada en blanco. `summary`, `rows` y los desgloses cuentan todas las filas. `by*`: las filas por
- * teléfono, luz, instrumento, estilo, tipo y ajuste del recorte (`refined.boxFit` del lote).
+ * Las cuentas de una composición en una parte. `summary`: summarizeRun con la equivalencia del laboratorio (su
+ * `sharedWrongValues` mide la independencia del par). `rows`: filas (un casillero en una foto). `writtenBoxes`:
+ * casilleros escritos distintos, los que el protocolo no espera en blanco (spec §10). `acceptedBoxes`: los escritos
+ * distintos con alguna fila aceptada sin docente. `upperBound`: 3 / acceptedBoxes (regla de tres), solo sin errores
+ * silenciosos y con algún casillero escrito aceptado; si no, null. `blankBoxes`: los distintos que el protocolo espera
+ * en blanco, y cuántos tienen alguna fila aceptada en blanco. `summary`, `rows` y los desgloses cuentan todas las filas.
  */
-export interface PartReport {
+export interface PartCounts {
   summary: EvalSummary;
   rows: number;
   writtenBoxes: number;
@@ -80,6 +79,13 @@ export interface PartReport {
   upperBound: number | null;
   blankBoxes: { boxes: number; acceptedBlank: number };
   silentErrors: SilentError[];
+}
+
+/**
+ * Una composición en una parte del conjunto B: sus cuentas (PartCounts) y las filas por teléfono, luz, instrumento,
+ * estilo, tipo y ajuste del recorte (`refined.boxFit` del lote).
+ */
+export interface PartReport extends PartCounts {
   byPhone: Record<string, Breakdown>;
   byLight: Record<string, Breakdown>;
   byInstrument: Record<string, Breakdown>;
@@ -126,8 +132,11 @@ interface LoteCrop { refined: boolean; boxFit: BoxFit[]; cropFlags: boolean[]; b
 /** Una diferencia de `DB-crops-ios-parity-*.json`: el campo y el valor de cada plataforma, como texto. */
 interface ParityDifference { photo: string; field: string; web: string; ios: string }
 
-/** Una fila compuesta con lo que se sabe de su casillero (`blank`: el protocolo lo espera en blanco) y de su foto. */
-interface Item { row: EvalRow; part: string; blank: boolean; noLetter: boolean; keys: Record<BreakdownKey, string> }
+/** Una fila compuesta con lo que se sabe de su casillero (`blank`: el protocolo lo espera en blanco) y su valor en cada desglose. */
+export interface ReportItem<K extends string> { row: EvalRow; blank: boolean; keys: Record<K, string> }
+
+/** Una fila del conjunto B, con la parte de su tira y si es una opción sin letra. */
+interface Item extends ReportItem<BreakdownKey> { part: string; noLetter: boolean }
 
 /**
  * Las filas de una composición. Una por cada casillero de cada foto que leyó alguna de las dos corridas (primero en el
@@ -192,7 +201,7 @@ function checkRun(run: SetBRunRecord, recipe: RecipeId, lote: Map<string, LoteCr
   }
 }
 
-function runInfo(run: BenchRunRecord): RunInfo {
+export function runInfo(run: BenchRunRecord): RunInfo {
   return { file: runFileName(run), startedAt: run.startedAt, calls: run.calls, failures: run.failures.length };
 }
 
@@ -224,8 +233,14 @@ function isAccepted(row: EvalRow): boolean {
   return AUTO_ACCEPTED.includes(row.state.status);
 }
 
-/** Las cuentas de una parte. Cada desglose empieza con `seeds` en cero, para que todos tengan las mismas claves en el mismo orden. */
-function partReport(items: Item[], seeds: Record<BreakdownKey, string[]>): PartReport {
+/**
+ * Las cuentas de una parte, y un desglose por cada clave de `seeds`, en su orden. Cada desglose empieza con los valores
+ * de su clave en cero, para que todos tengan las mismas claves en el mismo orden.
+ */
+export function partCounts<K extends string>(
+  items: ReportItem<K>[],
+  seeds: Record<K, string[]>,
+): PartCounts & Record<K, Record<string, Breakdown>> {
   const rows = items.map((i) => i.row);
   const summary = summarizeRun(rows, LAB_EQUIVALENCE);
   const silent = new Set(summary.silentErrors.map((e) => `${e.sheet}/${e.boxId}`));
@@ -233,7 +248,7 @@ function partReport(items: Item[], seeds: Record<BreakdownKey, string[]>): PartR
   const blank = items.filter((i) => i.blank).map((i) => i.row);
   const distinctBoxes = (rs: EvalRow[]) => new Set(rs.map((r) => r.boxId)).size;
   const acceptedBoxes = distinctBoxes(written.filter(isAccepted));
-  const breakdown = (key: BreakdownKey): Record<string, Breakdown> => {
+  const breakdown = (key: K): Record<string, Breakdown> => {
     const table: Record<string, Breakdown> = Object.fromEntries(seeds[key].map((k) => [k, { rows: 0, autoAccepted: 0, silentErrors: 0 }]));
     for (const { row, keys } of items) {
       const b = (table[keys[key]] ??= { rows: 0, autoAccepted: 0, silentErrors: 0 });
@@ -243,7 +258,7 @@ function partReport(items: Item[], seeds: Record<BreakdownKey, string[]>): PartR
     }
     return table;
   };
-  return {
+  const counts: PartCounts = {
     summary,
     rows: rows.length,
     writtenBoxes: distinctBoxes(written),
@@ -251,13 +266,9 @@ function partReport(items: Item[], seeds: Record<BreakdownKey, string[]>): PartR
     upperBound: summary.silentErrors.length === 0 && acceptedBoxes > 0 ? 3 / acceptedBoxes : null,
     blankBoxes: { boxes: distinctBoxes(blank), acceptedBlank: distinctBoxes(blank.filter((r) => isAccepted(r) && r.state.blank)) },
     silentErrors: summary.silentErrors.map((e) => ({ photo: e.sheet, boxId: e.boxId, expected: e.expected, got: e.got })),
-    byPhone: breakdown('byPhone'),
-    byLight: breakdown('byLight'),
-    byInstrument: breakdown('byInstrument'),
-    byStyle: breakdown('byStyle'),
-    byType: breakdown('byType'),
-    byFit: breakdown('byFit'),
   };
+  const breakdowns = Object.fromEntries((Object.keys(seeds) as K[]).map((key) => [key, breakdown(key)]));
+  return { ...counts, ...(breakdowns as Record<K, Record<string, Breakdown>>) };
 }
 
 /** El borde medido más lejos de su lugar en un casillero, o null si no se midió ninguno. */
@@ -393,8 +404,8 @@ export function setBReport(input: {
   for (const c of COMPOSITIONS) {
     const items = composeRows(local.rows, cloud.rows, c, cropFlags).map(describe);
     compositions[c] = {
-      medir: partReport(items.filter((i) => i.part === 'medir'), seeds),
-      ajuste: partReport(items.filter((i) => i.part === 'ajuste'), seeds),
+      medir: partCounts(items.filter((i) => i.part === 'medir'), seeds),
+      ajuste: partCounts(items.filter((i) => i.part === 'ajuste'), seeds),
     };
     const s = summarizeRun(items.filter((i) => i.noLetter).map((i) => i.row), LAB_EQUIVALENCE);
     noLetter[c] = { rows: s.n, accepted: s.autoAccepted, silent: s.silentErrors.length };
@@ -402,11 +413,13 @@ export function setBReport(input: {
   return { runs: { local: runInfo(local), cloud: runInfo(cloud) }, compositions, noLetter, refinement: refinementReport(lote, differences) };
 }
 
-function bound(p: PartReport): string {
+/** La cota para leer: «33.3% (3/9)», o «–» sin cota. */
+export function boundText(p: Pick<PartCounts, 'upperBound' | 'acceptedBoxes'>): string {
   return p.upperBound === null ? '–' : `${(100 * p.upperBound).toFixed(1)}% (3/${p.acceptedBoxes})`;
 }
 
-function cell(b: Breakdown | undefined): string {
+/** Una celda de un desglose: filas aceptadas / filas · errores silenciosos. */
+export function breakdownCell(b: Breakdown | undefined): string {
   return b === undefined ? '–' : `${b.autoAccepted}/${b.rows} · ${b.silentErrors} err.`;
 }
 
@@ -450,7 +463,7 @@ export function setBMarkdown(report: SetBReport): string {
         const p = compositions[c][part];
         const accepted = `${p.summary.autoAccepted} (${percent(p.summary.autoAccepted, p.rows)})`;
         const blank = `${p.blankBoxes.boxes} (${p.blankBoxes.acceptedBlank})`;
-        return `| ${c} | ${p.rows} | ${p.writtenBoxes} | ${accepted} | ${p.acceptedBoxes} | ${p.silentErrors.length} | ${bound(p)} | ${blank} | ` +
+        return `| ${c} | ${p.rows} | ${p.writtenBoxes} | ${accepted} | ${p.acceptedBoxes} | ${p.silentErrors.length} | ${boundText(p)} | ${blank} | ` +
           `${p.summary.sharedWrongValues} |`;
       }),
     );
@@ -480,7 +493,7 @@ export function setBMarkdown(report: SetBReport): string {
   for (const key of BREAKDOWNS) {
     lines.push('', `### Por ${BREAKDOWN_TITLES[key]}`, '', `| | ${COMPOSITIONS.join(' | ')} |`, `|---|${COMPOSITIONS.map(() => '---|').join('')}`);
     for (const value of Object.keys(compositions[COMPOSITIONS[0]].medir[key])) {
-      lines.push(`| ${value} | ${COMPOSITIONS.map((c) => cell(compositions[c].medir[key][value])).join(' | ')} |`);
+      lines.push(`| ${value} | ${COMPOSITIONS.map((c) => breakdownCell(compositions[c].medir[key][value])).join(' | ')} |`);
     }
   }
 

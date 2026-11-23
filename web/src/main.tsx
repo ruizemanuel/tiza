@@ -27,6 +27,7 @@ if (import.meta.env.DEV) {
       <Route path="/lab/print" element={labPage(async () => (await import('./lab/PrintLab')).PrintLab)} />
       <Route path="/lab/slip" element={labPage(async () => (await import('./lab/SlipLab')).SlipLab)} />
       <Route path="/lab/set-a" element={labPage(async () => (await import('./lab/SetALab')).SetALab)} />
+      <Route path="/lab/set-c" element={labPage(async () => (await import('./lab/SetCLab')).SetCLab)} />
     </>
   );
 }
