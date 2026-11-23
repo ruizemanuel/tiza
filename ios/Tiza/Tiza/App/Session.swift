@@ -48,6 +48,9 @@ import TizaCore
     /// This iPhone's reading engine.
     let engine: EngineHost
 
+    /// The consensus policy of the project's config, as the web's review and results use it.
+    var policy: ConsensusPolicy { ConsensusPolicy(arbiterAutoAccept: config.arbiterAutoAccept) }
+
     /// Whether a device that reads locally was active in the last 24 hours (spec §6.4, "Automatic").
     var localReaderActiveWithin24h: Bool {
         TizaCore.localReaderActiveWithin24h(Array(devices.values), now: epochMilliseconds())

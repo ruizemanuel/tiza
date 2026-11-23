@@ -94,6 +94,17 @@ struct FirestoreRepo: Sendable {
         }
     }
 
+    /// Moves a student of the ticket to `group`, or gives them back their automatic group with nil, as the web's
+    /// setGroupOverride: only the entry `groupOverrides.<seat>`, by field path, so a move made meanwhile on another
+    /// device for another student stays. The server rejects it (to `WriteErrors`) if the ticket does not exist.
+    func setGroupOverride(ticketId: String, seat: Int, group: GroupKey?) {
+        let ref = document("tickets", ticketId)
+        let update = TicketDoc.groupOverrideUpdate(seat: seat, group: group)
+        let value: Any = update.value ?? FieldValue.delete()
+        ref.updateData(
+            [FieldPath(update.path): value], completion: WriteErrors.completion(op: "setGroupOverride", path: ref.path))
+    }
+
     // MARK: - Slips
 
     /// Writes a capture, the slip and its images under `slipId(ticketId, seat)`, in one batch: a new capture of the
@@ -165,6 +176,44 @@ struct FirestoreRepo: Sendable {
         collection("readings").whereField("ticketId", isEqualTo: ticketId).addSnapshotListener { snap, error in
             guard let snap else { return failed("subscribeReadings", error, onError) }
             cb(readingBatches(snap))
+        }
+    }
+
+    // MARK: - Suggestions and plans
+
+    /// The suggestions of the ticket, as the web's subscribeSuggestions: by question, then by answer and by id in code
+    /// units.
+    func subscribeSuggestions(
+        ticketId: String, _ cb: @escaping @Sendable (Entries<SuggestionDoc>) -> Void, onError: (@Sendable () -> Void)? = nil
+    ) -> ListenerRegistration {
+        collection("suggestions").whereField("ticketId", isEqualTo: ticketId).addSnapshotListener { snap, error in
+            guard let snap else { return failed("subscribeSuggestions", error, onError) }
+            cb(entries(snap, "suggestions", SuggestionDoc.init(data:)).sorted { a, b in
+                if a.doc.question != b.doc.question { return a.doc.question < b.doc.question }
+                if !a.doc.answer.utf16.elementsEqual(b.doc.answer.utf16) {
+                    return a.doc.answer.utf16.lexicographicallyPrecedes(b.doc.answer.utf16)
+                }
+                return a.id.utf16.lexicographicallyPrecedes(b.id.utf16)
+            })
+        }
+    }
+
+    /// Confirms or rejects a suggestion, as the web's setSuggestionStatus: only `status`, and `misconceptionId` when
+    /// one is given. iOS never classifies nor adds an error to the ticket (plan D14).
+    func setSuggestionStatus(_ id: String, _ status: SuggestionStatus, misconceptionId: String? = nil) {
+        let ref = document("suggestions", id)
+        ref.updateData(
+            SuggestionDoc.statusUpdate(status, misconceptionId: misconceptionId),
+            completion: WriteErrors.completion(op: "setSuggestionStatus", path: ref.path))
+    }
+
+    /// The ticket's reteach plan; nil if there is none or it does not decode. iOS shows a plan, it never writes one.
+    func subscribePlan(
+        ticketId: String, _ cb: @escaping @Sendable (PlanDoc?) -> Void, onError: (@Sendable () -> Void)? = nil
+    ) -> ListenerRegistration {
+        document("plans", ticketId).addSnapshotListener { snap, error in
+            guard let snap else { return failed("subscribePlan", error, onError) }
+            cb(decoded(snap, "plans", PlanDoc.init(data:)))
         }
     }
 

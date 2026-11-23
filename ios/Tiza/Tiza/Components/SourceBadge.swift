@@ -138,3 +138,41 @@ struct SourceBadge: View {
         }
     }
 }
+
+/// One badge per real source of some readings (slipSources; for the readings of one box, that box's boxSources), as
+/// the web's SourceBadges: the cloud's names the cloud models of those readings. Without machine readings, nothing.
+struct SourceBadges: View {
+    let readings: [BoxReading]
+
+    var body: some View {
+        let summary = slipSources(readings)
+        let cloudModels = summary.models.filter { m in
+            readings.contains { $0.reading.source == .inCloud && $0.reading.model.utf16.elementsEqual(m.utf16) }
+        }.joined(separator: ", ")
+        if !summary.sources.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(summary.sources, id: \.self) { source in
+                    SourceBadge(source: source, task: .read, model: source == .inCloud && !cloudModels.isEmpty ? cloudModels : nil)
+                }
+            }
+        }
+    }
+}
+
+/// The badge of some suggestions, as the web's SuggestionBadge: their source (always the cloud) with their models,
+/// without repeats. Without suggestions, nothing.
+struct SuggestionBadge: View {
+    let suggestions: [SuggestionDoc]
+
+    var body: some View {
+        if let first = suggestions.first {
+            SourceBadge(source: first.source, task: .classify, model: models)
+        }
+    }
+
+    private var models: String {
+        var out: [String] = []
+        for s in suggestions where !out.contains(where: { $0.utf16.elementsEqual(s.model.utf16) }) { out.append(s.model) }
+        return out.joined(separator: ", ")
+    }
+}

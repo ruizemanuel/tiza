@@ -59,7 +59,7 @@ struct Shell: View {
 }
 
 /// A notice: a coloured edge on a soft background, as `.tz-banner` of the web, with a dismiss button if it has one.
-private struct Banner: View {
+struct Banner: View {
     enum Tone { case info, warning, error }
 
     let tone: Tone

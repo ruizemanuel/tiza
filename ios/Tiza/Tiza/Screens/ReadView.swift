@@ -9,7 +9,7 @@ import TizaCore
 ///
 /// - One status line by the ticket's recipe: the engine's progress, the next readings in the cloud, or why the slips
 ///   wait (the computer, no connection, Only my devices). With no device that can read, the page offers to enter the
-///   answers by hand, which until task 14 goes to the ticket's Review section.
+///   answers by hand: the review with the boxes still waiting for a reading, without candidates.
 /// - "Read now in the cloud" when images may go to the cloud and pressing it would give the cloud something to read:
 ///   it writes the marks that re-arm the exhausted cloud keys (cloudRearmFor) and sends the ticket to the cloud for
 ///   this session.
@@ -18,12 +18,11 @@ import TizaCore
 struct ReadView: View {
     let ticketId: String
     let ticket: TicketDoc
-    /// "Enter by hand".
-    let onEnterByHand: () -> Void
 
     @Environment(Session.self) private var session
-    @Environment(\.dismiss) private var dismiss
     @State private var model = ReadModel()
+    /// "Enter by hand" opened the manual entry.
+    @State private var manualEntry = false
 
     var body: some View {
         Group {
@@ -40,6 +39,9 @@ struct ReadView: View {
         .navigationTitle(tr("ticket.page.read"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
+        .navigationDestination(isPresented: $manualEntry) {
+            ReviewView(ticketId: ticketId, manual: true)
+        }
         .onChange(of: session.repo?.uid, initial: true) {
             model.start(session.repo, ticketId: ticketId)
         }
@@ -100,11 +102,8 @@ struct ReadView: View {
         case .noReader:
             VStack(alignment: .leading, spacing: 8) {
                 Notice(text: tr("read.none"), warning: true)
-                Button(tr("read.manual")) {
-                    dismiss()
-                    onEnterByHand()
-                }
-                .buttonStyle(OutlineButtonStyle())
+                Button(tr("read.manual")) { manualEntry = true }
+                    .buttonStyle(OutlineButtonStyle())
             }
         }
     }
@@ -154,26 +153,6 @@ struct ReadView: View {
             .accessibilityLabel(tr("read.slip.boxes"))
         }
         .padding(.vertical, 4)
-    }
-}
-
-/// One badge per real source of a slip's readings (slipSources), as the web's SourceBadges: the cloud's names the cloud
-/// models of those readings. Without machine readings, nothing.
-private struct SourceBadges: View {
-    let readings: [BoxReading]
-
-    var body: some View {
-        let summary = slipSources(readings)
-        let cloudModels = summary.models.filter { m in
-            readings.contains { $0.reading.source == .inCloud && $0.reading.model.utf16.elementsEqual(m.utf16) }
-        }.joined(separator: ", ")
-        if !summary.sources.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(summary.sources, id: \.self) { source in
-                    SourceBadge(source: source, task: .read, model: source == .inCloud && !cloudModels.isEmpty ? cloudModels : nil)
-                }
-            }
-        }
     }
 }
 
@@ -230,7 +209,7 @@ private struct Notice: View {
 }
 
 /// A secondary action, as the web's secondary button: chalk text on the card, with a line, at least 44 pt high.
-private struct OutlineButtonStyle: ButtonStyle {
+struct OutlineButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
