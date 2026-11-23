@@ -19,10 +19,13 @@ private let classLanguages: [ClassLanguage] = [.es, .en]
 private let answerTypes: [AnswerType] = [.integer, .decimal, .fraction, .percent, .choice, .word]
 /// The web's QUESTIONS_PER_TICKET; within `SlipLayout.t1.maxBoxes`, so a ticket's question count is a valid boxCount.
 private let questionsPerTicket = 4...5
+/// The seats a class may have: the web's roster limit ("From 1 to 99", classNew), and 0 for a class without students.
+private let seatCounts = 0...99
 
 // MARK: - Classes
 
-/// `classes/{auto id}`.
+/// `classes/{auto id}`. Its `seatCount` reads only within 0…99 (the web's roster limit): a class outside it does not
+/// read, so no screen builds `1...seatCount` from a corrupt one.
 public struct ClassDoc: FirestoreDocument, Equatable {
     public var name: String
     public var grade: String
@@ -48,7 +51,8 @@ public struct ClassDoc: FirestoreDocument, Equatable {
     public init?(data: [String: Any]) {
         guard let name = stringField(data["name"]), let grade = stringField(data["grade"]),
             let language = caseField(data["language"], of: classLanguages),
-            let seatCount = integerField(data["seatCount"]), let roster = nullableField(data["roster"], bytesField),
+            let seatCount = integerField(data["seatCount"]), seatCounts.contains(seatCount),
+            let roster = nullableField(data["roster"], bytesField),
             let createdAt = timeField(data["createdAt"]), let demo = boolField(data["demo"])
         else { return nil }
         self.init(
@@ -263,9 +267,10 @@ public struct SlipAttempts: Equatable, Sendable {
     }
 
     /// The `attempts` field of a slip of the capture `captureId`, as the web's storedAttempts reads it: empty, of this
-    /// capture, if it is absent, not a map or of another capture; and within it a log or a box list that does not hold
-    /// up is empty. A log entry holds up with a count and failures that are non-negative integers (so Retry.swift
-    /// never sees a negative count), a finite `nextAt`, `exhausted`, `lastFailure` (a string or null) and `models`.
+    /// capture, if it is absent, not a map or of another capture; and within it a log that is not a map, or a box list
+    /// that does not hold up, is empty. A log entry holds up with a count and failures that are non-negative integers
+    /// (so Retry.swift never sees a negative count), a finite `nextAt`, `exhausted`, `lastFailure` (a string or null)
+    /// and `models`; one that does not is left out and the others stay, as the web's reader keeps every entry.
     init(field value: Any?, captureId: String) {
         guard let object = objectField(value), let stored = stringField(object["captureId"]),
             codeUnitEqual(stored, captureId)
@@ -291,7 +296,7 @@ private func attemptLogField(_ value: Any?) -> AttemptLog? {
     guard let object = objectField(value) else { return nil }
     var log: AttemptLog = [:]
     for (key, value) in object {
-        guard let attempts = roleAttemptsField(value) else { return nil }
+        guard let attempts = roleAttemptsField(value) else { continue }
         log[key] = attempts
     }
     return log

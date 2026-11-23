@@ -311,7 +311,10 @@ private struct ObservedStore: ReadingStore {
         try await base.append(batch)
     }
 
-    func saveAttempts(slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int]) async throws {
-        try await base.saveAttempts(slipId: slipId, captureId: captureId, log: log, exhaustedBoxes: exhaustedBoxes)
+    func saveAttempts(
+        slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int], touched: [String]
+    ) async throws {
+        try await base.saveAttempts(
+            slipId: slipId, captureId: captureId, log: log, exhaustedBoxes: exhaustedBoxes, touched: touched)
     }
 }

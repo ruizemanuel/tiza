@@ -79,8 +79,11 @@ final class FirestoreReadingStore: ReadingStore {
         try repo.appendReadings(batch)
     }
 
-    func saveAttempts(slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int]) async throws {
-        repo.saveAttempts(slipId: slipId, captureId: captureId, log: log, exhaustedBoxes: exhaustedBoxes)
+    func saveAttempts(
+        slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int], touched: [String]
+    ) async throws {
+        await repo.saveAttempts(
+            slipId: slipId, captureId: captureId, log: log, exhaustedBoxes: exhaustedBoxes, touched: touched)
     }
 }
 

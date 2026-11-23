@@ -604,9 +604,12 @@ private func vectorSlip(_ c: [String: Any], _ name: String) throws -> SlipDoc {
         #expect(SlipDoc(data: composed)?.attempts == SlipAttempts(captureId: "caf\u{E9}", log: [:], exhaustedBoxes: []))
 
         // A log entry whose count or failures is negative, fractional, not finite, a boolean or past the safe integers
-        // spoils the log: it falls back to empty (R2a), so Retry.swift never sees such a count. The boxes stay.
+        // is left out (R2a), so Retry.swift never sees such a count; the log's other entries and the boxes stay, as the
+        // web's reader keeps every entry (ledger 129 (3)).
         let log = try #require(good["log"] as? [String: Any])
         let entry = try #require(log["cloud:boxes_view"] as? [String: Any])
+        let arbiterOnly = slipDoc.attempts.log.filter { $0.key == "cloud:arbiter#2" }
+        #expect(arbiterOnly.count == 1)
         for field in ["count", "failures"] {
             for value in [Int64(-1), -1.0, 0.5, Double.nan, Double.infinity, true, Int64.max, NSNull(), "1"] as [Any] {
                 var bad = entry
@@ -618,21 +621,35 @@ private func vectorSlip(_ c: [String: Any], _ name: String) throws -> SlipDoc {
                 var data = slipDoc.data()
                 data["attempts"] = attempts
                 let slip = try #require(SlipDoc(data: data), "\(field) = \(value)")
-                #expect(slip.attempts == SlipAttempts(captureId: "c2", log: [:], exhaustedBoxes: [2]), "\(field) = \(value)")
+                #expect(
+                    slip.attempts == SlipAttempts(captureId: "c2", log: arbiterOnly, exhaustedBoxes: [2]),
+                    "\(field) = \(value)")
             }
         }
-        // So does any other field of an entry that does not hold up, and a log that is not a map.
+        // So is an entry with any other field that does not hold up, or that is not a map; a log that is not a map is
+        // empty.
         for (field, value) in [
             ("nextAt", Double.nan), ("nextAt", nil), ("exhausted", Int64(1)), ("lastFailure", Int64(1)), ("lastFailure", nil),
             ("models", "x"), ("models", [Int64(1)]),
         ] as [(String, Any?)] {
             var bad = entry
             bad[field] = value
+            var badLog = log
+            badLog["cloud:boxes_view"] = bad
             var attempts = good
-            attempts["log"] = ["cloud:boxes_view": bad]
+            attempts["log"] = badLog
             var data = slipDoc.data()
             data["attempts"] = attempts
-            #expect(SlipDoc(data: data)?.attempts.log == [:], "\(field) = \(value.map { "\($0)" } ?? "absent")")
+            #expect(SlipDoc(data: data)?.attempts.log == arbiterOnly, "\(field) = \(value.map { "\($0)" } ?? "absent")")
+        }
+        for value in ["x", Int64(1), NSNull()] as [Any] {
+            var badLog = log
+            badLog["cloud:boxes_view"] = value
+            var attempts = good
+            attempts["log"] = badLog
+            var data = slipDoc.data()
+            data["attempts"] = attempts
+            #expect(SlipDoc(data: data)?.attempts.log == arbiterOnly, "entry = \(value)")
         }
         for value in ["x", NSNull(), [Any]()] as [Any] {
             var attempts = good
@@ -650,6 +667,21 @@ private func vectorSlip(_ c: [String: Any], _ name: String) throws -> SlipDoc {
             let slip = try #require(SlipDoc(data: data))
             #expect(slip.attempts.exhaustedBoxes == [], "exhaustedBoxes = \(value)")
             #expect(slip.attempts.log == slipDoc.attempts.log, "exhaustedBoxes = \(value)")
+        }
+    }
+
+    /// Core review M3: a class's seatCount is read only within the web's roster limit, 0…99 (classNew: "From 1 to
+    /// 99"), so no screen builds `1...seatCount` from a corrupt class; outside it the class does not read.
+    @Test func classSeatCountStaysWithinTheRosterLimit() {
+        for count in [Int64(-1), 100, 1_000_000, 9_007_199_254_740_991] {
+            var data = classDoc.data()
+            data["seatCount"] = count
+            #expect(ClassDoc(data: data) == nil, "seatCount \(count)")
+        }
+        for count in [0, 1, 28, 99] {
+            var data = classDoc.data()
+            data["seatCount"] = Int64(count)
+            #expect(ClassDoc(data: data)?.seatCount == count, "seatCount \(count)")
         }
     }
 

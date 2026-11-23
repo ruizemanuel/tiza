@@ -644,6 +644,81 @@ private func step(
     }
 }
 
+/// How saveAttempts writes the log, as the web's saveAttempts since 4bb919e (web/test/repoFirestore.test.ts, "saveAttempts:
+/// por clave…"): with the same capture's attempts in the cache, or none, per key (`attempts.captureId`, the whole
+/// `attempts.exhaustedBoxes`, and `attempts.log.<key>` only for the keys this reading noted), so a key another reader
+/// noted meanwhile stays; with another capture's attempts, or without the slip in the cache, the whole field.
+@Suite struct AttemptsSaveTests {
+    private func entry(_ model: String) -> RoleAttempts {
+        RoleAttempts(count: 1, failures: 0, nextAt: now + 60_000, exhausted: false, lastFailure: nil, models: [model])
+    }
+
+    /// This reading's log: the view key came with the queue (another reader noted it); the reversed one, this reading.
+    private var attempts: SlipAttempts {
+        SlipAttempts(
+            captureId: "cap-1", log: ["cloud:boxes_view": entry(M31), "cloud:boxes_view_reversed": entry(M35)],
+            exhaustedBoxes: [2])
+    }
+
+    private func cached(_ stored: SlipAttempts?) -> [String: Any] {
+        var data = slipDoc(1).data()
+        data["attempts"] = stored.map { $0.data() }
+        return data
+    }
+
+    @Test func withTheSameCapturesAttemptsOnlyTheTouchedKeysAreWritten() throws {
+        let stored = SlipAttempts(captureId: "cap-1", log: ["cloud:boxes_view": entry(M31)], exhaustedBoxes: [])
+        let updates = SlipDoc.attemptsSave(cached: cached(stored), attempts, touched: ["cloud:boxes_view_reversed"])
+        #expect(updates.map(\.path) == [
+            ["attempts", "captureId"], ["attempts", "exhaustedBoxes"], ["attempts", "log", "cloud:boxes_view_reversed"],
+        ])
+        #expect(updates[0].value as? String == "cap-1")
+        #expect(updates[1].value as? [Int64] == [2])
+        let back = try #require(SlipDoc(data: applying(updates, to: cached(stored))))
+        #expect(back.attempts == attempts)
+    }
+
+    @Test func withoutAttemptsInTheCacheAlsoPerKey() {
+        for data in [cached(nil), { var d = cached(nil); d["attempts"] = NSNull(); return d }()] {
+            let updates = SlipDoc.attemptsSave(cached: data, attempts, touched: ["cloud:boxes_view_reversed"])
+            #expect(updates.map(\.path).first == ["attempts", "captureId"])
+            #expect(updates.count == 3)
+        }
+    }
+
+    @Test func withAnotherCapturesAttemptsOrNoSlipInTheCacheTheWholeField() throws {
+        let other = SlipAttempts(captureId: "cap-0", log: ["cloud:boxes_view": entry(M31)], exhaustedBoxes: [1])
+        for data in [cached(other), nil] {
+            let updates = SlipDoc.attemptsSave(cached: data, attempts, touched: ["cloud:boxes_view_reversed"])
+            #expect(updates.map(\.path) == [["attempts"]])
+            let back = try #require(SlipDoc(data: applying(updates, to: cached(other))))
+            #expect(back.attempts == attempts)
+        }
+    }
+
+    /// The keys carry `:` and `#`: each is one component of the path, never split on dots. A key noted twice goes
+    /// once, and a touched key the log lacks is not written, as the web's `if (log[key])`.
+    @Test func eachKeyIsOneComponent() {
+        var log = attempts
+        log.log["cloud:per_box#3"] = entry(M35)
+        let updates = SlipDoc.attemptsSave(
+            cached: cached(nil), log, touched: ["cloud:per_box#3", "cloud:per_box#3", "cloud:per_box#4"])
+        #expect(updates.map(\.path) == [["attempts", "captureId"], ["attempts", "exhaustedBoxes"], ["attempts", "log", "cloud:per_box#3"]])
+    }
+
+    /// The point of it: a key another reader of the capture saved after this reading started stays.
+    @Test func anotherReadersKeyStays() throws {
+        let nano = entry("gemini-nano")
+        let server = SlipAttempts(
+            captureId: "cap-1", log: ["cloud:boxes_view": entry(M31), "nano:boxes_view": nano], exhaustedBoxes: [])
+        let updates = SlipDoc.attemptsSave(cached: cached(server), attempts, touched: ["cloud:boxes_view_reversed"])
+        let back = try #require(SlipDoc(data: applying(updates, to: cached(server))))
+        #expect(back.attempts.log["nano:boxes_view"] == nano)
+        #expect(back.attempts.log["cloud:boxes_view_reversed"] == entry(M35))
+        #expect(back.attempts.exhaustedBoxes == [2])
+    }
+}
+
 @Suite struct CloudSchemaTests {
     @Test func theReadingSchemaKeepsItsShapeAndTheNumberingBecomesAPlainInteger() throws {
         let input = ReadBoxesViewInput(boxes: [(n: 1, type: .integer), (n: 2, type: .choice), (n: 3, type: .word)], language: .es)

@@ -54,6 +54,8 @@ public let unclaimedRetryMs: Double = 5_000
 ///   changes included (Firestore's local cache shows them before the server acknowledges them). It may call back on
 ///   any thread; the call must not wait on the engine.
 /// - The writes (`append`, `saveAttempts`) are done once in the local cache: offline they do not wait for the server.
+///   `saveAttempts` gets the whole log and, in `touched`, the keys the reading that saves it noted: the ones it writes
+///   when it can write per key (SlipDoc.attemptsSave), as the web's store since 4bb919e.
 /// - `claim` gives what the web's claimSlip gives; `renew` extends the claim taken with `claim` and `release` drops it.
 public protocol ReadingStore: Sendable {
     func subscribeQueue(_ onChange: @escaping @Sendable ([QueueSlip]) -> Void) -> @Sendable () -> Void
@@ -62,5 +64,7 @@ public protocol ReadingStore: Sendable {
     func renew(slipId: String, now: Double) async throws
     func release(slipId: String) async throws
     func append(_ batch: ReadingBatchDoc) async throws
-    func saveAttempts(slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int]) async throws
+    func saveAttempts(
+        slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int], touched: [String]
+    ) async throws
 }

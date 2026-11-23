@@ -825,6 +825,79 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
+    @Test("dos lectores de una captura no se pisan los intentos (D3): saveAttempts recibe solo las claves que anotó esta lectura, y la que otro equipo anotó mientras queda")
+    func twoReadersOfACaptureKeepEachOthersKeys() async throws {
+        // Another device noted a Nano key of this capture before the reading started, and another while it reads.
+        let before = attempts(1, 0, nextAt: T0 + 60_000, ["gemini-nano"])
+        let meanwhile = attempts(1, 1, nextAt: T0 + 60_000, lastFailure: "bad_json", ["gemini-nano"])
+        var o = Setup()
+        o.slips = [slipDoc(1, attempts: SlipAttempts(captureId: "cap-1", log: ["nano:boxes_view": before], exhaustedBoxes: []))]
+        o.reply = { _, ctx in
+            if ctx.calls.count == 1 { ctx.store.update(firstId) { $0.attempts.log["nano:per_box#1"] = meanwhile } }
+            return .values(VALUES)
+        }
+        try await withEngine(o) { h in
+            await h.run()
+            let saved = try #require(h.store.saves.first)
+            #expect(saved.touched == ["cloud:boxes_view", "cloud:boxes_view_reversed"])
+            // The log goes whole, with the other device's key it saw at the start: what changes is which keys are written.
+            #expect(saved.log["nano:boxes_view"] == before)
+            #expect(saved.log["nano:per_box#1"] == nil)
+            let log = try #require(h.store.doc(h.id)).attempts.log
+            #expect(log["nano:per_box#1"] == meanwhile, "the key another reader saved meanwhile stays")
+            #expect(log["nano:boxes_view"] == before)
+            #expect(log["cloud:boxes_view"] == attempts(1, 0, nextAt: T0 + 60_000, [M31]))
+            #expect(log["cloud:boxes_view_reversed"] == attempts(1, 0, nextAt: T0 + 60_000, [M35]))
+        }
+    }
+
+    @Test("iOS: un motor detenido mientras espera su reclamo no sondea la conexión cuando el reclamo vence (revisión final, menor 5)")
+    func aStoppedEngineDoesNotProbe() async throws {
+        let hold = Box<Gate?>(nil)
+        var o = Setup()
+        o.probe = { false }
+        o.prepare = { store, clock in
+            let gate = clock.gate()
+            hold.value = gate
+            store.claimHold = gate
+        }
+        try await withEngine(o) { h in
+            await h.run(1_000)
+            await h.engine.stop()
+            // The claim's deadline passes after stop(): it answers `offline`, and the engine must not probe.
+            await h.run(claimTimeoutMs + 1_000)
+            #expect(h.conn.probes == 0)
+            #expect(h.conn.online)
+            #expect(h.calls.isEmpty)
+            h.store.claimHold = nil
+            hold.value?.open()
+            await h.run(1_000)
+        }
+    }
+
+    /// Ledger 159 (2): the idle wait's token only moves forward. A deadline that fires before its wait starts marks
+    /// it, and a stale interrupt of an older wait that arrives later does not overwrite that mark, so the wait still
+    /// ends at once instead of parking until the next snapshot or poke.
+    @Test("iOS: una interrupción vieja no pisa la marca de una espera más nueva")
+    func aStaleInterruptDoesNotHideANewerOne() async {
+        let activity = EngineActivity()
+        let older = activity.newIdleToken()
+        let newer = activity.newIdleToken()
+        activity.interrupt(newer)
+        activity.interrupt(older)
+        let finished = Box(false)
+        let seen = activity.version
+        let waiter = Task {
+            await activity.waitIdle(newer, since: seen)
+            finished.value = true
+        }
+        while !finished.value && activity.counts.parked == 0 { await Task.yield() }
+        let parked = activity.counts.parked > 0
+        activity.wake()  // frees a wait that parked
+        await waiter.value
+        #expect(!parked, "the wait parked although its deadline had fired")
+    }
+
     @Test("stop durante una llamada de nube en curso: ni lote ni saveAttempts después, y el reclamo se suelta")
     func stopDuringACloudCall() async throws {
         // The first call takes 10 s; the engine stops at 5 s.

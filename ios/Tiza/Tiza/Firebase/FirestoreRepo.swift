@@ -482,13 +482,28 @@ struct FirestoreRepo: Sendable {
         }
     }
 
-    /// Saves the capture's attempt log and the boxes the engine found exhausted, as the web's saveAttempts. A reader
-    /// drops a log of another capture. It works offline.
-    func saveAttempts(slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int]) {
+    /// Saves the capture's attempt log and the boxes the engine found exhausted, as the web's saveAttempts (4bb919e):
+    /// with this capture's attempts, or none, in the cached slip, per key (only `touched`, the keys this reading noted),
+    /// so a key another reader of the capture noted stays; otherwise the whole field (TizaCore's attemptsSave). Each
+    /// key goes as a FieldPath's components, since keys carry `:` and `#`. A reader drops a log of another capture.
+    /// It works offline: the cache is read, never the server.
+    func saveAttempts(
+        slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int], touched: [String]
+    ) async {
         let ref = document("slips", slipId)
-        ref.updateData(
-            SlipDoc.attemptsUpdate(SlipAttempts(captureId: captureId, log: log, exhaustedBoxes: exhaustedBoxes)),
-            completion: WriteErrors.completion(op: "saveAttempts", path: ref.path))
+        let cached = try? await ref.getDocument(source: .cache)
+        let updates = SlipDoc.attemptsSave(
+            cached: cached?.exists == true ? cached?.data() : nil,
+            SlipAttempts(captureId: captureId, log: log, exhaustedBoxes: exhaustedBoxes), touched: touched)
+        var fields: [AnyHashable: Any] = [:]
+        for update in updates { fields[FieldPath(update.path)] = update.value }
+        update(ref, fields, op: "saveAttempts")
+    }
+
+    /// Updates the document without waiting for the server (its answer goes to `WriteErrors`): a synchronous call, so
+    /// an async caller does not wait for the acknowledgement.
+    private func update(_ ref: DocumentReference, _ fields: [AnyHashable: Any], op: String) {
+        ref.updateData(fields, completion: WriteErrors.completion(op: op, path: ref.path))
     }
 
     /// Saves on the slip the mark of a "Read now in the cloud" (TizaCore's Rearm.swift); it replaces the previous one.

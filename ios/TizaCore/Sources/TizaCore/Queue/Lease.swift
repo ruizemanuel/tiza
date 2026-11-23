@@ -1,3 +1,5 @@
+import Foundation
+
 // The decisions of the claim transactions of web/src/data/repo.ts (lease and releaseClaim), and the slip fields the
 // repository writes outside putCapture, as updates of one field written by the documents' own codecs.
 
@@ -67,13 +69,59 @@ extension SlipDoc {
         ["claim": storedNullable(claim) { $0.data() }]
     }
 
-    /// Only `attempts`, as the web's saveAttempts.
+    /// Only `attempts`, the whole field: what the web's saveAttempts writes when it cannot write per key
+    /// (attemptsSave).
     public static func attemptsUpdate(_ attempts: SlipAttempts) -> [String: Any] {
         ["attempts": attempts.data()]
+    }
+
+    /// How to save the capture's attempt log, as the web's saveAttempts since 4bb919e. Two devices may read one capture
+    /// (the web without a claim: offline, or a Nano-only slip), and each saves the log it saw at the start plus its
+    /// own. If the cached slip (`cached`, its data; nil when the cache does not hold it) has this capture's attempts,
+    /// or none, it writes per key: `attempts.captureId`, the whole `attempts.exhaustedBoxes` (the last save wins), and
+    /// `attempts.log.<key>` only for `touched`, the keys this reading noted, so the keys another reader noted stay.
+    /// With another capture's attempts, or without the slip in the cache, it replaces the whole field: an old log is
+    /// not mixed with the new one. The keys carry `:` and `#`, so each path goes as a FieldPath's components, never as
+    /// a dotted string.
+    public static func attemptsSave(cached: [String: Any]?, _ attempts: SlipAttempts, touched: [String])
+        -> [FieldUpdate]
+    {
+        guard let cached else { return [FieldUpdate(path: ["attempts"], value: attempts.data())] }
+        let stored = cached["attempts"]
+        let sameCapture = objectField(stored).flatMap { stringField($0["captureId"]) }.map {
+            codeUnitEqual($0, attempts.captureId)
+        }
+        guard stored == nil || stored is NSNull || sameCapture == true else {
+            return [FieldUpdate(path: ["attempts"], value: attempts.data())]
+        }
+        let data = attempts.data()
+        let log = data["log"] as? [String: Any] ?? [:]
+        var updates = [
+            FieldUpdate(path: ["attempts", "captureId"], value: attempts.captureId),
+            FieldUpdate(path: ["attempts", "exhaustedBoxes"], value: data["exhaustedBoxes"] ?? []),
+        ]
+        var written: [String] = []
+        for key in touched where !codeUnitContains(written, key) {
+            written.append(key)
+            if let entry = log[key] { updates.append(FieldUpdate(path: ["attempts", "log", key], value: entry)) }
+        }
+        return updates
     }
 
     /// Only `cloudRearm`, as the web's rearmCloudReads: it replaces the previous mark.
     public static func cloudRearmUpdate(_ rearm: CloudRearm) -> [String: Any] {
         ["cloudRearm": rearm.data()]
+    }
+}
+
+/// One field of a document to update: its path's components (a FieldPath's) and its value as the codecs write it.
+public struct FieldUpdate: @unchecked Sendable {
+    public let path: [String]
+    /// A value of the Firestore SDK's kinds: strings, Int64 and Double, booleans, NSNull, arrays and maps of them.
+    public let value: Any
+
+    public init(path: [String], value: Any) {
+        self.path = path
+        self.value = value
     }
 }

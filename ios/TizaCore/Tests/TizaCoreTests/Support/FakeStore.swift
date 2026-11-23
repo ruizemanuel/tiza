@@ -52,6 +52,20 @@ struct SavedAttempts: Sendable {
     let captureId: String
     let log: AttemptLog
     let exhaustedBoxes: [Int]
+    /// The keys the reading that saved noted.
+    let touched: [String]
+}
+
+/// `data` with the updates applied as Firestore's updateData applies field paths: each component a map key, creating
+/// the maps on the way (and replacing a value that is not a map).
+func applying(_ updates: [FieldUpdate], to data: [String: Any]) -> [String: Any] {
+    func set(_ path: ArraySlice<String>, _ value: Any, in object: [String: Any]) -> [String: Any] {
+        guard let first = path.first else { return object }
+        var out = object
+        out[first] = path.count == 1 ? value : set(path.dropFirst(), value, in: object[first] as? [String: Any] ?? [:])
+        return out
+    }
+    return updates.reduce(data) { set($1.path[...], $1.value, in: $0) }
 }
 
 struct ClaimRecord: Sendable {
@@ -287,12 +301,24 @@ final class FakeStore: ReadingStore, @unchecked Sendable {
         onAppend?(batch)
     }
 
-    func saveAttempts(slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int]) async throws {
+    /// Writes as the app's store does: SlipDoc.attemptsSave on what the cache shows (this device's writes included,
+    /// even while the queue lags), so a key another device noted meanwhile stays.
+    func saveAttempts(
+        slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int], touched: [String]
+    ) async throws {
         record("save \(slipId)")
         let attempts = SlipAttempts(captureId: captureId, log: log, exhaustedBoxes: exhaustedBoxes)
         mutate {
-            _saves.append(SavedAttempts(slipId: slipId, captureId: captureId, log: log, exhaustedBoxes: exhaustedBoxes))
-            if _lagging { hiddenAttempts[slipId] = attempts } else { docs[slipId]?.attempts = attempts }
+            _saves.append(
+                SavedAttempts(
+                    slipId: slipId, captureId: captureId, log: log, exhaustedBoxes: exhaustedBoxes, touched: touched))
+            var cached = docs[slipId]
+            if let hidden = hiddenAttempts[slipId] { cached?.attempts = hidden }
+            let data = cached.map { $0.data() }
+            let written = data.flatMap {
+                SlipDoc(data: applying(SlipDoc.attemptsSave(cached: $0, attempts, touched: touched), to: $0))
+            }?.attempts ?? attempts
+            if _lagging { hiddenAttempts[slipId] = written } else { docs[slipId]?.attempts = written }
         }
     }
 

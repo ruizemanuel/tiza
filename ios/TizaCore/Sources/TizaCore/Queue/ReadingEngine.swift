@@ -158,11 +158,15 @@ private func isView(_ role: ReaderRole) -> Bool {
 
 /// What counts as a change of the slip for a skip: everything but the claim. The slip's fields as JSON with sorted
 /// keys, so strings compare by their scalars, never by canonical equivalence. A slip read from Firestore always
-/// serializes (its numbers are finite); one that did not would count as unchanged, which `poke()` clears.
+/// serializes (its decoders take only finite numbers). One that did not would make JSONSerialization raise an
+/// Objective-C exception, which `try?` cannot catch, so it is checked first and counts as unchanged, which `poke()`
+/// clears.
 private func changeKey(_ q: QueueSlip) -> Data {
     var data = q.slip.data()
     data["claim"] = NSNull()
-    return (try? JSONSerialization.data(withJSONObject: [data, q.readings.count], options: [.sortedKeys])) ?? Data()
+    let object: [Any] = [data, q.readings.count]
+    guard JSONSerialization.isValidJSONObject(object) else { return Data() }
+    return (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data()
 }
 
 /// By key, the attempt with more calls (on a tie, this device's).
@@ -461,6 +465,14 @@ public actor ReadingEngine {
             written[id] = remembered
         }
         var log = storedAttempts(q.slip).log
+        // The keys this reading notes: saveAttempts writes only those, and so does not overwrite the ones another
+        // reader of the capture noted meanwhile (the web's `touched`, 4bb919e).
+        var touched: [String] = []
+        func note(_ key: String, _ outcome: AttemptOutcome, _ model: String) {
+            log = recordAttempt(log, key: key, outcome: outcome, model: model, now: epochMs())
+            remembered.log = log
+            if !codeUnitContains(touched, key) { touched.append(key) }
+        }
         var readings = q.readings
         func abandoned() -> Bool {
             stopped || !(current(id).map { codeUnitEqual($0.slip.captureId, captureId) } ?? false)
@@ -488,8 +500,7 @@ public actor ReadingEngine {
                     readings += got
                     if abandoned() { return }
                 }
-                log = recordAttempt(log, key: key, outcome: .ok, model: call.model, now: epochMs())
-                remembered.log = log
+                note(key, .ok, call.model)
             case .failed(let failure, let network):
                 if network {
                     // It looks like the network: if the probe does not reach the origin either, the call did not reach
@@ -501,8 +512,7 @@ public actor ReadingEngine {
                     if abandoned() { return }
                     if offline { break calls }
                 }
-                log = recordAttempt(log, key: key, outcome: .failed(failure), model: call.model, now: epochMs())
-                remembered.log = log
+                note(key, .failed(failure), call.model)
             }
         }
 
@@ -513,7 +523,7 @@ public actor ReadingEngine {
             policy: ConsensusPolicy(arbiterAutoAccept: cfg.arbiterAutoAccept), online: routingNow().online,
             now: epochMs())
         try await deps.store.saveAttempts(
-            slipId: id, captureId: captureId, log: log, exhaustedBoxes: last.plan.exhaustedBoxes)
+            slipId: id, captureId: captureId, log: log, exhaustedBoxes: last.plan.exhaustedBoxes, touched: touched)
     }
 
     /// Claims, loads and reads the slip. false if it was skipped (another device's claim, an old capture, images that
@@ -557,6 +567,9 @@ public actor ReadingEngine {
                     // page says so. If it gets there, it is one failure more: the slip is claimed again in
                     // unclaimedRetryMs.
                     if cloud {
+                        // A stopped engine (the app went to the background, and its lease answered `offline`) does
+                        // not probe: a failed probe would leave a false "No connection" for the next engine.
+                        if stopped { return false }
                         if await deps.confirmUnreachable() { return false }
                         skips[id] = .until(epochMs() + unclaimedRetryMs)
                         return false
@@ -702,11 +715,12 @@ final class EngineActivity: @unchecked Sendable {
     }
 
     /// Ends the idle wait `token` without a new version: its deadline came. Before the wait starts, it marks it so the
-    /// wait does not start.
+    /// wait does not start. The mark only moves forward: a stale interrupt of an older wait, arriving late, does not
+    /// overwrite a newer one's.
     func interrupt(_ token: Int) {
         let waiter: CheckedContinuation<Void, Never>? = lock.withLock {
             guard idleWaiter?.token == token else {
-                firedToken = token
+                firedToken = max(firedToken ?? token, token)
                 return nil
             }
             return takeIdleWaiter()
