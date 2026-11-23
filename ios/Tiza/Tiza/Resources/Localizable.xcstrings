@@ -188,6 +188,40 @@
         }
       }
     },
+    "act.notes.checksFailed.one.ios" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple's on-device model answered, but its notes did not pass the checks, and %lld note was not written. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo de Apple del dispositivo respondió, pero sus notas no pasaron los controles, y no se escribió %lld nota. Probá de nuevo."
+          }
+        }
+      }
+    },
+    "act.notes.checksFailed.other.ios" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple's on-device model answered, but its notes did not pass the checks, and %lld notes were not written. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo de Apple del dispositivo respondió, pero sus notas no pasaron los controles, y no se escribieron %lld notas. Probá de nuevo."
+          }
+        }
+      }
+    },
     "act.notes.classPage" : {
       "extractionState" : "manual",
       "localizations" : {

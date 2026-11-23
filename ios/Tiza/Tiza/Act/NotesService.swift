@@ -12,11 +12,12 @@ private let log = Logger(subsystem: "app.tiza", category: "notes")
 ///
 /// - A note goes only through Apple's on-device model, with the student's name (the roster's, from RosterService;
 ///   without one, the number), after reading the approved tickets of the class before this one for the history.
-/// - If that model is not on this iPhone (or fails on the first note of a batch), the batch switches to one template
-///   per group in the cloud, with the names filled in here, and every later batch of this app session starts with
-///   templates (`onDeviceUnavailable`).
+/// - If that model is not on this iPhone (or did not answer the first note of a batch), the batch switches, online, to
+///   one template per group in the cloud, paced on the app's pacer (R4), with the names filled in here, and every
+///   later batch of this app session starts with templates (`onDeviceUnavailable`, ruling R17d). Offline, the batch
+///   ends instead, and so does a batch that switched while the app was not active: neither sets the flag.
 /// - The first expired deadline, or two failed notes in a row (as the web), ends a batch; the next one tries the
-///   device again.
+///   device again. Each failed note is logged with its seat and why (code and rule only, category `notes`).
 /// - Each note is sealed with the class key and saved as it is written; one batch at a time. A change of user cancels
 ///   the batch between two notes.
 @MainActor @Observable final class NotesService {
@@ -52,6 +53,8 @@ private let log = Logger(subsystem: "app.tiza", category: "notes")
         /// The text model of the templates (`textModels[0]`).
         let cloudModel: String
         let policy: ConsensusPolicy
+        /// The app's connection now (Connectivity.onlineNow): offline the batch never switches to templates.
+        let online: @Sendable () -> Bool
     }
 
     /// Apple's on-device model could not write a note in this app session (plan D8): until the app starts again, notes
@@ -61,9 +64,16 @@ private let log = Logger(subsystem: "app.tiza", category: "notes")
     private(set) var run: Run?
     /// How the last batch ended, until the teacher dismisses it or another starts.
     private(set) var last: Outcome?
+    /// The app is in the foreground and active; the session sets it from the scene phase.
+    @ObservationIgnored var appActive = false {
+        didSet { if !appActive && run != nil { inactiveDuringRun = true } }
+    }
 
     @ObservationIgnored private var uid: String?
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// The app was not active at some point of the running batch: a failure then (Apple documents that a session in
+    /// the background may be refused) does not rule the model out for the app session (ruling R17d).
+    @ObservationIgnored private var inactiveDuringRun = false
 
     /// The class key on this iPhone, only when it opens the class (or the class has no roster): the web's `sealKey`.
     /// Without it nothing is written, and saved notes do not open.
@@ -92,6 +102,7 @@ private let log = Logger(subsystem: "app.tiza", category: "notes")
         let uid = request.repo.uid
         let ticketId = request.ticketId
         last = nil
+        inactiveDuringRun = !appActive
         let total = settledGroups(request.diagnosis).reduce(0) { $0 + $1.seats.count }
         run = Run(ticketId: ticketId, phase: onDevice ? .history : .writing(done: 0, total: total))
         // The session owns the service for the whole app session, so the batch holds it until it ends.
@@ -105,7 +116,7 @@ private let log = Logger(subsystem: "app.tiza", category: "notes")
             let repo = request.repo
             let outcome = await writeNotes(
                 input, onDevice: onDevice, client: FirebaseModelClient(), cloudModel: request.cloudModel,
-                now: { epochMilliseconds() },
+                online: request.online, pace: { await AppPacer.shared.wait(for: $0) }, now: { epochMilliseconds() },
                 progress: { done, total in await self.progressed(ticketId, done, total, uid: uid) },
                 save: { note in repo.saveNote(note) })
             finished(ticketId, outcome, uid: uid)
@@ -119,13 +130,20 @@ private let log = Logger(subsystem: "app.tiza", category: "notes")
 
     private func finished(_ ticketId: String, _ outcome: NoteBatchOutcome, uid: String) {
         guard self.uid == uid, run?.ticketId.utf16.elementsEqual(ticketId.utf16) == true else { return }
-        if outcome.end == .switchedToTemplates { onDeviceUnavailable = true }
+        if outcome.end == .switchedToTemplates && !inactiveDuringRun { onDeviceUnavailable = true }
         run = nil
         task = nil
         last = Outcome(ticketId: ticketId, result: outcome)
+        // Only the seat and the code or rule: never a name, a note or the model's answer.
+        for failure in outcome.failures {
+            log.notice("notes: seat \(failure.seat) failed: \(failure.reason, privacy: .public)")
+        }
         log.notice(
             "notes: saved \(outcome.saved) failed \(outcome.failed) not asked \(outcome.notAsked) end \(String(describing: outcome.end), privacy: .public)"
         )
+        if outcome.end == .switchedToTemplates && inactiveDuringRun {
+            log.notice("notes: the app was not active during the batch, so the next one tries the device again")
+        }
     }
 
     /// The approved tickets of the class before this one (by `approvedAt`), each with its diagnosis from its documents

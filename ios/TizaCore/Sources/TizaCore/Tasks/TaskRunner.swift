@@ -74,12 +74,17 @@ public struct TaskError: Error, Sendable {
     public var ms: Double
     /// What the client threw (a `model_error`), or `OnDeviceModelError.timedOut` when runOnDevice's deadline passed.
     public var underlying: (any Error)?
+    /// Which rule a `bad_json` answer broke, by name, to log (never the answer): `fence_not_closed`, `no_json_object`,
+    /// `text_around_object` or `malformed_json` when it is not a JSON object alone (noJsonObjectRule); otherwise the
+    /// task's own rule (`TizaTask.rejection`, such as `bracketed`), or `schema_shape`. nil for any other failure.
+    public var rule: String?
 
-    public init(failure: TaskFailure, detail: String, ms: Double, underlying: (any Error)? = nil) {
+    public init(failure: TaskFailure, detail: String, ms: Double, underlying: (any Error)? = nil, rule: String? = nil) {
         self.failure = failure
         self.detail = detail
         self.ms = ms
         self.underlying = underlying
+        self.rule = rule
     }
 }
 
@@ -190,11 +195,13 @@ private func run<T: TizaTask>(
     // The cloud is bound by the schema; the device's session may wrap its JSON in a Markdown fence.
     let object = route == .cloud ? strictJsonObject(response.text) : extractJsonObject(response.text)
     guard let object else {
-        return .failure(TaskError(failure: .badJson, detail: "not a JSON object: \(raw)", ms: ms))
+        let rule = noJsonObjectRule(response.text, fenced: route != .cloud)
+        return .failure(TaskError(failure: .badJson, detail: "not a JSON object (\(rule)): \(raw)", ms: ms, rule: rule))
     }
     guard let output = T.parseOutput(object) else {
-        let detail = "the shape is not that of the schema of \(T.id.rawValue): \(raw)"
-        return .failure(TaskError(failure: .badJson, detail: detail, ms: ms))
+        let rule = T.rejection(object) ?? "schema_shape"
+        let detail = "the shape is not that of the schema of \(T.id.rawValue) (\(rule)): \(raw)"
+        return .failure(TaskError(failure: .badJson, detail: detail, ms: ms, rule: rule))
     }
     // The source is one of the route's: if the cloud answered, the model is the cloud model asked for.
     let model = if response.source == .inCloud, let cloudModel { cloudModel } else { onDeviceModel }

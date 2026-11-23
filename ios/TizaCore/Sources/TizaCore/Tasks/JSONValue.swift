@@ -104,6 +104,12 @@ func strictJsonObject(_ text: String) -> [String: JSONValue]? {
 /// (```` ```json ```` or ```` ``` ````, opening and closing), parsed strictly. nil if what is left is not a JSON
 /// object. The parse of an answer from the device, whose session may write the JSON as Markdown.
 public func extractJsonObject(_ text: String) -> [String: JSONValue]? {
+    unfenced(text).flatMap { strictJsonObject(String($0)) }
+}
+
+/// The text without the spaces around it and without one Markdown fence around it; nil if it opens a fence and does
+/// not end by closing it.
+private func unfenced(_ text: String) -> Substring? {
     var body = Substring(text.trimmingCharacters(in: .whitespacesAndNewlines))
     if body.hasPrefix("```") {
         body = body.dropFirst(3)
@@ -111,5 +117,17 @@ public func extractJsonObject(_ text: String) -> [String: JSONValue]? {
         guard body.hasSuffix("```") else { return nil }
         body = body.dropLast(3)
     }
-    return strictJsonObject(String(body))
+    return body
+}
+
+/// Why an answer that is not a JSON object alone is not one, by name, for the log (never the answer itself): it opens
+/// a fence and does not end by closing it (`fenced`, the device's answers); it has no object (`no_json_object`); an
+/// object parses inside it, with other text around (`text_around_object`); or what lies between its first `{` and
+/// its last `}` does not parse (`malformed_json`; a line break typed inside a string is one).
+func noJsonObjectRule(_ text: String, fenced: Bool) -> String {
+    guard let body = fenced ? unfenced(text) : Substring(text) else { return "fence_not_closed" }
+    guard let open = body.firstIndex(of: "{"), let close = body.lastIndex(of: "}"), open < close else {
+        return "no_json_object"
+    }
+    return strictJsonObject(String(body[open...close])) != nil ? "text_around_object" : "malformed_json"
 }

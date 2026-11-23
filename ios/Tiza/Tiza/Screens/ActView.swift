@@ -200,14 +200,20 @@ private struct NotesSection: View {
         return templates && !session.online ? tr("act.offline") : nil
     }
 
-    /// What the last batch of this ticket left to say, as the web's notices: Apple's model stopped writing notes (with
-    /// every note not written, the failed ones and those not asked for), or notes that could not be written.
+    /// What the last batch of this ticket left to say, as the web's notices: Apple's model stopped writing notes, or
+    /// it answered but its notes did not pass the checks (with every note not written, the failed ones and those not
+    /// asked for), or notes that could not be written.
     private var outcomeText: String? {
         guard let last = session.notes.last, last.ticketId.utf16.elementsEqual(ticketId.utf16) else { return nil }
         let r = last.result
-        if r.end == .deviceStopped {
-            let missing = r.failed + r.notAsked
+        let missing = r.failed + r.notAsked
+        switch r.end {
+        case .deviceStopped:
             return tr(missing == 1 ? "act.notes.deviceStopped.one.ios" : "act.notes.deviceStopped.other.ios", missing)
+        case .checksFailed:
+            return tr(missing == 1 ? "act.notes.checksFailed.one.ios" : "act.notes.checksFailed.other.ios", missing)
+        case .complete, .switchedToTemplates:
+            break
         }
         guard r.failed > 0 else { return nil }
         return tr(r.failed == 1 ? "act.notes.failed.one" : "act.notes.failed.other", r.failed)
@@ -220,7 +226,8 @@ private struct NotesSection: View {
             NotesService.Request(
                 repo: repo, ticketId: ticketId, ticket: ticket, seatCount: classDoc.seatCount, diagnosis: diagnosis,
                 key: key, names: session.roster.names(for: ticket.classId) ?? [:],
-                cloudModel: session.config.textModels.first ?? "", policy: session.policy))
+                cloudModel: session.config.textModels.first ?? "", policy: session.policy,
+                online: { [connectivity = session.connectivity] in connectivity.onlineNow }))
     }
 
     /// A note: whose it is, the text, its real source and how to share it. A note that does not open says so.

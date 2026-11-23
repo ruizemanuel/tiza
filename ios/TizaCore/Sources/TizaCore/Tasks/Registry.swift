@@ -32,6 +32,13 @@ public protocol TizaTask {
     /// The object with its type, or nil if its shape is not the schema's. It does not look at the values, except in
     /// the notes, the templates and the class message: a text with a marker copied from the instructions is nil too.
     static func parseOutput(_ json: [String: JSONValue]) -> Output?
+    /// Why `parseOutput` refuses the object, by the name of the rule it breaks (never its text); nil where the task
+    /// names no rule. The runner puts it in the `bad_json` error (`TaskError.rule`).
+    static func rejection(_ json: [String: JSONValue]) -> String?
+}
+
+extension TizaTask {
+    public static func rejection(_ json: [String: JSONValue]) -> String? { nil }
 }
 
 /// What `runCloud` runs. Only tasks with `cloud` in `allowedRoutes` conform.
@@ -286,6 +293,7 @@ public enum StudentNoteTask: OnDeviceTask {
     public static func schema(_ input: StudentNoteInput) -> JSONValue { textSchema }
     public static func inputLanguages(_ input: StudentNoteInput) -> [String] { languages(of: input.language) }
     public static func parseOutput(_ json: [String: JSONValue]) -> TextOutput? { parseCleanText(json, allowed: []) }
+    public static func rejection(_ json: [String: JSONValue]) -> String? { cleanTextRejection(json, allowed: []) }
 }
 
 /// A group's note template, without names: the cloud writes it and the iPhone fills in each name.
@@ -301,6 +309,10 @@ public enum NoteTemplateTask: CloudTask {
     public static func parseOutput(_ json: [String: JSONValue]) -> TextOutput? {
         parseCleanText(json, allowed: ["{name}"])
     }
+
+    public static func rejection(_ json: [String: JSONValue]) -> String? {
+        cleanTextRejection(json, allowed: ["{name}"])
+    }
 }
 
 /// The message for all the families of the class: the only hybrid task.
@@ -313,6 +325,7 @@ public enum ClassMessageTask: PreferOnDeviceTask {
     public static func schema(_ input: ClassMessageInput) -> JSONValue { textSchema }
     public static func inputLanguages(_ input: ClassMessageInput) -> [String] { languages(of: input.language) }
     public static func parseOutput(_ json: [String: JSONValue]) -> TextOutput? { parseCleanText(json, allowed: []) }
+    public static func rejection(_ json: [String: JSONValue]) -> String? { cleanTextRejection(json, allowed: []) }
 }
 
 /// Only the parser of the reteach plan: iOS shows a plan, it never asks for one.

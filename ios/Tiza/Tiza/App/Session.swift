@@ -45,6 +45,7 @@ import TizaCore
     /// The app is in the foreground. The Shell sets it from the scene phase; the heartbeat follows it.
     var scenePhaseActive = false {
         didSet {
+            notes.appActive = scenePhaseActive
             heartbeat.update(repo: repo, active: scenePhaseActive)
             if scenePhaseActive && !oldValue { retentionPending = true }
             syncRetention()

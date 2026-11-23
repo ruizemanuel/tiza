@@ -137,15 +137,31 @@ private func bracedMarkers(_ s: String) -> [String] {
     return markers
 }
 
+/// The rule of `parseCleanText` a text breaks, named for the log (it never carries the text): no string `text`, only a
+/// sign-off, a stretch between brackets, or a stretch between braces that is not allowed.
+enum CleanTextRule: String, Error {
+    case noText = "no_text", onlySignOff = "only_sign_off", bracketed, bracedMarker = "braced_marker"
+}
+
 /// A text for a family, with no marker: a stretch between brackets, or between braces other than those in `allowed`
 /// (`{name}` in a template), is an instruction or a blank that the model copied, and the output is bad (the runner:
 /// `bad_json`). The letter sign-off at the end is taken off first (`withoutSignOff`), with its signature or its blank:
 /// a bracket anywhere else is still a bad output, and so is a text that was only the sign-off.
 func parseCleanText(_ json: [String: JSONValue], allowed: [String]) -> TextOutput? {
-    guard let original = json["text"]?.stringValue else { return nil }
+    try? cleanText(json, allowed: allowed).get()
+}
+
+/// The name of the rule `parseCleanText` refuses the text by; nil if it takes it.
+func cleanTextRejection(_ json: [String: JSONValue], allowed: [String]) -> String? {
+    guard case .failure(let rule) = cleanText(json, allowed: allowed) else { return nil }
+    return rule.rawValue
+}
+
+private func cleanText(_ json: [String: JSONValue], allowed: [String]) -> Result<TextOutput, CleanTextRule> {
+    guard let original = json["text"]?.stringValue else { return .failure(.noText) }
     let text = withoutSignOff(original)
-    if !codeUnitEqual(text, original) && jsTrimmed(text).isEmpty { return nil }
-    if hasBracketed(text) { return nil }
-    guard bracedMarkers(text).allSatisfy({ codeUnitContains(allowed, $0) }) else { return nil }
-    return TextOutput(text: text)
+    if !codeUnitEqual(text, original) && jsTrimmed(text).isEmpty { return .failure(.onlySignOff) }
+    if hasBracketed(text) { return .failure(.bracketed) }
+    guard bracedMarkers(text).allSatisfy({ codeUnitContains(allowed, $0) }) else { return .failure(.bracedMarker) }
+    return .success(TextOutput(text: text))
 }
