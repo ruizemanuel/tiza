@@ -88,6 +88,27 @@ private func spellingRule(_ language: ClassLanguage) -> String {
     }
 }
 
+/// How a note or the class message names the ticket: "today's exit ticket", never an exam.
+private func ticketNameRule() -> String {
+    "- Call it \"today's exit ticket\" (in Spanish, \"el ticket de hoy\"): it is a short exit ticket, never an exam, a test or a final, so never write \"examen\", \"prueba\" or \"evaluación\"."
+}
+
+/// The teacher's voice: in Spanish, no words whose form depends on the teacher's gender. In English, nothing.
+private func teacherVoiceRule(_ language: ClassLanguage) -> String? {
+    switch language {
+    case .es:
+        "- When you write as the teacher, never use a word whose form depends on the teacher's gender, such as orgulloso or orgullosa, or contento or contenta: write \"me alegra\", \"es una alegría\" or \"felicitaciones\" instead."
+    case .en:
+        nil
+    }
+}
+
+/// The rules of a note or the class message that go next to the spelling rule.
+private func familyTextRules(_ language: ClassLanguage) -> [String] {
+    if let voice = teacherVoiceRule(language) { return [ticketNameRule(), voice] }
+    return [ticketNameRule()]
+}
+
 /// A list of misconception names between quotes.
 private func names(_ list: [String]) -> String {
     list.map(quoted).joined(separator: ", ")
@@ -121,6 +142,7 @@ private func noteRules(_ language: ClassLanguage, template: Bool) -> [String] {
         "- Use only the facts listed here: do not invent scores, grades or other students.",
         "- Write the note in \(languageName(language)), the language of the class.",
         spellingRule(language),
+    ] + familyTextRules(language) + [
         "- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.",
         template
             ? "- Write only the note itself, in plain sentences, with {name} as its only blank: no brackets or notes to the teacher."
@@ -232,6 +254,9 @@ func classMessageText(_ input: ClassMessageInput) -> String {
         "- Use only the facts listed here: do not invent scores, grades or other numbers.",
         "- Write the message in \(language), the language of the class.",
         spellingRule(input.language),
+    ]
+    lines += familyTextRules(input.language)
+    lines += [
         "- Write only the message itself, in plain sentences: no brackets or blanks to fill in.",
     ]
     return lines.joined(separator: "\n")
