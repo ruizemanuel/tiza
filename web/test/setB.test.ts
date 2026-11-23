@@ -115,6 +115,9 @@ it('expectedFromProtocol da 200 casilleros con split y note', () => {
   expect(file.boxes.filter((b) => b.split === 'medir')).toHaveLength(135);
   expect(file.boxes.filter((b) => b.split === 'ajuste')).toHaveLength(65);
   expect(file.boxes.filter((b) => b.note === 'no_letter')).toHaveLength(6);
+  // Los casilleros que se esperan en blanco en la parte medir: no cuentan como escritos en el informe.
+  expect(file.boxes.filter((b) => b.split === 'medir' && b.expected === '').map((b) => b.id)).toEqual(
+    ['N2-C3', 'N4-C1', 'N16-C4', 'N20-C3', 'N20-C4']);
   // Una opción sin letra no normaliza a propósito: no es un problema del archivo.
   expect(expectedProblems(file)).toEqual([]);
   const seat17 = expectedBoxes(file, 'SETB0001', 17, 5);

@@ -186,10 +186,10 @@ it('setBReport separa medir y ajuste y cuenta casilleros distintos', () => {
   for (const composition of COMPOSITIONS) {
     const { medir, ajuste } = report.compositions[composition];
     expect(Object.keys(medir)).toEqual([
-      'summary', 'rows', 'writtenBoxes', 'acceptedBoxes', 'upperBound', 'silentErrors',
+      'summary', 'rows', 'writtenBoxes', 'acceptedBoxes', 'upperBound', 'blankBoxes', 'silentErrors',
       'byPhone', 'byLight', 'byInstrument', 'byStyle', 'byType', 'byFit',
     ]);
-    expect(medir).toMatchObject({ rows: 4, writtenBoxes: 1, acceptedBoxes: 1, upperBound: 3, silentErrors: [] });
+    expect(medir).toMatchObject({ rows: 4, writtenBoxes: 1, acceptedBoxes: 1, upperBound: 3, blankBoxes: { boxes: 0, acceptedBlank: 0 }, silentErrors: [] });
     expect(medir.summary).toMatchObject({ n: 4, autoAccepted: 4, silentErrors: [], sharedWrongValues: 0 });
     expect(medir.byPhone).toEqual({
       iphone16: { rows: 2, autoAccepted: 2, silentErrors: 0 },
@@ -217,6 +217,32 @@ it('setBReport separa medir y ajuste y cuenta casilleros distintos', () => {
     expect(ajuste.summary.sharedWrongValues).toBe(1);
     expect(ajuste.byInstrument.marcador).toEqual({ rows: 2, autoAccepted: 2, silentErrors: 1 });
   }
+});
+
+it('los casilleros que se esperaban en blanco no son escritos ni entran en la cota: van en blankBoxes', () => {
+  const pairs = [
+    ...SEAT1.map((photo) => both(photo, 'N1-C1', 'integer', '7', '7')),
+    // N1-C5 se esperaba en blanco: en blanco en tres fotos; en la cuarta, Nano por casillero lee un «1».
+    ...SEAT1.slice(0, 3).map((photo) => both(photo, 'N1-C5', 'integer', '', '')),
+    both('motog32-mala-1.jpg', 'N1-C5', 'integer', '', ['1', '', '', '']),
+  ];
+  const report = reportOf(pairs);
+  for (const composition of COMPOSITIONS) {
+    const { medir } = report.compositions[composition];
+    expect(medir).toMatchObject({ rows: 8, writtenBoxes: 1, acceptedBoxes: 1, upperBound: 3, blankBoxes: { boxes: 1, acceptedBlank: 1 } });
+    // Las filas, el resumen y los desgloses siguen con todas las filas.
+    expect(medir.summary.n).toBe(8);
+    expect(medir.byType.integer.rows).toBe(8);
+  }
+  expect(report.compositions.local_nano_nano.medir.summary.autoAccepted).toBe(7);
+  expect(report.compositions.cloud.medir.summary.autoAccepted).toBe(8);
+
+  // Un casillero en blanco que no se acepta en blanco en ninguna foto; uno aceptado en blanco no hace cota.
+  const never = reportOf([both('iphone16-buena-1.jpg', 'N1-C5', 'integer', '', ['', '1', '', '2'])]);
+  const part = (c: Composition) => never.compositions[c].medir;
+  expect(part('local_nano_nano')).toMatchObject({ writtenBoxes: 0, acceptedBoxes: 0, upperBound: null, blankBoxes: { boxes: 1, acceptedBlank: 0 } });
+  expect(part('cloud')).toMatchObject({ blankBoxes: { boxes: 1, acceptedBlank: 0 } });
+  expect(part('local_nano_cloud')).toMatchObject({ writtenBoxes: 0, acceptedBoxes: 0, upperBound: null, blankBoxes: { boxes: 1, acceptedBlank: 1 } });
 });
 
 it('un no_letter aceptado como "B", o como en blanco, es un error silencioso', () => {
@@ -374,21 +400,23 @@ it('setBMarkdown tiene una fila por composición con medir, aceptados, errores s
     ...SEAT1.map((photo) => both(photo, 'N1-C1', 'integer', '7', '7')),
     both('iphone16-buena-1.jpg', 'N1-C3', 'word', 'gato', 'gato'),
     both('motog32-mala-3.jpg', 'N3-C1', 'decimal', '0,5', '0,8'),
+    both('iphone16-mala-1.jpg', 'N1-C5', 'integer', '', ''),
   ];
   const md = setBMarkdown(reportOf(pairs));
   const section = (title: string) => md.split('\n## ').find((s) => s.startsWith(`${title}\n`))!.split('\n');
   const tableRows = (title: string) => section(title).filter((l) => /^\| (local_nano_nano|local_nano_cloud|cloud) \|/.test(l));
   expect(section('medir')).toContain(
-    '| Composición | Filas | Casilleros | Filas aceptadas | Casilleros aceptados | Errores silenciosos | Cota (3/n) | Par igual e incorrecto |');
+    '| Composición | Filas | Casilleros escritos | Filas aceptadas | Escritos aceptados | Errores silenciosos | Cota (3/n) | ' +
+      'En blanco (aceptados en blanco) | Par igual e incorrecto |');
   expect(tableRows('medir')).toEqual([
-    '| local_nano_nano | 5 | 2 | 4 (80.0%) | 1 | 0 | 300.0% (3/1) | 0 |',
-    '| local_nano_cloud | 5 | 2 | 4 (80.0%) | 1 | 0 | 300.0% (3/1) | 0 |',
-    '| cloud | 5 | 2 | 5 (100.0%) | 2 | 0 | 150.0% (3/2) | 0 |',
+    '| local_nano_nano | 6 | 2 | 5 (83.3%) | 1 | 0 | 300.0% (3/1) | 1 (1) | 0 |',
+    '| local_nano_cloud | 6 | 2 | 5 (83.3%) | 1 | 0 | 300.0% (3/1) | 1 (1) | 0 |',
+    '| cloud | 6 | 2 | 6 (100.0%) | 2 | 0 | 150.0% (3/2) | 1 (1) | 0 |',
   ]);
   expect(tableRows('ajuste')).toEqual([
-    '| local_nano_nano | 1 | 1 | 1 (100.0%) | 1 | 1 | – | 1 |',
-    '| local_nano_cloud | 1 | 1 | 1 (100.0%) | 1 | 1 | – | 1 |',
-    '| cloud | 1 | 1 | 1 (100.0%) | 1 | 1 | – | 1 |',
+    '| local_nano_nano | 1 | 1 | 1 (100.0%) | 1 | 1 | – | 0 (0) | 1 |',
+    '| local_nano_cloud | 1 | 1 | 1 (100.0%) | 1 | 1 | – | 0 (0) | 1 |',
+    '| cloud | 1 | 1 | 1 (100.0%) | 1 | 1 | – | 0 (0) | 1 |',
   ]);
   expect(md).toContain('`cloud` · ajuste · motog32-mala-3.jpg N3-C1: esperado «0,5», aceptado «0.8»');
   expect(md).toContain('B-local-2026-11-24-pc.json');

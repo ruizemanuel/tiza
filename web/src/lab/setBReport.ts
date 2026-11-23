@@ -1,7 +1,9 @@
 import {
   ANSWER_TYPES,
+  normalizeAnswer,
   resolveBox,
   summarizeRun,
+  type AnswerType,
   type BoxStatus,
   type EvalRow,
   type EvalSummary,
@@ -63,10 +65,12 @@ export interface SilentError { photo: string; boxId: string; expected: string; g
 
 /**
  * Una composición en una parte. `summary`: summarizeRun con la equivalencia del laboratorio (su `sharedWrongValues`
- * mide la independencia del par). `rows`: filas (un casillero en una foto). `writtenBoxes`: casilleros distintos.
- * `acceptedBoxes`: los distintos con alguna fila aceptada sin docente. `upperBound`: 3 / acceptedBoxes (regla de
- * tres), solo sin errores silenciosos y con algún casillero aceptado; si no, null. `by*`: las filas por teléfono, luz,
- * instrumento, estilo, tipo y ajuste del recorte (`refined.boxFit` del lote).
+ * mide la independencia del par). `rows`: filas (un casillero en una foto). `writtenBoxes`: casilleros escritos
+ * distintos, los que el protocolo no espera en blanco (spec §10). `acceptedBoxes`: los escritos distintos con alguna
+ * fila aceptada sin docente. `upperBound`: 3 / acceptedBoxes (regla de tres), solo sin errores silenciosos y con algún
+ * casillero escrito aceptado; si no, null. `blankBoxes`: los distintos que el protocolo espera en blanco, y cuántos
+ * tienen alguna fila aceptada en blanco. `summary`, `rows` y los desgloses cuentan todas las filas. `by*`: las filas por
+ * teléfono, luz, instrumento, estilo, tipo y ajuste del recorte (`refined.boxFit` del lote).
  */
 export interface PartReport {
   summary: EvalSummary;
@@ -74,6 +78,7 @@ export interface PartReport {
   writtenBoxes: number;
   acceptedBoxes: number;
   upperBound: number | null;
+  blankBoxes: { boxes: number; acceptedBlank: number };
   silentErrors: SilentError[];
   byPhone: Record<string, Breakdown>;
   byLight: Record<string, Breakdown>;
@@ -121,8 +126,8 @@ interface LoteCrop { refined: boolean; boxFit: BoxFit[]; cropFlags: boolean[]; b
 /** Una diferencia de `DB-crops-ios-parity-*.json`: el campo y el valor de cada plataforma, como texto. */
 interface ParityDifference { photo: string; field: string; web: string; ios: string }
 
-/** Una fila compuesta con lo que se sabe de su casillero y de su foto. */
-interface Item { row: EvalRow; part: string; noLetter: boolean; keys: Record<BreakdownKey, string> }
+/** Una fila compuesta con lo que se sabe de su casillero (`blank`: el protocolo lo espera en blanco) y de su foto. */
+interface Item { row: EvalRow; part: string; blank: boolean; noLetter: boolean; keys: Record<BreakdownKey, string> }
 
 /**
  * Las filas de una composición. Una por cada casillero de cada foto que leyó alguna de las dos corridas (primero en el
@@ -224,7 +229,10 @@ function partReport(items: Item[], seeds: Record<BreakdownKey, string[]>): PartR
   const rows = items.map((i) => i.row);
   const summary = summarizeRun(rows, LAB_EQUIVALENCE);
   const silent = new Set(summary.silentErrors.map((e) => `${e.sheet}/${e.boxId}`));
-  const acceptedBoxes = new Set(rows.filter(isAccepted).map((r) => r.boxId)).size;
+  const written = items.filter((i) => !i.blank).map((i) => i.row);
+  const blank = items.filter((i) => i.blank).map((i) => i.row);
+  const distinctBoxes = (rs: EvalRow[]) => new Set(rs.map((r) => r.boxId)).size;
+  const acceptedBoxes = distinctBoxes(written.filter(isAccepted));
   const breakdown = (key: BreakdownKey): Record<string, Breakdown> => {
     const table: Record<string, Breakdown> = Object.fromEntries(seeds[key].map((k) => [k, { rows: 0, autoAccepted: 0, silentErrors: 0 }]));
     for (const { row, keys } of items) {
@@ -238,9 +246,10 @@ function partReport(items: Item[], seeds: Record<BreakdownKey, string[]>): PartR
   return {
     summary,
     rows: rows.length,
-    writtenBoxes: new Set(rows.map((r) => r.boxId)).size,
+    writtenBoxes: distinctBoxes(written),
     acceptedBoxes,
     upperBound: summary.silentErrors.length === 0 && acceptedBoxes > 0 ? 3 / acceptedBoxes : null,
+    blankBoxes: { boxes: distinctBoxes(blank), acceptedBlank: distinctBoxes(blank.filter((r) => isAccepted(r) && r.state.blank)) },
     silentErrors: summary.silentErrors.map((e) => ({ photo: e.sheet, boxId: e.boxId, expected: e.expected, got: e.got })),
     byPhone: breakdown('byPhone'),
     byLight: breakdown('byLight'),
@@ -365,6 +374,7 @@ export function setBReport(input: {
     return {
       row,
       part: box.split ?? '',
+      blank: normalizeAnswer(box.type as AnswerType, box.expected).kind === 'blank',
       noLetter: box.note === NO_LETTER,
       keys: {
         byPhone: meta.phone,
@@ -420,9 +430,11 @@ export function setBMarkdown(report: SetBReport): string {
     '',
     ...COMPOSITIONS.map((c) => `- \`${c}\`: ${COMPOSITION_TEXT[c]}.`),
     '',
-    'Fila: un casillero en una foto. Casilleros: los escritos, cada uno una vez. Cota: regla de tres (3/n) sobre los',
-    'casilleros con alguna fila aceptada, solo con 0 errores silenciosos. Par igual e incorrecto: filas cuyas dos',
-    'lecturas dieron el mismo valor incorrecto.',
+    'Fila: un casillero en una foto. Casilleros escritos: los que el protocolo no espera en blanco, cada uno una vez.',
+    'Cota: regla de tres (3/n) sobre los casilleros escritos con alguna fila aceptada, solo con 0 errores silenciosos.',
+    'En blanco: los casilleros que el protocolo espera en blanco, y cuántos se aceptaron en blanco en alguna foto. Las',
+    'filas aceptadas cuentan todas las filas. Par igual e incorrecto: filas cuyas dos lecturas dieron el mismo valor',
+    'incorrecto.',
   ];
   for (const part of PARTS) {
     lines.push(
@@ -431,12 +443,15 @@ export function setBMarkdown(report: SetBReport): string {
       '',
       part === 'medir' ? 'La parte que se mide: de acá sale el número que se publica.' : 'Se informa; no se usó para ajustar instrucciones.',
       '',
-      '| Composición | Filas | Casilleros | Filas aceptadas | Casilleros aceptados | Errores silenciosos | Cota (3/n) | Par igual e incorrecto |',
-      '|---|---|---|---|---|---|---|---|',
+      '| Composición | Filas | Casilleros escritos | Filas aceptadas | Escritos aceptados | Errores silenciosos | Cota (3/n) | ' +
+        'En blanco (aceptados en blanco) | Par igual e incorrecto |',
+      '|---|---|---|---|---|---|---|---|---|',
       ...COMPOSITIONS.map((c) => {
         const p = compositions[c][part];
         const accepted = `${p.summary.autoAccepted} (${percent(p.summary.autoAccepted, p.rows)})`;
-        return `| ${c} | ${p.rows} | ${p.writtenBoxes} | ${accepted} | ${p.acceptedBoxes} | ${p.silentErrors.length} | ${bound(p)} | ${p.summary.sharedWrongValues} |`;
+        const blank = `${p.blankBoxes.boxes} (${p.blankBoxes.acceptedBlank})`;
+        return `| ${c} | ${p.rows} | ${p.writtenBoxes} | ${accepted} | ${p.acceptedBoxes} | ${p.silentErrors.length} | ${bound(p)} | ${blank} | ` +
+          `${p.summary.sharedWrongValues} |`;
       }),
     );
   }
