@@ -429,6 +429,7 @@ struct CaptureView: View {
     /// Starts the camera if this device has one and the teacher allows it, asking the first time.
     func startCamera() {
         wantsCamera = true
+        syncIdleTimer()
         guard CameraController.hasCamera else {
             camera = .unavailable
             return
