@@ -56,8 +56,13 @@ const TAG_TONE: Record<DisplayStatus, string> = {
   to_review: ' tz-tag--review',
 };
 
-/** El aviso de una receta que no lee ahora en este equipo ni en la nube. */
-function waitNotice(decision: RecipeDecision): StringKey | null {
+/**
+ * El aviso de una receta que no lee ahora en este equipo ni en la nube. `offlineUnknown`: sin conexión y sin los
+ * ajustes guardados, el enrutador supone "Solo mis dispositivos" y la preferencia real no se sabe; las tiras esperan la
+ * conexión, y "ningún equipo puede leer" o "espera a la compu" podrían no ser ciertos.
+ */
+function waitNotice(decision: RecipeDecision, offlineUnknown: boolean): StringKey | null {
+  if (offlineUnknown && (decision.recipe === 'wait' || decision.recipe === 'none')) return 'read.wait.offline';
   if (decision.recipe === 'wait') return decision.why === 'offline' ? 'read.wait.offline' : 'read.wait.computer';
   if (decision.recipe === 'none') return 'read.none';
   return null;
@@ -89,7 +94,7 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
   const [lang] = useLang();
   const id = useId();
   const reading = useReading();
-  const { config } = useSession();
+  const { config, settingsLoaded } = useSession();
   // Las marcas que pidió esta página, hasta que las tiras las muestren (la escritura tarda un momento en volver).
   const [rearms, setRearms] = useState<ReadonlyMap<string, CloudRearm>>(new Map());
   const roster = useRoster(classId, envelope);
@@ -102,7 +107,8 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
 
   const forced = reading.isForced(ticketId);
   const decision = chooseRecipe({ ...reading.routing, forceCloud: forced });
-  const notice = waiting ? waitNotice(decision) : null;
+  const online = reading.routing.online;
+  const notice = waiting ? waitNotice(decision, !online && !settingsLoaded) : null;
   const otherTab = reading.engine === 'other_tab';
   const otherTabId = `${id}-other-tab`;
   // Demo: la nube en pausa en el motor de esta pestaña. Su aviso es también el motivo del botón apagado.
@@ -115,9 +121,8 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
   // "Se leen ahora en la nube" solo si la receta de nube tiene algo que leer; si no, lo dice y el botón vuelve.
   const policy = { arbiterAutoAccept: config.arbiterAutoAccept };
   const cloudWork = forced && slips.some((s) => cloudWorkLeft({ slip: s.doc, readings: s.readings, types: s.types }, rearms.get(s.id), config.models, policy));
-  // Sin conexión, la receta de nube espera: ni "se leen ahora en la nube" ni "no queda nada por probar"; queda el aviso
-  // de sin conexión.
-  const online = reading.routing.online;
+  // Sin conexión (`online`), la receta de nube espera: ni "se leen ahora en la nube" ni "no queda nada por probar";
+  // queda el aviso de sin conexión.
 
   /**
    * "Leer ahora en la nube": un pedido nuevo. Marca el ticket para la nube y vuelve a armar una vez las lecturas de nube

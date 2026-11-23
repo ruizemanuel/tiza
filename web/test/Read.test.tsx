@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   slips: [] as unknown[],
   batches: [] as unknown[],
   rearms: [] as unknown[][],
+  settingsLoaded: true,
 }));
 
 const MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
@@ -28,6 +29,7 @@ vi.mock('../src/app/session', () => ({
     user: { uid: 'u1', isAnonymous: false, displayName: null },
     deviceId: 'device-1',
     config: { arbiterAutoAccept: false, models: { reader1: MODELS, reader2: [...MODELS].reverse(), arbiter: [...MODELS].reverse() } },
+    settingsLoaded: h.settingsLoaded,
   }),
 }));
 vi.mock('../src/ai/firebaseModelClient', () => ({ createFirebaseModelClient: () => ({}) }));
@@ -153,6 +155,7 @@ const counts = () => within(screen.getByRole('list', { name: 'Boxes by state' })
 
 beforeEach(() => {
   h.rearms = [];
+  h.settingsLoaded = true;
   h.ticket = ticket();
   // N.º 1: la 1 en disputa, la 2 y la 4 aceptadas, la 3 (palabra con Nano) a revisión. N.º 2: sin lecturas.
   h.slips = [slipEntry(1), slipEntry(2)];
@@ -465,6 +468,34 @@ describe('página de lectura', () => {
   it('sin conexión: las tiras esperan', () => {
     start(session({ routing: { ...ROUTING, preference: 'cloud', online: false } }));
     expect(screen.getByText('No connection: the slips wait')).toBeTruthy();
+  });
+
+  it('sin conexión y sin los ajustes cargados: las tiras esperan la conexión, no "ningún equipo puede leer" ni "espera a la compu"', () => {
+    // Sin los ajustes guardados, el enrutador supone "Solo mis dispositivos" (useEngine): la preferencia real no se sabe.
+    const offline = (localReaderActiveWithin24h: boolean) => ({
+      capability: 'unavailable' as const,
+      routing: { ...ROUTING, preference: 'devices_only' as const, deviceCanReadLocal: false, localReaderActiveWithin24h, online: false },
+    });
+    const OFFLINE = 'No connection: the slips wait';
+    const COMPUTER = 'Your computer was active in the last 24 hours: it will read these slips';
+
+    // Con "Solo mis dispositivos" guardado, los avisos de siempre son ciertos.
+    start(session(offline(false)));
+    expect(screen.getByText(/No device can read/)).toBeTruthy();
+    cleanup();
+    start(session(offline(true)));
+    expect(screen.getByText(COMPUTER)).toBeTruthy();
+    cleanup();
+
+    h.settingsLoaded = false;
+    start(session(offline(false)));
+    expect(screen.getByText(OFFLINE)).toBeTruthy();
+    expect(screen.queryByText(/No device can read/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Enter by hand' })).toBeNull();
+    cleanup();
+    start(session(offline(true)));
+    expect(screen.getByText(OFFLINE)).toBeTruthy();
+    expect(screen.queryByText(COMPUTER)).toBeNull();
   });
 
   it('sin conexión, un ticket forzado no muestra read.forced ni read.forcedNone, y muestra el aviso de sin conexión', () => {
