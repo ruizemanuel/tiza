@@ -222,6 +222,7 @@ Risk: `ios/README.md` leaves out a step, so someone with only the repository can
     - The capture page said "Este dispositivo no tiene una cámara que Tiza pueda usar." and offered "Usar fotos de ejemplo".
 - **Defect found and fixed:**
   - On the simulator, "Usar fotos de ejemplo" rejected all 12 photos ("No se pudo procesar esta foto. Probá de nuevo.", "Entregaron 0 de 14"). The app's log gave `Error Domain=com.apple.Vision Code=9 "Could not create inference context"` from `VNDetectBarcodesRequest`.
+  - Where the bullets below come from: the investigation of this defect and its tests in `be9f16d`, not measurements taken during the R8 run. R8 observed the rejected photos and the error 9 in the log.
   - Why: the simulator has no Neural Engine. There, revisions 3 and 4 of the barcode request fail with that error on the default device and on the GPU, and find no QR code on the CPU. Revision 2 on the CPU finds both QR codes of all 12 sample photos.
   - Fix, commit `be9f16d`, for the simulator only (`#if targetEnvironment(simulator)` in `ios/TizaCore/Sources/TizaCore/Capture/QrDetect.swift`). The iPhone and macOS keep Vision's current revision, which the parity tests measured; the macOS QR parity gave the same numbers after the fix.
   - The new `SamplePhotoTests` failed on the iOS 26.2 simulator before the fix, with 24 issues, all Vision error 9. After the fix they pass there and on macOS.
@@ -235,11 +236,12 @@ Risk: `ios/README.md` leaves out a step, so someone with only the repository can
     - A 500 is a server error of the model backend. It is not App Check, which would be a 403, and not the app.
     - The boxes stayed waiting for a reading: none was accepted on one reading.
     - The same models had answered the iPhone on 2026-11-22 and 23 (R5).
-- **Gaps found in the README and fixed** (commit `f19fcc2`):
-  - The debug token's name, which the console asks for besides the value.
-  - Node.js with npm for `npx firebase-tools` and `npm test`.
-  - Downloading the iOS 26.2 simulator runtime in Xcode if it is missing.
-  - What to do when another simulator has the same name.
+- **README gaps, commit `f19fcc2`:**
+  - **Found by R8:** the debug token's name, which the console asks for besides the value.
+  - **Added from review, not exercised in R8:**
+    - Node.js with npm for `npx firebase-tools` and `npm test`.
+    - Downloading the iOS 26.2 simulator runtime in Xcode if it is missing.
+    - What to do when two simulators have the same name.
   - Each "Checked" label now says what R8 ran.
   - Separately, the code fix above.
 - **Not run:**
