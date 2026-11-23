@@ -15,7 +15,7 @@ export interface Session {
   user: TizaUser | null;
   config: TizaConfig;
   settings: SettingsDoc; // los guardados, o los por defecto si el docente todavía no guardó ninguno
-  settingsLoaded: boolean; // llegaron los ajustes guardados de este usuario (o que no hay, del servidor) y su oyente no falló
+  settingsLoaded: boolean; // llegó la preferencia guardada de este usuario (o que no hay, del servidor) y su oyente no falló
   deviceId: string;
   online: boolean; // la conexión de la app (connectivity.ts): navigator.onLine y lo que la sesión vio de la red
   saveSettings(patch: Partial<SettingsDoc>): Promise<void>;
@@ -60,10 +60,11 @@ function startFirebase(): string | null {
  * después cambia.
  *
  * `settingsLoaded` dice si `settings` ya son los del usuario: false hasta que su oyente trae los ajustes guardados (de
- * la caché o del servidor) o el servidor dice que no hay, y otra vez false si ese oyente falla (Firestore no vuelve a
- * avisar). Un "no hay" de la caché no alcanza: al arrancar sin conexión, la caché puede no tener los ajustes que el
- * docente guardó en otro equipo. Lo que dijo el servidor sigue valiendo si después se corta la conexión y la caché
- * avisa lo mismo. El enrutador no lee en la nube mientras es false.
+ * la caché, con la preferencia de imágenes, o del servidor) o el servidor dice que no hay, y otra vez false si ese
+ * oyente falla (Firestore no vuelve a avisar). Un "no hay" de la caché no alcanza: al arrancar sin conexión, la caché
+ * puede no tener los ajustes que el docente guardó en otro equipo; tampoco un documento de la caché sin la preferencia
+ * de imágenes, como el que deja un cambio de idioma sin conexión. Lo que dijo el servidor sigue valiendo si después se
+ * corta la conexión y la caché avisa lo mismo. El enrutador no lee en la nube mientras es false.
  *
  * Ajustes: cada campo que la cuenta no guardó vale su valor por defecto, "Automático" para las imágenes y, para el
  * idioma, el último que se eligió en esta pestaña (en la pantalla de ingreso o con otra cuenta) o el del navegador.
@@ -105,7 +106,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Los ajustes leídos valen solo para el usuario que los leyó: al cambiar de cuenta no se mezclan.
   const savedDoc = saved && saved.uid === uid ? saved.doc : null;
   const settings = useMemo(() => withDefaults(savedDoc, localLang), [savedDoc, localLang]);
-  const settingsLoaded = saved !== null && saved.uid === uid && !saved.failed && (saved.doc !== null || saved.synced);
+  // Un documento de la caché cuenta solo si trae la preferencia de imágenes, la que usa el enrutador: una escritura de
+  // este equipo sin conexión (por ejemplo, solo el idioma) no es la preferencia guardada.
+  const settingsLoaded = saved !== null && saved.uid === uid && !saved.failed && (saved.synced || saved.doc?.imagePreference !== undefined);
 
   const saveSettings = useCallback(
     async (patch: Partial<SettingsDoc>) => {

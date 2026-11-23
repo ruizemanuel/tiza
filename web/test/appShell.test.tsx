@@ -237,8 +237,13 @@ afterEach(() => {
 
 describe('sesión: settingsLoaded (M1)', () => {
   function Loaded() {
-    const { settingsLoaded, settings } = useSession();
-    return <output data-testid="loaded">{`${settingsLoaded} ${settings.imagePreference}`}</output>;
+    const { settingsLoaded, settings, saveSettings } = useSession();
+    return (
+      <>
+        <output data-testid="loaded">{`${settingsLoaded} ${settings.imagePreference}`}</output>
+        <button onClick={() => void saveSettings({ uiLanguage: 'es' })}>es</button>
+      </>
+    );
   }
   const loaded = () => screen.getByTestId('loaded').textContent;
 
@@ -311,6 +316,18 @@ describe('sesión: settingsLoaded (M1)', () => {
     deliverSettings('u1', null, false);
     deliverSettings('u1', null, true);
     expect(loaded()).toBe('true auto');
+  });
+
+  // Sin conexión, el docente cambia el idioma: la caché muestra lo que este equipo escribió, `{ uiLanguage }`, sin la
+  // preferencia de imágenes que pudo guardar en otro equipo. Hasta que conteste el servidor, no cuenta como cargados.
+  it('una escritura local que no trae la preferencia de imágenes no da los ajustes por cargados', async () => {
+    startSession();
+    deliverSettings('u1', null, true);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'es' })));
+    expect(h.writes).toEqual([['u1', { uiLanguage: 'es' }]]);
+    expect(loaded()).toBe('false auto');
+    deliverSettings('u1', { uiLanguage: 'es', imagePreference: 'devices_only' }, false);
+    expect(loaded()).toBe('true devices_only');
   });
 });
 
