@@ -6,8 +6,9 @@ import Testing
 // web/test/swiftVectors.test.ts generates from the web's functions (Task 1); then what has no vector: the results are
 // built from the current capture's readings only (web/test/useTicketData.test.ts), the manual entry takes the pending
 // boxes, a teacher's answer is one batch of one teacher reading (plan D13), the rows of a question, the answers the
-// computer can still classify (plan D14), the updates the repository writes, and documents that fall short (ruling
-// R7b). Every failure names its case, and every section has a floor on its case count.
+// computer can still classify (plan D14, ruling R14b), a new error confirmed into the ticket (ruling R14a,
+// web/test/codec.test.ts), the updates the repository writes, and documents that fall short (ruling R7b). Every
+// failure names its case, and every section has a floor on its case count.
 
 private struct VectorShapeError: Error, CustomStringConvertible {
     let description: String
@@ -466,14 +467,85 @@ private func results(
             UnclassifiedAnswer(answer: "7/12", seats: [2]),
         ])
 
-        #expect(answersToClassify(ticket().content, diagnosis: open, suggestions: []) == 2, "3 cm is a teacher's text")
-        #expect(answersToClassify(ticket().content, diagnosis: open, suggestions: [suggestion("7/12", "m2", .rejected).doc]) == 1)
-        #expect(answersToClassify(ticket().content, diagnosis: open, suggestions: [suggestion("2/10", nil, .suggested).doc]) == 2)
-        #expect(answersToClassify(equivalent, diagnosis: open, suggestions: [suggestion("2/10", nil, .suggested).doc]) == 1)
-        #expect(answersToClassify(ticket().content, diagnosis: diagnosis([]), suggestions: []) == 0)
+        #expect(answersToClassify(ticket().content, diagnosis: open, suggestions: [], names: []) == 2, "3 cm is a teacher's text")
+        #expect(answersToClassify(ticket().content, diagnosis: open, suggestions: [suggestion("7/12", "m2", .rejected).doc], names: []) == 1)
+        #expect(answersToClassify(ticket().content, diagnosis: open, suggestions: [suggestion("2/10", nil, .suggested).doc], names: []) == 2)
+        #expect(answersToClassify(equivalent, diagnosis: open, suggestions: [suggestion("2/10", nil, .suggested).doc], names: []) == 1)
+        #expect(answersToClassify(ticket().content, diagnosis: diagnosis([]), suggestions: [], names: []) == 0)
         #expect(
-            answersToClassify(ticket().content, diagnosis: open, suggestions: [suggestion("7/12", "m2", .rejected, question: 2).doc])
+            answersToClassify(ticket().content, diagnosis: open, suggestions: [suggestion("7/12", "m2", .rejected, question: 2).doc], names: [])
                 == 2, "a suggestion of another question")
+    }
+
+    /// R14b: as the web's withoutNames, an answer that contains a name of the roster opened on this iPhone does not
+    /// count (the computer would not send it); without the roster, nothing is left out. The names never leave the phone.
+    @Test func answersToClassifyLeaveOutTheAnswersWithANameOfTheRoster() {
+        var content = ticket().content
+        content.questions[3] = Question(n: 4, prompt: "Un número en letras", type: .word, key: "seis", acceptEquivalentFractions: false)
+        let unclassified = [UnclassifiedAnswer(answer: "bruno", seats: [1]), UnclassifiedAnswer(answer: "siete", seats: [2])]
+        let questions = (1...4).map {
+            QuestionDiagnosis(
+                n: $0, correct: [], blank: [], illegible: [], unresolved: [], misconceptions: [],
+                unclassified: $0 == 4 ? unclassified : [])
+        }
+        let diagnosis = Diagnosis(submitted: [1, 2], missing: [], questions: questions, groups: [], groupOf: [:])
+
+        #expect(answersToClassify(content, diagnosis: diagnosis, suggestions: [], names: []) == 2, "no roster: nothing left out")
+        #expect(answersToClassify(content, diagnosis: diagnosis, suggestions: [], names: ["Bruno", "Ava M."]) == 1)
+        #expect(answersToClassify(content, diagnosis: diagnosis, suggestions: [], names: ["Bru"]) == 2, "only a whole word")
+        #expect(
+            answersToClassify(content, diagnosis: diagnosis, suggestions: [suggestion("siete", nil, .rejected, question: 4).doc], names: ["Bruno"])
+                == 0)
+    }
+
+    // MARK: - A new error confirmed into the ticket (ruling R14a; web/test/codec.test.ts, withNewMisconception)
+
+    private static let fresh = NewMisconception(
+        name: "Suma los denominadores", explanation: "Suma arriba y abajo.", hint: "Mirá el denominador.")
+
+    private static func misconception(_ id: String) -> Misconception {
+        Misconception(id: id, name: "n \(id)", explanation: "e", hint: "h")
+    }
+
+    @Test func withNewMisconceptionTakesTheLowestFreeIdAndAppends() throws {
+        let first = try withNewMisconception([], Self.fresh)
+        #expect(first.id == "m1")
+        #expect(first.misconceptions == [Misconception(id: "m1", name: Self.fresh.name, explanation: Self.fresh.explanation, hint: Self.fresh.hint)])
+
+        let gap = try withNewMisconception(["m1", "m3", "x"].map(Self.misconception), Self.fresh)
+        #expect(gap.id == "m2", "the lowest free m<k>")
+        #expect(gap.misconceptions.map(\.id) == ["m1", "m3", "x", "m2"], "at the end")
+
+        #expect(try withNewMisconception(["frac-sum", "m01"].map(Self.misconception), Self.fresh).id == "m1", "other ids take no slot")
+        #expect(try withNewMisconception((1...7).map { Self.misconception("m\($0)") }, Self.fresh).id == "m8")
+    }
+
+    @Test func withNewMisconceptionRefusesATicketAtTheCap() {
+        #expect(maxMisconceptions == 8)
+        let full = (1...8).map { Self.misconception("m\($0)") }
+        #expect(throws: NewMisconceptionError.full) { try withNewMisconception(full, Self.fresh) }
+        #expect(throws: NewMisconceptionError.full) { try withNewMisconception(full.map { Self.misconception("x" + $0.id) }, Self.fresh) }
+    }
+
+    /// The transaction's step: the ticket as the server has it, the id of the new error and only `misconceptions` to
+    /// write, through the codecs.
+    @Test func newMisconceptionUpdateReadsTheTicketAndWritesOnlyTheErrors() throws {
+        let data = ticket(overrides: [3: .ready]).data()
+        let added = try newMisconceptionUpdate(data, Self.fresh)
+        #expect(added.id == "m3")
+        #expect(Array(added.fields.keys) == ["misconceptions"])
+        var merged = data
+        merged.merge(added.fields) { _, new in new }
+        let back = try #require(TicketDoc(data: merged))
+        #expect(back.content.misconceptions.map(\.id) == ["m1", "m2", "m3"])
+        #expect(back.content.misconceptions.last == Misconception(id: "m3", name: Self.fresh.name, explanation: Self.fresh.explanation, hint: Self.fresh.hint))
+        #expect(back.groupOverrides == [3: .ready], "the rest of the ticket stays")
+
+        #expect(throws: NewMisconceptionError.noTicket) { try newMisconceptionUpdate(nil, Self.fresh) }
+        #expect(throws: NewMisconceptionError.noTicket) { try newMisconceptionUpdate(["topic": "x"], Self.fresh) }
+        var full = ticket()
+        full.content.misconceptions = (1...8).map { Self.misconception("m\($0)") }
+        #expect(throws: NewMisconceptionError.full) { try newMisconceptionUpdate(full.data(), Self.fresh) }
     }
 
     @Test func theUpdatesOfTheRepositoryReadBack() throws {

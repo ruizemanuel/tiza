@@ -198,7 +198,7 @@ private func misconceptionField(_ value: Any?) -> Misconception? {
     return Misconception(id: id, name: name, explanation: explanation, hint: hint)
 }
 
-private func misconceptionData(_ m: Misconception) -> [String: Any] {
+func misconceptionData(_ m: Misconception) -> [String: Any] {
     ["id": m.id, "name": m.name, "explanation": m.explanation, "hint": m.hint]
 }
 

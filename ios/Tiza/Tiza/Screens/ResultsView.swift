@@ -76,7 +76,7 @@ struct ResultsView: View {
             ForEach(ticket.content.questions, id: \.n) { q in
                 questionSection(q, ticket: ticket, results: results)
             }
-            SuggestionsView(ticket: ticket, results: results)
+            SuggestionsView(ticketId: ticketId, ticket: ticket, results: results)
             GroupsView(ticketId: ticketId, ticket: ticket, diagnosis: results.diagnosis)
             PlanView(ticket: ticket, plan: plan.plan)
             TransparencySection(counts: counts)

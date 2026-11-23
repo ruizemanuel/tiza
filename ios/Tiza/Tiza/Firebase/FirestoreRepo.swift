@@ -105,6 +105,58 @@ struct FirestoreRepo: Sendable {
             [FieldPath(update.path): value], completion: WriteErrors.completion(op: "setGroupOverride", path: ref.path))
     }
 
+    /// An operation that needs the server and did not reach it: offline, or not within the limit (the web's
+    /// NeedsConnectionError).
+    struct NeedsConnectionError: Error {}
+
+    /// What the transaction of `addMisconception` did: the new error's id, or why it added nothing.
+    private enum MisconceptionOutcome {
+        case added(String)
+        case refused(NewMisconceptionError)
+    }
+
+    /// Adds a new error at the end of the ticket's errors, in a transaction, and gives its id (`m<k>`, TizaCore's
+    /// withNewMisconception), as the web's addMisconception. The transaction reads the server, so first it waits for
+    /// this device's writes of the ticket the server has not confirmed (a move just made), at most
+    /// `pendingWritesTimeout`, as the web's localWritesReachedServer; iOS waits for the ticket's own writes, as
+    /// `releaseClaim` does for its slip. `online` is the session's connection now. Offline, if those writes do not
+    /// arrive in time, or if the transaction fails as `unavailable`, it throws `NeedsConnectionError` without writing.
+    /// A ticket at the cap throws `NewMisconceptionError.full`, and a missing one `.noTicket`; neither writes. The block
+    /// may run more than once, so it only reads and decides with TizaCore's newMisconceptionUpdate.
+    func addMisconception(ticketId: String, _ m: NewMisconception, online: Bool) async throws -> String {
+        let ref = document("tickets", ticketId)
+        guard await docWritesReachedServer(ref, online: online, timeout: Self.pendingWritesTimeout) else {
+            throw NeedsConnectionError()
+        }
+        let value: Any?
+        do {
+            value = try await Firestore.firestore().runTransaction { transaction, errorPointer -> Any? in
+                let snap: DocumentSnapshot
+                do {
+                    snap = try transaction.getDocument(ref)
+                } catch {
+                    errorPointer?.pointee = error as NSError
+                    return nil
+                }
+                do throws(NewMisconceptionError) {
+                    let added = try newMisconceptionUpdate(snap.data(), m)
+                    transaction.updateData(added.fields, forDocument: ref)
+                    return MisconceptionOutcome.added(added.id)
+                } catch {
+                    return MisconceptionOutcome.refused(error)
+                }
+            }
+        } catch {
+            if isUnavailable(error) { throw NeedsConnectionError() }
+            throw error
+        }
+        switch value as? MisconceptionOutcome {
+        case .added(let id)?: return id
+        case .refused(let reason)?: throw reason
+        case nil: throw UnexpectedTransactionResult()
+        }
+    }
+
     // MARK: - Slips
 
     /// Writes a capture, the slip and its images under `slipId(ticketId, seat)`, in one batch: a new capture of the

@@ -2313,6 +2313,23 @@
         }
       }
     },
+    "results.suggestion.full" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ticket already has %lld errors: choose one of them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este ticket ya tiene %lld errores: elegí uno de ellos."
+          }
+        }
+      }
+    },
     "results.suggestion.new" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2330,19 +2347,19 @@
         }
       }
     },
-    "results.suggestion.newOnComputer.ios" : {
+    "results.suggestion.offline" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A new error is confirmed on the computer, which adds it to the ticket."
+            "value" : "Adding an error to the ticket needs a connection. Try again when you are online."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un error nuevo se confirma en la compu, que lo agrega al ticket."
+            "value" : "Para agregar un error al ticket hace falta conexión. Probá de nuevo cuando tengas conexión."
           }
         }
       }
@@ -2360,6 +2377,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechazar"
+          }
+        }
+      }
+    },
+    "results.suggestion.saveError" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The change could not be saved. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el cambio. Probá de nuevo."
           }
         }
       }

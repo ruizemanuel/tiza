@@ -178,12 +178,18 @@ public func resultRows(_ q: Question, results: TicketResults) -> [ResultRow] {
 
 // MARK: - The unforeseen answers
 
-/// How many unclassified answers the computer could still send to classify, as the web's buildClassifyInput counts
-/// them: per question, the ones that normalize to a value of the type (a teacher's text such as "3 cm" is never
-/// classified) and have no suggestion in any state; an answer that matches another (with the question's
-/// equivalence) counts once. iOS never classifies (plan D14): with some left, it says to classify on the computer.
-public func answersToClassify(_ ticket: TicketContent, diagnosis: Diagnosis, suggestions: [SuggestionDoc]) -> Int {
-    ticket.questions.reduce(0) { count, q in
+/// How many unclassified answers the computer could still send to classify, as the web's buildClassifyInput and
+/// withoutNames count them: per question, the ones that normalize to a value of the type (a teacher's text such as
+/// "3 cm" is never classified) and have no suggestion in any state, an answer that matches another (with the
+/// question's equivalence) counting once; then without the ones that contain a name of `names` (`forbiddenMatcher`,
+/// the rule the runner refuses a call with), which stay unclassified. `names`: the roster opened on this iPhone, or
+/// none, as a web without the class key. iOS never classifies (plan D14): with some left, it says to classify on the
+/// computer.
+public func answersToClassify(_ ticket: TicketContent, diagnosis: Diagnosis, suggestions: [SuggestionDoc], names: [String])
+    -> Int
+{
+    let named = forbiddenMatcher(names)
+    return ticket.questions.reduce(0) { count, q in
         let options = EquivalenceOptions(acceptEquivalentFractions: q.acceptEquivalentFractions)
         let taken = suggestions.filter { $0.question == q.n }.map(\.answer)
         var answers: [String] = []
@@ -192,8 +198,45 @@ public func answersToClassify(_ ticket: TicketContent, diagnosis: Diagnosis, sug
             if (taken + answers).contains(where: { matchesKey(q.type, u.answer, $0, options) }) { continue }
             answers.append(u.answer)
         }
-        return count + answers.count
+        return count + answers.filter { !named($0) }.count
     }
+}
+
+// MARK: - A new error confirmed into the ticket
+
+/// Errors per ticket, at most: the web's MAX_MISCONCEPTIONS (web/src/data/codec.ts).
+public let maxMisconceptions = 8
+
+/// Why a new error cannot be added to the ticket.
+public enum NewMisconceptionError: Error, Equatable {
+    /// The ticket already has `maxMisconceptions`.
+    case full
+    /// The ticket does not exist, or does not read.
+    case noTicket
+}
+
+/// Port of the web's withNewMisconception (web/src/data/codec.ts): the new error goes at the end with the id `m<k>`,
+/// the least k ≥ 1 not in use (ids compared by code units). Throws `full` if the ticket already has the cap.
+public func withNewMisconception(_ misconceptions: [Misconception], _ m: NewMisconception)
+    throws(NewMisconceptionError) -> (id: String, misconceptions: [Misconception])
+{
+    guard misconceptions.count < maxMisconceptions else { throw NewMisconceptionError.full }
+    let used = misconceptions.map(\.id)
+    var k = 1
+    while codeUnitContains(used, "m\(k)") { k += 1 }
+    let id = "m\(k)"
+    return (id, misconceptions + [Misconception(id: id, name: m.name, explanation: m.explanation, hint: m.hint)])
+}
+
+/// The step of the web's addMisconception transaction: from the ticket as the server has it (`nil` if it does not
+/// exist), the new error's id and the fields to update, only `misconceptions`, as `data()` writes them. Throws
+/// `noTicket` for a ticket that does not exist or does not read, and `full` at the cap.
+public func newMisconceptionUpdate(_ ticketData: [String: Any]?, _ m: NewMisconception)
+    throws(NewMisconceptionError) -> (id: String, fields: [String: Any])
+{
+    guard let ticket = ticketData.flatMap(TicketDoc.init(data:)) else { throw NewMisconceptionError.noTicket }
+    let added = try withNewMisconception(ticket.content.misconceptions, m)
+    return (added.id, ["misconceptions": added.misconceptions.map(misconceptionData)])
 }
 
 // MARK: - The updates of the results
