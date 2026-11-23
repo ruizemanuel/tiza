@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANSWER_TYPES, RouteNotAllowedError, TASKS, assertRouteAllowed } from '../src/index';
 import type { ClassMessageInput, ClassifyErrorsInput, GenerateTicketInput, NoteTemplateInput, PlanReteachInput, StudentNoteInput } from '../src/index';
+import { teacherVoiceRule, ticketNameRule } from '../src/tasks/registry';
 
 /** La regla de ortografía de cada texto generado, por idioma. */
 const SPELLING = {
@@ -572,6 +573,53 @@ describe('class_message', () => {
     expect(TASKS.class_message.schema(input)).toEqual({ type: 'object', properties: { text: { type: 'string' } }, required: ['text'] });
     expect(TASKS.class_message.parseOutput({ text: 'Familias:' })).toEqual({ text: 'Familias:' });
     expect(TASKS.class_message.parseOutput({ text: null })).toBeNull();
+  });
+});
+
+/**
+ * Cómo se nombra el ticket en las notas y el mensaje al curso, y la voz del docente en español (plan 4, tarea 3): en
+ * castellano decían "examen final" o "examen de salida", y "Estoy muy orgulloso" (sesión 11).
+ */
+const TICKET_NAME = `- Call it "today's exit ticket" (in Spanish, "el ticket de hoy"): it is a short exit ticket, never an exam, a test or a final, so never write "examen", "prueba" or "evaluación".`;
+const TEACHER_VOICE_ES = `- When you write as the teacher, never use a word whose form depends on the teacher's gender, such as orgulloso or orgullosa, or contento or contenta: write "me alegra", "es una alegría" or "felicitaciones" instead.`;
+
+describe('las notas y el mensaje al curso: "el ticket de hoy" y, en español, la voz del docente sin género', () => {
+  const misconception = { name: 'Suma partes', explanation: 'Suma numerador y denominador.', hint: 'Usá tiras.' };
+  /** La nota de un alumno, la plantilla de cada clase de grupo y el mensaje al curso, en `language`. */
+  const texts = (language: 'es' | 'en'): [string, string][] => [
+    ['student_note', TASKS.student_note.userText({ language, studentName: 'Ava M.', facts: { correct: 3, total: 5, shown: ['Suma partes'], repeated: [], overcome: [] } })],
+    ...(['ready', 'misconception', 'close_look'] as const).map((groupKind): [string, string] => [
+      `note_template ${groupKind}`,
+      TASKS.note_template.userText({ language, groupKind, misconception: groupKind === 'misconception' ? misconception : null, total: 5 }),
+    ]),
+    [
+      'class_message',
+      TASKS.class_message.userText({
+        language,
+        topic: 'fracciones',
+        submitted: 34,
+        total: 36,
+        groups: [
+          { label: 'Listos para avanzar', size: 21, mistake: false },
+          { label: 'Suma partes', size: 8, mistake: true },
+        ],
+      }),
+    ],
+  ];
+
+  it('los textos exactos de las reglas; en inglés no hay regla de la voz del docente (la primera persona no cambia con el género)', () => {
+    expect(ticketNameRule()).toBe(TICKET_NAME);
+    expect(teacherVoiceRule('es')).toBe(TEACHER_VOICE_ES);
+    expect(teacherVoiceRule('en')).toBeNull();
+  });
+
+  it.each(['es', 'en'] as const)('en %s, la nota, la plantilla por grupo y el mensaje al curso lo llaman "el ticket de hoy"', (language) => {
+    for (const [name, t] of texts(language)) expect(t, name).toContain(ticketNameRule());
+  });
+
+  it('en español piden escribir como docente sin palabras que cambian con su género; en inglés, no', () => {
+    for (const [name, t] of texts('es')) expect(t, name).toContain(teacherVoiceRule('es'));
+    for (const [name, t] of texts('en')) expect(t, name).not.toContain('orgulloso');
   });
 });
 

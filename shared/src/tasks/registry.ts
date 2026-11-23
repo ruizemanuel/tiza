@@ -569,6 +569,30 @@ function spellingRule(language: 'es' | 'en'): string {
     : '- Spell every word as English is normally written.';
 }
 
+/**
+ * Cómo se nombra el ticket en una nota o en el mensaje al curso: "el ticket de hoy", un ticket de salida corto, nunca un
+ * examen. En castellano, las notas y el mensaje decían "examen final" o "examen de salida" (sesión 11).
+ */
+export function ticketNameRule(): string {
+  return `- Call it "today's exit ticket" (in Spanish, "el ticket de hoy"): it is a short exit ticket, never an exam, a test or a final, so never write "examen", "prueba" or "evaluación".`;
+}
+
+/**
+ * La voz del docente: el texto no sabe su género. En español, cuando escribe por el docente, sin palabras que cambian
+ * con el género ("Estoy muy orgulloso", sesión 11). En inglés la primera persona no cambia con el género: null.
+ */
+export function teacherVoiceRule(language: 'es' | 'en'): string | null {
+  return language === 'es'
+    ? `- When you write as the teacher, never use a word whose form depends on the teacher's gender, such as orgulloso or orgullosa, or contento or contenta: write "me alegra", "es una alegría" or "felicitaciones" instead.`
+    : null;
+}
+
+/** Las reglas de una nota o del mensaje al curso que van junto a la de ortografía: el nombre del ticket y la voz del docente. */
+function familyTextRules(language: 'es' | 'en'): string[] {
+  const voice = teacherVoiceRule(language);
+  return voice ? [ticketNameRule(), voice] : [ticketNameRule()];
+}
+
 /** Una lista de nombres de errores entre comillas. */
 function names(list: readonly string[]): string {
   return list.map(quoted).join(', ');
@@ -611,6 +635,7 @@ function noteRules(language: 'es' | 'en', template: boolean): string[] {
     '- Use only the facts listed here: do not invent scores, grades or other students.',
     `- Write the note in ${LANGUAGE_NAMES[language]}, the language of the class.`,
     spellingRule(language),
+    ...familyTextRules(language),
     // Gemini Nano cerraba algunas notas como una carta, con "Sincerely, [Teacher's Name]" (tarea 18, F6).
     "- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.",
     template
@@ -716,6 +741,7 @@ function classMessageText(input: ClassMessageInput): string {
     '- Use only the facts listed here: do not invent scores, grades or other numbers.',
     `- Write the message in ${language}, the language of the class.`,
     spellingRule(input.language),
+    ...familyTextRules(input.language),
     '- Write only the message itself, in plain sentences: no brackets or blanks to fill in.',
   ].join('\n');
 }
