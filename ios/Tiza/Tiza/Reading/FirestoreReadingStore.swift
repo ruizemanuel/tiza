@@ -23,6 +23,9 @@ final class FirestoreReadingStore: ReadingStore {
     /// Slip → the capture of the last claim taken and the claim this store last wrote on it: a renewal extends only that
     /// capture's, and a release drops only that claim, never a newer one of another engine of this device.
     private let claimed = OSAllocatedUnfairLock(initialState: [String: (captureId: String, claim: SlipClaim)]())
+    /// The claims and renewals in flight. When the engine stops (its queue subscription ends) they are cancelled, so a
+    /// lease waiting for this device's own capture gives up at once.
+    private let leases = LeaseTasks()
 
     init(repo: FirestoreRepo, deviceId: String, online: @escaping @Sendable () -> Bool) {
         self.repo = repo
@@ -33,7 +36,11 @@ final class FirestoreReadingStore: ReadingStore {
     func subscribeQueue(_ onChange: @escaping @Sendable ([QueueSlip]) -> Void) -> @Sendable () -> Void {
         let feed = QueueFeed(repo: repo, watches: watches, onChange: onChange)
         Task { @MainActor in feed.start() }
-        return { Task { @MainActor in feed.stop() } }
+        let leases = leases
+        return {
+            Task { @MainActor in feed.stop() }
+            leases.stopAll()
+        }
     }
 
     func loadImages(slipId: String, captureId: String) async throws -> SlipImagesDoc? {
@@ -43,16 +50,20 @@ final class FirestoreReadingStore: ReadingStore {
     }
 
     func claim(slipId: String, captureId: String, now: Double) async throws -> ClaimResult {
-        let outcome = try await repo.lease(
-            slipId: slipId, captureId: captureId, deviceId: deviceId, now: now, online: online())
+        let (repo, deviceId, online) = (repo, deviceId, online())
+        let outcome = try await leases.run {
+            try await repo.lease(slipId: slipId, captureId: captureId, deviceId: deviceId, now: now, online: online)
+        }
         if let claim = outcome.claim { claimed.withLock { $0[slipId] = (captureId, claim) } }
         return outcome.result
     }
 
     func renew(slipId: String, now: Double) async throws {
         guard let captureId = claimed.withLock({ $0[slipId]?.captureId }) else { return }
-        let outcome = try await repo.lease(
-            slipId: slipId, captureId: captureId, deviceId: deviceId, now: now, online: online())
+        let (repo, deviceId, online) = (repo, deviceId, online())
+        let outcome = try await leases.run {
+            try await repo.lease(slipId: slipId, captureId: captureId, deviceId: deviceId, now: now, online: online)
+        }
         guard let claim = outcome.claim else { return }
         // Still this store's slip (no release came meanwhile): its token is the renewed claim.
         claimed.withLock { if $0[slipId] != nil { $0[slipId] = (captureId, claim) } }
@@ -70,6 +81,40 @@ final class FirestoreReadingStore: ReadingStore {
 
     func saveAttempts(slipId: String, captureId: String, log: AttemptLog, exhaustedBoxes: [Int]) async throws {
         repo.saveAttempts(slipId: slipId, captureId: captureId, log: log, exhaustedBoxes: exhaustedBoxes)
+    }
+}
+
+/// Leases running in their own tasks, all cancelled at once by `stopAll()`; after it, a new one starts cancelled.
+private final class LeaseTasks: Sendable {
+    private struct State {
+        var stopped = false
+        var tasks: [UUID: Task<FirestoreRepo.LeaseOutcome, any Error>] = [:]
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    func run(_ body: @escaping @Sendable () async throws -> FirestoreRepo.LeaseOutcome) async throws
+        -> FirestoreRepo.LeaseOutcome
+    {
+        let id = UUID()
+        let task = Task { try await body() }
+        let stopped = state.withLock {
+            if !$0.stopped { $0.tasks[id] = task }
+            return $0.stopped
+        }
+        if stopped { task.cancel() }
+        defer { state.withLock { _ = $0.tasks.removeValue(forKey: id) } }
+        return try await task.value
+    }
+
+    func stopAll() {
+        let tasks = state.withLock { state in
+            state.stopped = true
+            let tasks = Array(state.tasks.values)
+            state.tasks = [:]
+            return tasks
+        }
+        for task in tasks { task.cancel() }
     }
 }
 

@@ -384,26 +384,30 @@ private func step(
 @Suite struct LeaseTests {
     @Test func whatTheCacheShowsAndTheServerDoesNotIsOffline() {
         let other = slipDoc(1, captureId: "older")
-        #expect(leaseDecision(cachedCaptureId: "cap-1", server: nil, captureId: "cap-1", deviceId: "me", now: now).result == .offline)
-        #expect(leaseDecision(cachedCaptureId: "cap-1", server: other, captureId: "cap-1", deviceId: "me", now: now).result == .offline)
+        #expect(leaseDecision(cachedCaptureId: "cap-1", cachedPendingWrites: true, server: nil, captureId: "cap-1", deviceId: "me", now: now).result == .offline)
+        #expect(leaseDecision(cachedCaptureId: "cap-1", cachedPendingWrites: true, server: other, captureId: "cap-1", deviceId: "me", now: now).result == .offline)
         // A cache without the slip, or with another capture, says nothing: the server decides.
         for cached in [nil, "older"] {
-            let d = leaseDecision(cachedCaptureId: cached, server: slipDoc(1), captureId: "cap-1", deviceId: "me", now: now)
-            #expect(d.result == .claimed)
+            for pending in [false, true] {
+                let d = leaseDecision(
+                    cachedCaptureId: cached, cachedPendingWrites: pending, server: slipDoc(1), captureId: "cap-1",
+                    deviceId: "me", now: now)
+                #expect(d.result == .claimed)
+            }
         }
     }
 
     @Test func aMissingOrOlderSlipIsStale() {
-        #expect(leaseDecision(cachedCaptureId: nil, server: nil, captureId: "cap-1", deviceId: "me", now: now).result == .stale)
+        #expect(leaseDecision(cachedCaptureId: nil, cachedPendingWrites: false, server: nil, captureId: "cap-1", deviceId: "me", now: now).result == .stale)
         let newer = slipDoc(1, captureId: "newer")
-        let d = leaseDecision(cachedCaptureId: "older", server: newer, captureId: "cap-1", deviceId: "me", now: now)
+        let d = leaseDecision(cachedCaptureId: "older", cachedPendingWrites: false, server: newer, captureId: "cap-1", deviceId: "me", now: now)
         #expect(d.result == .stale)
         #expect(d.claim == nil)
     }
 
     @Test func anotherDevicesLiveClaimIsTaken() {
         let held = slipDoc(1, claim: SlipClaim(deviceId: "pc", until: now + 1))
-        let d = leaseDecision(cachedCaptureId: "cap-1", server: held, captureId: "cap-1", deviceId: "me", now: now)
+        let d = leaseDecision(cachedCaptureId: "cap-1", cachedPendingWrites: true, server: held, captureId: "cap-1", deviceId: "me", now: now)
         #expect(d.result == .taken)
         #expect(d.claim == nil)
     }
@@ -411,7 +415,7 @@ private func step(
     @Test func noClaimAnExpiredOneOrOursIsClaimedForTheLease() {
         let claims: [SlipClaim?] = [nil, SlipClaim(deviceId: "pc", until: now), SlipClaim(deviceId: "me", until: now + 5)]
         for claim in claims {
-            let d = leaseDecision(cachedCaptureId: "cap-1", server: slipDoc(1, claim: claim), captureId: "cap-1", deviceId: "me", now: now)
+            let d = leaseDecision(cachedCaptureId: "cap-1", cachedPendingWrites: true, server: slipDoc(1, claim: claim), captureId: "cap-1", deviceId: "me", now: now)
             #expect(d.result == .claimed)
             #expect(d.claim == SlipClaim(deviceId: "me", until: now + leaseMs))
         }
@@ -419,32 +423,57 @@ private func step(
 
     /// Ruling R7a: every time the app writes is integer epoch ms.
     @Test func theLeaseEndIsAnIntegerTime() {
-        let d = leaseDecision(cachedCaptureId: nil, server: slipDoc(1), captureId: "cap-1", deviceId: "me", now: now + 0.6)
+        let d = leaseDecision(cachedCaptureId: nil, cachedPendingWrites: false, server: slipDoc(1), captureId: "cap-1", deviceId: "me", now: now + 0.6)
         #expect(d.claim?.until == now + 1 + leaseMs)
     }
 
     /// Fix round 2 (the live claim race): a transaction reads the server, ahead of this device's own write queue. Right
     /// after a capture on this iPhone the server still has the slip's old capture (or none) while the cache shows the
-    /// new one. That case, and only that one, is the transaction's `offline`; the repository then waits for the slip's
-    /// own writes and tries again instead of reading without a claim.
-    @Test func theServerLacksOurOwnCaptureOnlyWhenTheCacheIsAhead() {
+    /// new one, with the capture still pending. That case, and only that one, is the transaction's `offline`; the
+    /// repository then waits for the slip's own writes and tries again.
+    @Test func theCacheIsAheadOnlyWithThisDevicesPendingCapture() {
         let old = slipDoc(1, captureId: "older")
-        #expect(serverLacksOwnCapture(cachedCaptureId: "cap-1", server: old, captureId: "cap-1"))
-        #expect(serverLacksOwnCapture(cachedCaptureId: "cap-1", server: nil, captureId: "cap-1"))
-        #expect(!serverLacksOwnCapture(cachedCaptureId: "cap-1", server: slipDoc(1), captureId: "cap-1"))
-        #expect(!serverLacksOwnCapture(cachedCaptureId: nil, server: old, captureId: "cap-1"))
-        #expect(!serverLacksOwnCapture(cachedCaptureId: "older", server: old, captureId: "cap-1"))
+        #expect(cacheAheadOfServer(cachedCaptureId: "cap-1", cachedPendingWrites: true, server: old, captureId: "cap-1"))
+        #expect(cacheAheadOfServer(cachedCaptureId: "cap-1", cachedPendingWrites: true, server: nil, captureId: "cap-1"))
+        #expect(!cacheAheadOfServer(cachedCaptureId: "cap-1", cachedPendingWrites: true, server: slipDoc(1), captureId: "cap-1"))
+        #expect(!cacheAheadOfServer(cachedCaptureId: nil, cachedPendingWrites: false, server: old, captureId: "cap-1"))
+        #expect(!cacheAheadOfServer(cachedCaptureId: "older", cachedPendingWrites: true, server: old, captureId: "cap-1"))
         // The transaction's decision is `offline` exactly then, and never writes a claim on another capture.
         let caches: [String?] = [nil, "cap-1", "older"]
         let servers: [SlipDoc?] = [nil, old, slipDoc(1), slipDoc(1, claim: SlipClaim(deviceId: "pc", until: now + 1))]
         for cached in caches {
-            for server in servers {
-                let d = leaseDecision(cachedCaptureId: cached, server: server, captureId: "cap-1", deviceId: "me", now: now)
-                let behind = serverLacksOwnCapture(cachedCaptureId: cached, server: server, captureId: "cap-1")
-                #expect((d.result == .offline) == behind, "\(String(describing: cached)) \(String(describing: server?.captureId))")
-                if d.claim != nil { #expect(server?.captureId == "cap-1") }
+            for pending in [false, true] {
+                for server in servers {
+                    let d = leaseDecision(cachedCaptureId: cached, cachedPendingWrites: pending, server: server, captureId: "cap-1", deviceId: "me", now: now)
+                    let ahead = cacheAheadOfServer(cachedCaptureId: cached, cachedPendingWrites: pending, server: server, captureId: "cap-1")
+                    #expect((d.result == .offline) == ahead, "\(String(describing: cached)) \(pending) \(String(describing: server?.captureId))")
+                    if d.claim != nil { #expect(server?.captureId == "cap-1") }
+                }
             }
         }
+    }
+
+    /// Fix round 3: the cache behind, not ahead. Another device replaced the capture on the server and this device's
+    /// cache has not heard yet; nothing of this device is pending, so waiting would change nothing: `stale`, and the
+    /// engine skips the outdated capture until its slip changes.
+    @Test func aCacheBehindTheServerIsStale() {
+        let newer = slipDoc(1, captureId: "newer")
+        for server in [newer, nil] {
+            #expect(!cacheAheadOfServer(cachedCaptureId: "cap-1", cachedPendingWrites: false, server: server, captureId: "cap-1"))
+            let d = leaseDecision(cachedCaptureId: "cap-1", cachedPendingWrites: false, server: server, captureId: "cap-1", deviceId: "me", now: now)
+            #expect(d.result == .stale)
+            #expect(d.claim == nil)
+        }
+    }
+
+    /// Fix round 3: the wait for this device's own capture is the claim deadline left, minus room for the second
+    /// transaction; none when that is spent.
+    @Test func theOwnCaptureWaitIsWhatTheClaimDeadlineLeaves() {
+        #expect(ownCaptureWaitMs(claimRequestedAt: now, now: now) == claimTimeoutMs - leaseRetryReserveMs)
+        #expect(ownCaptureWaitMs(claimRequestedAt: now, now: now + 10_000) == claimTimeoutMs - leaseRetryReserveMs - 10_000)
+        #expect(ownCaptureWaitMs(claimRequestedAt: now, now: now + claimTimeoutMs - leaseRetryReserveMs) == 0)
+        #expect(ownCaptureWaitMs(claimRequestedAt: now, now: now + claimTimeoutMs + 1) == 0)
+        #expect(leaseRetryReserveMs == 3_000)
     }
 
     /// Fix round 1, (c): a release drops only the very claim its store wrote. A stopped engine's release that lands
@@ -462,10 +491,10 @@ private func step(
     /// The token is what leaseDecision writes: a renewal's claim replaces it, and that one is released.
     @Test func aRenewedClaimIsTheOneReleased() throws {
         let first = try #require(
-            leaseDecision(cachedCaptureId: nil, server: slipDoc(1), captureId: "cap-1", deviceId: "me", now: now).claim)
+            leaseDecision(cachedCaptureId: nil, cachedPendingWrites: false, server: slipDoc(1), captureId: "cap-1", deviceId: "me", now: now).claim)
         let held = slipDoc(1, claim: first)
         let renewed = try #require(
-            leaseDecision(cachedCaptureId: nil, server: held, captureId: "cap-1", deviceId: "me", now: now + renewMs).claim)
+            leaseDecision(cachedCaptureId: nil, cachedPendingWrites: false, server: held, captureId: "cap-1", deviceId: "me", now: now + renewMs).claim)
         #expect(releasesClaim(slipDoc(1, claim: renewed), mine: renewed))
         #expect(!releasesClaim(slipDoc(1, claim: renewed), mine: first))
     }

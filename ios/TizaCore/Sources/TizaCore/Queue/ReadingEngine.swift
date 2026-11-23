@@ -209,6 +209,9 @@ public actor ReadingEngine {
     private var images: [String: (captureId: String, toRead: SlipToRead)] = [:]
     /// Slips whose claim is being released in the background.
     private var releasing: Set<String> = []
+    /// Slips whose claim transaction has not ended, also after the engine stopped waiting for it: they are not
+    /// claimed again meanwhile, so a late claim is released alone (claimEnded).
+    private var claimsInFlight: Set<String> = []
     private var lastProgress: EngineProgress?
 
     public init(_ deps: EngineDeps) {
@@ -347,20 +350,23 @@ public actor ReadingEngine {
 
     // MARK: - The claim
 
-    /// The claim, or `offline` if the transaction does not end within claimTimeoutMs: the engine reads without a
-    /// claim, as offline, and waits for it no longer. A claim the transaction takes later stays to its term, not
-    /// released: it ends leaseMs after the request (its `until` comes from `now`), this device takes it again whenever
-    /// it wants (claimDecision lets it take its own claim) and another device waits at most that. Releasing it could
-    /// release a new one of this same device.
+    /// The claim, or `offline` if the transaction does not end within claimTimeoutMs: the engine waits for it no
+    /// longer and does not read the slip (attempt). Unlike the web's, a claim the transaction takes later is released
+    /// (claimEnded): the slip is not claimed again while its transaction runs, and the store releases only the claim it
+    /// wrote (round 1's token), so a newer claim of this device is never dropped.
     private func claimWithin(_ id: String, _ captureId: String) async throws -> ClaimResult {
         let latch = Latch<Result<ClaimResult, any Error>>(activity)
         let (store, clock, now) = (deps.store, deps.clock, epochMs())
+        claimsInFlight.insert(id)
         spawn {
+            let result: Result<ClaimResult, any Error>
             do {
-                latch.finish(.success(try await store.claim(slipId: id, captureId: captureId, now: now)))
+                result = .success(try await store.claim(slipId: id, captureId: captureId, now: now))
             } catch {
-                latch.finish(.failure(error))
+                result = .failure(error)
             }
+            let delivered = latch.finish(result)
+            await self.claimEnded(id, result, delivered: delivered)
         }
         let deadline = spawn {
             await clock.sleep(ms: claimTimeoutMs)
@@ -369,6 +375,15 @@ public actor ReadingEngine {
         let result = await latch.wait()
         deadline.cancel()
         return try result.get()
+    }
+
+    /// A claim transaction ended. If the engine had stopped waiting for it (`delivered` false) and it took the claim,
+    /// the claim is released, as one the engine read without. Either way the slip may be claimed again.
+    private func claimEnded(_ id: String, _ result: Result<ClaimResult, any Error>, delivered: Bool) {
+        claimsInFlight.remove(id)
+        guard !delivered else { return }
+        if case .success(.claimed) = result { releaseInBackground(id) }
+        activity.wake()
     }
 
     /// Renews the claim every renewMs until its task is cancelled or the engine stops.
@@ -528,7 +543,14 @@ public actor ReadingEngine {
                     claimed = true
                     lease = keepClaim(id)
                 case .offline:
-                    break
+                    // Online, but without a claim: the transaction did not reach the server, the slip's own capture
+                    // had not reached it, or the deadline passed. Every call the iPhone plans is a cloud call (D5), so
+                    // reading now would read a capture another device may claim and read too (task 13, fix round 3).
+                    // The slip is claimed again in unclaimedRetryMs. (The web reads anyway, for its local recipe.)
+                    if slot.calls.contains(where: { isView($0.role) }) {
+                        skips[id] = .until(epochMs() + unclaimedRetryMs)
+                        return false
+                    }
                 }
             }
             if stopped { return false }
@@ -583,6 +605,7 @@ public actor ReadingEngine {
             let slots = survey(epochMs())
             let ready = slots.filter {
                 !$0.calls.isEmpty && !skipped($0, epochMs()) && !releasing.contains($0.source.id)
+                    && !claimsInFlight.contains($0.source.id)
             }.sorted(by: byCapture)
             var read: Slot?
             for slot in ready {
@@ -735,16 +758,19 @@ private final class Latch<Value: Sendable>: @unchecked Sendable {
         self.activity = activity
     }
 
-    func finish(_ given: Value) {
-        let waiting: CheckedContinuation<Value, Never>? = activity.lock.withLock {
-            guard self.value == nil else { return nil }
+    /// Gives the value; false if another one came first (and this one is dropped).
+    @discardableResult
+    func finish(_ given: Value) -> Bool {
+        let (taken, waiting): (Bool, CheckedContinuation<Value, Never>?) = activity.lock.withLock {
+            guard self.value == nil else { return (false, nil) }
             self.value = given
-            guard let waiter = self.waiter else { return nil }
+            guard let waiter = self.waiter else { return (true, nil) }
             self.waiter = nil
             activity.unparkLocked()
-            return waiter
+            return (true, waiter)
         }
         waiting?.resume(returning: given)
+        return taken
     }
 
     func wait() async -> Value {

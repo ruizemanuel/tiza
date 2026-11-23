@@ -175,15 +175,11 @@ struct FirestoreRepo: Sendable {
     struct LeaseOutcome: Sendable {
         let result: ClaimResult
         let claim: SlipClaim?
-        /// The server lacked the capture this device's cache shows (TizaCore's serverLacksOwnCapture).
-        var serverBehind = false
+        /// The cache was ahead of the server: this device's capture had not reached it (TizaCore's cacheAheadOfServer).
+        var cacheAhead = false
 
         static let offline = LeaseOutcome(result: .offline, claim: nil)
     }
-
-    /// How long a claim waits for the slip's own capture to reach the server: within the engine's claim deadline
-    /// (`claimTimeoutMs`, 20 s), so the engine gets the claim or `offline` from the lease itself.
-    static let ownCaptureTimeout: Duration = .seconds(15)
 
     /// Takes or extends this device's claim on the slip for `leaseMs`, in a transaction, as the web's lease (claimSlip
     /// and renewClaim). `online` is the session's connection now: without it, `offline` at once. A transaction that
@@ -193,25 +189,32 @@ struct FirestoreRepo: Sendable {
     /// the server still has the slip's old capture (or none) while the cache shows the new one: the web's lease
     /// answers `offline` then, and the engine reads without a claim, so another device claims and reads the same
     /// capture once its batch lands (seen live in task 13, step 5). Here the lease waits instead for the slip's own
-    /// writes to reach the server, at most `ownCaptureTimeout`, and runs the transaction once more; only if they do not
-    /// arrive does it answer `offline`.
+    /// writes to reach the server, for what the engine's claim deadline leaves (TizaCore's ownCaptureWaitMs, counted
+    /// from `now`, when the claim was asked for), and runs the transaction once more; only if they do not arrive does
+    /// it answer `offline`, and the engine then skips the slip and claims it again later. A cancelled task (the store's
+    /// engine stopped) ends the wait and answers `offline`.
     func lease(slipId: String, captureId: String, deviceId: String, now: Double, online: Bool) async throws
         -> LeaseOutcome
     {
-        guard online else { return .offline }
+        guard online, !Task.isCancelled else { return .offline }
         let ref = document("slips", slipId)
         let first = try await leaseOnce(ref, captureId: captureId, deviceId: deviceId, now: now)
-        guard first.serverBehind else { return first }
-        guard await docWritesReachedServer(ref, online: online, timeout: Self.ownCaptureTimeout) else { return .offline }
+        guard first.cacheAhead else { return first }
+        let waitMs = ownCaptureWaitMs(claimRequestedAt: now, now: epochMilliseconds())
+        guard waitMs > 0, await docWritesReachedServer(ref, online: online, timeout: .milliseconds(waitMs)),
+            !Task.isCancelled
+        else { return .offline }
         let second = try await leaseOnce(ref, captureId: captureId, deviceId: deviceId, now: now)
-        return second.serverBehind ? .offline : second
+        return second.cacheAhead ? .offline : second
     }
 
     /// One claim transaction, after a look at the cache (TizaCore's leaseDecision).
     private func leaseOnce(_ ref: DocumentReference, captureId: String, deviceId: String, now: Double) async throws
         -> LeaseOutcome
     {
-        let cachedCaptureId = (try? await ref.getDocument(source: .cache))?.data()?["captureId"] as? String
+        let cached = try? await ref.getDocument(source: .cache)
+        let cachedCaptureId = cached?.data()?["captureId"] as? String
+        let cachedPendingWrites = cached?.metadata.hasPendingWrites ?? false
         do {
             let value = try await Firestore.firestore().runTransaction { transaction, errorPointer -> Any? in
                 let snap: DocumentSnapshot
@@ -222,12 +225,12 @@ struct FirestoreRepo: Sendable {
                     return nil
                 }
                 let decision = leaseDecision(
-                    cachedCaptureId: cachedCaptureId, server: snap.data().flatMap(SlipDoc.init(data:)),
-                    captureId: captureId, deviceId: deviceId, now: now)
+                    cachedCaptureId: cachedCaptureId, cachedPendingWrites: cachedPendingWrites,
+                    server: snap.data().flatMap(SlipDoc.init(data:)), captureId: captureId, deviceId: deviceId, now: now)
                 if let claim = decision.claim { transaction.updateData(SlipDoc.claimUpdate(claim), forDocument: ref) }
-                // leaseDecision's only `offline` is the server lacking this device's capture.
+                // leaseDecision's only `offline` is the cache ahead of the server.
                 return LeaseOutcome(
-                    result: decision.result, claim: decision.claim, serverBehind: decision.result == .offline)
+                    result: decision.result, claim: decision.claim, cacheAhead: decision.result == .offline)
             }
             guard let outcome = value as? LeaseOutcome else { throw UnexpectedTransactionResult() }
             return outcome
@@ -289,15 +292,20 @@ struct FirestoreRepo: Sendable {
     /// As the web's docWritesReachedServer: whether the writes of this device on `ref` that the server has not
     /// confirmed reached it. True at once if the cache shows none (or does not have the document); otherwise it listens
     /// to the document with its metadata until a snapshot without pending writes, which comes when the server confirms
-    /// them, at most `timeout`. False offline, if the listener fails or the time runs out; the listener is always
-    /// removed.
+    /// them, at most `timeout`. False offline, if the listener fails, the time runs out or the task is cancelled; the
+    /// listener is always removed.
     private func docWritesReachedServer(_ ref: DocumentReference, online: Bool, timeout: Duration) async -> Bool {
         guard online else { return false }
         guard let cached = try? await ref.getDocument(source: .cache), cached.metadata.hasPendingWrites else {
             return true
         }
-        return await withCheckedContinuation { continuation in
-            PendingWritesWait(continuation).start(ref, timeout: timeout)
+        let wait = PendingWritesWait()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                wait.start(ref, timeout: timeout, continuation: continuation)
+            }
+        } onCancel: {
+            wait.finish(false)
         }
     }
 
@@ -419,8 +427,9 @@ private func isUnavailable(_ error: any Error) -> Bool {
     return ns.domain == FirestoreErrorDomain && ns.code == FirestoreErrorCode.unavailable.rawValue
 }
 
-/// One wait of docWritesReachedServer: the first of the listener and the deadline ends it, once, and removes the
-/// listener and cancels the deadline. Both hold it until then.
+/// One wait of docWritesReachedServer: the first of the listener, the deadline and a cancellation ends it, once, and
+/// removes the listener and cancels the deadline. Both hold it until then. A cancellation that comes before `start`
+/// makes `start` answer false at once.
 private final class PendingWritesWait: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<Bool, Never>?
@@ -428,11 +437,13 @@ private final class PendingWritesWait: @unchecked Sendable {
     private var timer: Task<Void, Never>?
     private var done = false
 
-    init(_ continuation: CheckedContinuation<Bool, Never>) {
-        self.continuation = continuation
-    }
-
-    func start(_ ref: DocumentReference, timeout: Duration) {
+    func start(_ ref: DocumentReference, timeout: Duration, continuation: CheckedContinuation<Bool, Never>) {
+        let endedAlready: Bool = lock.withLock {
+            if done { return true }
+            self.continuation = continuation
+            return false
+        }
+        if endedAlready { return continuation.resume(returning: false) }
         let timer = Task {
             do {
                 try await Task.sleep(for: timeout)

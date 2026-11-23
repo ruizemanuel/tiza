@@ -1052,28 +1052,47 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         h.store.events.filter { $0.hasPrefix("claim") || $0.hasPrefix("renew") || $0.hasPrefix("release") }
     }
 
-    @Test("una transacción de reclamo que nunca termina: a los 20 s el motor lee sin reclamo, como sin conexión, y sigue con la tira siguiente")
-    func hungClaimReadsWithoutAClaimAfterTwentySeconds() async throws {
+    // Fix round 3 (iOS, not the web's cases "una transacción de reclamo que nunca termina: a los 20 s el motor lee sin
+    // reclamo" and "un reclamo que se toma tarde queda a su plazo"): every call the iPhone plans is a cloud call, so the
+    // engine never reads a capture it has not claimed while online, and a claim that comes after its deadline is
+    // released. The web keeps both for its local recipe, which reads without a network.
+
+    @Test("iOS: una transacción de reclamo que no termina no deja leer la tira sin reclamo; cuando termina, el reclamo tardío se suelta y la tira se reclama otra vez y se lee")
+    func aHungClaimNeverLetsTheSlipBeReadUnclaimed() async throws {
+        let hold = Box<Gate?>(nil)
         var o = Setup()
         o.slips = [slipDoc(1), slipDoc(2)]
-        o.prepare = { store, clock in store.claimHold = clock.gate() }
+        o.prepare = { store, clock in
+            let gate = clock.gate()
+            hold.value = gate
+            store.claimHold = gate
+        }
         try await withEngine(o) { h in
-            await h.run(claimTimeoutMs - 1)
+            await h.run(60_000)
             #expect(h.calls.isEmpty)
-            await h.run(1)
-            #expect(h.calls.filter { $0.seat == 1 }.map { $0.at - T0 } == [20_000, 20_000])
-            await h.run(claimTimeoutMs + 10_000)
-            #expect(h.calls.filter { $0.seat == 2 }.map { $0.at - T0 } == [40_000, 40_000])
-            // Without a claim taken there is nothing to renew or release.
+            // Each slip's claim once: while its transaction runs the slip is not claimed again.
             #expect(leaseEvents(h) == ["claim \(firstId)", "claim \(secondId)"])
+            // The transactions end at 60 s, after their deadlines: both claims are released, then taken again and read.
+            h.store.claimHold = nil
+            hold.value?.open()
+            await h.run(30_000)
+            #expect(h.calls.count == 4)
+            #expect(h.calls.allSatisfy { $0.at - T0 >= 60_000 })
+            let events = leaseEvents(h)
+            for id in [firstId, secondId] {
+                let claims = events.indices.filter { events[$0] == "claim \(id)" }
+                let release = events.firstIndex(of: "release \(id)")
+                #expect(claims.count == 2, "\(id): \(events)")
+                if claims.count == 2, let release { #expect(claims[0] < release && release < claims[1], "\(events)") }
+            }
             #expect(h.statuses(firstId) == accepted)
             #expect(h.statuses(secondId) == accepted)
             #expect(claimTimeoutMs == 20_000)
         }
     }
 
-    @Test("un reclamo que se toma tarde queda a su plazo: vence a LEASE_MS del pedido, el motor no lo renueva ni lo suelta, y este equipo lo vuelve a tomar")
-    func lateClaimKeepsItsLease() async throws {
+    @Test("iOS: un reclamo que se toma después del plazo se suelta; la tira se vuelve a reclamar y se lee con reclamo")
+    func aLateClaimIsReleased() async throws {
         let hold = Box<Gate?>(nil)
         var o = Setup()
         o.prepare = { store, clock in
@@ -1082,23 +1101,43 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
             store.claimHold = gate
         }
         try await withEngine(o) { h in
-            // The transaction ends at 25 s, after the engine stopped waiting for it.
+            // The deadline passes at 20 s: no call. The transaction ends at 25 s.
             await h.run(25_000)
-            hold.value?.open()
-            await h.run(5_000)
-            #expect(h.calls.map { $0.at - T0 } == [20_000, 20_000])
-            #expect(h.store.claims.map { "\($0.result.rawValue) \($0.at - T0)" } == ["claimed 0.0"])
-            #expect(h.store.doc(h.id)?.claim == SlipClaim(deviceId: testDevice, until: T0 + leaseMs))
-            await h.run(200_000)
-            #expect(leaseEvents(h) == ["claim \(h.id)"])
-
-            // A new capture of the slip: this device claims it although the late claim were still on.
+            #expect(h.calls.isEmpty)
             h.store.claimHold = nil
-            let now = h.clock.now()
-            h.store.update(h.id) { $0.claim = SlipClaim(deviceId: testDevice, until: now + leaseMs) }
-            h.store.recapture(h.id, "cap-1b")
+            hold.value?.open()
             await h.run(10_000)
-            #expect(h.store.claims.last?.result == .claimed)
+            #expect(h.calls.map { $0.at - T0 } == [25_000, 25_000])
+            #expect(h.store.claims.map { "\($0.result.rawValue) \($0.at - T0)" } == ["claimed 0.0", "claimed 25000.0"])
+            #expect(leaseEvents(h) == ["claim \(h.id)", "release \(h.id)", "claim \(h.id)", "release \(h.id)"])
+            #expect(h.store.doc(h.id)?.claim == nil)
+        }
+    }
+
+    @Test("iOS: un reclamo que da offline con la sesión en línea no deja leer la tira: se saltea y se reclama otra vez a los 5 s")
+    func anOfflineClaimWhileOnlineSkipsTheSlipAndRetries() async throws {
+        let offline = Box(2)
+        var o = Setup()
+        o.prepare = { store, _ in
+            store.forcedClaim = { _ in
+                var answer: ClaimResult?
+                offline.update { left in
+                    if left > 0 {
+                        left -= 1
+                        answer = .offline
+                    }
+                }
+                return answer
+            }
+        }
+        try await withEngine(o) { h in
+            await h.run(unclaimedRetryMs - 1)
+            #expect(h.calls.isEmpty)
+            await h.run(unclaimedRetryMs + 1)
+            #expect(h.store.claims.map(\.result) == [.offline, .offline, .claimed])
+            #expect(h.calls.map { $0.at - T0 } == [2 * unclaimedRetryMs, 2 * unclaimedRetryMs])
+            #expect(h.statuses() == accepted)
+            #expect(unclaimedRetryMs == 5_000)
         }
     }
 

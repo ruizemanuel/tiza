@@ -39,8 +39,13 @@ public enum ClaimResult: String, Sendable {
 public let leaseMs: Double = 120_000
 /// How often the engine renews the claim of the slip it is reading.
 public let renewMs: Double = 30_000
-/// How long the engine waits for a claim's transaction: if it does not end, it reads without a claim, as offline.
+/// How long the engine waits for a claim's transaction. On the iPhone, if it does not end, or answers `offline`, the
+/// engine does not read the slip (it would be a cloud call without a claim): it tries again in `unclaimedRetryMs`.
 public let claimTimeoutMs: Double = 20_000
+/// How soon the engine claims again a slip whose claim answered `offline` or did not end in time while it was online:
+/// soon enough that a capture whose own write lands just after the wait is read within seconds; and since every claim
+/// is itself bounded by `claimTimeoutMs`, never a tight loop.
+public let unclaimedRetryMs: Double = 5_000
 
 /// What the engine needs from the data.
 ///
