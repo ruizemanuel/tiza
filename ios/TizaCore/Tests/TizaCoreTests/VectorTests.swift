@@ -181,8 +181,7 @@ private func collapse(_ d: QrDetection) -> QrDetection {
     withCorners(d, d.corners.map { _ in CGPoint(x: 500, y: 500) })
 }
 
-/// The same noise as the vector 'tolera un píxel de ruido en las esquinas' (tolerates one pixel of noise in the
-/// corners), A and then B.
+/// The same noise as the vector 'tolerates a pixel of noise in the corners', A and then B.
 private let noise: [Double] = [0.8, -0.6, 0.3, -0.9, 0.5, 0.7, -0.4, 0.2]
 
 private func noisy(_ d: QrDetection, _ first: Int) -> QrDetection {

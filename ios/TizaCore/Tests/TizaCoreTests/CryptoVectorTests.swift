@@ -68,7 +68,7 @@ private struct CryptoVectors: Decodable {
 
 /// The class of the vectors: the roster is bound to it, and the notes to it, a ticket and a seat.
 private let vectorClassId = "q7Hc2LmX9vRt4KpN8sWd"
-private let rosterVectorName = "lista con nombres no ASCII"
+private let rosterVectorName = "roster with non-ASCII names"
 
 private func cryptoVectors() throws -> CryptoVectors {
     try decodeVectors("crypto")
@@ -215,10 +215,10 @@ private func hasRecoveryShape(_ code: String) -> Bool {
         let envelopes = try cryptoVectors().envelopes
         func aad(_ name: String) -> String? { envelopes.first(where: { $0.name == name })?.aad }
         #expect(rosterAad(classId: vectorClassId) == aad(rosterVectorName))
-        #expect(try noteAad(classId: vectorClassId, ticketId: "K3F9X2A7", seat: 17) == aad("nota de un alumno"))
+        #expect(try noteAad(classId: vectorClassId, ticketId: "K3F9X2A7", seat: 17) == aad("student note"))
         #expect(
             try noteAad(classId: vectorClassId, ticketId: "K3F9X2A7", seat: 3)
-                == aad("texto vac\u{ED}o: el sobre m\u{ED}nimo de 29 bytes"))
+                == aad("empty text: the minimal 29-byte envelope"))
         #expect(rosterAad(classId: "abc") == "tiza:roster:v1:abc")
     }
 

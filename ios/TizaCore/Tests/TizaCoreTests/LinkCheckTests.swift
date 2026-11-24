@@ -51,10 +51,10 @@ private struct SlipQrVector: Decodable {
 
 /// The class of the vectors, whose roster is sealed with key A.
 private let classA = "q7Hc2LmX9vRt4KpN8sWd"
-/// Another class id of the vectors (the associated data of "datos asociados de otro curso").
+/// Another class id of the vectors (the associated data of "associated data from another class").
 private let classB = "Zp3Rk8Wq1Nf6Yt0Lb5Dx"
 
-/// What the tests take from crypto.json: key A and the roster it opens, key B ("otra clave"), the recovery code of
+/// What the tests take from crypto.json: key A and the roster it opens, key B ("another key"), the recovery code of
 /// each key, and the link payloads.
 private struct Fixture {
     let keyA: Data
@@ -67,8 +67,8 @@ private struct Fixture {
 
     init() throws {
         let v: LinkCheckVectors = try decodeVectors("crypto")
-        let sealed = try #require(v.envelopes.first { $0.name == "lista con nombres no ASCII" })
-        let other = try #require(v.tampered.first { $0.name == "otra clave" })
+        let sealed = try #require(v.envelopes.first { $0.name == "roster with non-ASCII names" })
+        let other = try #require(v.tampered.first { $0.name == "another key" })
         #expect(sealed.keyHex != other.keyHex)
         keyA = try dataFromHex(sealed.keyHex)
         roster = try dataFromHex(sealed.envelopeHex)
