@@ -22,7 +22,7 @@ const LABEL_SIZE = 3.5;            // mm; fits in the 4 mm above labelY
 /*
  * The header, in mm from the top edge of `layout.header`. The budgets are in code points. In Arial, 40 letters of a
  * common 4.5 mm bold title measure about 90 mm of the column's 100, and 36 of a common 3.5 mm name, about 63 of the
- * 70; in capitals they still fit (a 36-letter name measures about 79 mm). So the second line of the title, the class
+ * 70; in capitals they go over (a 36-letter name measures about 79 mm). So the second line of the title, the class
  * and the name are also cut until their estimated width fits in the column (`fit`).
  */
 const SEAT_COLUMN = 70;            // right column: N.º and name; the left one is the rest

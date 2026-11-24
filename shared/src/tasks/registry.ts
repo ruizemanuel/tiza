@@ -945,7 +945,8 @@ export class RouteNotAllowedError extends Error {}
 
 /**
  * Throws if the route is not in allowedRoutes, or if privacy is 'individual' and the route is not 'on_device': an
- * individual task does not go to the cloud, not even by preferring the device (which falls back to the cloud if there is no local model).
+ * individual task does not go to the cloud, not even by preferring the device (which falls back to the cloud if there
+ * is no local model).
  */
 export function assertRouteAllowed(task: { privacy: PrivacyClass; allowedRoutes: readonly Route[] }, route: Route): void {
   if (!task.allowedRoutes.includes(route)) {
