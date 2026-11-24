@@ -804,5 +804,35 @@
       {"readerId":"teacher","kind":"teacher","source":"TEACHER","model":"teacher","raw":"81/2","at":3}
     ],
     "expect": {"status":"reviewed","value":"81/2","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
+  },
+  {
+    "name": "#78 fracción impropia con el numerador de tres cifras: a revisión",
+    "type": "fraction",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.1-flash-lite","raw":"100/7","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"100/7","at":2}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["100/7"],"resolvedBy":null,"reason":"improper_fraction"}
+  },
+  {
+    "name": "#79 el cero a la izquierda no cuenta: 081/2 es 81/2 y va a revisión",
+    "type": "fraction",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.1-flash-lite","raw":"081/2","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"081/2","at":2}
+    ],
+    "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["81/2"],"resolvedBy":null,"reason":"improper_fraction"}
+  },
+  {
+    "name": "#80 el cero a la izquierda no cuenta: 01/2 es 1/2 y se acepta",
+    "type": "fraction",
+    "policy": {"arbiterAutoAccept": true},
+    "readings": [
+      {"readerId":"cloud:boxes_view","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.1-flash-lite","raw":"01/2","at":1},
+      {"readerId":"cloud:boxes_view_reversed","kind":"boxes_view","source":"IN_CLOUD","model":"gemini-3.5-flash-lite","raw":"01/2","at":2}
+    ],
+    "expect": {"status":"accepted","value":"1/2","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   }
 ]
