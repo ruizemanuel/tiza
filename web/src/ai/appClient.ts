@@ -1,14 +1,14 @@
 import type { ModelClient } from './modelClient';
 
 /*
- * El único cliente de AI Logic de la app. Cada cliente tiene su propia cola de llamadas locales (una llamada local a la
- * vez, para todas las claves: firebaseModelClient.ts), así que la generación de tickets y la lectura tienen que usar el
- * mismo. Firebase AI entra recién en el primer uso, no en la carga de la página.
+ * The app's only AI Logic client. Each client has its own queue of local calls (one local call at a time, for all
+ * keys: firebaseModelClient.ts), so ticket generation and reading have to use the same one. Firebase AI is loaded on
+ * first use, not when the page loads.
  */
 
 let loaded: Promise<ModelClient> | null = null;
 
-/** El cliente, creado una sola vez. Si el módulo no se pudo cargar, el próximo pedido lo vuelve a intentar. */
+/** The client, created only once. If the module could not be loaded, the next request tries again. */
 export function appModelClient(): Promise<ModelClient> {
   loaded ??= import('./firebaseModelClient').then(
     (m) => m.createFirebaseModelClient(),
@@ -20,16 +20,16 @@ export function appModelClient(): Promise<ModelClient> {
   return loaded;
 }
 
-/** El mismo cliente, como un ModelClient que se puede pasar antes de cargarlo: cada llamada espera a appModelClient. */
+/** The same client, as a ModelClient that can be passed before it is loaded: each call waits for appModelClient. */
 export const lazyAppClient: ModelClient = {
   initDeviceModel: async (onProgress) => (await appModelClient()).initDeviceModel(onProgress),
   generate: async (call) => (await appModelClient()).generate(call),
 };
 
 /**
- * Carga el cliente antes de que haga falta. La página de lectura lo llama al abrirse: así "Activar la lectura" llega a
- * `initDeviceModel` dentro del gesto, sin esperar la descarga del módulo.
+ * Loads the client before it is needed. The reading page calls it when it opens: that way "Turn on reading" reaches
+ * `initDeviceModel` inside the gesture, without waiting for the module download.
  */
 export function preloadAppModelClient(): void {
-  appModelClient().catch((error: unknown) => console.error('No se pudo cargar Firebase AI', error));
+  appModelClient().catch((error: unknown) => console.error('Could not load Firebase AI', error));
 }

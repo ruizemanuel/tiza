@@ -4,18 +4,18 @@ import type { PixelBuffer } from './pixelBuffer';
 import { warpRegion } from './warp';
 
 /**
- * Cuánto puede diferir, en mm, el ancho o el alto del casillero medido del de LAYOUT_T1 para recortarlo por sus bordes:
- * los casilleros impresos miden lo que dice el diseño, así que una diferencia mayor es un borde mal medido.
+ * How much the measured box's width or height may differ, in mm, from LAYOUT_T1's in order to crop it by its edges:
+ * the printed boxes measure what the design says, so a larger difference is a badly measured edge.
  */
 export const BOX_SIZE_TOL_MM = 0.6;
 
 /**
- * Cómo salió el recorte de un casillero: `'box'`, por sus cuatro bordes medidos (`perBoxCropRect`); `'slip'`, por el
- * ajuste de la tira, el casillero del diseño achicado `cropInset` con la matriz de la tira.
+ * How a box's crop came out: `'box'`, by its four measured edges (`perBoxCropRect`); `'slip'`, by the slip's fit, the
+ * design's box shrunk by `cropInset` with the slip's matrix.
  */
 export type BoxFit = 'box' | 'slip';
 
-/** Un valor en mm redondeado a 0,1 mm: un píxel a PX_PER_MM. */
+/** A value in mm rounded to 0.1 mm: one pixel at PX_PER_MM. */
 function snap(mm: number): number {
   return Math.round(mm * PX_PER_MM) / PX_PER_MM;
 }
@@ -25,15 +25,15 @@ function inset(r: Rect, mm: number): Rect {
 }
 
 /**
- * El recorte del casillero `box` (mm de la tira, de LAYOUT_T1) por sus bordes medidos (`offsets`, en la tira enderezada
- * con la matriz con la que se va a recortar): el casillero medido, `x + left`, `w + right − left`, `y + top`,
- * `h + bottom − top`, achicado `insetMm` por lado, con cada valor redondeado a 0,1 mm. null si algún borde quedó sin
- * medir o si el ancho o el alto medidos difieren del diseño en más de BOX_SIZE_TOL_MM.
+ * The crop of box `box` (slip mm, from LAYOUT_T1) by its measured edges (`offsets`, in the rectified slip with the
+ * matrix it will be cropped with): the measured box, `x + left`, `w + right − left`, `y + top`,
+ * `h + bottom − top`, shrunk `insetMm` per side, with each value rounded to 0.1 mm. null if any edge was left
+ * unmeasured or if the measured width or height differ from the design by more than BOX_SIZE_TOL_MM.
  */
 export function perBoxCropRect(box: Rect, offsets: BoxEdgeOffsets, insetMm: number): Rect | null {
   const { left, right, top, bottom } = offsets;
   if (left === null || right === null || top === null || bottom === null) return null;
-  // |w' − w| y |h' − h|, sin pasar por w' y h': 32 + 0,6 − 32 no da 0,6 exacto.
+  // |w' − w| and |h' − h|, without going through w' and h': 32 + 0.6 − 32 does not give exactly 0.6.
   if (Math.abs(right - left) > BOX_SIZE_TOL_MM || Math.abs(bottom - top) > BOX_SIZE_TOL_MM) return null;
   const measured: Rect = { x: box.x + left, y: box.y + top, w: box.w + right - left, h: box.h + bottom - top };
   const r = inset(measured, insetMm);
@@ -41,9 +41,9 @@ export function perBoxCropRect(box: Rect, offsets: BoxEdgeOffsets, insetMm: numb
 }
 
 /**
- * Los recortes de los `boxCount` casilleros, a PX_PER_MM, con la matriz `slipToImage`: cada uno por sus bordes medidos
- * con esa matriz (`edges`, de `measureBoxEdges`) si `perBoxCropRect` lo permite (`'box'`), y si no, el casillero del
- * diseño achicado `cropInset` (`'slip'`). Lanza RangeError si `edges` no trae un casillero por cada uno.
+ * The crops of the `boxCount` boxes, at PX_PER_MM, with the matrix `slipToImage`: each by its edges measured with
+ * that matrix (`edges`, from `measureBoxEdges`) if `perBoxCropRect` allows it (`'box'`), and otherwise the design's
+ * box shrunk by `cropInset` (`'slip'`). Throws RangeError if `edges` does not have one box for each.
  */
 export function cropBoxes(
   photo: PixelBuffer,
@@ -53,7 +53,7 @@ export function cropBoxes(
 ): { boxes: PixelBuffer[]; boxFit: BoxFit[] } {
   const rects = boxRects(LAYOUT_T1, boxCount);
   if (edges.boxes.length !== boxCount) {
-    throw new RangeError(`cropBoxes: ${edges.boxes.length} casilleros medidos para ${boxCount}`);
+    throw new RangeError(`cropBoxes: ${edges.boxes.length} measured boxes for ${boxCount}`);
   }
   const boxes: PixelBuffer[] = [];
   const boxFit: BoxFit[] = [];

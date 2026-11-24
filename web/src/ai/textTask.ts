@@ -5,26 +5,26 @@ import type { ModelClient } from './modelClient';
 import { runTask } from './runTask';
 import type { RouteOptions, TaskResult } from './runTask';
 
-/** Lo que devuelve runTextTask: lo de runTask, más los modelos probados en orden. */
+/** What runTextTask returns: what runTask returns, plus the models tried in order. */
 export type TextTaskResult<O> = TaskResult<O> & { tried: string[] };
 
 type CloudTask = TasksWithRoute<'cloud'>;
 type PreferTask = TasksWithRoute<'prefer_on_device'>;
 
 /**
- * Una tarea de texto con la lista ordenada de modelos de Remote Config (`text_models`), por la nube o, con
- * `'prefer_on_device'` (solo el mensaje del curso), por el modelo local si está disponible y si no por la nube. Prueba
- * los modelos en orden, una vez cada uno (un modelo repetido en la lista no se vuelve a probar), y se detiene en el
- * primer éxito o en una falla que no está en RETRYABLE_FAILURES: un `route_violation` o un `privacy_violation` no se
- * arreglan con otro modelo. Tampoco un plazo vencido de Gemini Nano (`prefer_on_device`): el modelo siguiente iría al
- * mismo dispositivo colgado y esperaría otro plazo entero. Si todos fallan, devuelve la última falla. `tried` lista los modelos probados, en orden.
- * Sin modelos, `missing_cloud_model` sin llamar al cliente.
+ * A text task with the ordered list of Remote Config models (`text_models`), through the cloud or, with
+ * `'prefer_on_device'` (only the class message), through the local model if it is available and otherwise through the
+ * cloud. It tries the models in order, once each (a model repeated in the list is not tried again), and stops at the
+ * first success or at a failure that is not in RETRYABLE_FAILURES: a `route_violation` or a `privacy_violation` is not
+ * fixed by another model. Nor is an expired Gemini Nano deadline (`prefer_on_device`): the next model would go to the
+ * same hung device and wait a whole other deadline. If all fail, it returns the last failure. `tried` lists the
+ * models tried, in order. Without models, `missing_cloud_model` without calling the client.
  *
- * Por tipo, la ruta es la de la tarea: la nube solo para las tareas que la admiten (nunca una individual), y
- * `'prefer_on_device'` solo para las que la admiten.
+ * By type, the route is the task's: the cloud only for the tasks that admit it (never an individual one), and
+ * `'prefer_on_device'` only for the ones that admit it.
  *
- * `forbiddenTexts` va a cada llamada de runTask: toda tarea de texto de la app pasa los nombres completos de la lista
- * abierta del curso, tal como están guardados.
+ * `forbiddenTexts` goes to each runTask call: every text task of the app passes the full names of the class's open
+ * roster, as they are stored.
  */
 export function runTextTask<K extends CloudTask>(
   client: ModelClient,
@@ -50,14 +50,14 @@ export async function runTextTask(
   route: 'cloud' | 'prefer_on_device' = 'cloud',
 ): Promise<TextTaskResult<TaskIO[CloudTask | PreferTask][1]>> {
   const tried: string[] = [];
-  let last: TaskResult<TaskIO[CloudTask | PreferTask][1]> = { ok: false, failure: 'missing_cloud_model', detail: 'no hay modelos de texto', ms: 0 };
+  let last: TaskResult<TaskIO[CloudTask | PreferTask][1]> = { ok: false, failure: 'missing_cloud_model', detail: 'there are no text models', ms: 0 };
   for (const model of models) {
     if (tried.includes(model)) continue;
     tried.push(model);
-    // Las firmas de arriba ya atan la ruta a la tarea; runTask la vuelve a comprobar al correr.
+    // The signatures above already tie the route to the task; runTask checks it again when running.
     const via = { route, cloudModel: model, forbiddenTexts } as RouteOptions<TaskRoutes[CloudTask | PreferTask]>;
     last = await runTask(client, taskId, input, via);
-    // Un plazo vencido de Gemini Nano tampoco se arregla con otro modelo: la llamada siguiente iría al mismo dispositivo.
+    // An expired Gemini Nano deadline is not fixed by another model either: the next call would go to the same device.
     if (last.ok || !RETRYABLE_FAILURES.includes(last.failure) || isDeviceTimeout(last.detail)) break;
   }
   return { ...last, tried };

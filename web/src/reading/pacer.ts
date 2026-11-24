@@ -2,12 +2,12 @@ import { MODEL_MIN_INTERVAL_MS } from '@tiza/shared';
 import type { EngineDeps } from './engine';
 
 /**
- * Separa las llamadas a un mismo modelo (R4: 15 por minuto y por modelo). La función que devuelve se cumple cuando
- * la llamada a `model` ya puede empezar: como mínimo `minIntervalMs` después de la anterior al mismo modelo. El turno
- * se reserva al pedirlo, así dos pedidos a la vez quedan separados. Cada modelo lleva su propio turno.
+ * Spaces out the calls to the same model (R4: 15 per minute and per model). The function it returns is fulfilled when
+ * the call to `model` can start: at least `minIntervalMs` after the previous one to the same model. The turn is
+ * reserved when asked for, so two requests at once end up separated. Each model has its own turn.
  */
 export function createPacer(clock: EngineDeps['clock'], minIntervalMs: number = MODEL_MIN_INTERVAL_MS): (model: string) => Promise<void> {
-  const nextStart = new Map<string, number>(); // desde cuándo puede empezar la próxima llamada a cada modelo
+  const nextStart = new Map<string, number>(); // from when the next call to each model can start
   return async (model) => {
     const now = clock.now();
     const start = Math.max(now, nextStart.get(model) ?? now);

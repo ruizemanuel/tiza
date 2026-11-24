@@ -1,9 +1,9 @@
-// Dónde viven las claves de los cursos en este equipo: nunca salen de los dispositivos del docente.
+// Where the class keys live on this device: they never leave the teacher's devices.
 
 export interface KeyStore {
   save(classId: string, key: Uint8Array): Promise<void>;
   load(classId: string): Promise<Uint8Array | null>;
-  /** Los cursos con clave guardada, en orden. */
+  /** The classes with a saved key, in order. */
   list(): Promise<string[]>;
 }
 
@@ -17,9 +17,9 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
 }
 
 /**
- * Abre la base. `onGone` avisa que la conexión ya no sirve: el navegador la cerró (`close`: se borró la base o los
- * datos del sitio) o alguien pidió borrarla o cambiarle la versión (`versionchange`: DevTools, otra pestaña). En ese
- * caso se cierra primero, para no bloquear el borrado.
+ * Opens the database. `onGone` reports that the connection is no longer usable: the browser closed it (`close`: the
+ * database or the site data was deleted) or someone asked to delete it or change its version (`versionchange`:
+ * DevTools, another tab). In that case it is closed first, so as not to block the deletion.
  */
 function openDatabase(name: string, onGone: () => void): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -39,15 +39,15 @@ function openDatabase(name: string, onGone: () => void): Promise<IDBDatabase> {
 }
 
 /**
- * Claves en IndexedDB: base `tiza-keys`, almacén `classKeys`, el classId como clave del registro. Solo navegador. Usa
- * una conexión mientras sirve; si falla al abrir, o la conexión se cierra o se pide borrar la base, la próxima llamada
- * abre otra.
+ * Keys in IndexedDB: database `tiza-keys`, store `classKeys`, the classId as the record key. Browser only. It uses
+ * one connection while it works; if it fails to open, or the connection closes or the database is asked to be
+ * deleted, the next call opens another.
  */
 export function indexedDbKeyStore(dbName = 'tiza-keys'): KeyStore {
   let database: Promise<IDBDatabase> | undefined;
   const db = () => {
     if (database) return database;
-    // Solo se olvida la conexión propia: el aviso tardío de una conexión vieja no tira la nueva.
+    // Only its own connection is forgotten: a late notice from an old connection does not bring down the new one.
     const forget = () => {
       if (database === opening) database = undefined;
     };
@@ -62,7 +62,7 @@ export function indexedDbKeyStore(dbName = 'tiza-keys'): KeyStore {
     async save(classId, key) {
       const tx = (await db()).transaction(STORE, 'readwrite');
       tx.objectStore(STORE).put(new Uint8Array(key), classId);
-      // La escritura cuenta cuando la transacción termina, no cuando el pedido sale bien.
+      // The write counts when the transaction finishes, not when the request succeeds.
       await new Promise<void>((resolve, reject) => {
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
@@ -80,7 +80,7 @@ export function indexedDbKeyStore(dbName = 'tiza-keys'): KeyStore {
   };
 }
 
-/** Claves en memoria, que se pierden al cerrar la página. Guarda y entrega copias. */
+/** In-memory keys, lost when the page closes. It saves and hands out copies. */
 export function memoryKeyStore(): KeyStore {
   const keys = new Map<string, Uint8Array>();
   return {

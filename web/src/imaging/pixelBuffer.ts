@@ -1,18 +1,18 @@
-/** Imagen en memoria: RGBA, 4 bytes por píxel, fila por fila desde arriba. */
+/** An in-memory image: RGBA, 4 bytes per pixel, row by row from the top. */
 export interface PixelBuffer { width: number; height: number; data: Uint8ClampedArray }
 
-/** Lado mayor máximo de una foto cargada: 4096 x 3072 RGBA ocupa 48 MiB. */
+/** Maximum longer side of a loaded photo: 4096 x 3072 RGBA takes 48 MiB. */
 export const MAX_PHOTO_SIDE = 4096;
 
 /**
- * Píxeles máximos de una foto decodificada, antes de reducirla: una de 50 MP (el modo de 50 MP del Moto G32) ocupa
- * unos 200 MB solo en el bitmap. Una del modo de 12 MP de la cámara entra con holgura.
+ * Maximum pixels of a decoded photo, before shrinking it: a 50 MP one (the Moto G32's 50 MP mode) takes about 200 MB
+ * in the bitmap alone. One from the camera's 12 MP mode fits easily.
  */
 export const MAX_DECODED_PIXELS = 40_000_000;
 
 /**
- * La foto pasa de MAX_DECODED_PIXELS. La captura lo muestra como "La foto es demasiado grande: usá el modo de 12 MP de
- * la cámara", que es también el mensaje.
+ * The photo exceeds MAX_DECODED_PIXELS. The capture shows it as "La foto es demasiado grande: usá el modo de 12 MP de
+ * la cámara", which is also the message.
  */
 export class PhotoTooLargeError extends Error {
   readonly width: number;
@@ -25,7 +25,7 @@ export class PhotoTooLargeError extends Error {
   }
 }
 
-/** Una copia del búfer compuesta sobre blanco, con alfa 255: `c · a / 255 + 255 · (1 − a / 255)` por canal. */
+/** A copy of the buffer composited over white, with alpha 255: `c · a / 255 + 255 · (1 − a / 255)` per channel. */
 export function flattenOnWhite(buf: PixelBuffer): PixelBuffer {
   const data = new Uint8ClampedArray(buf.data.length);
   const d = buf.data;
@@ -43,27 +43,27 @@ function hasTransparency(buf: PixelBuffer): boolean {
 }
 
 /**
- * ImageData sobre los mismos bytes, sin copiar. Solo navegador. Los búferes de este módulo viven sobre
- * un ArrayBuffer común; uno sobre SharedArrayBuffer lo rechaza el propio constructor de ImageData.
+ * ImageData over the same bytes, without copying. Browser only. This module's buffers live on a common
+ * ArrayBuffer; one on a SharedArrayBuffer is rejected by the ImageData constructor itself.
  */
 export function toImageData(buf: PixelBuffer): ImageData {
   return new ImageData(buf.data as Uint8ClampedArray<ArrayBuffer>, buf.width, buf.height);
 }
 
-/** JPEG de un búfer. Solo navegador. */
+/** JPEG of a buffer. Browser only. */
 export async function toJpegBlob(buf: PixelBuffer, quality = 0.8): Promise<Blob> {
   const canvas = new OffscreenCanvas(buf.width, buf.height);
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('el navegador no da un contexto 2D');
+  if (!ctx) throw new Error('the browser does not provide a 2D context');
   ctx.putImageData(toImageData(buf), 0, 0);
   return canvas.convertToBlob({ type: 'image/jpeg', quality });
 }
 
 /**
- * Decodifica una foto respetando la orientación EXIF y la reduce, si hace falta, para que su lado mayor no pase de
- * MAX_PHOTO_SIDE; una imagen con transparencia queda compuesta sobre blanco (`flattenOnWhite`). Lanza, nombrando el
- * tipo y con el error del navegador como `cause`, si no se puede decodificar; y PhotoTooLargeError, antes de dibujarla,
- * si pasa de MAX_DECODED_PIXELS.
+ * Decodes a photo respecting the EXIF orientation and shrinks it, if needed, so its longer side does not exceed
+ * MAX_PHOTO_SIDE; an image with transparency is composited over white (`flattenOnWhite`). It throws, naming the
+ * type and with the browser's error as `cause`, if it cannot be decoded; and PhotoTooLargeError, before drawing it,
+ * if it exceeds MAX_DECODED_PIXELS.
  */
 export async function fileToPixelBuffer(file: Blob): Promise<PixelBuffer> {
   let bitmap: ImageBitmap;
@@ -79,7 +79,7 @@ export async function fileToPixelBuffer(file: Blob): Promise<PixelBuffer> {
     const height = Math.max(1, Math.round(bitmap.height * scale));
     const canvas = new OffscreenCanvas(width, height);
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('el navegador no da un contexto 2D');
+    if (!ctx) throw new Error('the browser does not provide a 2D context');
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(bitmap, 0, 0, width, height);
     const buf: PixelBuffer = { width, height, data: ctx.getImageData(0, 0, width, height).data };

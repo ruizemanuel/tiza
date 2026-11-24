@@ -4,22 +4,22 @@ import { readingOpen, slipStates, storedAttempts } from './boxStates';
 import type { QueueSlip } from './store';
 
 /*
- * "Leer ahora en la nube" es un pedido nuevo (revisión final, M3): vuelve a armar, una vez por pedido, las claves de
- * nube agotadas de las tiras abiertas del ticket, para su captura vigente. Las reglas de reintentos compartidas
- * (`recordAttempt`, `planSlip`) no cambian: el motor les pasa un registro con la marca aplicada.
+ * "Read now in the cloud" is a new request (final review, M3): it rebuilds, once per request, the exhausted cloud keys
+ * of the ticket's open slips, for their current capture. The shared retry rules (`recordAttempt`, `planSlip`) do not
+ * change: the engine passes them a log with the mark applied.
  *
- * - La página escribe en cada tira con alguna clave de nube agotada su marca (`cloudRearm`): qué claves y cómo
- *   estaban al pedirlo (cuenta y `nextAt`, la hora del intento que la agotó). Queda guardada, así que una recarga no la
- *   deshace, y la ve el motor de cualquier equipo.
- * - El motor, antes de planear, aplica la marca: una clave que sigue agotada tal como la marca la describe empieza de
- *   nuevo (cuenta 0, sin agotar). Sus fallas y modelos quedan: las llamadas fallidas siguen contadas. Al guardar el
- *   registro, esa clave ya no coincide con la marca, y si se vuelve a agotar lo hace con otra hora: la marca no la vuelve
- *   a armar. Una ronda por pedido.
+ * - The page writes in each slip with some exhausted cloud key its mark (`cloudRearm`): which keys and how they were
+ *   when requested (count and `nextAt`, the time of the attempt that exhausted it). It stays saved, so a reload does not
+ *   undo it, and the engine of any device sees it.
+ * - The engine, before planning, applies the mark: a key that is still exhausted just as the mark describes it starts
+ *   over (count 0, not exhausted). Its failures and models stay: the failed calls remain counted. When the log is
+ *   saved, that key no longer matches the mark, and if it is exhausted again it does so with another time: the mark
+ *   does not rebuild it. One round per request.
  */
 
 const isCloudKey = (key: string) => key.startsWith('cloud:');
 
-/** La marca de un pedido para la tira: sus claves de nube agotadas en la captura vigente, o null si no tiene ninguna. */
+/** A request's mark for the slip: its exhausted cloud keys in the current capture, or null if it has none. */
 export function cloudRearmFor(slip: SlipDoc): CloudRearm | null {
   const keys: CloudRearm['keys'] = {};
   for (const [key, a] of Object.entries(storedAttempts(slip).log)) {
@@ -29,8 +29,8 @@ export function cloudRearmFor(slip: SlipDoc): CloudRearm | null {
 }
 
 /**
- * `log` (de la captura `captureId`) con la marca aplicada: cada clave que la marca nombra y sigue agotada con la misma
- * cuenta y el mismo `nextAt` vuelve a cuenta 0, sin agotar. El mismo objeto si no cambia nada.
+ * `log` (of capture `captureId`) with the mark applied: each key the mark names that is still exhausted with the same
+ * count and the same `nextAt` goes back to count 0, not exhausted. The same object if nothing changes.
  */
 export function applyCloudRearm(log: AttemptLog, rearm: CloudRearm | null | undefined, captureId: string): AttemptLog {
   if (!rearm || rearm.captureId !== captureId) return log;
@@ -45,10 +45,10 @@ export function applyCloudRearm(log: AttemptLog, rearm: CloudRearm | null | unde
 }
 
 /**
- * Para la página de lectura: si la receta de nube tiene algo que leer en la tira, ahora o tras una espera, con la marca
- * guardada y la que la página acaba de pedir (`pending`, que todavía puede no haber llegado). Una tira resuelta, o con
- * la lectura grabada de la demo, no tiene: el motor tampoco la lleva a la nube. No depende de la hora: una llamada
- * planeada y una que espera cuentan igual, y una clave agotada lo está a cualquier hora.
+ * For the reading page: whether the cloud recipe has anything to read on the slip, now or after a wait, with the saved
+ * mark and the one the page has just requested (`pending`, which may not have arrived yet). A resolved slip, or one with
+ * the demo's recorded reading, has none: the engine does not take it to the cloud either. It does not depend on the
+ * time: a planned call and one that waits count the same, and an exhausted key is exhausted at any hour.
  */
 export function cloudWorkLeft(
   q: Pick<QueueSlip, 'slip' | 'readings' | 'types'>,

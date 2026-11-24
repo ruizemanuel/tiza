@@ -5,12 +5,12 @@ import type { ClassDoc, TicketDoc } from '../data/schema';
 import { DEMO_CLASS, DEMO_TICKET, DEMO_TICKET_ID } from './demoTicket';
 
 /*
- * El curso y el ticket de la demo en la cuenta anónima del visitante (spec §9). El curso tiene un id fijo, así
- * sembrar es idempotente: la segunda vez no escribe nada, y lo que el juez hizo con el ticket queda. Nunca se siembra
- * en una cuenta de Google: lo decide la página /demo.
+ * The demo's class and ticket in the visitor's anonymous account (spec §9). The class has a fixed id, so seeding is
+ * idempotent: the second time it writes nothing, and what the judge did with the ticket stays. It is never seeded
+ * in a Google account: the /demo page decides.
  */
 
-/** El id fijo del curso de la demo en la cuenta anónima. */
+/** The fixed id of the demo class in the anonymous account. */
 export const DEMO_CLASS_ID = 'demo';
 
 export interface DemoSeed {
@@ -21,15 +21,15 @@ export interface DemoSeed {
   ticket: TicketDoc;
 }
 
-/** Las claves de los cursos de este equipo: el almacén de la app (`useClassKeys`) o, en las pruebas, uno en memoria. */
+/** The class keys of this device: the app's store (`useClassKeys`) or, in tests, an in-memory one. */
 export type DemoKeys = Pick<KeyStore, 'load' | 'save'>;
 
-/** La lista de nombres ficticios, sellada con `key` y atada al curso. */
+/** The list of fictional names, sealed with `key` and bound to the class. */
 function sealDemoRoster(key: Uint8Array, classId: string): Promise<Uint8Array> {
   return sealRoster(key, classId, { names: Object.fromEntries(Object.entries(DEMO_CLASS.names)) });
 }
 
-/** El ticket de la demo para el curso: aprobado, escrito a mano (sin `generatedBy`) y marcado como de la demo. */
+/** The demo's ticket for the class: approved, written by hand (without `generatedBy`) and marked as from the demo. */
 function demoTicketDoc(now: number, classId: string): TicketDoc {
   return {
     ...structuredClone(DEMO_TICKET),
@@ -44,7 +44,7 @@ function demoTicketDoc(now: number, classId: string): TicketDoc {
   };
 }
 
-/** Los documentos de la demo: el curso de 14 alumnos ficticios con su lista sellada con `key`, y el ticket DEM00001. */
+/** The demo's documents: the class of 14 fictional students with its roster sealed with `key`, and ticket DEM00001. */
 export async function buildDemoSeed(now: number, key: Uint8Array, classId: string): Promise<DemoSeed> {
   const classDoc: ClassDoc = {
     name: DEMO_CLASS.name,
@@ -58,7 +58,7 @@ export async function buildDemoSeed(now: number, key: Uint8Array, classId: strin
   return { classId, classDoc, key, ticketId: DEMO_TICKET_ID, ticket: demoTicketDoc(now, classId) };
 }
 
-/** Si la clave abre la lista guardada del curso. */
+/** Whether the key opens the class's saved roster. */
 async function opens(key: Uint8Array, classId: string, roster: Uint8Array | null): Promise<boolean> {
   if (!roster) return false;
   try {
@@ -70,12 +70,13 @@ async function opens(key: Uint8Array, classId: string, roster: Uint8Array | null
 }
 
 /**
- * Deja sembrada la demo en la cuenta `uid` y devuelve dónde. Idempotente:
- * - sin el curso: una clave nueva, guardada en este equipo antes de crear el curso (como un curso nuevo: si no se
- *   puede guardar, no se crea nada y lanza), y el curso con la lista sellada;
- * - con el curso, pero sin una clave de este equipo que abra su lista: una clave nueva, guardada antes, y la lista
- *   sellada de nuevo (se puede: los nombres son ficticios);
- * - sin el ticket DEM00001, se guarda; si ya está, no se toca: quedan las tiras, lecturas y movimientos del juez.
+ * Leaves the demo seeded in account `uid` and returns where. Idempotent:
+ * - without the class: a new key, saved on this device before creating the class (like a new class: if it cannot be
+ *   saved, nothing is created and it throws), and the class with the sealed roster;
+ * - with the class, but without a key on this device that opens its roster: a new key, saved first, and the roster
+ *   sealed again (it can be done: the names are fictional);
+ * - without ticket DEM00001, it is saved; if it is already there, it is not touched: the judge's slips, readings and
+ *   moves stay.
  */
 export async function ensureDemoSeeded(uid: string, keys: DemoKeys): Promise<{ classId: string; ticketId: string }> {
   const now = Date.now();

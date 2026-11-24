@@ -2,38 +2,37 @@ import { LAYOUT_T1, applyHomography, boxRects, solveHomography, type Corresponde
 import { measureBoxEdges, type BoxEdges } from './boxEdges';
 import type { PixelBuffer } from './pixelBuffer';
 
-/** Para que el ajuste no extrapole: al menos tantos vértices, en al menos tantos casilleros. */
+/** So that the fit does not extrapolate: at least this many vertices, in at least this many boxes. */
 const MIN_VERTICES = 8;
 const MIN_BOXES = 3;
 /**
- * En la segunda pasada se rechaza un vértice cuyo residuo pasa de max(REJECT_FLOOR_MM, REJECT_FACTOR × la mediana de
- * los residuos), y se vuelve a ajustar una vez sin él: la escritura pegada a un borde puede correr su medición hasta
- * ~0,6 mm. En la primera pasada no se rechaza: los residuos son sobre todo del enderezado torcido (el desplazamiento
- * de un borde se mide en su punto medio y se lleva al vértice), no de mediciones falsas. En las pruebas con el QR A
- * girado hasta 6°, los vértices buenos quedan en hasta 0,37 mm en la segunda pasada (los del casillero 1: el
- * cizallamiento que los bordes no ven) y los de un borde corrido 0,5 mm por la escritura, entre 0,34 y 0,52 mm.
+ * In the second pass a vertex is rejected if its residual exceeds max(REJECT_FLOOR_MM, REJECT_FACTOR × the median of
+ * the residuals), and it is fitted once more without it: handwriting touching an edge can shift its measurement by up
+ * to ~0.6 mm. In the first pass nothing is rejected: the residuals come mostly from the skewed rectification (an
+ * edge's displacement is measured at its midpoint and carried to the vertex), not from false measurements. In the tests
+ * with QR A rotated up to 6°, the good vertices end up at up to 0.37 mm in the second pass (those of box 1: the
+ * shear that the edges do not see) and those of an edge shifted 0.5 mm by handwriting, between 0.34 and 0.52 mm.
  */
 const REJECT_FLOOR_MM = 0.4;
 const REJECT_FACTOR = 3;
 
 /**
- * Por qué no se refinó: menos de MIN_VERTICES vértices, vértices en menos de MIN_BOXES casilleros, ninguno en los dos
- * primeros casilleros o ninguno en los dos últimos (con 5 casilleros: el 1 o el 2, y el 4 o el 5), o un ajuste sin
- * solución.
+ * Why it was not refined: fewer than MIN_VERTICES vertices, vertices in fewer than MIN_BOXES boxes, none in the first
+ * two boxes or none in the last two (with 5 boxes: 1 or 2, and 4 or 5), or a fit with no solution.
  */
 export type RefineFailure = 'too_few_vertices' | 'too_few_boxes' | 'no_first_boxes' | 'no_last_boxes' | 'degenerate';
 
 /**
- * Refinada: `slipToImage`, la homografía nueva; `residualMm`, el RMS en mm de la tira de los vértices usados después
- * del ajuste final; `boxesUsed`, los casilleros (desde 1) con algún vértice usado; `vertices`, los vértices usados;
- * `rejected`, los que se rechazaron en la segunda pasada.
- * Sin refinar: el motivo, la pasada en que faltaron vértices y lo que había en esa pasada.
+ * Refined: `slipToImage`, the new homography; `residualMm`, the RMS in slip mm of the vertices used after the final
+ * fit; `boxesUsed`, the boxes (from 1) with some vertex used; `vertices`, the vertices used; `rejected`, those
+ * rejected in the second pass.
+ * Not refined: the reason, the pass in which vertices were missing and what there was in that pass.
  */
 export type Refinement =
   | { refined: true; slipToImage: Mat3; residualMm: number; boxesUsed: number[]; vertices: number; rejected: number }
   | { refined: false; reason: RefineFailure; pass: 1 | 2; vertices: number; boxesUsed: number[] };
 
-/** Un vértice de casillero: su lugar en LAYOUT_T1 (mm) y dónde está en la foto (píxeles), con su casillero desde 1. */
+/** A box vertex: its place in LAYOUT_T1 (mm) and where it is in the photo (pixels), with its box from 1. */
 interface Vertex extends Correspondence { box: number }
 
 function invert(m: Mat3): Mat3 {
@@ -46,7 +45,7 @@ function invert(m: Mat3): Mat3 {
     C / det, (b * g - a * h) / det, (a * e - b * d) / det];
 }
 
-/** Distancia en mm de la tira entre el lugar del vértice en el diseño y donde `slipToImage` lleva su punto de la foto. */
+/** Distance in slip mm between the vertex's place in the design and where `slipToImage` takes its photo point. */
 function residualsMm(slipToImage: Mat3, vs: Vertex[]): number[] {
   const back = invert(slipToImage);
   return vs.map((v) => {
@@ -62,8 +61,8 @@ function median(xs: number[]): number {
 }
 
 /**
- * Los vértices de casillero con sus dos bordes medidos: en mm de la tira enderezada con `slipToImage`, cada uno corrido
- * según el desplazamiento medido de sus dos bordes, y llevado a la foto con `slipToImage`.
+ * The box vertices with both their edges measured: in mm of the slip rectified with `slipToImage`, each one shifted
+ * by the measured displacement of its two edges, and carried to the photo with `slipToImage`.
  */
 function measuredVertices(edges: BoxEdges, slipToImage: Mat3, boxCount: number): Vertex[] {
   return boxRects(LAYOUT_T1, boxCount).flatMap((b, k) => {
@@ -83,7 +82,7 @@ function boxesOf(vs: Vertex[]): number[] {
   return [...new Set(vs.map((v) => v.box))].sort((a, b) => a - b);
 }
 
-/** Por qué estos vértices no alcanzan para refinar, o null si alcanzan. */
+/** Why these vertices are not enough to refine, or null if they are enough. */
 function shortfall(vs: Vertex[], boxCount: number): RefineFailure | null {
   const boxes = boxesOf(vs);
   if (vs.length < MIN_VERTICES) return 'too_few_vertices';
@@ -93,7 +92,7 @@ function shortfall(vs: Vertex[], boxCount: number): RefineFailure | null {
   return null;
 }
 
-/** El mismo ajuste de matchSlip (solveHomography); null si no tiene solución. */
+/** The same fit as matchSlip (solveHomography); null if it has no solution. */
 function fit(vs: Vertex[], qr: Correspondence[]): Mat3 | null {
   try {
     return solveHomography([...vs.map(({ from, to }) => ({ from, to })), ...qr]);
@@ -106,7 +105,7 @@ type Pass =
   | { ok: true; slipToImage: Mat3; used: Vertex[]; rejected: number }
   | { ok: false; reason: RefineFailure; vertices: Vertex[] };
 
-/** Mide los bordes con `slipToImage` y ajusta con los vértices y las esquinas de los QR; con `reject`, una vuelta de rechazo. */
+/** Measures the edges with `slipToImage` and fits with the vertices and the QR corners; with `reject`, one rejection round. */
 function runPass(photo: PixelBuffer, slipToImage: Mat3, boxCount: number, qr: Correspondence[], reject: boolean): Pass {
   const vs = measuredVertices(measureBoxEdges(photo, slipToImage, boxCount), slipToImage, boxCount);
   const short = shortfall(vs, boxCount);
@@ -127,18 +126,17 @@ function runPass(photo: PixelBuffer, slipToImage: Mat3, boxCount: number, qr: Co
 }
 
 /**
- * Refina la homografía de los QR (`slipToImage`, mm de la tira → píxeles de la foto) con los vértices de los casilleros
- * impresos que mide `measureBoxEdges`.
- * 1. Mide los bordes con `slipToImage`. Toma cada vértice cuyos dos bordes estén medidos (no hace falta el casillero
- *    entero), en mm de la tira y corrido según lo medido, y lo lleva a la foto con `slipToImage`.
- * 2. Ajusta, con el mismo método de matchSlip, esos vértices contra su lugar en LAYOUT_T1 más las 8 esquinas de los QR
- *    (`qrCorrespondences`). Las esquinas de los QR son las únicas que fijan el cizallamiento a lo ancho de la fila: el
- *    desplazamiento de un borde se mide promediado en su tramo central, así que un borde vertical inclinado da lo
- *    mismo que uno derecho.
- * 3. Segunda pasada: mide con la homografía nueva, ajusta, rechaza los vértices con residuo grande (REJECT_FLOOR_MM,
- *    REJECT_FACTOR) y vuelve a ajustar sin ellos.
- * En cada pasada exige MIN_VERTICES vértices en MIN_BOXES casilleros, con alguno en los dos primeros y alguno en los
- * dos últimos; si no, devuelve `refined: false` con el motivo, y la homografía que vale es la de los QR.
+ * Refines the QR homography (`slipToImage`, slip mm → photo pixels) with the vertices of the printed boxes that
+ * `measureBoxEdges` measures.
+ * 1. Measures the edges with `slipToImage`. It takes each vertex whose two edges are measured (the whole box is not
+ *    needed), in slip mm and shifted by what was measured, and carries it to the photo with `slipToImage`.
+ * 2. Fits, with matchSlip's same method, those vertices against their place in LAYOUT_T1 plus the 8 QR corners
+ *    (`qrCorrespondences`). The QR corners are the only ones that fix the shear across the row: an edge's displacement
+ *    is measured averaged over its central span, so a tilted vertical edge gives the same as a straight one.
+ * 3. Second pass: measures with the new homography, fits, rejects the vertices with a large residual
+ *    (REJECT_FLOOR_MM, REJECT_FACTOR) and fits again without them.
+ * In each pass it requires MIN_VERTICES vertices in MIN_BOXES boxes, with some in the first two and some in the last
+ * two; otherwise, it returns `refined: false` with the reason, and the homography that holds is the QRs'.
  */
 export function refineFromBoxEdges(
   photo: PixelBuffer,

@@ -1,12 +1,12 @@
 /*
- * Todos los textos de la interfaz del producto, en inglés (EN) y en español (ES). EN fija las claves; ES tiene que
- * tener las mismas y usar las mismas variables `{var}` (lo comprueba test/i18n.test.ts). El español es el de Emanuel,
- * con voseo. Ningún texto afirma algo que no se haya medido.
+ * All the product's interface texts, in English (EN) and Spanish (ES). EN fixes the keys; ES must have the same ones
+ * and use the same `{var}` variables (test/i18n.test.ts checks it). The Spanish is Emanuel's, with voseo. No text
+ * claims anything that has not been measured.
  */
 
 export type Lang = 'en' | 'es';
 
-/** El nombre de cada idioma, escrito en ese idioma: no se traduce. */
+/** The name of each language, written in that language: it is not translated. */
 export const LANGUAGE_NAMES: Record<Lang, string> = { en: 'English', es: 'Español' };
 
 export const EN = {
@@ -1171,7 +1171,7 @@ export const ES: Record<StringKey, string> = {
 
 const STRINGS: Record<Lang, Record<StringKey, string>> = { en: EN, es: ES };
 
-/** El texto de `key` en `lang`, con cada `{var}` reemplazada por su valor. Una variable sin valor queda como está. */
+/** The text of `key` in `lang`, with each `{var}` replaced by its value. A variable without a value stays as is. */
 export function translate(lang: Lang, key: StringKey, vars?: Record<string, string | number>): string {
   const text = STRINGS[lang][key];
   if (!vars) return text;

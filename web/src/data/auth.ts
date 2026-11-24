@@ -22,17 +22,17 @@ function toTizaUser(user: User): TizaUser {
 }
 
 /**
- * Avisa el usuario actual (null sin sesión) y cada cambio. El primer aviso llega cuando Auth terminó de cargar la
- * sesión guardada, incluida la vuelta de un inicio por redirección. Devuelve la función para cancelar.
+ * Reports the current user (null without a session) and each change. The first report comes when Auth has finished
+ * loading the saved session, including the return from a redirect sign-in. Returns the function to cancel.
  */
 export function subscribeUser(cb: (user: TizaUser | null) => void): () => void {
   const auth = getTizaAuth();
-  // Un error de la vuelta de un inicio por redirección solo se ve acá.
-  getRedirectResult(auth).catch((error: unknown) => console.error('No se pudo terminar el inicio de sesión con Google', error));
+  // An error from the return of a redirect sign-in is only seen here.
+  getRedirectResult(auth).catch((error: unknown) => console.error('Could not finish the Google sign-in', error));
   return onAuthStateChanged(auth, (user) => cb(user ? toTizaUser(user) : null));
 }
 
-/** Google en una ventana emergente; si el navegador la bloquea, por redirección (la página se recarga al volver). */
+/** Google in a popup window; if the browser blocks it, by redirect (the page reloads on return). */
 export async function signInWithGoogle(): Promise<void> {
   const auth = getTizaAuth();
   const provider = new GoogleAuthProvider();
@@ -44,7 +44,7 @@ export async function signInWithGoogle(): Promise<void> {
   }
 }
 
-/** La cuenta anónima del modo demo; devuelve su uid. Si ya hay una cuenta anónima abierta, es esa. */
+/** The anonymous account of demo mode; returns its uid. If an anonymous account is already open, it is that one. */
 export async function signInForDemo(): Promise<string> {
   return (await signInAnonymously(getTizaAuth())).user.uid;
 }

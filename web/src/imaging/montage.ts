@@ -1,18 +1,18 @@
 import type { PixelBuffer } from './pixelBuffer';
 
-/** Separación por defecto: 2 mm a 10 px por mm. */
+/** Default gap: 2 mm at 10 px per mm. */
 const DEFAULT_GAP_PX = 20;
 
 /**
- * Pone los casilleros en fila, en el orden dado, con separación blanca de gapPx. Sin rótulos.
- * Cada casillero va a su tamaño, sin escalar, centrado en vertical; el montaje mide de alto
- * lo que el más alto y el resto es blanco opaco.
+ * Puts the boxes in a row, in the given order, with a white gap of gapPx. No labels.
+ * Each box goes at its size, unscaled, centred vertically; the montage is as tall
+ * as the tallest and the rest is opaque white.
  */
 export function composeMontage(boxes: PixelBuffer[], order: number[], gapPx = DEFAULT_GAP_PX): PixelBuffer {
-  if (order.length === 0) throw new RangeError('composeMontage: el orden está vacío');
+  if (order.length === 0) throw new RangeError('composeMontage: the order is empty');
   const items = order.map((i) => {
     const b = boxes[i];
-    if (!b) throw new RangeError(`composeMontage: no hay casillero ${i}`);
+    if (!b) throw new RangeError(`composeMontage: there is no box ${i}`);
     return b;
   });
   const width = items.reduce((s, b) => s + b.width, 0) + gapPx * (items.length - 1);

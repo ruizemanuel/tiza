@@ -18,19 +18,19 @@ import type { PixelBuffer } from './pixelBuffer';
 import { refineFromBoxEdges, type Refinement } from './refine';
 import { photoScaleAt, warpRegion } from './warp';
 
-/** Escala mínima de la foto sobre la vista de casilleros, en píxeles por mm. */
+/** Minimum scale of the photo over the boxes view, in pixels per mm. */
 const MIN_SCALE_PX_PER_MM = 5;
 
 /**
- * `boxes`: el recorte de cada casillero, `cropInset` mm por lado hacia adentro de su borde, a PX_PER_MM; `boxFit` dice
- * de dónde salió (ver `cropBoxes`). `boxesView`: la vista de casilleros a PX_PER_MM, en orden 1..n.
- * `boxesViewReversed`: el montaje sin rótulos de `boxes` en orden n..1 (`composeMontage`).
- * `residualPx`: el de `matchSlip`. `scalePxPerMm`: `photoScaleAt` de `slipToImage` sobre la vista de casilleros.
- * `slipToImage`: mm de la tira → píxeles de la foto, la matriz de la que salen los recortes y la vista (la usa
- * `measureBoxEdges`): la refinada si `refinement.refined`; si no, la de `matchSlip`.
- * `refinement`: lo que dio `refineFromBoxEdges`; null con `{ refine: false }`.
- * `cropFlags`: por casillero, true si su recorte va a revisión: la tira no se refinó, o el recorte tiene un borde
- * impreso adentro en algún lado (`cropBorderIntrusion`).
+ * `boxes`: the crop of each box, `cropInset` mm per side inward from its edge, at PX_PER_MM; `boxFit` says where it
+ * came from (see `cropBoxes`). `boxesView`: the boxes view at PX_PER_MM, in order 1..n.
+ * `boxesViewReversed`: the label-less montage of `boxes` in order n..1 (`composeMontage`).
+ * `residualPx`: `matchSlip`'s. `scalePxPerMm`: `photoScaleAt` of `slipToImage` over the boxes view.
+ * `slipToImage`: slip mm → photo pixels, the matrix the crops and the view come from (`measureBoxEdges` uses it): the
+ * refined one if `refinement.refined`; otherwise, `matchSlip`'s.
+ * `refinement`: what `refineFromBoxEdges` gave; null with `{ refine: false }`.
+ * `cropFlags`: per box, true if its crop goes to review: the slip was not refined, or the crop has a printed edge
+ * inside on some side (`cropBorderIntrusion`).
  */
 export interface RectifiedSlip {
   ticketId: string;
@@ -48,9 +48,8 @@ export interface RectifiedSlip {
 export type RectifyFailure = MatchFailure | 'too_small' | 'out_of_frame';
 export type RectifyResult = { ok: true; slip: RectifiedSlip } | { ok: false; reason: RectifyFailure };
 /**
- * `refine`: refinar la homografía de los QR con los bordes impresos de los casilleros. Por defecto, sí: es lo que
- * decidió el dueño el 20 nov (spec §6.2, §6.3). `{ refine: false }` deja la de los QR, como la versión `raw` del modo
- * lote de /lab/slip.
+ * `refine`: refine the QR homography with the boxes' printed edges. By default, yes: it is what the owner decided on
+ * 20 Nov (spec §6.2, §6.3). `{ refine: false }` keeps the QR one, like the `raw` version of /lab/slip's batch mode.
  */
 export interface RectifyOptions { refine?: boolean }
 
@@ -58,23 +57,23 @@ function inset(r: Rect, mm: number): Rect {
   return { x: r.x + mm, y: r.y + mm, w: r.w - 2 * mm, h: r.h - 2 * mm };
 }
 
-/** Lanza RangeError si `boxCount` no es un entero de 1 a `maxBoxes`. */
+/** Throws RangeError if `boxCount` is not an integer from 1 to `maxBoxes`. */
 function checkBoxCount(boxCount: number): void {
   if (!Number.isInteger(boxCount) || boxCount < 1 || boxCount > LAYOUT_T1.maxBoxes) {
-    throw new RangeError(`boxCount fuera de 1..${LAYOUT_T1.maxBoxes}: ${boxCount}`);
+    throw new RangeError(`boxCount outside 1..${LAYOUT_T1.maxBoxes}: ${boxCount}`);
   }
 }
 
 /**
- * Endereza la tira a partir de los QR ya detectados. No toca el navegador. Lanza RangeError, antes de mirar los QR, si
- * `boxCount` no va de 1 a `maxBoxes`.
- * La matriz final es la homografía de los QR refinada con los bordes impresos (ver `refineFromBoxEdges`), o la de los
- * QR si no se pudo refinar o con `{ refine: false }`. De ella salen los recortes y la vista, y con ella se hacen las
- * comprobaciones, en este orden: falla de `matchSlip`, después `out_of_frame` (una esquina de la vista de casilleros
- * cae fuera de la foto: un casillero cortado saldría en blanco), después `too_small`.
- * Al refinar (aunque no se pueda), los bordes se miden una vez más con la matriz final y cada casillero se recorta por
- * sus bordes cuando se puede (`cropBoxes`). Con `{ refine: false }` no se miden: todos los recortes salen de la matriz
- * de los QR, como en la versión `raw` de /lab/slip, y todos van a revisión.
+ * Rectifies the slip from the already detected QRs. It does not touch the browser. It throws RangeError, before
+ * looking at the QRs, if `boxCount` is not from 1 to `maxBoxes`.
+ * The final matrix is the QR homography refined with the printed edges (see `refineFromBoxEdges`), or the QRs' one if
+ * it could not be refined or with `{ refine: false }`. The crops and the view come from it, and the checks are made
+ * with it, in this order: `matchSlip` failure, then `out_of_frame` (a corner of the boxes view falls outside the
+ * photo: a cut-off box would come out blank), then `too_small`.
+ * When refining (even if it cannot be done), the edges are measured once more with the final matrix and each box is
+ * cropped by its edges when possible (`cropBoxes`). With `{ refine: false }` they are not measured: all the crops come
+ * from the QRs' matrix, as in the `raw` version of /lab/slip, and all go to review.
  */
 export function rectifyFromDetections(
   photo: PixelBuffer,
@@ -123,7 +122,7 @@ export function rectifyFromDetections(
   };
 }
 
-/** `detectQrs` + `rectifyFromDetections`, con las mismas opciones. Solo navegador. Valida `boxCount` antes de detectar. */
+/** `detectQrs` + `rectifyFromDetections`, with the same options. Browser only. It validates `boxCount` before detecting. */
 export async function rectifySlip(photo: PixelBuffer, boxCount: number, options: RectifyOptions = {}): Promise<RectifyResult> {
   checkBoxCount(boxCount);
   return rectifyFromDetections(photo, await detectQrs(photo), boxCount, options);

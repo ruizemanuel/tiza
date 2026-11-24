@@ -15,9 +15,9 @@ export type TaskResult<O> =
   | { ok: false; failure: TaskFailure; detail: string; ms: number };
 
 /**
- * El par de nube del producto (spec §6.4, 20 nov; vistas intercambiadas el 21 nov): lectura A con la vista,
- * `gemini-3.1-flash-lite`; lectura B con la vista invertida, `gemini-3.5-flash-lite`.
- * El árbitro es un valor provisional del laboratorio: plan 2 fija el inicial del producto con Remote Config.
+ * The product's cloud pair (spec §6.4, 20 Nov; views swapped on 21 Nov): reading A with the view,
+ * `gemini-3.1-flash-lite`; reading B with the reversed view, `gemini-3.5-flash-lite`.
+ * The arbiter is a provisional lab value: plan 2 sets the product's initial one with Remote Config.
  */
 export const CLOUD_MODELS = {
   readerA: 'gemini-3.1-flash-lite',
@@ -26,12 +26,12 @@ export const CLOUD_MODELS = {
 } as const;
 
 /**
- * La ruta de una llamada, entre las rutas R. La de nube y la de preferir el dispositivo nombran su modelo de nube: no
- * hay modelo de nube por defecto.
+ * The route of a call, among the routes R. The cloud one and the prefer-the-device one name their cloud model: there
+ * is no default cloud model.
  */
 export type RouteOptions<R extends Route = Route> = R extends 'on_device' ? { route: R } : { route: R; cloudModel: string };
 
-/** Las fuentes que acepta cada ruta. `prefer_on_device` acepta las dos y devuelve la que respondió. */
+/** The sources each route accepts. `prefer_on_device` accepts both and returns the one that answered. */
 const ACCEPTED_SOURCES: Record<Route, readonly ModelResponse['source'][]> = {
   on_device: ['ON_DEVICE'],
   cloud: ['IN_CLOUD'],
@@ -42,15 +42,15 @@ function describe(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-/** Un texto prohibido más corto que esto no se busca: casi cualquier texto lo contendría. */
+/** A forbidden text shorter than this is not searched for: almost any text would contain it. */
 const MIN_FORBIDDEN_CHARS = 3;
 
-/** Para comparar sin distinguir mayúsculas, y con los acentos compuestos de una sola forma. */
+/** To compare ignoring case, and with composed accents in a single form. */
 function fold(text: string): string {
   return text.normalize('NFC').toLowerCase();
 }
 
-/** La ruta del primer texto de `value` que cumple `hit`, en el orden del objeto, o null. */
+/** The path of the first text of `value` that satisfies `hit`, in the object's order, or null. */
 function textField(value: unknown, path: string, hit: (text: string) => boolean): string | null {
   if (typeof value === 'string') return hit(value) ? path : null;
   if (Array.isArray(value)) {
@@ -69,23 +69,23 @@ function textField(value: unknown, path: string, hit: (text: string) => boolean)
   return null;
 }
 
-/** El texto como literal de una expresión regular: un nombre puede traer `(`, `.` o `*`. */
+/** The text as a regular expression literal: a name may contain `(`, `.` or `*`. */
 function escapeRegExp(text: string): string {
   return text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
 }
 
 /**
- * El texto como palabra entera: sin una letra ni una cifra (de cualquier alfabeto) pegada antes o después. Así "Ana"
- * no coincide dentro de "banana" ni de "explanation", ni "Ava" dentro de "available".
+ * The text as a whole word: with no letter or digit (of any alphabet) attached before or after. That way "Ana"
+ * does not match inside "banana" or "explanation", nor "Ava" inside "available".
  */
 function wholeWord(needle: string): RegExp {
   return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(needle)}(?![\\p{L}\\p{N}])`, 'u');
 }
 
 /**
- * La regla de `forbiddenTexts`: si un texto contiene alguno de los textos prohibidos de 3 o más caracteres como palabra
- * entera, sin distinguir mayúsculas (en NFC). runTask la aplica a cada texto de la entrada; quien arma una entrada la
- * usa para dejar afuera antes lo que runTask rechazaría.
+ * The `forbiddenTexts` rule: whether a text contains any of the forbidden texts of 3 or more characters as a whole
+ * word, ignoring case (in NFC). runTask applies it to each text of the input; whoever builds an input uses it to
+ * leave out beforehand what runTask would reject.
  */
 export function forbiddenMatcher(forbidden: readonly string[]): (text: string) => boolean {
   const patterns = forbidden
@@ -100,9 +100,9 @@ export function forbiddenMatcher(forbidden: readonly string[]): (text: string) =
 }
 
 /**
- * La ruta del primer texto de la entrada (como `input.topic`) que cumple `forbiddenMatcher`, o null. Se miran solo los
- * textos de la entrada, que son lo que escribió el docente: nunca el texto fijo de las instrucciones, donde un nombre
- * corto aparece dentro de otras palabras. Nunca devuelve el texto que coincidió: puede ser el nombre de un alumno.
+ * The path of the first text of the input (like `input.topic`) that satisfies `forbiddenMatcher`, or null. Only the
+ * input's texts are looked at, which are what the teacher wrote: never the fixed text of the instructions, where a
+ * short name appears inside other words. It never returns the text that matched: it may be a student's name.
  */
 function forbiddenField(input: unknown, forbidden: readonly string[]): string | null {
   return textField(input, 'input', forbiddenMatcher(forbidden));
@@ -110,28 +110,28 @@ function forbiddenField(input: unknown, forbidden: readonly string[]): string | 
 
 const PRIVACY_DETAIL = 'texto prohibido en ';
 
-/** El campo de la entrada que nombra el `detail` de una falla `privacy_violation` (como `input.topic`), o null. */
+/** The input field named by the `detail` of a `privacy_violation` failure (like `input.topic`), or null. */
 export function privacyViolationField(detail: string): string | null {
   return detail.startsWith(PRIVACY_DETAIL) ? detail.slice(PRIVACY_DETAIL.length) : null;
 }
 
 /**
- * Corre una tarea del registro por la ruta pedida. Nunca rechaza la promesa: toda falla vuelve como TaskResult.
- * Nunca acepta una respuesta que vino por otra ruta, ni una cuya forma no sea la del esquema de la tarea.
- * Una llamada de nube o de preferir el dispositivo sin modelo (ausente o en blanco) es `missing_cloud_model` y no
- * llega al cliente.
+ * Runs a registry task through the requested route. It never rejects the promise: every failure comes back as a
+ * TaskResult. It never accepts a response that came through another route, nor one whose shape is not the task's
+ * schema. A cloud or prefer-the-device call without a model (missing or blank) is `missing_cloud_model` and does not
+ * reach the client.
  *
- * `opts.route` admite, por tipo, solo las rutas de la tarea (`TaskRoutes`): una tarea `individual` no se puede pedir
- * por la nube. Igual se comprueba al correr (`assertRouteAllowed`), para quien llegue con un tipo forzado.
+ * `opts.route` admits, by type, only the task's routes (`TaskRoutes`): an `individual` task cannot be requested
+ * through the cloud. It is still checked when running (`assertRouteAllowed`), for whoever arrives with a forced type.
  *
- * `prefer_on_device` (spec §6.7): el SDK usa el modelo local si está disponible en este navegador y, si no, el modelo
- * de nube pedido; se aceptan las dos fuentes y el resultado lleva la que respondió (`model`: el de nube o
- * `gemini-nano`). Como la llamada puede llegar a la nube, `forbiddenTexts` se aplica igual que en la nube.
+ * `prefer_on_device` (spec §6.7): the SDK uses the local model if it is available in this browser and, if not, the
+ * requested cloud model; both sources are accepted and the result carries the one that answered (`model`: the cloud
+ * one or `gemini-nano`). Since the call may reach the cloud, `forbiddenTexts` applies just as in the cloud.
  *
- * `forbiddenTexts` (spec §8): en una ruta que no es `on_device`, si algún texto de la entrada contiene uno de esos
- * textos de 3 o más caracteres como palabra entera, sin distinguir mayúsculas (en NFC), la llamada no sale y vuelve
- * `privacy_violation`, con el campo de la entrada que coincidió en `detail` (`privacyViolationField` lo lee). Las
- * tareas de texto pasan los nombres completos de la lista abierta, tal como están guardados.
+ * `forbiddenTexts` (spec §8): on a route that is not `on_device`, if any text of the input contains one of those
+ * texts of 3 or more characters as a whole word, ignoring case (in NFC), the call does not go out and comes back as
+ * `privacy_violation`, with the input field that matched in `detail` (`privacyViolationField` reads it). The text
+ * tasks pass the full names of the class's open roster, as they are stored.
  */
 export async function runTask<K extends TaskId>(
   client: ModelClient,
@@ -140,7 +140,7 @@ export async function runTask<K extends TaskId>(
   opts: RouteOptions<TaskRoutes[K]> & { image?: Blob; forbiddenTexts?: readonly string[] },
 ): Promise<TaskResult<TaskIO[K][1]>> {
   const task: TaskDef<TaskIO[K][0], TaskIO[K][1]> = TASKS[taskId];
-  // El tipo de `opts` ya depende de la tarea; adentro se lo mira como una ruta cualquiera, y se comprueba.
+  // The type of `opts` already depends on the task; inside, it is seen as any route, and checked.
   const via = opts as RouteOptions & { image?: Blob; forbiddenTexts?: readonly string[] };
   try {
     assertRouteAllowed(task, via.route);
@@ -148,8 +148,8 @@ export async function runTask<K extends TaskId>(
     return { ok: false, failure: 'route_not_allowed', detail: describe(e), ms: 0 };
   }
   if (via.route !== 'on_device' && !(typeof via.cloudModel === 'string' && via.cloudModel.trim() !== '')) {
-    const given = via.cloudModel === undefined ? 'ausente' : JSON.stringify(via.cloudModel);
-    return { ok: false, failure: 'missing_cloud_model', detail: `ruta ${via.route} sin modelo (${given})`, ms: 0 };
+    const given = via.cloudModel === undefined ? 'missing' : JSON.stringify(via.cloudModel);
+    return { ok: false, failure: 'missing_cloud_model', detail: `route ${via.route} without a model (${given})`, ms: 0 };
   }
 
   let call: ModelCall;
@@ -168,7 +168,7 @@ export async function runTask<K extends TaskId>(
       leak = forbiddenField(input, via.forbiddenTexts ?? []);
     }
   } catch (e) {
-    return { ok: false, failure: 'model_error', detail: `no se pudo armar la llamada: ${describe(e)}`, ms: 0 };
+    return { ok: false, failure: 'model_error', detail: `could not build the call: ${describe(e)}`, ms: 0 };
   }
   if (leak !== null) return { ok: false, failure: 'privacy_violation', detail: `${PRIVACY_DETAIL}${leak}`, ms: 0 };
 
@@ -176,7 +176,7 @@ export async function runTask<K extends TaskId>(
   let response: ModelResponse;
   try {
     response = await client.generate(call);
-    if (typeof response !== 'object' || response === null) throw new Error('el cliente no devolvió una respuesta');
+    if (typeof response !== 'object' || response === null) throw new Error('the client did not return a response');
   } catch (e) {
     return { ok: false, failure: 'model_error', detail: describe(e), ms: performance.now() - start };
   }
@@ -187,30 +187,30 @@ export async function runTask<K extends TaskId>(
     return {
       ok: false,
       failure: 'route_violation',
-      detail: `ruta ${via.route}: se esperaba la fuente ${accepted.join(' o ')} y llegó ${String(response.source)}`,
+      detail: `route ${via.route}: expected source ${accepted.join(' or ')} and got ${String(response.source)}`,
       ms,
     };
   }
 
-  // La respuesta de una tarea individual lleva el nombre del alumno: el detalle, que se registra, no la cita. Tampoco
-  // el error de JSON.parse, que cita el texto.
+  // The response of an individual task carries the student's name: the detail, which is logged, does not quote it. Nor
+  // does it quote the JSON.parse error, which quotes the text.
   const individual = task.privacy === 'individual';
-  const raw = individual ? '(respuesta omitida: tarea individual)' : JSON.stringify(String(response.text).slice(0, 200));
+  const raw = individual ? '(response omitted: individual task)' : JSON.stringify(String(response.text).slice(0, 200));
   let json: unknown;
   try {
     json = JSON.parse(response.text);
   } catch (e) {
-    return { ok: false, failure: 'bad_json', detail: `${individual ? 'no es JSON' : describe(e)}: ${raw}`, ms };
+    return { ok: false, failure: 'bad_json', detail: `${individual ? 'not JSON' : describe(e)}: ${raw}`, ms };
   }
   if (typeof json !== 'object' || json === null || Array.isArray(json)) {
-    return { ok: false, failure: 'bad_json', detail: `no es un objeto JSON: ${raw}`, ms };
+    return { ok: false, failure: 'bad_json', detail: `not a JSON object: ${raw}`, ms };
   }
   const output = task.parseOutput(json);
   if (output === null) {
-    return { ok: false, failure: 'bad_json', detail: `la forma no es la del esquema de ${taskId}: ${raw}`, ms };
+    return { ok: false, failure: 'bad_json', detail: `the shape does not match the schema of ${taskId}: ${raw}`, ms };
   }
 
-  // La fuente es una de las de la ruta: si respondió la nube, `model` es el modelo de nube pedido.
+  // The source is one of the route's: if the cloud answered, `model` is the requested cloud model.
   const model = response.source === 'IN_CLOUD' && via.route !== 'on_device' ? via.cloudModel : 'gemini-nano';
   return { ok: true, json: output, source: response.source, model, ms };
 }

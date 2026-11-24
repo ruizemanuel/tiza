@@ -7,12 +7,12 @@ function jpeg(bytes: Uint8Array): Blob {
 }
 
 /**
- * Las imágenes guardadas de una tira, listas para leer: cada bytes como un Blob `image/jpeg` y el casillero i (desde
- * 1) con el tipo `types[i − 1]`. Lanza si no hay una imagen por tipo.
+ * The slip's saved images, ready to read: each bytes as an `image/jpeg` Blob and box i (from 1) with the type
+ * `types[i − 1]`. Throws if there is not one image per type.
  */
 export function slipToRead(images: SlipImagesDoc, types: AnswerType[], language: 'es' | 'en'): SlipToRead {
   if (images.boxes.length !== types.length) {
-    throw new Error(`La tira tiene ${images.boxes.length} imágenes de casilleros y el ticket, ${types.length} preguntas`);
+    throw new Error(`The slip has ${images.boxes.length} box images and the ticket, ${types.length} questions`);
   }
   return {
     boxes: images.boxes.map((bytes, i) => ({ n: i + 1, type: types[i], image: jpeg(bytes) })),

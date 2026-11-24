@@ -6,35 +6,35 @@ import type { ReadingBatchDoc, SlipDoc, TicketDoc } from './schema';
 import { isOffline } from './writes';
 
 /*
- * La retención de las imágenes de las tiras (spec §8). Cuando todos los casilleros de una tira quedan resueltos, sus
- * imágenes se pueden borrar desde `retentionDays` días después: se fija `deleteAfter` en el documento de imágenes (si
- * todavía no tiene una fecha y es de la captura vigente). Una captura nueva reemplaza ese documento, con
- * `deleteAfter: null`. El borrado lo hacen las apps al abrirse: una política de vencimiento de Firestore necesitaría
- * un campo Timestamp, y `deleteAfter` es un número.
+ * Retention of the slips' images (spec §8). When all of a slip's boxes are resolved, its images can be deleted from
+ * `retentionDays` days later: `deleteAfter` is set on the images document (if it does not yet have a date and it is
+ * from the current capture). A new capture replaces that document, with `deleteAfter: null`. The apps do the deletion
+ * when they open: a Firestore expiry policy would need a Timestamp field, and `deleteAfter` is a number.
  *
- * Fijar la fecha es una transacción que baja el documento de imágenes entero (hasta 1 MiB). Por eso este equipo
- * recuerda, por usuario, las capturas ya programadas o que ya no tienen imágenes (`slipId@captureId`), y la próxima
- * vez no las vuelve a pedir. Lo recordado de una tira que ya no está, o de una captura anterior, se olvida.
+ * Setting the date is a transaction that downloads the whole images document (up to 1 MiB). That is why this device
+ * remembers, per user, the captures already scheduled or that no longer have images (`slipId@captureId`), and the
+ * next time it does not request them again. What is remembered about a slip that is no longer there, or about an
+ * earlier capture, is forgotten.
  */
 
-/** Un día, en milisegundos. */
+/** One day, in milliseconds. */
 export const DAY_MS = 86_400_000;
 
-/** Si la tira queda resuelta para la retención: todos sus casilleros aceptados, en blanco, desempatados o revisados. */
+/** Whether the slip is resolved for retention: all its boxes accepted, blank, arbitrated or reviewed. */
 export function resolvedForRetention(states: BoxState[]): boolean {
   return states.length > 0 && states.every((s) => s.status === 'accepted' || s.status === 'blank' || s.status === 'arbitrated' || s.status === 'reviewed');
 }
 
-/** Lo que la retención necesita de los datos: `firestoreRetentionStore` sobre el repositorio; las pruebas, uno falso. */
+/** What retention needs from the data: `firestoreRetentionStore` over the repository; tests, a fake one. */
 export interface RetentionStore {
-  slips(): Promise<Entry<SlipDoc>[]>; // las tiras del usuario, solo los metadatos
+  slips(): Promise<Entry<SlipDoc>[]>; // the user's slips, metadata only
   ticket(ticketId: string): Promise<TicketDoc | null>;
   readings(ticketId: string): Promise<ReadingBatchDoc[]>;
   schedule(slipId: string, captureId: string, when: number): Promise<ScheduleResult>;
   deleteExpired(now: number): Promise<number>;
 }
 
-/** Las capturas que este equipo ya no tiene que volver a mirar, como `slipId@captureId`. */
+/** The captures this device no longer has to look at, as `slipId@captureId`. */
 export interface RetentionMemo {
   load(): string[];
   save(keys: string[]): void;
@@ -47,12 +47,12 @@ export interface RetentionOptions {
 
 const memoKey = (slipId: string, captureId: string) => `${slipId}@${captureId}`;
 
-/** Lo que basta recordar: ya tiene fecha (de este equipo o de otro) o ya no tiene imágenes. */
+/** What is enough to remember: it already has a date (from this device or another) or no longer has images. */
 const SETTLED: readonly ScheduleResult[] = ['scheduled', 'already_scheduled', 'missing'];
 
 /**
- * Las tiras de un ticket cuya captura vigente quedó resuelta. Los estados son los de `ticketSlips`, la misma función
- * de las pantallas: nunca se programa el borrado de una tira que las pantallas muestran sin resolver.
+ * The slips of a ticket whose current capture is resolved. The states are those of `ticketSlips`, the same function
+ * the screens use: deletion is never scheduled for a slip that the screens show as unresolved.
  */
 function resolvedSlips(ticket: TicketDoc, slips: readonly Entry<SlipDoc>[], batches: readonly ReadingBatchDoc[], policy: ConsensusPolicy): Entry<SlipDoc>[] {
   return ticketSlips(ticket, slips, batches, policy)
@@ -61,10 +61,10 @@ function resolvedSlips(ticket: TicketDoc, slips: readonly Entry<SlipDoc>[], batc
 }
 
 /**
- * Una pasada de retención: a cada tira resuelta que este equipo no recuerda le fija la fecha de borrado `now +
- * retentionDays` días (solo si falta), recuerda lo resuelto y después borra las imágenes vencidas. Devuelve cuántas
- * borró. Cada ticket se lee una vez, y solo si tiene tiras por mirar. Una falla con un ticket o una tira va a la
- * consola y no corta el resto.
+ * A retention pass: for each resolved slip that this device does not remember, it sets the deletion date `now +
+ * retentionDays` days (only if missing), remembers what is resolved and then deletes the expired images. It returns
+ * how many it deleted. Each ticket is read once, and only if it has slips to look at. A failure with a ticket or a slip
+ * goes to the console and does not cut the rest.
  */
 export async function applyRetention(store: RetentionStore, memo: RetentionMemo, now: number, opts: RetentionOptions): Promise<number> {
   const slips = await store.slips();
@@ -88,14 +88,14 @@ export async function applyRetention(store: RetentionStore, memo: RetentionMemo,
         if (!ticket) continue;
         resolved = resolvedSlips(ticket, list, await store.readings(ticketId), opts.policy);
       } catch (error) {
-        console.error(`Retención: no se pudo leer el ticket ${ticketId}`, error);
+        console.error(`Retention: could not read ticket ${ticketId}`, error);
         continue;
       }
       for (const { id, doc } of resolved) {
         try {
           if (SETTLED.includes(await store.schedule(id, doc.captureId, when))) done.add(memoKey(id, doc.captureId));
         } catch (error) {
-          console.error(`Retención: no se pudo fijar la fecha de borrado de ${id}`, error);
+          console.error(`Retention: could not set the deletion date of ${id}`, error);
         }
       }
     }
@@ -105,7 +105,7 @@ export async function applyRetention(store: RetentionStore, memo: RetentionMemo,
   return store.deleteExpired(now);
 }
 
-/** Lo recordado en este equipo para el usuario, en localStorage. Sin localStorage, o si está roto, se empieza de cero. */
+/** What this device remembers for the user, in localStorage. Without localStorage, or if broken, it starts from zero. */
 export function retentionMemo(uid: string): RetentionMemo {
   const key = `tiza.retention.${uid}`;
   return {
@@ -121,7 +121,7 @@ export function retentionMemo(uid: string): RetentionMemo {
       try {
         localStorage.setItem(key, JSON.stringify(keys));
       } catch {
-        // Sin localStorage: la próxima vez se vuelve a mirar, y la fecha ya fijada no se corre.
+        // Without localStorage: next time it is looked at again, and the date already set does not move.
       }
     },
   };
@@ -138,8 +138,8 @@ function firestoreRetentionStore(uid: string): RetentionStore {
 }
 
 /**
- * La retención del usuario al ingresar, sobre Firestore, con lo recordado en este equipo. Quien la llama pasa los días
- * y la política de la configuración de la sesión. Sin conexión no hace nada. Devuelve cuántas imágenes borró.
+ * The user's retention on sign-in, over Firestore, with what is remembered on this device. Whoever calls it passes the
+ * days and the policy from the session's configuration. Offline it does nothing. It returns how many images it deleted.
  */
 export async function runRetention(uid: string, now: number, opts: RetentionOptions): Promise<number> {
   if (isOffline()) return 0;

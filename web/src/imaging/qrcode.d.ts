@@ -1,7 +1,7 @@
-// Declaración mínima del paquete `qrcode` (CommonJS): solo lo que usa qrMatrix.ts. Reemplaza a @types/qrcode, que trae los
-// tipos de Node (Buffer, process, stream) al programa del navegador.
+// Minimal declaration of the `qrcode` package (CommonJS): only what qrMatrix.ts uses. It replaces @types/qrcode,
+// which brings the Node types (Buffer, process, stream) into the browser program.
 declare module 'qrcode' {
-  /** Los módulos del símbolo, `size` x `size`: `get(fila, columna)` da 1 si el módulo es oscuro y 0 si no. */
+  /** The symbol's modules, `size` x `size`: `get(row, col)` gives 1 if the module is dark and 0 if not. */
   interface BitMatrix {
     readonly size: number;
     get(row: number, col: number): number;

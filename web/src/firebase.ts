@@ -11,11 +11,11 @@ import { getRemoteConfig } from 'firebase/remote-config';
 import type { RemoteConfig } from 'firebase/remote-config';
 
 declare global {
-  // Lo lee el SDK de App Check al inicializarse. Solo se asigna en desarrollo.
+  // Read by the App Check SDK when it initializes. Only assigned in development.
   var FIREBASE_APPCHECK_DEBUG_TOKEN: boolean | string | undefined;
 }
 
-/** Caché persistente de Firestore: entran las imágenes de las tiras que esperan su lectura. */
+/** Persistent Firestore cache: the images of the slips waiting to be read fit in. */
 export const FIRESTORE_CACHE_BYTES = 200 * 1024 * 1024;
 
 let app: FirebaseApp | undefined;
@@ -25,14 +25,14 @@ let auth: Auth | undefined;
 let remoteConfig: RemoteConfig | undefined;
 
 /**
- * Inicializa Firebase y App Check la primera vez que se llama y memoriza la app. Importar este módulo no inicializa
- * nada. Hay un solo initializeApp y un solo initializeAppCheck; todos los servicios de abajo usan esta app, así que
- * App Check ya está activo cuando cualquiera hace su primera llamada.
+ * Initializes Firebase and App Check the first time it is called and memoizes the app. Importing this module does not
+ * initialize anything. There is a single initializeApp and a single initializeAppCheck; all the services below use this
+ * app, so App Check is already active when any of them makes its first call.
  */
 export function getTizaApp(): FirebaseApp {
   if (app) return app;
 
-  // Cada variable se lee por nombre: Vite reemplaza solo las que aparecen escritas.
+  // Each variable is read by name: Vite replaces only the ones that appear written out.
   const env = {
     VITE_FIREBASE_API_KEY: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
     VITE_FIREBASE_AUTH_DOMAIN: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
@@ -58,8 +58,8 @@ export function getTizaApp(): FirebaseApp {
     appId: env.VITE_FIREBASE_APP_ID,
   });
 
-  // Solo en desarrollo: un debug token fijo (VITE_APPCHECK_DEBUG_TOKEN) sirve en cualquier navegador;
-  // sin él, el SDK genera uno y lo muestra en la consola. Un build de producción no incluye este bloque.
+  // Development only: a fixed debug token (VITE_APPCHECK_DEBUG_TOKEN) works in any browser;
+  // without it, the SDK generates one and shows it in the console. A production build does not include this block.
   if (import.meta.env.DEV) {
     self.FIREBASE_APPCHECK_DEBUG_TOKEN = (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN as string | undefined) || true;
   }
@@ -72,15 +72,15 @@ export function getTizaApp(): FirebaseApp {
   return app;
 }
 
-/** AI Logic sobre la app de Tiza. Hay una sola llamada a getAI() por app. */
+/** AI Logic over Tiza's app. There is a single getAI() call per app. */
 export function getTizaAI(): AI {
   ai ??= getAI(getTizaApp(), { backend: new GoogleAIBackend() });
   return ai;
 }
 
 /**
- * Firestore con caché persistente en IndexedDB compartida entre pestañas, de 200 MB. `ignoreUndefinedProperties`
- * deja afuera los campos opcionales sin valor (`mark` y `ms` de una lectura) en lugar de rechazar la escritura.
+ * Firestore with a persistent cache in IndexedDB shared between tabs, of 200 MB. `ignoreUndefinedProperties`
+ * leaves out optional fields without a value (a reading's `mark` and `ms`) instead of rejecting the write.
  */
 export function getTizaDb(): Firestore {
   db ??= initializeFirestore(getTizaApp(), {
@@ -95,7 +95,7 @@ export function getTizaAuth(): Auth {
   return auth;
 }
 
-/** Remote Config sin configurar: los valores por defecto y el intervalo los fija `subscribeConfig`. */
+/** Remote Config unconfigured: the defaults and the interval are set by `subscribeConfig`. */
 export function getTizaRemoteConfig(): RemoteConfig {
   remoteConfig ??= getRemoteConfig(getTizaApp());
   return remoteConfig;

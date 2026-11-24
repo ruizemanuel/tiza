@@ -15,19 +15,19 @@ import { runTask, type RouteOptions, type TaskResult } from './runTask';
 export type RecipeId = 'local' | 'cloud';
 
 export interface SlipToRead {
-  boxes: { n: number; type: AnswerType; image: Blob }[]; // n desde 1, de izquierda a derecha
-  boxesView: Blob; // casilleros en orden 1..n
-  boxesViewReversed: Blob; // los mismos casilleros en orden n..1
+  boxes: { n: number; type: AnswerType; image: Blob }[]; // n from 1, left to right
+  boxesView: Blob; // boxes in order 1..n
+  boxesViewReversed: Blob; // the same boxes in order n..1
   language: 'es' | 'en';
 }
 
-/** Los roles que leen una vista de casilleros entera. */
+/** The roles that read a whole view of boxes. */
 export type ViewRole = 'nano:boxes_view' | 'cloud:boxes_view' | 'cloud:boxes_view_reversed';
 
 /**
- * `model` es el que se pidió: ON_DEVICE_MODEL en el dispositivo. `ms` es el del TaskResult y `at`, `now()`:
- * distinguen un plazo vencido de un rechazo inmediato. `box` solo en las fallas de una llamada de un solo casillero
- * (`nano:per_box` y el árbitro).
+ * `model` is the one that was requested: ON_DEVICE_MODEL on the device. `ms` is the TaskResult's and `at`, `now()`:
+ * they tell an expired deadline from an immediate rejection. `box` only in the failures of a single-box call
+ * (`nano:per_box` and the arbiter).
  */
 export interface ReaderFailure {
   readerId: ReaderRole;
@@ -39,7 +39,7 @@ export interface ReaderFailure {
   box?: number;
 }
 
-/** Lo que dejó un rol sobre una tira: a lo sumo una lectura por casillero (clave: su n) y sus fallas. */
+/** What a role left on a slip: at most one reading per box (key: its n) and its failures. */
 export interface RoleRun {
   readings: Map<number, Reading>;
   failures: ReaderFailure[];
@@ -50,7 +50,7 @@ export interface SlipReadings {
   failures: ReaderFailure[];
 }
 
-/** Modelos de nube del laboratorio: el de cada lectura de la receta de nube y el del árbitro. */
+/** Cloud models of the lab: the one for each reading of the cloud recipe and the arbiter's. */
 export interface CloudModels {
   readerA: string;
   readerB: string;
@@ -59,7 +59,7 @@ export interface CloudModels {
 
 export type ArbiterResult = { ok: true; reading: Reading } | { ok: false; failure: ReaderFailure };
 
-/** El rol de cada lector de las recetas del laboratorio. */
+/** The role of each reader in the lab recipes. */
 export const READER_IDS = {
   localPerBox: 'nano:per_box',
   localView: 'nano:boxes_view',
@@ -73,7 +73,7 @@ type Language = SlipToRead['language'];
 type Done = Extract<TaskResult<unknown>, { ok: true }>;
 type Failed = { failure: string; detail: string; ms: number };
 
-/** `raw` es el texto del modelo tal cual: normalizar es cosa de resolveBox. `model` es el que devolvió runTask. */
+/** `raw` is the model's text as is: normalising is resolveBox's business. `model` is the one runTask returned. */
 function reading(readerId: ReaderRole, kind: ReadingKind, result: Done, raw: string, at: number): Reading {
   return { readerId, kind, source: result.source, model: result.model, raw, ms: result.ms, at };
 }
@@ -85,8 +85,8 @@ function readerFailure(readerId: ReaderRole, model: string, result: Failed, at: 
 }
 
 /**
- * Por qué la numeración de una respuesta de vista no sirve, o null si cada `box` está en 1..n y ninguno se repite.
- * El motivo lleva la respuesta entera, para que una vista rechazada deje en la corrida lo que leyó.
+ * Why the numbering of a view response is no good, or null if every `box` is in 1..n and none is repeated.
+ * The reason carries the whole response, so a rejected view leaves in the run what it read.
  */
 function numberingProblem(answers: ReadBoxesViewOutput['answers'], n: number): string | null {
   const raw = JSON.stringify(answers);
@@ -100,8 +100,8 @@ function numberingProblem(answers: ReadBoxesViewOutput['answers'], n: number): s
 }
 
 /**
- * `read_box` en el dispositivo, en serie, por cada casillero de la tira cuyo n está en `boxes`, en el orden de la tira.
- * Una llamada fallida deja una falla con su casillero y ninguna lectura.
+ * `read_box` on the device, in series, for each box of the slip whose n is in `boxes`, in the slip's order.
+ * A failed call leaves a failure with its box and no reading.
  */
 export async function readPerBox(
   client: ModelClient,
@@ -120,14 +120,14 @@ export async function readPerBox(
 }
 
 /**
- * Una lectura de vista con un rol. `nano:boxes_view` va por el dispositivo e ignora `model`; los roles de nube van por
- * la nube con `model` (sin modelo, runTask devuelve `missing_cloud_model`). `cloud:boxes_view_reversed` lee
- * `boxesViewReversed`, con los casilleros en orden n..1; los otros dos leen `boxesView`.
+ * A view reading with a role. `nano:boxes_view` goes through the device and ignores `model`; the cloud roles go
+ * through the cloud with `model` (without a model, runTask returns `missing_cloud_model`). `cloud:boxes_view_reversed`
+ * reads `boxesViewReversed`, with the boxes in order n..1; the other two read `boxesView`.
  *
- * La entrada `box: k` de la respuesta es el k-ésimo casillero de la imagen, de izquierda a derecha. La forma ya la
- * validó runTask. Si una entrada trae `box` fuera de 1..n o repetido, toda la respuesta es una falla `bad_json` y el
- * rol no deja ninguna lectura de la llamada: una numeración corrida invalida todas las entradas, no solo la que sobra.
- * Un casillero sin entrada queda sin lectura de este rol.
+ * The response entry `box: k` is the k-th box of the image, left to right. runTask already validated the shape. If an
+ * entry has `box` outside 1..n or repeated, the whole response is a `bad_json` failure and the role leaves no reading
+ * from the call: a shifted numbering invalidates all the entries, not just the extra one.
+ * A box without an entry is left without a reading from this role.
  */
 export async function readView(
   client: ModelClient,
@@ -159,7 +159,7 @@ export async function readView(
   return run;
 }
 
-/** Desempate de un casillero: `arbitrate_box` por la nube con `model` y la imagen del casillero. */
+/** Tie-break of a box: `arbitrate_box` through the cloud with `model` and the box's image. */
 export async function arbitrateBox(
   client: ModelClient,
   box: Box,
@@ -174,9 +174,9 @@ export async function arbitrateBox(
 }
 
 /**
- * Lee una tira con una receta del laboratorio, armada con las funciones por rol. Las llamadas van en serie.
- * - `local`: `readPerBox` con todos los casilleros, y después `readView` con `nano:boxes_view`.
- * - `cloud`: `readView` con `cloud:boxes_view` y `models.readerA`, y después con `cloud:boxes_view_reversed` y `models.readerB`.
+ * Reads a slip with a lab recipe, built from the per-role functions. The calls go in series.
+ * - `local`: `readPerBox` with all the boxes, and then `readView` with `nano:boxes_view`.
+ * - `cloud`: `readView` with `cloud:boxes_view` and `models.readerA`, and then with `cloud:boxes_view_reversed` and `models.readerB`.
  */
 export async function readSlip(
   client: ModelClient,

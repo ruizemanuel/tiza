@@ -2,44 +2,44 @@ import { upsertDevice } from './repo';
 import type { DeviceDoc } from './schema';
 
 const DEVICE_ID_KEY = 'tiza.deviceId';
-/** Cada cuánto avisa el equipo que sigue activo, con la pestaña visible. */
+/** How often the device reports that it is still active, with the tab visible. */
 export const HEARTBEAT_MS = 5 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 let deviceId: string | undefined;
 
 /**
- * El id de este navegador: se crea una vez con crypto.randomUUID() y queda en localStorage ('tiza.deviceId'). Si el
- * navegador no deja usar localStorage, dura lo que dure la página.
+ * The id of this browser: created once with crypto.randomUUID() and kept in localStorage ('tiza.deviceId'). If the
+ * browser does not allow localStorage, it lasts as long as the page.
  */
 export function getDeviceId(): string {
   if (deviceId) return deviceId;
   try {
     deviceId = localStorage.getItem(DEVICE_ID_KEY) ?? undefined;
   } catch {
-    // Sin acceso a localStorage: se usa un id nuevo para esta página.
+    // Without access to localStorage: a new id is used for this page.
   }
   if (!deviceId) {
     deviceId = crypto.randomUUID();
     try {
       localStorage.setItem(DEVICE_ID_KEY, deviceId);
     } catch {
-      // Ídem: el id no sobrevive a la página.
+      // Same: the id does not survive the page.
     }
   }
   return deviceId;
 }
 
-/** Un puntero grueso (pantalla táctil como puntero principal) es un teléfono o una tableta. */
+/** A coarse pointer (touch screen as the primary pointer) is a phone or a tablet. */
 export function deviceKind(): 'web_desktop' | 'web_mobile' {
   return matchMedia('(pointer: coarse)').matches ? 'web_mobile' : 'web_desktop';
 }
 
 /**
- * Escribe `devices/{deviceId}` al empezar y cada HEARTBEAT_MS mientras la pestaña está visible. Al volver a verse,
- * escribe enseguida si ya pasó ese tiempo. `canReadLocal` se consulta en cada latido. Con `writeNow`, el primer latido
- * escribe aunque la pestaña esté oculta: así un cambio de `canReadLocal` llega a la ficha del equipo enseguida. Devuelve
- * la función para parar.
+ * Writes `devices/{deviceId}` at the start and every HEARTBEAT_MS while the tab is visible. When it becomes visible
+ * again, it writes at once if that time has passed. `canReadLocal` is queried at each heartbeat. With `writeNow`, the
+ * first heartbeat writes even if the tab is hidden: that way a change in `canReadLocal` reaches the device's record
+ * at once. Returns the function to stop.
  */
 export function startHeartbeat(uid: string, canReadLocal: () => boolean, { writeNow = false }: { writeNow?: boolean } = {}): () => void {
   let last = Number.NEGATIVE_INFINITY;
@@ -47,7 +47,7 @@ export function startHeartbeat(uid: string, canReadLocal: () => boolean, { write
     if (!always && document.visibilityState !== 'visible') return;
     last = Date.now();
     const device: DeviceDoc = { kind: deviceKind(), canReadLocal: canReadLocal(), lastActiveAt: last };
-    upsertDevice(uid, getDeviceId(), device).catch((error: unknown) => console.error('No se pudo registrar este equipo', error));
+    upsertDevice(uid, getDeviceId(), device).catch((error: unknown) => console.error('Could not register this device', error));
   };
   const onVisibility = () => {
     if (Date.now() - last >= HEARTBEAT_MS) beat();
@@ -62,7 +62,7 @@ export function startHeartbeat(uid: string, canReadLocal: () => boolean, { write
   };
 }
 
-/** Si algún equipo que lee en local estuvo activo en las últimas 24 h, el borde incluido (spec §6.4, "Automático"). */
+/** Whether any device that reads locally was active in the last 24 h, the edge included (spec §6.4, "Automatic"). */
 export function localReaderActiveWithin24h(devices: readonly DeviceDoc[], now: number): boolean {
   return devices.some((d) => d.canReadLocal && d.lastActiveAt >= now - DAY_MS);
 }

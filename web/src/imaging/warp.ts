@@ -1,10 +1,10 @@
 import { applyHomography, type Mat3, type Point, type Rect } from '@tiza/shared';
 import type { PixelBuffer } from './pixelBuffer';
 
-// Coordenadas de píxel: el píxel (i, j) cubre [i, i + 1) x [j, j + 1) y su centro está en (i + 0.5, j + 0.5),
-// la misma convención de las esquinas que da el detector.
+// Pixel coordinates: pixel (i, j) covers [i, i + 1) x [j, j + 1) and its centre is at (i + 0.5, j + 0.5),
+// the same convention as the corners the detector gives.
 
-/** Rectifica una región de la tira (en mm) a un búfer de pxPerMm píxeles por mm. Muestreo bilineal. */
+/** Rectifies a region of the slip (in mm) into a buffer of pxPerMm pixels per mm. Bilinear sampling. */
 export function warpRegion(src: PixelBuffer, slipToImage: Mat3, regionMm: Rect, pxPerMm: number): PixelBuffer {
   const width = Math.round(regionMm.w * pxPerMm);
   const height = Math.round(regionMm.h * pxPerMm);
@@ -21,12 +21,12 @@ export function warpRegion(src: PixelBuffer, slipToImage: Mat3, regionMm: Rect, 
   return { width, height, data };
 }
 
-/** Índice del píxel (x, y) en `data`, o -1 si cae fuera de la foto. */
+/** Index of pixel (x, y) in `data`, or -1 if it falls outside the photo. */
 function offsetOf(src: PixelBuffer, x: number, y: number): number {
   return x >= 0 && y >= 0 && x < src.width && y < src.height ? (y * src.width + x) * 4 : -1;
 }
 
-/** Interpola entre los 4 centros vecinos de (fx, fy), en índices de píxel. Un vecino fuera de la foto vale blanco opaco. */
+/** Interpolates between the 4 neighbouring centres of (fx, fy), in pixel indices. A neighbour off the photo is opaque white. */
 function sampleBilinear(src: PixelBuffer, fx: number, fy: number, out: Uint8ClampedArray, o: number): void {
   const x0 = Math.floor(fx);
   const y0 = Math.floor(fy);
@@ -45,8 +45,8 @@ function sampleBilinear(src: PixelBuffer, fx: number, fy: number, out: Uint8Clam
 }
 
 /**
- * Píxeles de la foto por mm de tira, medido en el centro de regionMm: el largo en la foto de 1 mm
- * a lo largo de x y el de 1 mm a lo largo de y; devuelve el menor (manda la dirección más comprimida).
+ * Photo pixels per slip mm, measured at the centre of regionMm: the length in the photo of 1 mm
+ * along x and that of 1 mm along y; it returns the smaller (the most compressed direction rules).
  */
 export function photoScaleAt(slipToImage: Mat3, regionMm: Rect): number {
   const cx = regionMm.x + regionMm.w / 2;

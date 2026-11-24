@@ -1,16 +1,16 @@
 import type { TicketContent } from '@tiza/shared';
 
 /*
- * El ticket fijo de la demo y su curso. Se escribieron a mano para la demo, así que el ticket se guarda con
- * `generatedBy: null`. Emanuel imprime las 12 tiras desde /lab/print → "Clase demo", las llena según
- * `eval/sets/D/protocol.json` y las fotografía; el modo demo (tarea 16) lee esas fotos contra este ticket.
- * Cambiar una pregunta, una clave o el mapa obliga a imprimir, llenar y fotografiar de nuevo.
+ * The demo's fixed ticket and its class. They were written by hand for the demo, so the ticket is saved with
+ * `generatedBy: null`. Emanuel prints the 12 slips from /lab/print → "Demo class", fills them in according to
+ * `eval/sets/D/protocol.json` and photographs them; demo mode (task 16) reads those photos against this ticket.
+ * Changing a question, a key or the map means printing, filling in and photographing again.
  */
 
-/** El id de 8 caracteres que va en los QR de las tiras de la demo. */
+/** The 8-character id that goes in the QRs of the demo slips. */
 export const DEMO_TICKET_ID = 'DEM00001';
 
-/** En forma canónica: `parseTicketContent(DEMO_TICKET)` devuelve el mismo objeto. */
+/** In canonical form: `parseTicketContent(DEMO_TICKET)` returns the same object. */
 export const DEMO_TICKET: TicketContent = {
   topic: 'Adding and comparing fractions',
   grade: '5th grade',
@@ -22,7 +22,7 @@ export const DEMO_TICKET: TicketContent = {
     { n: 4, prompt: '3/4 of 20 =', type: 'integer', key: '15', acceptEquivalentFractions: false },
     { n: 5, prompt: '5/6 - 1/3 =', type: 'fraction', key: '1/2', acceptEquivalentFractions: true },
   ],
-  // En orden de prioridad.
+  // In priority order.
   misconceptions: [
     {
       id: 'm1',
@@ -65,7 +65,7 @@ export const DEMO_TICKET: TicketContent = {
   ],
 };
 
-/** El curso de la demo: 14 alumnos ficticios. Las tiras del 13 y el 14 no se entregan. */
+/** The demo class: 14 fictional students. The slips of 13 and 14 are not handed in. */
 export const DEMO_CLASS: { name: string; grade: string; language: 'en'; names: Record<number, string> } = {
   name: 'Grade 5 · Room 12',
   grade: '5th grade',

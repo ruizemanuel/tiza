@@ -4,28 +4,28 @@ import type { RecordedReadings } from '../reading/recorded';
 import { DEMO_TICKET_ID } from './demoTicket';
 
 /*
- * Lo que la demo baja de Hosting: las fotos de las 12 tiras de la clase demo (eval/sets/D, reducidas) y la lectura
- * grabada de esas mismas tiras. Los archivos los agrega el controlador en web/public/demo/ (tarea 16, paso 6); nada de
- * acá necesita que existan: una foto que no llega es una tarjeta fallida, y sin la lectura grabada la demo lee solo en
- * vivo.
+ * What the demo downloads from Hosting: the photos of the 12 slips of the demo class (eval/sets/D, downsized) and the
+ * recorded reading of those same slips. The controller adds the files in web/public/demo/ (task 16, step 6); nothing
+ * here needs them to exist: a photo that does not arrive is a failed card, and without the recorded reading the demo
+ * reads only live.
  */
 
 /**
- * Las fotos de ejemplo, en orden de lista del 1 al 12. Del iPhone 16, salvo las de la 4 y la 7, del Moto g32: los
- * recortes del iPhone de esas dos no refinan.
+ * The sample photos, in roster order from 1 to 12. From the iPhone 16, except those of 4 and 7, from the Moto g32: the
+ * iPhone's crops of those two do not refine.
  */
 export const DEMO_PHOTOS: string[] = Array.from({ length: 12 }, (_, i) => {
   const seat = i + 1;
   return `/demo/photos/${seat === 4 || seat === 7 ? 'motog32' : 'iphone16'}-${seat}.jpg`;
 });
 
-/** Dónde está la lectura grabada (RecordedReadings, exportada desde /lab). */
+/** Where the recorded reading is (RecordedReadings, exported from /lab). */
 export const RECORDED_URL = '/demo/recorded.json';
 
-/** Cuánto se espera la lectura grabada: el motor de la demo arranca recién con ella (o sin ella). */
+/** How long the recorded reading is waited for: the demo engine only starts with it (or without it). */
 export const RECORDED_TIMEOUT_MS = 10_000;
 
-/** Las lecturas que se graban: las de nube de las dos vistas. El árbitro y el docente no. */
+/** The readings that are recorded: the cloud ones of the two views. Not the arbiter and not the teacher. */
 const RECORDED_ROLES: readonly Reading['readerId'][] = ['cloud:boxes_view', 'cloud:boxes_view_reversed'];
 
 const SEAT_KEY = /^[1-9][0-9]*$/;
@@ -34,7 +34,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Una lectura grabada que cumple el contrato (parseReading), de un rol grabado y con `box` entero ≥ 1; si no, null. */
+/** A recorded reading with a recorded role, an integer `box` ≥ 1 and the parseReading contract; otherwise, null. */
 function recordedReading(value: unknown): (Reading & { box: number }) | null {
   if (!isObject(value)) return null;
   const { box } = value;
@@ -43,7 +43,7 @@ function recordedReading(value: unknown): (Reading & { box: number }) | null {
   return reading && RECORDED_ROLES.includes(reading.readerId) ? { ...reading, box } : null;
 }
 
-/** El archivo, validado lectura por lectura: null si no es del ticket de la demo o no trae ninguna lectura válida. */
+/** The file, validated reading by reading: null if it is not from the demo ticket or has no valid reading. */
 function parseRecorded(json: unknown): RecordedReadings | null {
   if (!isObject(json) || json.ticketId !== DEMO_TICKET_ID || !isObject(json.slips)) return null;
   const slips: RecordedReadings['slips'] = {};
@@ -56,10 +56,10 @@ function parseRecorded(json: unknown): RecordedReadings | null {
 }
 
 /**
- * La lectura grabada de la demo, de /demo/recorded.json; null si no está (404), no hay red, no llega en
- * RECORDED_TIMEOUT_MS, no es JSON (sin el archivo, Hosting y el servidor de desarrollo devuelven la página de la app),
- * es de otro ticket o no trae ninguna lectura válida. Cada lectura inválida se descarta. El motor la usa solo con
- * tiras de "Usar fotos de ejemplo".
+ * The demo's recorded reading, from /demo/recorded.json; null if it is not there (404), there is no network, it does
+ * not arrive within RECORDED_TIMEOUT_MS, it is not JSON (without the file, Hosting and the dev server return the app's
+ * page), it is from another ticket or it has no valid reading. Each invalid reading is discarded. The engine uses it
+ * only with slips from "Use sample photos".
  */
 export async function loadRecordedReadings(): Promise<RecordedReadings | null> {
   try {
@@ -67,6 +67,6 @@ export async function loadRecordedReadings(): Promise<RecordedReadings | null> {
     if (!response.ok) return null;
     return parseRecorded(JSON.parse(await response.text()));
   } catch {
-    return null; // sin red, a destiempo o no es JSON: la demo lee solo en vivo
+    return null; // no network, too late or not JSON: the demo reads live only
   }
 }

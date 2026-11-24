@@ -7,15 +7,15 @@ import { CLAIM_TIMEOUT_MS, LEASE_MS, LEASE_RETRY_RESERVE_MS, queueSlip } from '.
 import type { QueueSlip, ReadingStore } from './store';
 
 /*
- * La cola de lectura sobre el repositorio de Firestore. Un adaptador delgado: las reglas están en el motor y en las
- * funciones puras (queueSlip, readingOpen); acá solo se juntan las suscripciones del repositorio.
+ * The reading queue over the Firestore repository. A thin adapter: the rules are in the engine and in the pure
+ * functions (queueSlip, readingOpen); here only the repository's subscriptions are put together.
  *
- * - La cola: los cursos del usuario → los tickets aprobados de cada curso → las tiras y los lotes de lecturas de cada
- *   ticket. Cada cambio de cualquiera vuelve a armar la cola entera. Un ticket entra recién cuando sus dos oyentes (tiras
- *   y lecturas) avisaron una vez: si no, una tira leída hace tiempo aparecería sin sus lecturas y se volvería a leer.
- * - Mientras a una tira le puede faltar una lectura (readingOpen), queda un oyente sobre `slipImages/{id}`: así la
- *   caché sin conexión tiene las imágenes de las tiras por leer (spec §6.4), y `loadImages` las toma de ahí.
- * - Con `demo`, cada llamada de nube cuenta en `meta/usage` del día local del equipo, hasta `limit`.
+ * - The queue: the user's classes → each class's approved tickets → each ticket's slips and reading batches. Each
+ *   change in any of them rebuilds the whole queue. A ticket enters only when its two listeners (slips and readings)
+ *   have reported once: otherwise, a slip read long ago would appear without its readings and be read again.
+ * - While a slip may still lack a reading (readingOpen), a listener stays on `slipImages/{id}`: that way the offline
+ *   cache has the images of the slips to read (spec §6.4), and `loadImages` takes them from there.
+ * - With `demo`, each cloud call counts in `meta/usage` of the device's local day, up to `limit`.
  */
 
 export interface FirestoreStoreOptions {
@@ -24,11 +24,11 @@ export interface FirestoreStoreOptions {
 
 interface ImageWatch {
   stop: () => void;
-  images: SlipImagesDoc | null | undefined; // undefined: todavía no llegó
+  images: SlipImagesDoc | null | undefined; // undefined: has not arrived yet
 }
 
 export function createFirestoreStore(uid: string, deviceId: string, opts: FirestoreStoreOptions = {}): ReadingStore {
-  const claimedCapture = new Map<string, string>(); // tira → captura del último reclamo tomado
+  const claimedCapture = new Map<string, string>(); // slip → capture of the last claim taken
   const watches = new Map<string, ImageWatch>();
 
   function watchImages(queue: QueueSlip[]): void {
@@ -52,7 +52,7 @@ export function createFirestoreStore(uid: string, deviceId: string, opts: Firest
     subscribeQueue(cb) {
       let active = true;
       const classFeeds = new Map<string, { stop: () => void; approved: Map<string, TicketDoc> }>();
-      // null: el oyente todavía no avisó.
+      // null: the listener has not reported yet.
       const ticketFeeds = new Map<string, { stop: () => void; slips: SlipEntry[] | null; batches: ReadingBatchDoc[] | null }>();
 
       const emit = () => {
@@ -137,7 +137,7 @@ export function createFirestoreStore(uid: string, deviceId: string, opts: Firest
     },
 
     async claim(slipId, captureId, now) {
-      // Espera la captura propia dentro del plazo del motor, con lugar para la segunda transacción; renovar no espera.
+      // Waits for its own capture within the engine's deadline, with room for the second transaction; renewing does not wait.
       const result = await claimSlip(uid, slipId, captureId, deviceId, now, LEASE_MS, CLAIM_TIMEOUT_MS - LEASE_RETRY_RESERVE_MS);
       if (result === 'claimed') claimedCapture.set(slipId, captureId);
       return result;

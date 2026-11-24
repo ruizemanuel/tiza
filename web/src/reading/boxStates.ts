@@ -4,23 +4,23 @@ import type { SlipDoc } from '../data/schema';
 import type { QueueSlip } from './store';
 
 /*
- * El estado de los casilleros de una tira. Dos miradas sobre las mismas reglas (resolveBox):
- * - `slipStates`, para el motor: arma el plan de este equipo y le pasa a resolveBox los casilleros que ese plan da
- *   por agotados.
- * - `displayStates`, para las pantallas: usa el `exhaustedBoxes` que guardó el motor con la captura vigente, así que
- *   no depende de la receta del equipo que mira.
+ * The state of a slip's boxes. Two views over the same rules (resolveBox):
+ * - `slipStates`, for the engine: builds this device's plan and passes resolveBox the boxes that plan counts as
+ *   exhausted.
+ * - `displayStates`, for the screens: uses the `exhaustedBoxes` that the engine saved with the current capture, so it
+ *   does not depend on the recipe of the device that looks.
  */
 
 type BoxReading = Reading & { box: number };
 
-/** El registro de intentos guardado y sus casilleros agotados, solo si son de la captura vigente; si no, vacíos. */
+/** The saved attempt log and its exhausted boxes, only if they are from the current capture; otherwise, empty. */
 export function storedAttempts(slip: SlipDoc): { log: AttemptLog; exhaustedBoxes: number[] } {
   const attempts = slip.attempts;
   if (!attempts || attempts.captureId !== slip.captureId) return { log: {}, exhaustedBoxes: [] };
   return { log: attempts.log ?? {}, exhaustedBoxes: attempts.exhaustedBoxes ?? [] };
 }
 
-/** Un casillero por tipo, del 1 en adelante, con sus lecturas y la marca de borde impreso de su recorte. */
+/** One box per type, from 1 on, with its readings and the printed-edge mark of its crop. */
 function boxInputs(slip: SlipDoc, readings: readonly BoxReading[], types: readonly AnswerType[]): BoxPlanInput[] {
   return types.map((type, i) => ({
     n: i + 1,
@@ -35,8 +35,8 @@ function resolveAll(boxes: BoxPlanInput[], policy: ConsensusPolicy, exhaustedBox
 }
 
 /**
- * El motor: el plan de este equipo (planSlip) y los estados con los agotados de ese plan. También cloudWorkLeft
- * (rearm.ts), para que la página sepa si la receta de nube tiene algo que leer.
+ * The engine: this device's plan (planSlip) and the states with that plan's exhausted ones. Also cloudWorkLeft
+ * (rearm.ts), so the page knows whether the cloud recipe has anything to read.
  */
 export function slipStates(
   q: Pick<QueueSlip, 'slip' | 'readings' | 'types'>,
@@ -51,22 +51,22 @@ export function slipStates(
   return { states: resolveAll(boxes, policy, plan.exhaustedBoxes), plan };
 }
 
-/** Las pantallas: los estados con el `exhaustedBoxes` guardado. `readings`, las de la captura vigente. */
+/** The screens: the states with the saved `exhaustedBoxes`. `readings`, those of the current capture. */
 export function displayStates(slip: SlipDoc, readings: (Reading & { box: number })[], types: AnswerType[], policy: ConsensusPolicy): BoxState[] {
   return resolveAll(boxInputs(slip, readings, types), policy, storedAttempts(slip).exhaustedBoxes);
 }
 
-/** Por qué un casillero va a revisión cuando otra lectura todavía lo puede resolver: se agotaron los intentos de una receta. */
+/** Why a box goes to review when another reading could still resolve it: a recipe's attempts ran out. */
 const REREADABLE: readonly BoxReason[] = ['retries_exhausted', 'same_model'];
 
 /**
- * Si a la tira todavía le puede faltar una lectura: algún casillero pendiente, en disputa y sin árbitro, o a revisión
- * porque se agotaron los intentos (`retries_exhausted`, `same_model`), que son de la receta con que se leyó: con otra
- * receta o con "leer ahora en la nube" se puede terminar. A revisión por un árbitro que no confirma, un borde impreso,
- * un `word` de Nano o una fracción impropia sin parte entera (`improper_fraction`: en el conjunto B, los dos modelos de
- * nube cometieron el mismo error), otra lectura no cambia nada (tarea 18, F3, la enmienda del controlador y la tarea 6b
- * del plan 4). No depende de la política: `arbiterAutoAccept` solo cambia un casillero con árbitro entre estados
- * resueltos (`arbitrated`, o `needs_review` con `arbiter_unconfirmed` o `improper_fraction`).
+ * Whether the slip may still lack a reading: some box pending, in dispute and without an arbiter, or sent to review
+ * because the attempts ran out (`retries_exhausted`, `same_model`), which belong to the recipe it was read with: with
+ * another recipe or with "Read now in the cloud" it can be finished. For review because of an arbiter that does not
+ * confirm, a printed edge, a Nano `word` or an improper fraction without a whole part (`improper_fraction`: in set B,
+ * both cloud models made the same mistake), another reading changes nothing (task 18, F3, the controller's amendment
+ * and task 6b of plan 4). It does not depend on the policy: `arbiterAutoAccept` only changes a box with an arbiter
+ * between resolved states (`arbitrated`, or `needs_review` with `arbiter_unconfirmed` or `improper_fraction`).
  */
 export function readingOpen(q: Pick<QueueSlip, 'slip' | 'readings' | 'types'>): boolean {
   return displayStates(q.slip, q.readings, q.types, { arbiterAutoAccept: false }).some(
@@ -77,8 +77,8 @@ export function readingOpen(q: Pick<QueueSlip, 'slip' | 'readings' | 'types'>): 
 export type DisplayStatus = 'accepted' | 'blank' | 'arbitrated' | 'reviewed' | 'pending' | 'pending_retrying' | 'to_review';
 
 /**
- * Lo que muestra la pantalla. `disputed` y `needs_review` van a revisión. Un `pending` está "pendiente, reintentando"
- * (spec §6.4) si es un par del mismo modelo o si alguna clave de `log` tiene fallas y no está agotada.
+ * What the screen shows. `disputed` and `needs_review` go to review. A `pending` is "Pending, retrying"
+ * (spec §6.4) if it is a pair from the same model or if some key of `log` has failures and is not exhausted.
  */
 export function displayStatus(state: BoxState, log: AttemptLog): DisplayStatus {
   switch (state.status) {
@@ -99,8 +99,8 @@ export type ReadingSource = 'ON_DEVICE' | 'IN_CLOUD' | 'RECORDED';
 const SOURCE_ORDER: readonly ReadingSource[] = ['ON_DEVICE', 'IN_CLOUD', 'RECORDED'];
 
 /**
- * El más tardío de dos árbitros, con el mismo orden total que resolveBox: `at`, `raw` y la marca (el rol es el mismo).
- * Empatados, `b`, que viene después: resolveBox toma el último de un orden estable.
+ * The later of two arbiters, with the same total order as resolveBox: `at`, `raw` and the mark (the role is the same).
+ * Tied, `b`, which comes after: resolveBox takes the last one of a stable order.
  */
 function laterArbiter(a: Reading, b: Reading): Reading {
   if (a.at !== b.at) return a.at > b.at ? a : b;
@@ -112,7 +112,7 @@ function isSource(source: Reading['source']): source is ReadingSource {
   return (SOURCE_ORDER as readonly string[]).includes(source);
 }
 
-/** Las fuentes, sin repetir y en orden; los modelos, sin repetir y en el orden de las lecturas. */
+/** The sources, without repeats and in order; the models, without repeats and in the order of the readings. */
 function summarize(readings: readonly Reading[]): { sources: ReadingSource[]; models: string[] } {
   const machine = readings.filter((r) => isSource(r.source));
   return {
@@ -122,8 +122,8 @@ function summarize(readings: readonly Reading[]): { sources: ReadingSource[]; mo
 }
 
 /**
- * Las fuentes reales y los modelos de las lecturas que sostienen el estado de un casillero: las dos primarias que
- * compara resolveBox (primaryReadings) y el último árbitro. De acá salen las etiquetas de fuente, nunca de la receta.
+ * The real sources and the models of the readings that support a box's state: the two primaries that resolveBox
+ * compares (primaryReadings) and the last arbiter. The source labels come from here, never from the recipe.
  */
 export function boxSources(readings: Reading[]): { sources: ReadingSource[]; models: string[] } {
   const backing = primaryReadings(readings);
@@ -131,7 +131,7 @@ export function boxSources(readings: Reading[]): { sources: ReadingSource[]; mod
   return summarize(arbiter ? [...backing, arbiter] : backing);
 }
 
-/** La unión de `boxSources` de cada casillero, en orden de casillero. */
+/** The union of each box's `boxSources`, in box order. */
 export function slipSources(readings: (Reading & { box: number })[]): { sources: ReadingSource[]; models: string[] } {
   const boxes = [...new Set(readings.map((r) => r.box))].sort((a, b) => a - b);
   const parts = boxes.map((n) => boxSources(readings.filter((r) => r.box === n)));

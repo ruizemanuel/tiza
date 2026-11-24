@@ -1,58 +1,59 @@
 import type { AnswerType, AttemptKey, AttemptLog, Reading } from '@tiza/shared';
 import type { ReadingBatchDoc, SlipDoc, SlipImagesDoc, TicketDoc } from '../data/schema';
 
-/** Una tira de la cola de lectura: el documento, los tipos de sus casilleros (1..n) y las lecturas de su captura vigente. */
+/** A slip of the reading queue: the document, the types of its boxes (1..n) and the readings of its current capture. */
 export interface QueueSlip {
   id: string;
   slip: SlipDoc;
   types: AnswerType[];
   language: 'es' | 'en';
-  readings: (Reading & { box: number })[]; // solo la captura vigente
+  readings: (Reading & { box: number })[]; // only the current capture
 }
 
 /**
- * Lo que el motor necesita de los datos. `firestoreStore` lo implementa sobre el repositorio; las pruebas, en memoria.
+ * What the engine needs from the data. `firestoreStore` implements it over the repository; tests, in memory.
  *
- * - `subscribeQueue` avisa enseguida y en cada cambio las tiras de los tickets aprobados del usuario, también los
- *   cambios que hace este equipo (la caché local de Firestore los muestra antes del acuse del servidor).
- * - Las escrituras (`append`, `saveAttempts`) se cumplen al quedar en la caché local: sin conexión no esperan al
- *   servidor. `saveAttempts` recibe el registro entero y, en `touched`, las claves que anotó la lectura que lo guarda:
- *   las que escribe cuando puede escribir por clave (ver el `saveAttempts` del repositorio).
- * - `claim` devuelve lo mismo que `claimSlip`; `renew` extiende el reclamo tomado con `claim` y `release` lo suelta.
+ * - `subscribeQueue` reports at once and on each change the slips of the user's approved tickets, also the changes this
+ *   device makes (Firestore's local cache shows them before the server's acknowledgement).
+ * - The writes (`append`, `saveAttempts`) are fulfilled when they land in the local cache: offline they do not wait for
+ *   the server. `saveAttempts` receives the whole log and, in `touched`, the keys noted by the reading that saves it:
+ *   the ones it writes when it can write per key (see the repository's `saveAttempts`).
+ * - `claim` returns the same as `claimSlip`; `renew` extends the claim taken with `claim` and `release` releases it.
  */
 export interface ReadingStore {
-  subscribeQueue(cb: (slips: QueueSlip[]) => void): () => void; // tiras de los tickets aprobados del usuario
+  subscribeQueue(cb: (slips: QueueSlip[]) => void): () => void; // slips of the user's approved tickets
   loadImages(slipId: string, captureId: string): Promise<SlipImagesDoc | null>;
   claim(slipId: string, captureId: string, now: number): Promise<'claimed' | 'taken' | 'stale' | 'offline'>;
   renew(slipId: string, now: number): Promise<void>;
   release(slipId: string): Promise<void>;
   append(batch: ReadingBatchDoc): Promise<void>;
   saveAttempts(slipId: string, captureId: string, log: AttemptLog, exhaustedBoxes: number[], touched: readonly AttemptKey[]): Promise<void>;
-  countCloudCall(): Promise<boolean>; // false: se pasó el límite diario de la demo; fuera de la demo, siempre true
+  countCloudCall(): Promise<boolean>; // false: the demo's daily limit was exceeded; outside the demo, always true
 }
 
-/** Cuánto dura un reclamo. */
+/** How long a claim lasts. */
 export const LEASE_MS = 120_000;
-/** Cada cuánto el motor renueva el reclamo de la tira que está leyendo. */
+/** How often the engine renews the claim of the slip it is reading. */
 export const RENEW_MS = 30_000;
-/** Cuánto espera el motor la transacción de un reclamo: si no termina, cuenta como `offline` (ver el motor, attempt). */
+/** How long the engine waits for a claim transaction: if it does not finish, it counts as `offline` (see engine, attempt). */
 export const CLAIM_TIMEOUT_MS = 20_000;
 /**
- * Lo que el reclamo deja del plazo del motor para su segunda transacción: espera la captura propia que el servidor
- * todavía no tiene como mucho CLAIM_TIMEOUT_MS − LEASE_RETRY_RESERVE_MS (claimSlip), y así responde dentro del plazo.
+ * What the claim leaves of the engine's deadline for its second transaction: it waits for the own capture that the
+ * server does not have yet for at most CLAIM_TIMEOUT_MS − LEASE_RETRY_RESERVE_MS (claimSlip), and so it answers within
+ * the deadline.
  */
 export const LEASE_RETRY_RESERVE_MS = 3_000;
 /**
- * Cuándo el motor vuelve a reclamar una tira con llamadas de nube cuyo reclamo dio `offline` con conexión (y la sonda
- * llegó al origen): pronto, para que una captura cuyo lote llega apenas después de la espera se lea en segundos; y como
- * cada reclamo tiene su plazo, nunca es un giro apretado.
+ * When the engine claims again a slip with cloud calls whose claim gave `offline` with a connection (and the probe
+ * reached the origin): soon, so that a capture whose batch arrives just after the wait is read within seconds; and since
+ * each claim has its deadline, it is never a tight spin.
  */
 export const UNCLAIMED_RETRY_MS = 5_000;
 
 /**
- * La tira tal como la ve la cola: los tipos en el orden de las preguntas del ticket, el idioma del ticket y las
- * lecturas de los lotes de su captura vigente (mismo ticket, número de lista y captura), con su casillero, en el
- * orden de los lotes.
+ * The slip as the queue sees it: the types in the order of the ticket's questions, the ticket's language and the
+ * readings of the batches of its current capture (same ticket, seat number and capture), with their box, in the
+ * order of the batches.
  */
 export function queueSlip(
   id: string,

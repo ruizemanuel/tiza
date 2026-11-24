@@ -1,21 +1,21 @@
-// Los tipos de zxing-wasm usan el global `EmscriptenModule` de @types/emscripten (su dependencia par), que `types` de
-// tsconfig.app.json deja afuera. web/package.json lo declara en devDependencies: `tsc -b` no depende de que npm lo
-// haya instalado de rebote con zxing-wasm.
+// The zxing-wasm types use the global `EmscriptenModule` from @types/emscripten (its peer dependency), which `types`
+// in tsconfig.app.json leaves out. web/package.json declares it in devDependencies: `tsc -b` does not depend on npm
+// having installed it incidentally with zxing-wasm.
 /// <reference types="emscripten" />
 import type { Point, QrDetection } from '@tiza/shared';
 import { prepareZXingModule, readBarcodes, type ReaderOptions } from 'zxing-wasm/reader';
 import readerWasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
 import { toImageData, type PixelBuffer } from './pixelBuffer';
 
-// El .wasm sale del propio sitio, empaquetado por Vite. Sin esto la biblioteca lo pide a una CDN
-// en tiempo de ejecución (su valor por defecto), y la lectura sin conexión deja de andar.
+// The .wasm comes from the site itself, bundled by Vite. Without this the library requests it from a CDN
+// at run time (its default), and offline reading stops working.
 prepareZXingModule({
   overrides: {
     locateFile: (path, prefix) => (path.endsWith('.wasm') ? readerWasmUrl : prefix + path),
   },
 });
 
-// Solo QR, búsqueda exhaustiva y varios símbolos (una foto puede traer las dos esquinas y otras tiras).
+// QR only, exhaustive search and several symbols (a photo may carry both corners and other slips).
 const READER_OPTIONS: ReaderOptions = {
   formats: ['QRCode'],
   tryHarder: true,
@@ -23,8 +23,8 @@ const READER_OPTIONS: ReaderOptions = {
 };
 
 /**
- * QR de la foto con sus esquinas en píxeles, en el orden propio del símbolo (TL, TR, BR, BL del QR,
- * no de la imagen), cada símbolo una sola vez. Solo navegador.
+ * The photo's QRs with their corners in pixels, in the symbol's own order (TL, TR, BR, BL of the QR,
+ * not of the image), each symbol only once. Browser only.
  */
 export async function detectQrs(photo: PixelBuffer): Promise<QrDetection[]> {
   const results = await readBarcodes(toImageData(photo), READER_OPTIONS);
@@ -46,7 +46,7 @@ function centreOf(corners: Point[]): Point {
   };
 }
 
-/** Largo medio de los lados del polígono, en píxeles. */
+/** Mean length of the polygon's sides, in pixels. */
 function meanSide(corners: Point[]): number {
   const n = corners.length;
   let sum = 0;
@@ -59,8 +59,8 @@ function meanSide(corners: Point[]): number {
 }
 
 /**
- * Deja cada símbolo una sola vez: dos resultados con el mismo texto cuyos centros distan menos de
- * la mitad del lado detectado (el del que ya quedó) son el mismo símbolo, y se conserva el primero.
+ * Leaves each symbol only once: two results with the same text whose centres are less than
+ * half the detected side apart (that of the one already kept) are the same symbol, and the first is kept.
  */
 export function dedupeDetections(detections: QrDetection[]): QrDetection[] {
   const kept: QrDetection[] = [];

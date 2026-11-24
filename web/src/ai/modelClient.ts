@@ -1,9 +1,9 @@
 import type { JsonSchema, Route } from '@tiza/shared';
 
-/** Una llamada de un solo turno a un modelo, ya armada por runTask. */
+/** A single-turn call to a model, already assembled by runTask. */
 export interface ModelCall {
   route: Route;
-  /** Modelo de nube: solo en las rutas 'cloud' y 'prefer_on_device', donde runTask siempre lo pone. */
+  /** Cloud model: only on the 'cloud' and 'prefer_on_device' routes, where runTask always sets it. */
   cloudModel?: string;
   system: string;
   userText: string;
@@ -23,21 +23,21 @@ export interface ModelClient {
 }
 
 /**
- * El `detail` de una llamada que no salió porque la demo llegó a su tope diario: la falla es `model_error`. Lo usan
- * el motor de lectura (su almacén cuenta las lecturas) y runWithAppClient (las demás tareas). `isDailyQuotaError` lo
- * reconoce como una cuota diaria agotada.
+ * The `detail` of a call that did not go out because the demo reached its daily cap: the failure is `model_error`. The
+ * reading engine (its store counts the readings) and runWithAppClient (the other tasks) use it. `isDailyQuotaError`
+ * recognises it as an exhausted daily quota.
  */
 export const DEMO_LIMIT_DETAIL = 'tiza demo daily limit (429 PerDay)';
 
-/** El comienzo del error de una llamada local que no terminó en su plazo (firebaseModelClient, ON_DEVICE_TIMEOUT_MS). */
+/** The start of the error of a local call that missed its deadline (firebaseModelClient, ON_DEVICE_TIMEOUT_MS). */
 export const DEVICE_TIMEOUT_DETAIL = 'on-device call timed out';
 
-/** Si una falla es un plazo vencido de Gemini Nano: el `detail` empieza con DEVICE_TIMEOUT_DETAIL. */
+/** Whether a failure is an expired Gemini Nano deadline: the `detail` starts with DEVICE_TIMEOUT_DETAIL. */
 export function isDeviceTimeout(detail: string): boolean {
   return detail.startsWith(DEVICE_TIMEOUT_DETAIL);
 }
 
-/** Si una falla es la cuota diaria: el error de la nube (o DEMO_LIMIT_DETAIL) contiene "429" y "PerDay". */
+/** Whether a failure is the daily quota: the cloud error (or DEMO_LIMIT_DETAIL) contains "429" and "PerDay". */
 export function isDailyQuotaError(detail: string): boolean {
   return detail.includes('429') && detail.includes('PerDay');
 }

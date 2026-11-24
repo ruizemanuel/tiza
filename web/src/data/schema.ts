@@ -2,23 +2,23 @@ import { parseReading } from '@tiza/shared';
 import type { AttemptLog, GroupKey, ImagePreference, Misconception, Reading, TicketContent } from '@tiza/shared';
 
 /*
- * Los documentos de Firestore, todos bajo `users/{uid}/`. Las fechas son milisegundos desde la época, con el reloj
- * del cliente. Los bytes se ven acá como Uint8Array: el repositorio los convierte a `Bytes` y de vuelta.
+ * The Firestore documents, all under `users/{uid}/`. Dates are milliseconds since the epoch, with the client's clock.
+ * Bytes are seen here as Uint8Array: the repository converts them to `Bytes` and back.
  *
- *   classes/{id automático}      ClassDoc
- *   tickets/{ticketId}           TicketDoc (el id de 8 caracteres del QR)
+ *   classes/{automatic id}       ClassDoc
+ *   tickets/{ticketId}           TicketDoc (the QR's 8-character id)
  *   slips/{slipId}               SlipDoc
  *   slipImages/{slipId}          SlipImagesDoc
- *   readings/{id automático}     ReadingBatchDoc
+ *   readings/{automatic id}      ReadingBatchDoc
  *   devices/{deviceId}           DeviceDoc
- *   suggestions/{id automático}  SuggestionDoc
+ *   suggestions/{automatic id}   SuggestionDoc
  *   plans/{ticketId}             PlanDoc
  *   notes/{ticketId}-{seat}      NoteDoc
  *   meta/settings                SettingsDoc
  *   meta/usage                   UsageDoc
  */
 
-/** El id de la tira (y de su documento de imágenes) de un alumno en un ticket. */
+/** The id of a student's slip (and of its images document) in a ticket. */
 export function slipId(ticketId: string, seat: number): string {
   return `${ticketId}-${seat}`;
 }
@@ -28,7 +28,7 @@ export interface ClassDoc {
   grade: string;
   language: 'es' | 'en';
   seatCount: number;
-  roster: Uint8Array | null; // la lista número ↔ nombre, cifrada con la clave del curso
+  roster: Uint8Array | null; // the number ↔ name list, encrypted with the class key
   createdAt: number;
   demo: boolean;
 }
@@ -40,7 +40,7 @@ export interface TicketDoc extends TicketContent {
   createdAt: number;
   approvedAt: number | null;
   generatedBy: { source: 'IN_CLOUD' | 'RECORDED'; model: string } | null;
-  groupOverrides: Record<string, GroupKey>; // número de lista → grupo al que lo movió el docente
+  groupOverrides: Record<string, GroupKey>; // seat number → group the teacher moved the student to
   demo: boolean;
 }
 
@@ -54,15 +54,16 @@ export interface SlipDoc {
   refined: boolean;
   cropFlags: boolean[];
   boxFit: ('box' | 'slip')[];
-  sample: boolean; // capturada con "Usar fotos de ejemplo" (tarea 16)
+  sample: boolean; // captured with "Use sample photos" (task 16)
   claim: { deviceId: string; until: number } | null;
-  attempts: { captureId: string; log: AttemptLog; exhaustedBoxes: number[] }; // de otra captura: se descarta
-  cloudRearm?: CloudRearm | null; // el último "Leer ahora en la nube" (reading/rearm.ts); ausente en las tiras de antes
+  attempts: { captureId: string; log: AttemptLog; exhaustedBoxes: number[] }; // from another capture: it is discarded
+  cloudRearm?: CloudRearm | null; // the last "Read now in the cloud" (reading/rearm.ts); absent on older slips
 }
 
 /**
- * Lo que vuelve a armar un "Leer ahora en la nube": cada clave de nube agotada de la captura `captureId` en el momento
- * del pedido, con su cuenta y su `nextAt` (la hora del intento que la agotó). Lo escribe la página; el motor lo aplica.
+ * What a "Read now in the cloud" rebuilds: each exhausted cloud key of capture `captureId` at the time of the
+ * request, with its count and its `nextAt` (the time of the attempt that exhausted it). The page writes it; the
+ * engine applies it.
  */
 export interface CloudRearm {
   captureId: string;
@@ -93,7 +94,7 @@ export interface DeviceDoc {
   lastActiveAt: number;
 }
 
-/** Se guarda con merge (`saveSettings`): el documento puede tener solo los campos que el docente cambió. */
+/** Saved with merge (`saveSettings`): the document may have only the fields the teacher changed. */
 export interface SettingsDoc {
   imagePreference: ImagePreference;
   uiLanguage: 'en' | 'es';
@@ -112,7 +113,7 @@ export interface SuggestionDoc {
 
 export interface PlanDoc {
   ticketId: string;
-  plan: unknown; // la salida de plan_reteach (PlanReteachOutput); quien la lee la pasa por su parser
+  plan: unknown; // the output of plan_reteach (PlanReteachOutput); whoever reads it passes it through its parser
   source: 'IN_CLOUD';
   model: string;
   createdAt: number;
@@ -122,7 +123,7 @@ export interface NoteDoc {
   ticketId: string;
   classId: string;
   seat: number;
-  sealed: Uint8Array; // el texto cifrado con la clave del curso
+  sealed: Uint8Array; // the text encrypted with the class key
   kind: 'personal' | 'template';
   source: 'ON_DEVICE' | 'IN_CLOUD';
   createdAt: number;
@@ -146,10 +147,10 @@ function isPositiveInteger(value: unknown): value is number {
 }
 
 /**
- * Un lote de lecturas tal como llega de Firestore (de este equipo o de otro), o null si le falta `ticketId`, `seat`,
- * `captureId`, `deviceId` o la lista `readings`. Cada lectura pasa por `parseReading` y necesita un `box` entero
- * mayor o igual a 1; las que no cumplen se descartan y se cuentan en `dropped`. Devuelve objetos nuevos con solo los
- * campos del contrato.
+ * A batch of readings as it arrives from Firestore (from this device or another), or null if it lacks `ticketId`,
+ * `seat`, `captureId`, `deviceId` or the `readings` list. Each reading goes through `parseReading` and needs an
+ * integer `box` greater than or equal to 1; those that do not are discarded and counted in `dropped`. It returns new
+ * objects with only the contract's fields.
  */
 export function parseReadingBatch(data: unknown): { batch: ReadingBatchDoc; dropped: number } | null {
   if (!isObject(data)) return null;
@@ -172,9 +173,9 @@ function parseBoxReading(value: unknown): (Reading & { box: number }) | null {
 }
 
 /**
- * Las lecturas de la captura vigente de la tira, por casillero y en orden ascendente de casillero. Descarta las de
- * otras capturas, otros alumnos u otros tickets. Dentro de un casillero quedan en el orden de los lotes; `resolveBox`
- * las ordena por su cuenta. Las lecturas van sin `box`.
+ * The readings of the slip's current capture, by box and in ascending box order. It discards those from other
+ * captures, other students or other tickets. Within a box they stay in the order of the batches; `resolveBox` orders
+ * them on its own. The readings go without `box`.
  */
 export function currentReadings(slip: SlipDoc, batches: readonly ReadingBatchDoc[]): Map<number, Reading[]> {
   const byBox = new Map<number, Reading[]>();
@@ -190,9 +191,9 @@ export function currentReadings(slip: SlipDoc, batches: readonly ReadingBatchDoc
 }
 
 /**
- * Si este equipo puede reclamar la tira para leerla: `stale` si `captureId` ya no es la captura vigente; `taken` si
- * otro equipo la tiene con un plazo que vence después de `now`; si no, `claim` (sin reclamo, con uno propio o con
- * uno vencido).
+ * Whether this device can claim the slip to read it: `stale` if `captureId` is no longer the current capture; `taken`
+ * if another device has it with a deadline that expires after `now`; otherwise, `claim` (without a claim, with its
+ * own or with an expired one).
  */
 export function claimDecision(slip: SlipDoc, captureId: string, deviceId: string, now: number): 'claim' | 'taken' | 'stale' {
   if (slip.captureId !== captureId) return 'stale';

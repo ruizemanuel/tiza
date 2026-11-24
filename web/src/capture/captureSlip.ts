@@ -6,44 +6,44 @@ import { rectifyFromDetections, type RectifiedSlip, type RectifyFailure } from '
 import { JPEG_HEADER_BYTES, jpegSize } from './jpeg';
 
 /*
- * Capturar una tira: de una foto a los dos documentos que guarda putCapture, la tira y sus imágenes. La foto original
- * no sale de acá: ningún documento la lleva, solo la vista de casilleros, la vista invertida y los recortes.
+ * Capturing a slip: from a photo to the two documents that putCapture saves, the slip and its images. The original
+ * photo does not leave here: no document carries it, only the boxes view, the reversed view and the crops.
  */
 
 /**
- * Por qué no se guardó una foto: las fallas de enderezar, tal cual, y además `decode_failed` (el navegador no pudo
- * abrirla), `photo_too_large` (pasa de MAX_DECODED_PIXELS), `other_ticket`, `seat_out_of_range` e `images_too_large`.
+ * Why a photo was not saved: the rectify failures, as they are, and also `decode_failed` (the browser could not open
+ * it), `photo_too_large` (it exceeds MAX_DECODED_PIXELS), `other_ticket`, `seat_out_of_range` and `images_too_large`.
  */
 export type CaptureRejection = RectifyFailure | 'decode_failed' | 'photo_too_large' | 'other_ticket' | 'seat_out_of_range' | 'images_too_large';
 
 /**
- * `boxCount`: las preguntas del ticket. `seatCount`: los alumnos del curso. `now`: la hora de la captura. `newId`: el id
- * de una captura nueva. `sample`: capturada con "Usar fotos de ejemplo" (tarea 16).
+ * `boxCount`: the ticket's questions. `seatCount`: the class's students. `now`: the time of the capture. `newId`: the
+ * id of a new capture. `sample`: captured with "Use sample photos" (task 16).
  */
 export interface CaptureContext { ticketId: string; boxCount: number; seatCount: number; deviceId: string; now: number; newId: () => string; sample: boolean }
 export interface CapturedSlip { slip: SlipDoc; images: SlipImagesDoc }
 
 /**
- * `detail`, en un rechazo: el id del otro ticket (`other_ticket`), el número de lista (`seat_out_of_range`), el ancho
- * por el alto de la foto (`photo_too_large`), los bytes del último intento (`images_too_large`) o el mensaje del error
- * (`decode_failed`); vacío en las fallas de enderezar.
+ * `detail`, in a rejection: the id of the other ticket (`other_ticket`), the seat number (`seat_out_of_range`), the
+ * width by the height of the photo (`photo_too_large`), the bytes of the last attempt (`images_too_large`) or the
+ * error's message (`decode_failed`); empty in the rectify failures.
  */
 export type CaptureResult = { ok: true; captured: CapturedSlip } | { ok: false; reason: CaptureRejection; detail: string };
 
-/** Bytes de imagen por captura, como mucho: deja margen bajo SLIP_IMAGES_MAX_BYTES, el tope del documento. */
+/** Image bytes per capture, at most: leaves a margin under SLIP_IMAGES_MAX_BYTES, the document's cap. */
 export const MAX_IMAGES_BYTES = 900_000;
 
 type Qualities = { view: number; boxes: number; reversed: number };
 
-/** La calidad JPEG de la primera ronda. */
+/** The JPEG quality of the first round. */
 const FIRST: Qualities = { view: 0.85, boxes: 0.9, reversed: 0.85 };
-/** Lo que baja la calidad en cada ronda, y el piso. */
+/** How much the quality drops in each round, and the floor. */
 const QUALITY_STEP = 0.15;
 const MIN_QUALITY = 0.5;
 
 /**
- * Las calidades de cada ronda: la primera y después 0,15 menos cada vez, sin bajar de 0,5, hasta la ronda en que todas
- * llegan a 0,5. Redondeadas a centésimos: 0,85 − 0,15 es 0,7 y no 0,7000000000000001.
+ * The qualities of each round: the first one and then 0.15 less each time, without going below 0.5, up to the round in
+ * which all reach 0.5. Rounded to hundredths: 0.85 − 0.15 is 0.7 and not 0.7000000000000001.
  */
 function qualityRounds(): Qualities[] {
   const at = (first: number, round: number) => Math.max(MIN_QUALITY, Math.round((first - QUALITY_STEP * round) * 100) / 100);
@@ -59,14 +59,14 @@ const QUALITY_ROUNDS = qualityRounds();
 
 type Encoded = Pick<SlipImagesDoc, 'boxesView' | 'boxesViewReversed' | 'boxes'>;
 
-/** Las imágenes de la tira en JPEG, en la primera ronda de calidad cuyo total no pasa de MAX_IMAGES_BYTES. */
+/** The slip's images as JPEG, in the first quality round whose total does not exceed MAX_IMAGES_BYTES. */
 async function encodeImages(
   slip: RectifiedSlip,
   encode: (b: PixelBuffer, quality: number) => Promise<Uint8Array>,
 ): Promise<{ ok: true; images: Encoded } | { ok: false; bytes: number }> {
   let bytes = 0;
   for (const q of QUALITY_ROUNDS) {
-    // De a una: en el teléfono, cada codificación arma su propio lienzo.
+    // One at a time: on the phone, each encoding builds its own canvas.
     const boxesView = await encode(slip.boxesView, q.view);
     const boxes: Uint8Array[] = [];
     for (const box of slip.boxes) boxes.push(await encode(box, q.boxes));
@@ -78,16 +78,17 @@ async function encodeImages(
 }
 
 /**
- * La captura de una foto ya decodificada. `detect` y `encode` vienen de afuera: en el navegador, detectQrs y JPEG con
- * un lienzo (captureSlip); en las pruebas, falsos. En orden:
- * 1. Detecta los QR. Si alguna carga válida (`decodeQr`) es de otro ticket → `other_ticket`; si no, si alguna tiene un
- *    número fuera de 1..seatCount → `seat_out_of_range`. Las dos, antes de enderezar.
- * 2. `rectifyFromDetections(photo, detecciones, boxCount)`; sus fallas pasan tal cual.
- * 3. JPEG: la vista con 0,85, los recortes con 0,9 y la vista invertida con 0,85. Si el total pasa de
- *    MAX_IMAGES_BYTES, recodifica todo con 0,15 menos, sin bajar de 0,5; si con 0,5 sigue pasando → `images_too_large`.
- * 4. La tira, con un `captureId` nuevo de `newId`, sin reclamo y con el registro de intentos vacío de esta captura, y
- *    sus imágenes, sin fecha de borrado.
- * Un error de `detect` o de `encode` se lanza: no es un problema de la foto.
+ * The capture of an already decoded photo. `detect` and `encode` come from outside: in the browser, detectQrs and JPEG
+ * with a canvas (captureSlip); in tests, fakes. In order:
+ * 1. Detects the QRs. If any valid payload (`decodeQr`) is from another ticket → `other_ticket`; otherwise, if any has
+ *    a number outside 1..seatCount → `seat_out_of_range`. Both, before rectifying.
+ * 2. `rectifyFromDetections(photo, detections, boxCount)`; its failures pass through as they are.
+ * 3. JPEG: the view at 0.85, the crops at 0.9 and the reversed view at 0.85. If the total exceeds MAX_IMAGES_BYTES,
+ *    it re-encodes everything with 0.15 less, without going below 0.5; if it still exceeds at 0.5 →
+ *    `images_too_large`.
+ * 4. The slip, with a new `captureId` from `newId`, without a claim and with this capture's empty attempt log, and
+ *    its images, without a deletion date.
+ * An error from `detect` or `encode` is thrown: it is not a problem with the photo.
  */
 export async function captureFromPixels(
   photo: PixelBuffer,
@@ -133,17 +134,17 @@ export async function captureFromPixels(
   };
 }
 
-/** JPEG de un búfer, en bytes. Solo navegador. */
+/** JPEG of a buffer, in bytes. Browser only. */
 async function encodeJpeg(buf: PixelBuffer, quality: number): Promise<Uint8Array> {
   return new Uint8Array(await (await toJpegBlob(buf, quality)).arrayBuffer());
 }
 
 /**
- * La captura de un archivo de foto. Solo navegador. Antes de decodificarla lee el tamaño del encabezado JPEG
- * (`jpegSize`, sobre los primeros JPEG_HEADER_BYTES) y, si pasa de MAX_DECODED_PIXELS, la rechaza con
- * `photo_too_large` sin decodificarla. Sin tamaño en el encabezado (otro formato, o uno que no se entiende), el tope lo
- * pone fileToPixelBuffer: su PhotoTooLargeError también es `photo_too_large`, y cualquier otro error al decodificar,
- * `decode_failed`. Después, captureFromPixels con detectQrs y JPEG con un lienzo.
+ * The capture of a photo file. Browser only. Before decoding it, it reads the size from the JPEG header
+ * (`jpegSize`, over the first JPEG_HEADER_BYTES) and, if it exceeds MAX_DECODED_PIXELS, rejects it with
+ * `photo_too_large` without decoding it. Without a size in the header (another format, or one that is not understood),
+ * the cap is set by fileToPixelBuffer: its PhotoTooLargeError is also `photo_too_large`, and any other error when
+ * decoding, `decode_failed`. Then, captureFromPixels with detectQrs and JPEG with a canvas.
  */
 export async function captureSlip(file: Blob, ctx: CaptureContext): Promise<CaptureResult> {
   const size = jpegSize(new Uint8Array(await file.slice(0, JPEG_HEADER_BYTES).arrayBuffer()));

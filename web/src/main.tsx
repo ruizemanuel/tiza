@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { App } from './app/App';
 
-/** Una página de /lab cargada aparte, la primera vez que se abre. */
+/** A /lab page loaded separately, the first time it is opened. */
 function labPage(load: () => Promise<ComponentType>): ReactNode {
   const Page = lazy(async () => ({ default: await load() }));
   return (
@@ -15,9 +15,9 @@ function labPage(load: () => Promise<ComponentType>): ReactNode {
 }
 
 /**
- * /lab/* solo en desarrollo: sus herramientas llaman a la nube y gastarían la cuota compartida. Las importaciones
- * dinámicas quedan dentro del `if`, así que el build de producción no lleva ningún módulo de src/lab, y ahí /lab cae
- * en la ruta comodín del producto.
+ * /lab/* in development only: its tools call the cloud and would spend the shared quota. The dynamic imports stay
+ * inside the `if`, so the production build carries no src/lab module, and there /lab falls into the product's
+ * wildcard route.
  */
 let labRoutes: ReactNode = null;
 if (import.meta.env.DEV) {

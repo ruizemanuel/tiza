@@ -1,18 +1,18 @@
 import type { Reading } from '@tiza/shared';
 import type { ReadingBatchDoc, SlipDoc } from '../data/schema';
 
-/** Las lecturas grabadas de la demo (spec §9), por número de lista. */
+/** The demo's recorded readings (spec §9), by seat number. */
 export interface RecordedReadings {
   ticketId: string;
-  slips: Record<string, (Reading & { box: number })[]>; // clave: número de lista
+  slips: Record<string, (Reading & { box: number })[]>; // key: seat number
 }
 
 /**
- * El lote de lecturas grabadas para la tira, o null si la tira no es del ticket grabado, no salió de "Usar fotos de
- * ejemplo" (`sample`; así una tira propia nunca recibe los valores grabados) o no hay lecturas para su número de lista.
- * Cada lectura conserva rol, `kind`, modelo, `raw`, la marca y `ms`, con `source: 'RECORDED'`, la captura vigente y
- * `at` desde `now` en adelante, en el orden de sus `at` originales (iguales siguen iguales). Las del docente no se
- * graban: no entran.
+ * The batch of recorded readings for the slip, or null if the slip is not from the recorded ticket, did not come from
+ * "Use sample photos" (`sample`; that way an own slip never receives the recorded values) or there are no readings for
+ * its seat number. Each reading keeps role, `kind`, model, `raw`, the mark and `ms`, with `source: 'RECORDED'`, the
+ * current capture and `at` from `now` on, in the order of their original `at` (equal ones stay equal). The teacher's
+ * are not recorded: they do not enter.
  */
 export function recordedBatch(rec: RecordedReadings, slip: SlipDoc, deviceId: string, now: number): ReadingBatchDoc | null {
   if (slip.ticketId !== rec.ticketId || slip.sample !== true) return null;

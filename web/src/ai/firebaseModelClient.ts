@@ -8,7 +8,7 @@ import type { ModelCall, ModelClient, ModelResponse } from './modelClient';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png'];
 
-/** La configuración del modelo local: los idiomas, la imagen si la hay, el texto de sistema y el esquema. */
+/** The local model's configuration: the languages, the image if there is one, the system text and the schema. */
 function onDeviceParams(call: ModelCall): OnDeviceParams {
   const text: LanguageModelExpected = { type: 'text', languages: call.inputLanguages };
   return {
@@ -21,9 +21,9 @@ function onDeviceParams(call: ModelCall): OnDeviceParams {
   };
 }
 
-/** La configuración de la nube. En modo híbrido el SDK ignora generationConfig y systemInstruction de nivel superior. */
+/** The cloud configuration. In hybrid mode the SDK ignores the top-level generationConfig and systemInstruction. */
 function inCloudParams(call: ModelCall): ModelParams {
-  // Sin modelo no hay valor por defecto: runTask ya lo exige, y aquí tampoco se elige uno.
+  // Without a model there is no default value: runTask already requires one, and here none is chosen either.
   if (!call.cloudModel) throw new Error('llamada de nube sin modelo');
   return {
     model: call.cloudModel,
@@ -41,9 +41,9 @@ function cloudModel(call: ModelCall): GenerativeModel {
 }
 
 /**
- * `prefer_on_device` (solo el mensaje del curso): en @firebase/ai 3.1.0, el SDK usa el modelo local si el navegador
- * tiene el API de Chrome y el modelo está `available` (sin descarga), y si no, el modelo de nube pedido. Una falla del
- * modelo local, ya elegido, no cae a la nube: rechaza. `inferenceSource` dice cuál respondió.
+ * `prefer_on_device` (only the class message): in @firebase/ai 3.1.0, the SDK uses the local model if the browser has
+ * the Chrome API and the model is `available` (no download), and otherwise the requested cloud model. A failure of the
+ * local model, once chosen, does not fall back to the cloud: it rejects. `inferenceSource` says which one answered.
  */
 function preferOnDeviceModel(call: ModelCall): GenerativeModel {
   return getGenerativeModel(
@@ -63,8 +63,8 @@ async function imagePart(image: Blob): Promise<InlineDataPart> {
 }
 
 /**
- * La promesa de `work`, o un rechazo con `on-device call timed out after 120 s` si no termina en `ms`. La promesa del
- * SDK puede no terminar nunca (una sesión de Chrome colgada): el plazo no la cancela, solo deja de esperarla.
+ * The promise of `work`, or a rejection with `on-device call timed out after 120 s` if it does not finish in `ms`. The
+ * SDK's promise may never finish (a hung Chrome session): the deadline does not cancel it, it only stops waiting.
  */
 function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -82,20 +82,20 @@ function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-/** Traduce la fuente del SDK. Una fuente ausente o desconocida pasa tal cual: runTask la rechaza. */
+/** Translates the SDK's source. A missing or unknown source passes through as is: runTask rejects it. */
 function toSource(source: InferenceSource | undefined): ModelResponse['source'] {
   if (source === InferenceSource.ON_DEVICE) return 'ON_DEVICE';
   if (source === InferenceSource.IN_CLOUD) return 'IN_CLOUD';
   return source as never;
 }
 
-/** Cliente de Firebase AI Logic. No inicializa Firebase hasta la primera llamada. */
+/** Firebase AI Logic client. It does not initialize Firebase until the first call. */
 export function createFirebaseModelClient(): ModelClient {
-  // Cada pedido local abre una sesión de Chrome nueva, y el SDK cierra la anterior solo dentro del mismo
-  // modelo. Reutilizar el modelo deja una sola sesión viva por configuración. El texto de sistema y el
-  // esquema son parte de la clave porque el SDK los fija al crear el modelo y no se pueden cambiar por pedido.
-  // Un modelo de preferir el dispositivo también abre sesiones locales: va en el mismo mapa, con su modo y su modelo
-  // de nube en la clave.
+  // Each local request opens a new Chrome session, and the SDK closes the previous one only within the same
+  // model. Reusing the model leaves a single live session per configuration. The system text and the
+  // schema are part of the key because the SDK fixes them when the model is created and they cannot be changed per
+  // request. A prefer-the-device model also opens local sessions: it goes in the same map, with its mode and its
+  // cloud model in the key.
   const deviceModels = new Map<string, GenerativeModel>();
   function cachedDeviceModel(call: ModelCall): GenerativeModel {
     const prefer = call.route === 'prefer_on_device';
@@ -108,10 +108,10 @@ export function createFirebaseModelClient(): ModelClient {
     return model;
   }
 
-  // Una sola llamada local a la vez, para todas las claves: el SDK destruye la sesión anterior del modelo
-  // al abrir la siguiente, y dos sesiones a la vez competirían por la GPU. Cada llamada espera a que la
-  // anterior termine, bien o mal. Cada turno tiene ON_DEVICE_TIMEOUT_MS: al vencer, rechaza y la cola sigue con
-  // el próximo, aunque la promesa del SDK no termine nunca.
+  // One local call at a time, for all keys: the SDK destroys the model's previous session when it opens the
+  // next one, and two sessions at once would compete for the GPU. Each call waits for the previous one to
+  // finish, well or badly. Each turn has ON_DEVICE_TIMEOUT_MS: when it expires, it rejects and the queue moves on to
+  // the next one, even if the SDK's promise never finishes.
   let deviceQueue: Promise<unknown> = Promise.resolve();
   function onDeviceTurn<T>(run: () => Promise<T>): Promise<T> {
     const turn = deviceQueue.then(() => withDeadline(run(), ON_DEVICE_TIMEOUT_MS));
@@ -139,14 +139,14 @@ export function createFirebaseModelClient(): ModelClient {
 
     async generate(call) {
       if (call.image && !IMAGE_TYPES.includes(call.image.type)) {
-        throw new Error(`tipo de imagen no admitido: "${call.image.type}" (solo image/jpeg o image/png)`);
+        throw new Error(`unsupported image type: "${call.image.type}" (only image/jpeg or image/png)`);
       }
-      // Solo la nube no toca el dispositivo. Preferir el dispositivo puede correr en él: espera su turno en la misma
-      // cola, y sin adaptador local el SDK la manda a la nube, que es lo que pide esa ruta (no lleva la protección).
+      // Only the cloud does not touch the device. Preferring the device may run on it: it waits its turn in the same
+      // queue, and without a local adapter the SDK sends it to the cloud, as that route asks (it has no guard).
       const device = call.route !== 'cloud';
       const model = device ? cachedDeviceModel(call) : cloudModel(call);
       if (call.route === 'on_device') assertOnDeviceAdapter(model);
-      // Imagen primero y después el texto, como recomienda la guía de Gemini para una sola imagen.
+      // Image first and then the text, as the Gemini guide recommends for a single image.
       const parts = call.image ? [await imagePart(call.image), call.userText] : [call.userText];
       const send = () => model.generateContent(parts);
       const result = await (device ? onDeviceTurn(send) : send());

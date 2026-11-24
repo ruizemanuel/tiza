@@ -2,70 +2,73 @@ import { LAYOUT_T1, PX_PER_MM, boxRects, type Mat3, type Rect } from '@tiza/shar
 import type { PixelBuffer } from './pixelBuffer';
 import { warpRegion } from './warp';
 
-/** Cada borde se busca hasta esta distancia de su posición en LAYOUT_T1, en mm. En las fotos de E6, el casillero 1 llega a ~4,5 mm. */
+/** Each edge is searched up to this distance from its position in LAYOUT_T1, in mm. In the E6 photos, box 1 reaches ~4.5 mm. */
 const EDGE_SEARCH_MM = 6;
-/** Margen de la región enderezada alrededor de los casilleros: la búsqueda más el fondo a cada lado de un trazo. */
+/** Margin of the rectified region around the boxes: the search plus the background on each side of a stroke. */
 const MARGIN_MM = 8;
-/** Fracción central del largo del borde sobre la que se promedia la oscuridad: la escritura pesa menos. */
+/** Central fraction of the edge's length over which the darkness is averaged: handwriting weighs less. */
 const CENTRAL_FRACTION = 0.6;
 /**
- * Medio ancho, en mm, de la columna del rótulo que el perfil por fila deja afuera: un dígito de 3,5 mm (unos 2 mm de
- * ancho) centrado en el casillero, con margen para la inclinación.
+ * Half-width, in mm, of the label column that the per-row profile leaves out: a 3.5 mm digit (about 2 mm wide)
+ * centred in the box, with margin for the tilt.
  */
 const LABEL_HALF_MM = 2.5;
-/** Un trazo es un máximo local del perfil que sobresale al menos esto (oscuridad de 0 a 255) sobre el fondo de los dos lados. */
+/**
+ * A stroke is a local maximum of the profile that stands out at least this much (darkness 0 to 255) over the
+ * background on both sides.
+ */
 const MIN_PROMINENCE = 10;
-/** Distancia a cada lado del máximo donde se busca el fondo, en mm: menor que la separación de 2 mm entre casilleros. */
+/** Distance on each side of the maximum where the background is searched, in mm: less than the 2 mm gap between boxes. */
 const PROMINENCE_SIDE_MM = 1.5;
-/** Medio ancho de la ventana de máximo local, en mm (el trazo mide 0,4). */
+/** Half-width of the local-maximum window, in mm (the stroke is 0.4 wide). */
 const PEAK_HALF_MM = 0.4;
-/** El centroide de un trazo toma el tramo sobre la mitad de su altura, hasta esta distancia del máximo, en mm. */
+/** A stroke's centroid takes the span above half its height, up to this distance from the maximum, in mm. */
 const PEAK_REACH_MM = 1.5;
 /**
- * Continuidad: el tramo promediado se parte en CONTINUITY_BANDS franjas, y un trazo cuenta como candidato a borde solo
- * si en cada franja su contraste llega al menos a CONTINUITY_RATIO del contraste en el promedio, a no más de
- * CONTINUITY_REACH_MM de su lugar (el borde puede estar inclinado). El borde impreso cruza todo el tramo; la escritura,
- * casi nunca. El contraste es relativo al papel (ver `contrastAt`): una sombra sobre parte del tramo baja lo que el
- * trazo sobresale en niveles, pero no en proporción al papel que oscurece.
+ * Continuity: the averaged span is split into CONTINUITY_BANDS bands, and a stroke counts as an edge candidate only
+ * if in each band its contrast reaches at least CONTINUITY_RATIO of the contrast in the average, within at most
+ * CONTINUITY_REACH_MM of its place (the edge may be tilted). The printed edge crosses the whole span; handwriting,
+ * almost never. The contrast is relative to the paper (see `contrastAt`): a shadow over part of the span lowers how
+ * much the stroke stands out in levels, but not in proportion to the paper it darkens.
  */
 const CONTINUITY_BANDS = 4;
 const CONTINUITY_RATIO = 0.6;
 const CONTINUITY_REACH_MM = 0.8;
-/** Tolerancia, en mm, sobre la separación de 2 mm entre el borde derecho de un casillero y el izquierdo del siguiente. */
+/** Tolerance, in mm, on the 2 mm gap between one box's right edge and the next one's left edge. */
 const PAIR_TOL_MM = 0.4;
 /**
- * Un anclaje concuerda con una curva si queda a no más de esto de ella, en mm. Estricto: un par falso (el borde del
- * vecino y escritura a 2 mm de él) queda 2 mm corrido de la curva de los demás.
+ * An anchor agrees with a curve if it lies at most this far from it, in mm. Strict: a false pair (the neighbour's edge
+ * and handwriting 2 mm from it) lies 2 mm off the curve of the others.
  */
 const ANCHOR_TOL_MM = 0.3;
 /**
- * Una curva se acepta si la confirman anclajes en al menos esta cantidad de posiciones además de las que la definen:
- * una recta por dos anclajes, o una parábola por tres, concuerda con ellos siempre, sean verdaderos o no.
+ * A curve is accepted if anchors at at least this many positions confirm it, besides the ones that define it: a line
+ * through two anchors, or a parabola through three, always agrees with them, true or not.
  */
 const MIN_CONFIRMATION = 1;
 /**
- * Un borde toma un trazo solo si hay un anclaje concordante a no más de esto (mm) a lo largo de la fila: la curva no se
- * extrapola lejos de lo que la sostiene. Un paso de casillero: alcanza para los bordes de afuera desde el primer y el
- * último hueco.
+ * An edge takes a stroke only if there is an agreeing anchor at most this far (mm) along the row: the curve is not
+ * extrapolated far from what supports it. One box pitch: enough for the outer edges from the first and the last
+ * gap.
  */
 const REACH_MM = LAYOUT_T1.box.pitch;
 /**
- * Un borde toma un trazo solo si es el único a no más de esto (mm) de la curva elegida. Menor que la mitad de los 2 mm
- * entre el borde derecho de un casillero y el izquierdo del siguiente.
+ * An edge takes a stroke only if it is the only one at most this far (mm) from the chosen curve. Less than half of the
+ * 2 mm between one box's right edge and the next one's left edge.
  */
 const ASSIGN_TOL_MM = 0.5;
 
-/** Desplazamiento con signo de cada borde, en mm: lo medido menos LAYOUT_T1, + hacia la derecha y hacia abajo. null: sin trazo. */
+/** Signed displacement of each edge, in mm: what was measured minus LAYOUT_T1, + to the right and downwards. null: no stroke. */
 export interface BoxEdgeOffsets { left: number | null; right: number | null; top: number | null; bottom: number | null }
 
 /**
- * `maxAbsMm`: el mayor |desplazamiento| de todos los bordes; null si algún borde quedó sin trazo (no se puede afirmar
- * que todos cumplen). `maxMeasuredAbsMm`: el mayor sobre los bordes medidos; null si no se midió ninguno.
- * `missing`: bordes sin trazo.
+ * `maxAbsMm`: the largest |displacement| of all the edges; null if any edge was left without a stroke (it cannot be
+ * claimed that all comply). `maxMeasuredAbsMm`: the largest over the measured edges; null if none was measured.
+ * `missing`: edges without a stroke.
  */
 export interface BoxEdges { boxes: BoxEdgeOffsets[]; maxAbsMm: number | null; maxMeasuredAbsMm: number | null; missing: number }
 
-/** 255 menos la luminancia (Rec. 601) de cada píxel. */
+/** 255 minus the luminance (Rec. 601) of each pixel. */
 function darkness(img: PixelBuffer): Float32Array {
   const out = new Float32Array(img.width * img.height);
   const d = img.data;
@@ -73,7 +76,7 @@ function darkness(img: PixelBuffer): Float32Array {
   return out;
 }
 
-/** Primer y último índice de píxel cuyos centros caen en [fromMm, toMm], en un eje de `size` píxeles que empieza en originMm. */
+/** First and last pixel index whose centres fall in [fromMm, toMm], on an axis of `size` pixels that starts at originMm. */
 function pixelSpan(originMm: number, fromMm: number, toMm: number, size: number): [number, number] {
   return [
     Math.max(0, Math.ceil((fromMm - originMm) * PX_PER_MM - 0.5)),
@@ -81,26 +84,26 @@ function pixelSpan(originMm: number, fromMm: number, toMm: number, size: number)
   ];
 }
 
-/** Oscuridad de cada columna, promediada sobre las filas dadas. */
+/** Darkness of each column, averaged over the given rows. */
 function columnProfile(dark: Float32Array, width: number, rows: number[]): Float64Array {
   const p = new Float64Array(width);
   for (const r of rows) for (let c = 0; c < width; c++) p[c] += dark[r * width + c];
   return p.map((v) => v / Math.max(1, rows.length));
 }
 
-/** Oscuridad de cada fila, promediada sobre las columnas dadas. */
+/** Darkness of each row, averaged over the given columns. */
 function rowProfile(dark: Float32Array, width: number, height: number, cols: number[]): Float64Array {
   const p = new Float64Array(height);
   for (const c of cols) for (let r = 0; r < height; r++) p[r] += dark[r * width + c];
   return p.map((v) => v / Math.max(1, cols.length));
 }
 
-/** Los índices de los tramos [i0, i1], en orden. */
+/** The indices of the spans [i0, i1], in order. */
 function indices(spans: [number, number][]): number[] {
   return spans.flatMap(([i0, i1]) => Array.from({ length: Math.max(0, i1 - i0 + 1) }, (_, k) => i0 + k));
 }
 
-/** `xs` partido en `n` grupos consecutivos de tamaños parejos. */
+/** `xs` split into `n` consecutive groups of even sizes. */
 function bands<T>(xs: T[], n: number): T[][] {
   return Array.from({ length: n }, (_, b) => xs.slice(Math.round((b * xs.length) / n), Math.round(((b + 1) * xs.length) / n)));
 }
@@ -111,7 +114,7 @@ function minOf(p: Float64Array, from: number, to: number): number | null {
   return min;
 }
 
-/** El fondo bajo el índice i: el mayor de los mínimos de cada lado, dentro de PROMINENCE_SIDE_MM. */
+/** The background under index i: the larger of the minima on each side, within PROMINENCE_SIDE_MM. */
 function baseAt(p: Float64Array, i: number): number {
   const side = Math.round(PROMINENCE_SIDE_MM * PX_PER_MM);
   const left = minOf(p, i - side, i - 1);
@@ -120,9 +123,10 @@ function baseAt(p: Float64Array, i: number): number {
 }
 
 /**
- * Centro del trazo, en índice fraccionario: centroide del perfil sobre `base` en el tramo alrededor del máximo `i`
- * que queda sobre la mitad de su altura. Un borde inclinado da un pico de techo plano más ancho que el trazo: el tramo
- * lo toma entero. Entre dos trazos a 2 mm el perfil baja al fondo, así que el tramo no llega al vecino.
+ * Centre of the stroke, as a fractional index: centroid of the profile above `base` over the span around the maximum
+ * `i` that stays above half its height. A tilted edge gives a flat-topped peak wider than the stroke: the span takes
+ * it whole. Between two strokes 2 mm apart the profile drops to the background, so the span does not reach the
+ * neighbour.
  */
 function centroid(p: Float64Array, i: number, base: number): number {
   const half = (p[i] - base) / 2;
@@ -141,18 +145,18 @@ function centroid(p: Float64Array, i: number, base: number): number {
 }
 
 /**
- * Contraste del perfil en el índice i, relativo al papel: lo que sobresale sobre su fondo (`baseAt`) dividido por lo
- * que le queda al fondo hasta el negro, con la oscuridad de 0 a 255.
+ * Contrast of the profile at index i, relative to the paper: what stands out over its background (`baseAt`) divided by
+ * what is left of the background up to black, with darkness from 0 to 255.
  */
 function contrastAt(p: Float64Array, i: number, base: number = baseAt(p, i)): number {
   return (p[i] - base) / Math.max(1, 255 - base);
 }
 
 /**
- * Posiciones (mm) de los trazos del perfil, de menor a mayor: máximos locales (el primero de una meseta) que
- * sobresalen MIN_PROMINENCE (en niveles) sobre el mínimo de cada lado y que siguen en cada una de las franjas
- * `bandProfiles`, medido por contraste relativo al papel (ver CONTINUITY_RATIO). Una mancha ancha no sobresale de sus
- * lados; un trazo corto no sigue en todas las franjas.
+ * Positions (mm) of the profile's strokes, from smallest to largest: local maxima (the first of a plateau) that
+ * stand out MIN_PROMINENCE (in levels) over the minimum on each side and that continue in each of the `bandProfiles`
+ * bands, measured by contrast relative to the paper (see CONTINUITY_RATIO). A wide smudge does not stand out from its
+ * sides; a short stroke does not continue in all the bands.
  */
 function findPeaks(p: Float64Array, bandProfiles: Float64Array[], toMm: (index: number) => number): number[] {
   const half = Math.round(PEAK_HALF_MM * PX_PER_MM);
@@ -177,17 +181,17 @@ function findPeaks(p: Float64Array, bandProfiles: Float64Array[], toMm: (index: 
   return peaks.sort((a, b) => a - b);
 }
 
-/** Un borde: `u`, su posición a lo largo de la fila (mm); `offsets`, los trazos a no más de EDGE_SEARCH_MM, menos su posición en el diseño. */
+/** An edge: `u`, its position along the row (mm); `offsets`, the strokes at most EDGE_SEARCH_MM away, minus its position in the design. */
 interface EdgeItem { u: number; offsets: number[] }
 
 function edgeItem(u: number, expected: number, peaks: number[]): EdgeItem {
   return { u, offsets: peaks.map((mm) => mm - expected).filter((d) => Math.abs(d) <= EDGE_SEARCH_MM) };
 }
 
-/** Un anclaje de la curva: un desplazamiento `d` en `u`. */
+/** An anchor of the curve: a displacement `d` at `u`. */
 interface Anchor { u: number; d: number }
 
-/** El polinomio de grado anchors.length - 1 que pasa por los anclajes (Lagrange), evaluado en u. */
+/** The polynomial of degree anchors.length - 1 that passes through the anchors (Lagrange), evaluated at u. */
 function interpolate(anchors: Anchor[], u: number): number {
   let sum = 0;
   for (const [i, a] of anchors.entries()) {
@@ -198,7 +202,7 @@ function interpolate(anchors: Anchor[], u: number): number {
   return sum;
 }
 
-/** Las curvas a probar: por uno, dos o tres anclajes con `u` distintas. */
+/** The curves to try: through one, two or three anchors with different `u`. */
 function* curves(anchors: Anchor[]): Generator<Anchor[]> {
   for (const [i, p] of anchors.entries()) {
     yield [p];
@@ -214,7 +218,7 @@ function* curves(anchors: Anchor[]): Generator<Anchor[]> {
   }
 }
 
-/** Los anclajes que concuerdan con la curva: en cada `u`, el más cercano a no más de ANCHOR_TOL_MM. */
+/** The anchors that agree with the curve: at each `u`, the closest one within ANCHOR_TOL_MM. */
 function agreeing(curve: Anchor[], anchors: Anchor[]): Anchor[] {
   const best = new Map<number, { a: Anchor; dist: number }>();
   for (const a of anchors) {
@@ -226,11 +230,11 @@ function agreeing(curve: Anchor[], anchors: Anchor[]): Anchor[] {
   return [...best.values()].map((v) => v.a).sort((p, q) => p.u - q.u);
 }
 
-/** La curva que pasa por los anclajes: constante, recta o parábola de mínimos cuadrados (con 3 o más). */
+/** The curve through the anchors: constant, line or least-squares parabola (with 3 or more). */
 function refit(anchors: Anchor[]): (u: number) => number {
   if (anchors.length <= 2) return (u) => interpolate(anchors, u);
   const mean = anchors.reduce((s, a) => s + a.u, 0) / anchors.length;
-  // Ecuaciones normales de d = c0 + c1·t + c2·t², con t = u - mean.
+  // Normal equations of d = c0 + c1·t + c2·t², with t = u - mean.
   const m = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
   const v = [0, 0, 0];
   for (const a of anchors) {
@@ -250,18 +254,19 @@ function refit(anchors: Anchor[]): (u: number) => number {
 }
 
 /**
- * Elige para cada borde a lo sumo un trazo. El error de la homografía es suave a lo largo de la fila (en las fotos de
- * E6, una curva de 3 a 5 mm de punta a punta): se prueban constantes, rectas y parábolas por uno, dos o tres
- * `anchors` y se elige por concordancia, no por cuántos bordes reciben un trazo:
- * 1. más posiciones concordantes, y después más posiciones que confirman, además de las que definen la curva (una
- *    parábola por tres anclajes concuerda con ellos siempre);
- * 2. la curva final se ajusta por todos los anclajes concordantes (`refit`);
- * 3. si otra curva igual de buena por (1) da otra asignación, esa asignación es ambigua: esos bordes quedan null;
- * 4. un borde toma un trazo si es el único a no más de ASSIGN_TOL_MM de la curva y hay un anclaje concordante a no
- *    más de REACH_MM; si no, null.
- * Si la mejor curva no tiene MIN_CONFIRMATION posiciones que la confirmen, todo null: nada contrasta sus anclajes, y
- * otra curva con menos concordancia no es más confiable.
- * `forcedNull`: bordes que ya se sabe ambiguos. Devuelve el desplazamiento medido (no el de la curva) de cada borde.
+ * Chooses at most one stroke for each edge. The homography error is smooth along the row (in the E6 photos, a curve of
+ * 3 to 5 mm from end to end): constants, lines and parabolas through one, two or three `anchors` are tried and the
+ * choice is by agreement, not by how many edges receive a stroke:
+ * 1. more agreeing positions, and then more positions that confirm, besides the ones that define the curve (a
+ *    parabola through three anchors always agrees with them);
+ * 2. the final curve is fitted through all the agreeing anchors (`refit`);
+ * 3. if another curve just as good by (1) gives another assignment, that assignment is ambiguous: those edges are null;
+ * 4. an edge takes a stroke if it is the only one at most ASSIGN_TOL_MM from the curve and there is an agreeing anchor
+ *    at most REACH_MM away; otherwise, null.
+ * If the best curve does not have MIN_CONFIRMATION positions that confirm it, everything is null: nothing contrasts its
+ * anchors, and another curve with less agreement is no more reliable.
+ * `forcedNull`: edges already known to be ambiguous. It returns the measured displacement (not the curve's) of each
+ * edge.
  */
 function fitEdges(items: EdgeItem[], anchors: Anchor[], forcedNull: ReadonlySet<number> = new Set()): (number | null)[] {
   let bestScore: [number, number] | null = null;
@@ -294,13 +299,13 @@ function fitEdges(items: EdgeItem[], anchors: Anchor[], forcedNull: ReadonlySet<
 }
 
 /**
- * Anclajes de los bordes verticales, en orden a lo largo de la fila: L1, R1, L2, R2, … (casilleros de 32 mm, huecos
- * de 2 mm). Solo anclan los pares de trazos de un hueco separados 2 mm (± PAIR_TOL_MM) y sin otro trazo en el medio,
- * como en la tira impresa: el de la izquierda es Rk y el de la derecha Lk+1. Un trazo suelto no ancla, tampoco junto
- * al primer o al último borde (puede ser escritura dentro del casillero). Un par puede ser falso: el borde de un
- * casillero y escritura a 2 mm de él, adentro. Si comparte un trazo con otro par del mismo hueco, ese hueco es ambiguo:
- * no ancla y sus dos bordes van en `ambiguous` (quedan null). Si no comparte, queda 2 mm corrido de la curva que forman
- * los demás huecos y no concuerda con ella (ANCHOR_TOL_MM).
+ * Anchors of the vertical edges, in order along the row: L1, R1, L2, R2, … (32 mm boxes, 2 mm gaps). Only the pairs of
+ * strokes of a gap 2 mm apart (± PAIR_TOL_MM) and with no other stroke in between anchor, as on the printed slip: the
+ * left one is Rk and the right one Lk+1. A loose stroke does not anchor, nor does one next to the first or the last
+ * edge (it may be handwriting inside the box). A pair may be false: a box's edge and handwriting 2 mm from it, inside.
+ * If it shares a stroke with another pair of the same gap, that gap is ambiguous: it does not anchor and its two edges
+ * go in `ambiguous` (they stay null). If it does not share, it lies 2 mm off the curve formed by the other gaps and
+ * does not agree with it (ANCHOR_TOL_MM).
  */
 function verticalAnchors(items: EdgeItem[], peaks: number[]): { anchors: Anchor[]; ambiguous: Set<number> } {
   const gap = LAYOUT_T1.box.pitch - LAYOUT_T1.box.w;
@@ -329,18 +334,18 @@ function verticalAnchors(items: EdgeItem[], peaks: number[]): { anchors: Anchor[
 }
 
 /**
- * Dónde caen los bordes impresos de los casilleros en la tira enderezada con `slipToImage`. Endereza a PX_PER_MM la
- * región de los casilleros con MARGIN_MM de margen y busca cada borde hasta EDGE_SEARCH_MM de su lugar en LAYOUT_T1.
- * Los candidatos son los trazos que cruzan todo el tramo promediado (ver CONTINUITY_RATIO).
- * - Izquierdos y derechos: perfil de oscuridad por columna, promediado sobre el 60 % central del alto de los casilleros
- *   (todos comparten filas). Los 2·boxCount bordes se resuelven juntos con `fitEdges`, anclados por `verticalAnchors`
- *   (con un solo casillero no hay huecos ni anclajes: quedan null; el laboratorio usa de 3 a 5).
- * - Superiores e inferiores: perfil por fila sobre el 60 % central del ancho de cada casillero, sin la columna del
- *   rótulo, los dos corridos con el casillero según sus bordes verticales medidos (el rótulo queda arriba del borde
- *   superior y no entra). Los superiores por un lado y los inferiores por otro, cada uno con su curva (pueden correrse
- *   distinto), anclados por cualquiera de sus trazos. La escritura y la línea de corte (8 mm bajo el borde inferior)
- *   también anclan, pero no concuerdan entre casilleros como el borde; si lo hacen (la misma marca en todos), la
- *   asignación es ambigua y queda null.
+ * Where the printed edges of the boxes fall on the slip rectified with `slipToImage`. It rectifies at PX_PER_MM the
+ * region of the boxes with MARGIN_MM of margin and searches each edge up to EDGE_SEARCH_MM from its place in LAYOUT_T1.
+ * The candidates are the strokes that cross the whole averaged span (see CONTINUITY_RATIO).
+ * - Left and right: column darkness profile, averaged over the central 60 % of the boxes' height (all share rows). The
+ *   2·boxCount edges are solved together with `fitEdges`, anchored by `verticalAnchors` (with a single box there are
+ *   no gaps or anchors: they stay null; the lab uses 3 to 5).
+ * - Top and bottom: row profile over the central 60 % of each box's width, without the label column, both shifted with
+ *   the box according to its measured vertical edges (the label is above the top edge and does not enter). The top
+ *   ones on one side and the bottom ones on the other, each with its own curve (they may shift differently), anchored
+ *   by any of their strokes. Handwriting and the cut line (8 mm below the bottom edge) also anchor, but they do not
+ *   agree between boxes like the edge does; if they do (the same mark in all), the assignment is ambiguous and stays
+ *   null.
  */
 export function measureBoxEdges(photo: PixelBuffer, slipToImage: Mat3, boxCount: number): BoxEdges {
   const boxes = boxRects(LAYOUT_T1, boxCount);
@@ -366,9 +371,9 @@ export function measureBoxEdges(photo: PixelBuffer, slipToImage: Mat3, boxCount:
   const x = fitEdges(xItems, anchors, ambiguous);
 
   const yPeaks = boxes.map((b, k) => {
-    // El tramo y la columna del rótulo se corren con el casillero, según sus bordes izquierdo y derecho medidos (un
-    // casillero corrido 5 mm dejaría parte del tramo fuera de su borde). Sin ninguno medido, el tramo queda en su lugar
-    // del diseño y se deja afuera toda la franja donde podría estar el rótulo.
+    // The span and the label column shift with the box, according to its measured left and right edges (a box shifted
+    // 5 mm would leave part of the span outside its edge). With neither measured, the span stays in its place in the
+    // design and the whole band where the label could be is left out.
     const measured = [x[2 * k], x[2 * k + 1]].filter((v) => v !== null);
     const shift = measured.length === 0 ? 0 : measured.reduce((s, v) => s + v, 0) / measured.length;
     const halfWidth = measured.length === 0 ? LABEL_HALF_MM + EDGE_SEARCH_MM : LABEL_HALF_MM;
@@ -396,26 +401,26 @@ export function measureBoxEdges(photo: PixelBuffer, slipToImage: Mat3, boxCount:
   return { boxes: out, maxAbsMm: missing > 0 ? null : maxMeasuredAbsMm, maxMeasuredAbsMm, missing };
 }
 
-/** Por lado del recorte: true si hay un borde impreso en su franja interior (ver cropBorderIntrusion). */
+/** Per side of the crop: true if there is a printed edge in its inner band (see cropBorderIntrusion). */
 export interface CropIntrusion { left: boolean; right: boolean; top: boolean; bottom: boolean }
 
-/** Ancho, en mm, de la franja interior de cada lado del recorte donde se busca un borde impreso. */
+/** Width, in mm, of the inner band on each side of the crop where a printed edge is searched. */
 const INTRUSION_BAND_MM = 1.5;
-/** Un borde es una línea oscura en al menos esta fracción del largo del lado: el trazo impreso cruza el recorte entero. */
+/** An edge is a dark line over at least this fraction of the side's length: the printed stroke crosses the whole crop. */
 const INTRUSION_MIN_FRACTION = 0.7;
-/** Un punto de la línea es oscuro si supera en esto (oscuridad de 0 a 255) al papel de cada lado. */
+/** A point of the line is dark if it exceeds the paper on each side by this much (darkness 0 to 255). */
 const INTRUSION_CONTRAST = 20;
-/** El papel de cada lado de la línea se toma entre estas distancias, en mm: pasado el medio trazo y el desenfoque. */
+/** The paper on each side of the line is taken between these distances, in mm: past the half stroke and the blur. */
 const INTRUSION_PAPER_MM = [0.6, 1.5] as const;
-/** Hueco que la línea puede tener sin cortarse, en mm (ruido, tinta despareja). */
+/** Gap the line may have without breaking, in mm (noise, uneven ink). */
 const INTRUSION_MAX_GAP_MM = 0.5;
 /**
- * Inclinación máxima de la línea respecto del lado, en grados (en pasos de 1°): con la homografía torcida, el borde
- * entra inclinado (hasta ~6° en el recorte del casillero 1 con el QR A detectado girado 6°).
+ * Maximum tilt of the line relative to the side, in degrees (in steps of 1°): with a skewed homography, the edge
+ * comes in tilted (up to ~6° in box 1's crop with QR A detected rotated by 6°).
  */
 const INTRUSION_MAX_TILT_DEG = 6;
 
-/** Un lado del recorte: `at(n, t)`, la oscuridad a `n` píxeles del lado hacia adentro y a `t` a lo largo del lado. */
+/** One side of the crop: `at(n, t)`, the darkness `n` pixels from the side inward and `t` along the side. */
 interface CropSide { length: number; depth: number; at: (n: number, t: number) => number }
 
 function minAlong(side: CropSide, t: number, from: number, to: number): number | null {
@@ -428,11 +433,11 @@ function minAlong(side: CropSide, t: number, from: number, to: number): number |
 }
 
 /**
- * Si el lado tiene una línea casi paralela (hasta INTRUSION_MAX_TILT_DEG) dentro de su franja de INTRUSION_BAND_MM,
- * oscura de forma continua (huecos de hasta INTRUSION_MAX_GAP_MM) en al menos INTRUSION_MIN_FRACTION del largo. Solo
- * cuentan los puntos de la línea que caen en la franja. Un punto es oscuro si supera en INTRUSION_CONTRAST al papel de
- * los dos lados (el más oscuro de los mínimos de cada lado, entre INTRUSION_PAPER_MM): una sombra suave sube los dos
- * a la vez. Pegado al lado, donde no hay papel hacia afuera, se compara solo con el de adentro.
+ * Whether the side has a nearly parallel line (up to INTRUSION_MAX_TILT_DEG) within its INTRUSION_BAND_MM band,
+ * continuously dark (gaps of up to INTRUSION_MAX_GAP_MM) over at least INTRUSION_MIN_FRACTION of the length. Only the
+ * points of the line that fall in the band count. A point is dark if it exceeds the paper on both sides by
+ * INTRUSION_CONTRAST (the darker of the minima on each side, between INTRUSION_PAPER_MM): a soft shadow raises both at
+ * once. Right at the side, where there is no paper outwards, it is compared only with the inner one.
  */
 function sideHasBorder(side: CropSide): boolean {
   const band = Math.min(side.depth, Math.round(INTRUSION_BAND_MM * PX_PER_MM));
@@ -469,10 +474,10 @@ function sideHasBorder(side: CropSide): boolean {
 }
 
 /**
- * Testigo independiente de la homografía: qué lados de un recorte de casillero (a PX_PER_MM) tienen un borde impreso
- * adentro, en sus INTRUSION_BAND_MM interiores. Un borde es una línea que cruza al menos el 70 % del largo del lado
- * (ver sideHasBorder); la escritura que toca el lado, no. Mira solo los píxeles del recorte: sirve para comprobar el
- * refinado sin depender de él.
+ * A witness independent of the homography: which sides of a box crop (at PX_PER_MM) have a printed edge inside, in
+ * their inner INTRUSION_BAND_MM. An edge is a line that crosses at least 70 % of the side's length (see
+ * sideHasBorder); handwriting that touches the side does not. It looks only at the crop's pixels: it serves to check
+ * the refinement without depending on it.
  */
 export function cropBorderIntrusion(crop: PixelBuffer): CropIntrusion {
   const dark = darkness(crop);

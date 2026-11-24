@@ -5,29 +5,29 @@ import { slipId } from './schema';
 import type { ClassDoc, NoteDoc, SlipDoc, SlipImagesDoc, UsageDoc } from './schema';
 
 /*
- * Funciones puras sobre los documentos: la conversión Uint8Array ↔ Bytes (el SDK acepta bytes solo como `Bytes`; el
- * resto de la app solo ve Uint8Array), los documentos de una captura y las reglas de los errores conceptuales y del
- * uso de la demo. No tocan Firestore; repo.ts las usa y las vuelve a exportar.
+ * Pure functions over the documents: the Uint8Array ↔ Bytes conversion (the SDK accepts bytes only as `Bytes`; the
+ * rest of the app only sees Uint8Array), the documents of a capture and the rules for misconceptions and for the
+ * demo's usage. They do not touch Firestore; repo.ts uses them and re-exports them.
  */
 
-/** Errores conceptuales por ticket, como mucho (el mismo tope que valida parseTicketContent). */
+/** Misconceptions per ticket, at most (the same cap that parseTicketContent validates). */
 export const MAX_MISCONCEPTIONS = 8;
 /**
- * Bytes de imagen por documento de `slipImages`, como mucho. Firestore admite documentos de hasta 1 MiB; el resto
- * queda para los nombres de los campos y los metadatos.
+ * Image bytes per `slipImages` document, at most. Firestore admits documents of up to 1 MiB; the rest
+ * is left for the field names and the metadata.
  */
 export const SLIP_IMAGES_MAX_BYTES = 1_000_000;
 
-/** Lo que trae una captura; `putCapture` agrega el reclamo vacío y el registro de intentos de esta captura. */
+/** What a capture brings; `putCapture` adds the empty claim and this capture's attempt log. */
 export type CaptureSlip = Omit<SlipDoc, 'claim' | 'attempts'>;
-/** Las imágenes de una captura; el ticket, el alumno y la captura salen de la tira. */
+/** The images of a capture; the ticket, the student and the capture come from the slip. */
 export type CaptureImages = Pick<SlipImagesDoc, 'boxesView' | 'boxesViewReversed' | 'boxes'>;
 
 export function toBytes(data: Uint8Array): Bytes {
   return Bytes.fromUint8Array(data);
 }
 
-/** Los bytes de un campo leído, o null si el campo no es `Bytes`. */
+/** The bytes of a field read, or null if the field is not `Bytes`. */
 export function fromBytes(value: unknown): Uint8Array | null {
   return value instanceof Bytes ? value.toUint8Array() : null;
 }
@@ -49,7 +49,7 @@ export function slipImagesToData(images: SlipImagesDoc): DocumentData {
   };
 }
 
-/** Las imágenes de una tira, o null si alguno de sus campos de bytes no lo es. */
+/** The images of a slip, or null if any of its bytes fields is not one. */
 export function slipImagesFromData(data: DocumentData): SlipImagesDoc | null {
   const boxesView = fromBytes(data.boxesView);
   const boxesViewReversed = fromBytes(data.boxesViewReversed);
@@ -68,7 +68,7 @@ export function noteToData(note: NoteDoc): DocumentData {
   return { ...note, sealed: toBytes(note.sealed) };
 }
 
-/** Una nota, o null si `sealed` no es `Bytes`. */
+/** A note, or null if `sealed` is not `Bytes`. */
 export function noteFromData(data: DocumentData): NoteDoc | null {
   const sealed = fromBytes(data.sealed);
   return sealed ? { ...(data as NoteDoc), sealed } : null;
@@ -79,8 +79,8 @@ export function slipImagesByteSize(images: CaptureImages): number {
 }
 
 /**
- * Los dos documentos de una captura: la tira sin reclamo y con un registro de intentos vacío de esta captura, y sus
- * imágenes sin fecha de borrado. Lanza si no hay una imagen por casillero o si las imágenes no entran en un documento.
+ * The two documents of a capture: the slip without a claim and with this capture's empty attempt log, and its images
+ * without a deletion date. Throws if there is not one image per box or if the images do not fit in a document.
  */
 export function captureDocs(slip: CaptureSlip, images: CaptureImages): { id: string; slip: SlipDoc; images: SlipImagesDoc } {
   if (images.boxes.length !== slip.boxCount) {
@@ -88,7 +88,7 @@ export function captureDocs(slip: CaptureSlip, images: CaptureImages): { id: str
   }
   const size = slipImagesByteSize(images);
   if (size > SLIP_IMAGES_MAX_BYTES) {
-    throw new Error(`Las imágenes de la tira pesan ${size} bytes; el tope por documento es ${SLIP_IMAGES_MAX_BYTES} bytes`);
+    throw new Error(`The slip's images weigh ${size} bytes; the cap per document is ${SLIP_IMAGES_MAX_BYTES} bytes`);
   }
   return {
     id: slipId(slip.ticketId, slip.seat),
@@ -98,15 +98,15 @@ export function captureDocs(slip: CaptureSlip, images: CaptureImages): { id: str
 }
 
 /**
- * Agrega un error conceptual al final con el id `m<k>`, el menor k ≥ 1 que no esté usado. Lanza si el ticket ya tiene
- * el tope. Devuelve una lista nueva.
+ * Appends a misconception at the end with the id `m<k>`, the smallest k ≥ 1 that is not in use. Throws if the ticket
+ * already has the cap. Returns a new list.
  */
 export function withNewMisconception(
   misconceptions: readonly Misconception[],
   m: Omit<Misconception, 'id'>,
 ): { id: string; misconceptions: Misconception[] } {
   if (misconceptions.length >= MAX_MISCONCEPTIONS) {
-    throw new Error(`Un ticket tiene como máximo ${MAX_MISCONCEPTIONS} errores conceptuales`);
+    throw new Error(`A ticket has at most ${MAX_MISCONCEPTIONS} misconceptions`);
   }
   const used = new Set(misconceptions.map((e) => e.id));
   let k = 1;
@@ -115,14 +115,14 @@ export function withNewMisconception(
   return { id, misconceptions: [...misconceptions, { ...m, id }] };
 }
 
-/** El día local del equipo, como `YYYY-MM-DD`: el `day` con que se cuenta el uso de la demo. */
+/** The device's local day, as `YYYY-MM-DD`: the `day` by which the demo's usage is counted. */
 export function localDay(now: number): string {
   const d = new Date(now);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** El uso de la demo después de una llamada más en `day`: suma si es el mismo día; si no, empieza en 1. */
+/** The demo's usage after one more call on `day`: adds if it is the same day; otherwise, starts at 1. */
 export function nextUsage(stored: UsageDoc | null, day: string): UsageDoc {
   const sameDay = stored !== null && stored.day === day && Number.isInteger(stored.calls) && stored.calls >= 0;
   return { day, calls: sameDay ? stored.calls + 1 : 1 };
