@@ -25,12 +25,12 @@ function renderRoster(keys: ClassKeys, classId: string, envelope: Uint8Array | n
 }
 
 describe('useRoster', () => {
-  it('sin lista: empty, sin leer la clave', () => {
+  it('without a roster: empty, without reading the key', () => {
     const { result } = renderRoster(classKeys(memoryKeyStore()), 'c1', null);
     expect(result.current).toEqual({ names: null, state: 'empty' });
   });
 
-  it('una lista sellada sin nombres: empty con la clave; con otra clave, bad_key; sin clave, no_key', async () => {
+  it('a sealed roster without names: empty with the key; with another key, bad_key; without a key, no_key', async () => {
     const key = generateClassKey();
     const envelope = await sealRoster(key, 'c1', { names: {} });
     const store = memoryKeyStore();
@@ -45,7 +45,7 @@ describe('useRoster', () => {
     await waitFor(() => expect(withoutKey.result.current.state).toBe('no_key'));
   });
 
-  it('mientras lee la clave: loading; sin clave en este equipo: no_key', async () => {
+  it('while reading the key: loading; without a key on this device: no_key', async () => {
     const key = generateClassKey();
     const envelope = await sealRoster(key, 'c1', ROSTER);
     const { result } = renderRoster(classKeys(memoryKeyStore()), 'c1', envelope);
@@ -53,7 +53,7 @@ describe('useRoster', () => {
     await waitFor(() => expect(result.current).toEqual({ names: null, state: 'no_key' }));
   });
 
-  it('con la clave: ok, con los nombres por número', async () => {
+  it('with the key: ok, with the names by number', async () => {
     const key = generateClassKey();
     const store = memoryKeyStore();
     await store.save('c1', key);
@@ -61,14 +61,14 @@ describe('useRoster', () => {
     await waitFor(() => expect(result.current).toEqual({ names: { 1: 'Ava M.', 3: 'Bruno T.' }, state: 'ok' }));
   });
 
-  it('con otra clave: bad_key', async () => {
+  it('with another key: bad_key', async () => {
     const store = memoryKeyStore();
     await store.save('c1', generateClassKey());
     const { result } = renderRoster(classKeys(store), 'c1', await sealRoster(generateClassKey(), 'c1', ROSTER));
     await waitFor(() => expect(result.current).toEqual({ names: null, state: 'bad_key' }));
   });
 
-  it('un sobre sellado para otro curso no abre: bad_key', async () => {
+  it('an envelope sealed for another class does not open: bad_key', async () => {
     const key = generateClassKey();
     const store = memoryKeyStore();
     await store.save('c1', key);
@@ -76,7 +76,7 @@ describe('useRoster', () => {
     await waitFor(() => expect(result.current.state).toBe('bad_key'));
   });
 
-  it('una clave guardada en esta pestaña después de montar: los nombres aparecen sin recargar', async () => {
+  it('a key saved in this tab after mounting: the names appear without reloading', async () => {
     const key = generateClassKey();
     const keys = classKeys(memoryKeyStore());
     const { result } = renderRoster(keys, 'c1', await sealRoster(key, 'c1', ROSTER));
@@ -86,7 +86,7 @@ describe('useRoster', () => {
     expect(result.current.names).toEqual({ 1: 'Ava M.', 3: 'Bruno T.' });
   });
 
-  it('reemplazar una clave que no abre por la buena: de bad_key a ok', async () => {
+  it('replacing a key that does not open with the right one: from bad_key to ok', async () => {
     const key = generateClassKey();
     const store = memoryKeyStore();
     await store.save('c1', generateClassKey());
@@ -97,7 +97,7 @@ describe('useRoster', () => {
     await waitFor(() => expect(result.current.state).toBe('ok'));
   });
 
-  it('otra lectura del mismo sobre (mismos bytes, otro arreglo) no vuelve a loading', async () => {
+  it('another read of the same envelope (same bytes, another array) does not go back to loading', async () => {
     const key = generateClassKey();
     const store = memoryKeyStore();
     await store.save('c1', key);
@@ -108,7 +108,7 @@ describe('useRoster', () => {
     expect(result.current.state).toBe('ok');
   });
 
-  it('un sobre nuevo (la lista editada) se abre otra vez', async () => {
+  it('a new envelope (the edited roster) opens again', async () => {
     const key = generateClassKey();
     const store = memoryKeyStore();
     await store.save('c1', key);
@@ -118,8 +118,8 @@ describe('useRoster', () => {
     await waitFor(() => expect(result.current.names).toEqual({ 2: 'Cami' }));
   });
 
-  it('si el almacén falla al leer: no_key', async () => {
-    const failing: ClassKeys = { ...classKeys(memoryKeyStore()), load: () => Promise.reject(new Error('IndexedDB bloqueado')) };
+  it('if the store fails to read: no_key', async () => {
+    const failing: ClassKeys = { ...classKeys(memoryKeyStore()), load: () => Promise.reject(new Error('IndexedDB blocked')) };
     const consoleError = console.error;
     console.error = () => {};
     try {
@@ -132,7 +132,7 @@ describe('useRoster', () => {
 });
 
 describe('keyOpensRoster', () => {
-  it('la clave del sobre: sí; otra: no; solo un documento sin lista (null) acepta cualquiera', async () => {
+  it('the key of the envelope: yes; another: no; only a document without a roster (null) accepts any', async () => {
     const key = generateClassKey();
     const envelope = await sealRoster(key, 'c1', ROSTER);
     expect(await keyOpensRoster('c1', envelope, key)).toBe(true);

@@ -24,13 +24,13 @@ function images(seat: number, captureId: string, count: number): SlipImagesDoc {
   };
 }
 
-/** Lo que entra de cada pregunta, como `N.º:pregunta`. */
+/** What goes in from each question, as `seat:question`. */
 function seats(queue: ReturnType<typeof reviewQueue>): Record<number, string[]> {
   return Object.fromEntries([...queue].map(([question, items]) => [question, items.map((i) => `${i.seat}:${i.question}`)]));
 }
 
 describe('reviewQueue', () => {
-  it('entran disputed y needs_review; nada de accepted, blank, arbitrated ni reviewed', () => {
+  it('disputed and needs_review go in; nothing of accepted, blank, arbitrated or reviewed', () => {
     const queue = reviewQueue(
       [
         slip(1, [state('disputed', ['3', '8']), state('accepted'), state('needs_review', ['tres']), state('blank')]),
@@ -41,14 +41,14 @@ describe('reviewQueue', () => {
     expect(seats(queue)).toEqual({ 1: ['1:1'], 3: ['1:3'], 4: ['2:4'] });
   });
 
-  it('pending entra solo con includePending', () => {
+  it('pending goes in only with includePending', () => {
     const slips = [slip(1, [state('pending'), state('disputed')])];
     expect(seats(reviewQueue(slips, new Map()))).toEqual({ 2: ['1:2'] });
     expect(seats(reviewQueue(slips, new Map(), { includePending: false }))).toEqual({ 2: ['1:2'] });
     expect(seats(reviewQueue(slips, new Map(), { includePending: true }))).toEqual({ 1: ['1:1'], 2: ['1:2'] });
   });
 
-  it('agrupada por pregunta, en orden de número, y dentro de cada pregunta por número de lista', () => {
+  it('grouped by question, in number order, and within each question by seat number', () => {
     const queue = reviewQueue(
       [
         slip(7, [state('accepted'), state('needs_review'), state('disputed')]),
@@ -61,7 +61,7 @@ describe('reviewQueue', () => {
     expect(seats(queue)).toEqual({ 1: ['2:1'], 2: ['4:2', '7:2'], 3: ['2:3', '7:3'] });
   });
 
-  it('cada casillero lleva su tipo, su estado, la captura vigente y su recorte, si las imágenes son de esa captura', () => {
+  it('each box carries its type, its state, the current capture and its crop, if the images are from that capture', () => {
     const disputed = state('disputed', ['3/4', '3/5']);
     const queue = reviewQueue(
       [slip(1, [state('accepted'), disputed], ['integer', 'fraction']), slip(2, [state('disputed')], ['integer'], 'cap-new')],
@@ -74,19 +74,19 @@ describe('reviewQueue', () => {
     expect(queue.get(1)?.[0]).toMatchObject({ slipId: 'T-2', captureId: 'cap-new', crop: null });
   });
 
-  it('sin nada por revisar: un mapa vacío', () => {
+  it('with nothing to review: an empty map', () => {
     expect(reviewQueue([slip(1, [state('accepted'), state('blank')])], new Map()).size).toBe(0);
   });
 });
 
 describe('teacherReading', () => {
-  it('rol, modelo y fuente del docente, y el texto tal cual; pasa parseReading', () => {
+  it('role, model and source of the teacher, and the text as is; it passes parseReading', () => {
     const r = teacherReading('3 cm', null, 1234);
     expect(r).toEqual({ readerId: 'teacher', kind: 'teacher', source: 'TEACHER', model: TEACHER_MODEL, raw: '3 cm', at: 1234 });
     expect(parseReading(r)).toEqual(r);
   });
 
-  it('ilegible lleva la marca; en blanco, el texto vacío y sin marca', () => {
+  it('illegible carries the mark; blank, the empty text and no mark', () => {
     expect(teacherReading('', 'illegible', 5)).toEqual({ readerId: 'teacher', kind: 'teacher', source: 'TEACHER', model: TEACHER_MODEL, raw: '', mark: 'illegible', at: 5 });
     expect(parseReading(teacherReading('', 'illegible', 5))).not.toBeNull();
     expect(teacherReading('', null, 5)).not.toHaveProperty('mark');
@@ -94,7 +94,7 @@ describe('teacherReading', () => {
 });
 
 describe('checkOther', () => {
-  it('un texto que no es del tipo no es válido; uno que sí, es válido con su canónico', () => {
+  it('a text that is not of the type is not valid; one that is, is valid with its canonical form', () => {
     expect(checkOther('integer', '3 cm')).toEqual({ valid: false, normalized: { kind: 'invalid', raw: '3 cm' } });
     expect(checkOther('integer', ' 03 ')).toEqual({ valid: true, normalized: { kind: 'value', canonical: '3' } });
     expect(checkOther('fraction', '3/4')).toEqual({ valid: true, normalized: { kind: 'value', canonical: '3/4' } });

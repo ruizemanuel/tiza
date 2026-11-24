@@ -8,7 +8,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 const PRIVATE_DIR = fileURLToPath(new URL('../eval/private', import.meta.url))
 const CONTENT_TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.json': 'application/json' }
 
-/** Archivos de la carpeta, con rutas relativas separadas por '/'. */
+/** Files of the folder, with relative paths separated by '/'. */
 function listFiles(dir: string): string[] {
   return readdirSync(dir, { recursive: true, encoding: 'utf8' })
     .filter((rel) => statSync(join(dir, rel)).isFile())
@@ -17,9 +17,9 @@ function listFiles(dir: string): string[] {
 }
 
 /**
- * Solo en desarrollo: sirve `eval/private/` (letra de otras personas, fuera de git) bajo `/__private/`,
- * y en `/__private/` mismo, un índice JSON con las rutas de sus archivos. Nada de esto llega a `web/dist`.
- * Sin la carpeta responde 404, y la página ofrece solo lo público.
+ * Development only: serves `eval/private/` (other people's handwriting, outside git) under `/__private/`,
+ * and at `/__private/` itself, a JSON index with the paths of its files. None of this reaches `web/dist`.
+ * Without the folder it answers 404, and the page offers only what is public.
  */
 function privateEval(): Plugin {
   return {
@@ -53,12 +53,12 @@ function privateEval(): Plugin {
   }
 }
 
-/** Los SDK grandes de Firebase, cada uno en su chunk. */
+/** The large Firebase SDKs, each in its own chunk. */
 const FIREBASE_OWN_CHUNK = new Set(['ai', 'app-check', 'auth', 'firestore', 'remote-config'])
 
 /**
- * El chunk de un módulo de `@firebase/*`: `firebase-firestore`, `firebase-auth`… para los SDK grandes, `firebase` para
- * el resto (app, util, component…). Juntos pasan los 500 kB del aviso de Vite. null: el módulo no es de Firebase.
+ * The chunk of an `@firebase/*` module: `firebase-firestore`, `firebase-auth`… for the large SDKs, `firebase` for the
+ * rest (app, util, component…). Together they pass the 500 kB of the Vite warning. null: not a Firebase module.
  */
 function firebaseChunk(id: string): string | null {
   const pkg = /node_modules[\\/]@firebase[\\/]([^\\/]+)/.exec(id)?.[1]
@@ -67,28 +67,28 @@ function firebaseChunk(id: string): string | null {
 }
 
 /**
- * La app instalable con carcasa sin conexión (service worker de Workbox). Se precarga TODA la carcasa, con los chunks
- * perezosos (lectura, revisión, resultados, Firebase AI, el motor de lectura) y el `.wasm` de zxing: tras una visita
- * con conexión, recargar sin red abre cualquier página y deja arrancar el motor de lectura. Quedan fuera las fotos y
- * la lectura grabada de la demo (`demo/`), que se piden a la red. Sin `runtimeCaching`: Firestore, Auth, App Check,
- * Remote Config y AI Logic son de otro origen y tienen su propio manejo sin conexión.
+ * The installable app with an offline shell (Workbox service worker). The WHOLE shell is precached, with the lazy
+ * chunks (reading, review, results, Firebase AI, the reading engine) and the zxing `.wasm`: after a visit with a
+ * connection, reloading offline opens any page and lets the reading engine start. The photos and the recorded reading
+ * of the demo (`demo/`) stay out; they are requested from the network. Without `runtimeCaching`: Firestore, Auth, App
+ * Check, Remote Config and AI Logic are another origin and have their own offline handling.
  */
 const PWA = VitePWA({
-  // 'prompt', no 'autoUpdate': con skipWaiting y clientsClaim, el service worker nuevo se activa en la primera carga
-  // tras un despliegue, borra de la precarga los chunks viejos y toma la pestaña abierta, que sigue corriendo la
-  // versión vieja: su próximo chunk perezoso (con otro hash) lo pide a la red, Hosting responde con index.html y la
-  // importación dinámica falla. Con 'prompt' el nuevo espera: la pestaña abierta conserva su versión, servida desde la
-  // precarga vieja, hasta que el usuario pulsa Recargar en el aviso (src/app/useUpdateNotice.ts) o se cierran todas las
-  // pestañas y la app instalada; entonces sirve la versión nueva. Sin skipWaiting ni clientsClaim: el service worker
-  // solo salta la espera con el mensaje de ese botón.
-  // Con varias pestañas: pulsar Recargar recarga solo esa pestaña (useUpdateNotice cambia el `location.reload()` que
-  // el complemento haría en todas). Las otras muestran el aviso otra vez, aunque lo hayan cerrado, y siguen con su
-  // versión; si una abre una página cuyo código cambió, PageBoundary muestra "Tiza se actualizó en otra pestaña" en
-  // lugar de la página. Cerrar el aviso vale hasta la próxima carga de esa pestaña.
+  // 'prompt', not 'autoUpdate': with skipWaiting and clientsClaim, the new service worker activates on the first load
+  // after a deploy, deletes the old chunks from the precache and takes over the open tab, which keeps running the old
+  // version: its next lazy chunk (with another hash) is requested from the network, Hosting answers with index.html and
+  // the dynamic import fails. With 'prompt' the new one waits: the open tab keeps its version, served from the old
+  // precache, until the user presses Reload in the notice (src/app/useUpdateNotice.ts) or all the tabs and the
+  // installed app are closed; then it serves the new version. Without skipWaiting or clientsClaim: the service worker
+  // only skips the wait with the message of that button.
+  // With several tabs: pressing Reload reloads only that tab (useUpdateNotice changes the `location.reload()` that
+  // the plugin would do in all of them). The others show the notice again, even if they closed it, and keep their
+  // version; if one opens a page whose code changed, PageBoundary shows "Tiza was updated in another tab" instead of
+  // the page. Closing the notice holds until the next load of that tab.
   registerType: 'prompt',
-  // El registro lo hace `virtual:pwa-register/react` en la app: sin segundo script `registerSW.js`.
+  // The registration is done by `virtual:pwa-register/react` in the app: no second `registerSW.js` script.
   injectRegister: false,
-  // Sin service worker en `vite` dev: /lab, HMR y las comprobaciones siguen como antes.
+  // No service worker in `vite` dev: /lab, HMR and the checks go on as before.
   devOptions: { enabled: false },
   manifest: {
     name: 'Tiza',
@@ -98,7 +98,7 @@ const PWA = VitePWA({
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    // Los tokens de src/app/theme.css: el verde pizarrón (--tz-chalk) y el papel (--tz-paper).
+    // The tokens of src/app/theme.css: the chalkboard green (--tz-chalk) and the paper (--tz-paper).
     theme_color: '#2f6b4f',
     background_color: '#faf8f3',
     icons: [
@@ -109,8 +109,8 @@ const PWA = VitePWA({
   workbox: {
     globPatterns: ['**/*.{js,css,html,svg,wasm}'],
     globIgnores: ['demo/photos/**'],
-    // Una navegación sin red abre la app; las URL reservadas de Firebase Hosting (`/__/auth/handler`,
-    // `/__/firebase/init.json`) llegan siempre a la red: el inicio de sesión con Google por redirección depende de ellas.
+    // A navigation with no network opens the app; the reserved Firebase Hosting URLs (`/__/auth/handler`,
+    // `/__/firebase/init.json`) always reach the network: Google sign-in by redirect depends on them.
     navigateFallback: 'index.html',
     navigateFallbackDenylist: [/^\/__\//],
   },
@@ -120,8 +120,8 @@ const PWA = VitePWA({
 export default defineConfig({
   plugins: [react(), privateEval(), PWA],
   build: {
-    // El chunk del SDK de Firestore solo pasa apenas los 500 kB desde que la app espera las escrituras pendientes
-    // (waitForPendingWrites, en addMisconception). Es un único módulo del SDK: no se puede partir más.
+    // The Firestore SDK chunk only just passes 500 kB since the app waits for pending writes (waitForPendingWrites, in
+    // addMisconception). It is a single SDK module: it cannot be split further.
     chunkSizeWarningLimit: 520,
     rolldownOptions: {
       output: { codeSplitting: { groups: [{ name: firebaseChunk, debugName: 'firebase' }] } },

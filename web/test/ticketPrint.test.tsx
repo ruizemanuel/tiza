@@ -14,9 +14,9 @@ import type { ClassDoc, TicketDoc } from '../src/data/schema';
 import { I18nProvider } from '../src/i18n/i18n';
 
 /*
- * La página de impresión con la capa de datos simulada: el ticket y los cursos los pone la prueba, y las claves van a
- * un almacén en memoria. La vista previa al imprimir y que sus estilos no se filtren a otras páginas se comprueban en
- * el navegador (paso 6 de la tarea, a cargo del controlador).
+ * The print page with the data layer mocked: the ticket and the classes are set by the test, and the keys go to an
+ * in-memory store. The print preview and that its styles do not leak to other pages are checked in the browser (step 6
+ * of the task, by the controller).
  */
 const h = vi.hoisted(() => ({
   ticket: null as unknown,
@@ -79,7 +79,7 @@ async function storeWith(key: Uint8Array | null): Promise<KeyStore> {
   return store;
 }
 
-/** Un almacén que nunca termina de leer la clave: la lista queda en `loading`. */
+/** A store that never finishes reading the key: the roster stays in `loading`. */
 const pendingStore: KeyStore = { save: async () => {}, load: () => new Promise(() => {}), list: async () => [] };
 
 function start(store: KeyStore) {
@@ -112,8 +112,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('página de impresión', () => {
-  it('un borrador no se imprime: lo dice y lleva a editarlo', () => {
+describe('print page', () => {
+  it('a draft is not printed: it says so and leads to editing it', () => {
     h.ticket = ticket({ status: 'draft', approvedAt: null });
     start(memoryKeyStore());
     expect(screen.getByText('This ticket is a draft. Approve it before printing its slips.')).toBeTruthy();
@@ -122,7 +122,7 @@ describe('página de impresión', () => {
     expect(document.querySelector('.print-root')).toBeNull();
   });
 
-  it('con la clave, imprime con nombres: el tema, el curso, el número y el nombre guardado', async () => {
+  it('with the key, it prints with names: the topic, the class, the number and the saved name', async () => {
     start(await storeWith(KEY));
     await waitFor(() => expect(zone('student')).toEqual(['Ava M.', 'Bruno T.']));
     expect(radio('Names and numbers').checked).toBe(true);
@@ -135,7 +135,7 @@ describe('página de impresión', () => {
     expect(document.querySelector('.print-root__sheets')?.getAttribute('translate')).toBe('no');
   });
 
-  it('"Solo números" saca los nombres', async () => {
+  it('"Numbers only" removes the names', async () => {
     start(await storeWith(KEY));
     await waitFor(() => expect(zone('student')).toHaveLength(2));
     fireEvent.click(radio('Numbers only'));
@@ -143,7 +143,7 @@ describe('página de impresión', () => {
     expect(zone('seat')).toHaveLength(4);
   });
 
-  it('sin enunciados, las tiras no llevan las preguntas', async () => {
+  it('without prompts, the slips do not carry the questions', async () => {
     start(await storeWith(KEY));
     expect(zone('question')).toHaveLength(16);
     fireEvent.click(radio('Without the questions'));
@@ -151,7 +151,7 @@ describe('página de impresión', () => {
     expect(zone('box')).toHaveLength(16);
   });
 
-  it('sin la clave: solo números, con un aviso que lleva a vincular el equipo en el curso', async () => {
+  it('without the key: numbers only, with a notice that leads to linking the device to the class', async () => {
     start(await storeWith(null));
     await screen.findByText(/link this device on the page of the class/);
     expect(radio('Names and numbers').disabled).toBe(true);
@@ -161,7 +161,7 @@ describe('página de impresión', () => {
     expect(sheets()).toHaveLength(2);
   });
 
-  it('con una clave que no abre la lista: solo números y el aviso de volver a vincular', async () => {
+  it('with a key that does not open the roster: numbers only and the notice to link again', async () => {
     start(await storeWith(generateClassKey()));
     await screen.findByText(/does not open the names of this class/);
     expect(radio('Names and numbers').disabled).toBe(true);
@@ -169,14 +169,14 @@ describe('página de impresión', () => {
     expect(zone('student')).toEqual([]);
   });
 
-  it('mientras se abre la lista: solo números, esperando', () => {
+  it('while the roster opens: numbers only, waiting', () => {
     start(pendingStore);
     expect(screen.getByText('Opening the names of the class on this device…')).toBeTruthy();
     expect(radio('Names and numbers').disabled).toBe(true);
     expect(zone('student')).toEqual([]);
   });
 
-  it('un curso sin nombres: solo números, y lo dice', async () => {
+  it('a class without names: numbers only, and it says so', async () => {
     h.classes = [{ id: CLASS_ID, doc: await classDoc({ roster: await sealRoster(KEY, CLASS_ID, { names: {} }) }) }];
     start(await storeWith(KEY));
     await screen.findByText('This class has no names: slips carry only the number.');
@@ -184,7 +184,7 @@ describe('página de impresión', () => {
     expect(screen.queryByRole('link', { name: 'Go to the class' })).toBeNull();
   });
 
-  it('los números elegidos: un rango o una lista', async () => {
+  it('the chosen numbers: a range or a list', async () => {
     start(await storeWith(KEY));
     fireEvent.change(seatsField(), { target: { value: '3, 2' } });
     expect(zone('seat')).toEqual(['N.º 2', 'N.º 3']);
@@ -193,7 +193,7 @@ describe('página de impresión', () => {
     expect(screen.getByText('1 slip on 1 A4 sheet.')).toBeTruthy();
   });
 
-  it('un número fuera del curso o algo que no es un número: el problema a la vista y no se imprime', async () => {
+  it('a number outside the class or something that is not a number: the problem in view and it is not printed', async () => {
     start(await storeWith(KEY));
     fireEvent.change(seatsField(), { target: { value: '1, 9, x' } });
     expect(screen.getByText('There is no number 9 in this class: its numbers go from 1 to 4.')).toBeTruthy();
@@ -204,7 +204,7 @@ describe('página de impresión', () => {
     expect(printButton().disabled).toBe(false);
   });
 
-  it('sin números para imprimir, ninguna hoja', async () => {
+  it('with no numbers to print, no sheet', async () => {
     start(await storeWith(KEY));
     fireEvent.change(seatsField(), { target: { value: '9' } });
     expect(sheets()).toHaveLength(0);
@@ -212,7 +212,7 @@ describe('página de impresión', () => {
     expect(printButton().disabled).toBe(true);
   });
 
-  it('"Imprimir" abre la impresión del navegador y recuerda la escala', async () => {
+  it('"Print" opens the browser print dialog and remembers the scale', async () => {
     const print = vi.fn();
     vi.stubGlobal('print', print);
     start(await storeWith(KEY));
@@ -221,33 +221,33 @@ describe('página de impresión', () => {
     expect(print).toHaveBeenCalledTimes(1);
   });
 
-  it('el idioma de la tira es el del ticket', async () => {
+  it('the slip language is that of the ticket', async () => {
     h.ticket = ticket({ language: 'en' });
     start(await storeWith(KEY));
     expect(zone('seat')[0]).toBe('No. 1');
     expect(document.querySelector('.print-root__sheets')?.getAttribute('lang')).toBe('en');
   });
 
-  it('si el curso del ticket no existe, lo dice y no hay tiras', () => {
+  it('if the class of the ticket does not exist, it says so and there are no slips', () => {
     h.classes = [];
     start(memoryKeyStore());
     expect(screen.getByText('The class of this ticket does not exist anymore, so its slips cannot be printed.')).toBeTruthy();
     expect(sheets()).toHaveLength(0);
   });
 
-  it('si no se pueden leer los cursos, lo dice', () => {
+  it('if the classes cannot be read, it says so', () => {
     h.classesError = true;
     start(memoryKeyStore());
     expect(screen.getByText('The class of this ticket could not be loaded. Sign in again and retry.')).toBeTruthy();
   });
 });
 
-/** Los selectores de una hoja de estilos, sin comentarios ni reglas @ que no llevan selector (@page, @media). */
+/** The selectors of a stylesheet, without comments or @ rules that carry no selector (@page, @media). */
 function selectors(css: string): string[] {
   const preludes = css.replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]+(?=\{)/g) ?? [];
   const list: string[] = [];
   for (const prelude of preludes.map((p) => p.trim()).filter((p) => !p.startsWith('@'))) {
-    // Separa por las comas de afuera de los paréntesis: las de :not(…) y :has(…) quedan en su selector.
+    // Splits by the commas outside the parentheses: those of :not(…) and :has(…) stay in their selector.
     let depth = 0;
     let current = '';
     for (const ch of prelude) {
@@ -263,18 +263,18 @@ function selectors(css: string): string[] {
   return list;
 }
 
-describe('estilos de impresión', () => {
-  // Vitest no procesa CSS (un `?raw` llega vacío): el archivo se lee del disco. Con la ruta como texto, porque en
-  // happy-dom `URL` es la del navegador simulado y node:fs no la acepta.
+describe('print styles', () => {
+  // Vitest does not process CSS (a `?raw` arrives empty): the file is read from disk. With the path as text, because
+  // in happy-dom `URL` is that of the simulated browser and node:fs does not accept it.
   const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/app/print/print.css'), 'utf8');
 
-  it('cada selector se limita a la página de impresión: empieza en .print-root o pide que esté montada', () => {
+  it('each selector is limited to the print page: it starts at .print-root or asks for it to be mounted', () => {
     const all = selectors(css);
     expect(all.length).toBeGreaterThan(0);
     for (const selector of all) expect(selector).toMatch(/^(\.print-root(?![\w-])|body:has\(\.print-root )/);
   });
 
-  it('la hoja A4 sin márgenes es una página con nombre: no cambia la impresión de otras páginas', () => {
+  it('the borderless A4 sheet is a named page: it does not change the printing of other pages', () => {
     expect(css).toMatch(/@page\s+tz-print-a4\s*\{/);
     expect(css).not.toMatch(/@page\s*[{:]/);
   });

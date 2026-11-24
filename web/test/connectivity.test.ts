@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PROBE_URL, createConnectivity, isNetworkError, isNetworkFailure, probeDelay, probeServer } from '../src/data/connectivity';
 import type { ConnectivityDeps } from '../src/data/connectivity';
 
-/** Un temporizador falso: anota cada espera pedida y la prueba la corre cuando quiere. */
+/** A fake timer: it records each wait requested and the test runs it when it wants. */
 function fakeSchedule() {
   const timers: { run: () => void; ms: number; cancelled: boolean }[] = [];
   const schedule: ConnectivityDeps['schedule'] = (run, ms) => {
@@ -13,7 +13,7 @@ function fakeSchedule() {
     };
   };
   const live = () => timers.filter((t) => !t.cancelled);
-  /** Corre la espera pendiente (tiene que haber una sola) y deja que la sonda termine. */
+  /** Runs the pending wait (there must be exactly one) and lets the probe finish. */
   const fire = async () => {
     const pending = live();
     expect(pending).toHaveLength(1);
@@ -45,8 +45,8 @@ function setup(over: Partial<ConnectivityDeps> = {}) {
   return { conn, clock, nav, probes, events, notices, answer: (a: boolean) => (answer = a) };
 }
 
-describe('la conexión de la app', () => {
-  it('sin nada que la contradiga, es la de navigator.onLine', () => {
+describe('app connection', () => {
+  it('with nothing contradicting it, it is navigator.onLine', () => {
     const h = setup();
     expect(h.conn.online()).toBe(true);
     h.nav.online = false;
@@ -54,7 +54,7 @@ describe('la conexión de la app', () => {
     expect(h.clock.timers).toHaveLength(0);
   });
 
-  it('una falla de red la apaga aunque navigator.onLine siga en true, avisa una vez y programa la sonda a los 15 s', () => {
+  it('a network failure turns it off even if navigator.onLine stays true, warns once and schedules the probe at 15 s', () => {
     const h = setup();
     h.conn.unreachable();
     h.conn.unreachable();
@@ -63,7 +63,7 @@ describe('la conexión de la app', () => {
     expect(h.clock.timers.map((t) => t.ms)).toEqual([15_000]);
   });
 
-  it('la sonda que no llega espera cada vez el doble, hasta 60 s; la que llega la vuelve a encender y no programa más', async () => {
+  it('a probe that does not reach waits twice as long each time, up to 60 s; one that reaches turns it back on and schedules no more', async () => {
     const h = setup();
     h.conn.unreachable();
     await h.clock.fire();
@@ -78,12 +78,12 @@ describe('la conexión de la app', () => {
     expect(h.conn.online()).toBe(true);
     expect(h.clock.live()).toHaveLength(0);
     expect(h.notices).toHaveBeenCalledTimes(2);
-    // Otro corte empieza de nuevo a los 15 s.
+    // Another outage starts again at 15 s.
     h.conn.unreachable();
     expect(h.clock.live().map((t) => t.ms)).toEqual([15_000]);
   });
 
-  it('una llamada que llegó al servidor la vuelve a encender y cancela la sonda', () => {
+  it('a call that reached the server turns it back on and cancels the probe', () => {
     const h = setup();
     h.conn.unreachable();
     h.conn.reached();
@@ -94,7 +94,7 @@ describe('la conexión de la app', () => {
     expect(h.notices).toHaveBeenCalledTimes(2);
   });
 
-  it('el evento online la vuelve a encender; offline solo avisa', () => {
+  it('the online event turns it back on; offline only warns', () => {
     const h = setup();
     h.conn.unreachable();
     h.nav.online = false;
@@ -108,7 +108,7 @@ describe('la conexión de la app', () => {
     expect(h.notices).toHaveBeenCalledTimes(3);
   });
 
-  it('la respuesta de una sonda que llega después de otra señal no cambia nada', async () => {
+  it('the answer of a probe that arrives after another signal changes nothing', async () => {
     let release: (reached: boolean) => void = () => {};
     const h = setup({ probe: () => new Promise<boolean>((resolve) => (release = resolve)) });
     h.conn.unreachable();
@@ -122,7 +122,7 @@ describe('la conexión de la app', () => {
     expect(h.clock.live()).toHaveLength(0);
   });
 
-  it('con navigator.onLine en false no sondea: espera al evento online o a la próxima vuelta', async () => {
+  it('with navigator.onLine false it does not probe: it waits for the online event or the next round', async () => {
     const h = setup();
     h.conn.unreachable();
     h.nav.online = false;
@@ -131,8 +131,8 @@ describe('la conexión de la app', () => {
     expect(h.clock.live().map((t) => t.ms)).toEqual([30_000]);
   });
 
-  describe('confirmUnreachable: una falla que parece de red cuenta como corte solo si la sonda no llega', () => {
-    it('la sonda no llega: true, la sesión queda sin conexión y la sonda con espera arranca a los 15 s', async () => {
+  describe('confirmUnreachable: a failure that looks like a network one counts as an outage only if the probe does not reach', () => {
+    it('the probe does not reach: true, the session goes offline and the probe with a wait starts at 15 s', async () => {
       const h = setup();
       expect(await h.conn.confirmUnreachable()).toBe(true);
       expect(h.probes).toEqual([false]);
@@ -141,7 +141,7 @@ describe('la conexión de la app', () => {
       expect(h.clock.live().map((t) => t.ms)).toEqual([15_000]);
     });
 
-    it('la sonda llega: false, y nada cambia', async () => {
+    it('the probe reaches: false, and nothing changes', async () => {
       const h = setup();
       h.answer(true);
       expect(await h.conn.confirmUnreachable()).toBe(false);
@@ -151,7 +151,7 @@ describe('la conexión de la app', () => {
       expect(h.clock.timers).toHaveLength(0);
     });
 
-    it('ya sin conexión, o con navigator.onLine en false: true sin sondear', async () => {
+    it('already offline, or with navigator.onLine false: true without probing', async () => {
       const h = setup();
       h.conn.unreachable();
       expect(await h.conn.confirmUnreachable()).toBe(true);
@@ -163,7 +163,7 @@ describe('la conexión de la app', () => {
     });
   });
 
-  it('quien deja de escuchar no recibe más avisos', () => {
+  it('whoever stops listening gets no more notices', () => {
     const h = setup();
     const other = vi.fn();
     const stop = h.conn.subscribe(other);
@@ -173,25 +173,25 @@ describe('la conexión de la app', () => {
     expect(h.notices).toHaveBeenCalledTimes(1);
   });
 
-  it('las esperas de la sonda: 15 s, 30 s y después 60 s', () => {
+  it('the probe waits: 15 s, 30 s and then 60 s', () => {
     expect([0, 1, 2, 3, 10].map(probeDelay)).toEqual([15_000, 30_000, 60_000, 60_000, 60_000]);
   });
 });
 
 describe('probeServer', () => {
-  it('pide la configuración de Hosting sin caché; cualquier respuesta HTTP, también un 404, es que hay conexión', async () => {
-    const fetcher = vi.fn(async () => new Response('no existe', { status: 404 }));
+  it('requests the Hosting config without cache; any HTTP response, even a 404, means there is a connection', async () => {
+    const fetcher = vi.fn(async () => new Response('does not exist', { status: 404 }));
     expect(await probeServer(fetcher)).toBe(true);
     expect(fetcher).toHaveBeenCalledWith(PROBE_URL, expect.objectContaining({ cache: 'no-store' }));
     expect(PROBE_URL).toBe('/__/firebase/init.json');
   });
 
-  it('un TypeError (la red no responde) es que no hay conexión', async () => {
+  it('a TypeError (the network does not answer) means there is no connection', async () => {
     expect(await probeServer(async () => Promise.reject(new TypeError('Failed to fetch')))).toBe(false);
   });
 });
 
-describe('las fallas de red', () => {
+describe('network failures', () => {
   it.each([
     'AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/...: Failed to fetch (AI/fetch-error)',
     'NetworkError when attempting to fetch resource.',
@@ -199,21 +199,21 @@ describe('las fallas de red', () => {
     'Firebase: Error (auth/network-request-failed).',
     'AppCheck: Fetch failed (appCheck/fetch-network-error).',
     'Failed to get document because the client is offline.',
-  ])('"%s" es de la red', (detail) => {
+  ])('"%s" is a network failure', (detail) => {
     expect(isNetworkFailure(detail)).toBe(true);
   });
 
   it.each(['model overloaded', '[429 Too Many Requests] PerDay', 'deadline exceeded', 'on-device call timed out after 120 s', 'unavailable'])(
-    '"%s" no es de la red',
+    '"%s" is not a network failure',
     (detail) => {
       expect(isNetworkFailure(detail)).toBe(false);
     },
   );
 
-  it('un error de Firestore con código unavailable es de la red; otro código, no', () => {
+  it('a Firestore error with code unavailable is a network one; another code is not', () => {
     expect(isNetworkError(Object.assign(new Error('Could not reach Cloud Firestore backend.'), { code: 'unavailable' }))).toBe(true);
     expect(isNetworkError(new TypeError('Failed to fetch'))).toBe(true);
     expect(isNetworkError(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }))).toBe(false);
-    expect(isNetworkError('texto')).toBe(false);
+    expect(isNetworkError('text')).toBe(false);
   });
 });

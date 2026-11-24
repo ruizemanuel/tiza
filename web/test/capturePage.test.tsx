@@ -13,9 +13,9 @@ import { DEMO_PHOTOS } from '../src/demo/demoAssets';
 import { I18nProvider } from '../src/i18n/i18n';
 
 /*
- * La página de captura con la capa de datos simulada: el ticket, los cursos y las tiras los pone la prueba, que también
- * decide qué devuelve captureSlip para cada foto (la captura en sí la prueba captureSlip.test.ts). La cámara del
- * teléfono, soltar fotos de verdad y Firestore sin conexión se comprueban en el navegador (paso 6, del controlador).
+ * The capture page with the data layer mocked: the ticket, the classes and the slips are set by the test, which also
+ * decides what captureSlip returns for each photo (the capture itself is tested by captureSlip.test.ts). The phone
+ * camera, dropping real photos and Firestore offline are checked in the browser (step 6, by the controller).
  */
 const h = vi.hoisted(() => ({
   ticket: null as unknown,
@@ -104,7 +104,7 @@ function slipDoc(seat: number, captureId: string, capturedAt: number, over: Part
 
 const entry = (doc: SlipDoc, hasPendingWrites = false): SlipEntry => ({ id: `${doc.ticketId}-${doc.seat}`, doc, hasPendingWrites });
 
-/** Lo que devuelve captureSlip para una tira guardable del N.º `seat`. */
+/** What captureSlip returns for a savable slip of seat `seat`. */
 function captured(seat: number, captureId: string, capturedAt: number, over: Partial<SlipDoc> = {}): CaptureResult {
   const slip = slipDoc(seat, captureId, capturedAt, over);
   const boxes = [3, 4, 5, 6].map((b) => Uint8Array.of(b));
@@ -175,8 +175,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('página de captura', () => {
-  it('un borrador no se captura: lo dice y lleva a editarlo', () => {
+describe('capture page', () => {
+  it('a draft is not captured: it says so and leads to editing it', () => {
     h.ticket = ticket({ status: 'draft', approvedAt: null });
     start(memoryKeyStore());
     expect(screen.getByText('This ticket is a draft. Approve it before capturing its slips.')).toBeTruthy();
@@ -184,19 +184,19 @@ describe('página de captura', () => {
     expect(fileInputs()).toHaveLength(0);
   });
 
-  it('arriba: cuántos entregaron y quiénes faltan, con los nombres si la lista abre en este equipo', async () => {
+  it('top: how many submitted and who is missing, with the names if the roster opens on this device', async () => {
     h.slips = [entry(slipDoc(2, 'a', 1)), entry(slipDoc(4, 'b', 1), true)];
     start(await storeWith(KEY));
     expect(await screen.findByText('Missing: No. 1 · Ava M., No. 3 · Bruno T.')).toBeTruthy();
     expect(screen.getByText('2 of 4 handed in.')).toBeTruthy();
     expect(screen.getByText('Missing: No. 1 · Ava M., No. 3 · Bruno T.').getAttribute('translate')).toBe('no');
-    // Cuando llegan todas, ya no falta nadie.
+    // When all arrive, nobody is missing any more.
     act(() => h.emitSlips([1, 2, 3, 4].map((s) => entry(slipDoc(s, `c${s}`, 1)))));
     expect(screen.getByText('4 of 4 handed in.')).toBeTruthy();
     expect(screen.queryByText(/Missing/)).toBeNull();
   });
 
-  it('en español, como en el brief: "Entregaron 1 de 4. Faltan: N.º 1 · Ava M., …"', async () => {
+  it('in Spanish, as in the brief: "Entregaron 1 de 4. Faltan: N.º 1 · Ava M., …"', async () => {
     h.slips = [entry(slipDoc(4, 'a', 1))];
     start(await storeWith(KEY), 'es');
     expect(await screen.findByText('Faltan: N.º 1 · Ava M., N.º 2, N.º 3 · Bruno T.')).toBeTruthy();
@@ -204,14 +204,14 @@ describe('página de captura', () => {
     expect(document.querySelector('.tz-capture__summary')?.textContent).toBe('Entregaron 1 de 4. Faltan: N.º 1 · Ava M., N.º 2, N.º 3 · Bruno T.');
   });
 
-  it('sin la clave del curso, faltan solo números', async () => {
+  it('without the class key, only numbers are missing', async () => {
     h.slips = [entry(slipDoc(2, 'a', 1))];
     start(memoryKeyStore());
     expect(await screen.findByText('Missing: No. 1, No. 3, No. 4')).toBeTruthy();
     expect(screen.getByText('1 of 4 handed in.')).toBeTruthy();
   });
 
-  it('en la compu: zona para soltar y un selector múltiple de imágenes, sin cámara', async () => {
+  it('on the computer: a drop zone and a multiple image picker, no camera', async () => {
     start(memoryKeyStore());
     expect(await screen.findByText('Drop the photos of the slips here')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Take a photo' })).toBeNull();
@@ -220,7 +220,7 @@ describe('página de captura', () => {
     expect(chooser().getAttribute('capture')).toBeNull();
   });
 
-  it('en el teléfono: "Take a photo" abre la cámara trasera y "Choose photos" el selector múltiple', async () => {
+  it('on the phone: "Take a photo" opens the rear camera and "Choose photos" the multiple picker', async () => {
     h.kind = 'web_mobile';
     start(memoryKeyStore());
     const take = await screen.findByRole('button', { name: 'Take a photo' });
@@ -234,7 +234,7 @@ describe('página de captura', () => {
     expect(screen.queryByText('Drop the photos of the slips here')).toBeNull();
   });
 
-  it('soltar fotos en la zona las procesa', async () => {
+  it('dropping photos on the zone processes them', async () => {
     h.captureSlip.mockResolvedValue(rejected('no_qr'));
     start(memoryKeyStore());
     const zone = (await screen.findByText('Drop the photos of the slips here')).closest('.tz-drop')!;
@@ -243,12 +243,12 @@ describe('página de captura', () => {
     expect(h.captureSlip).toHaveBeenCalledTimes(1);
   });
 
-  it('procesa las fotos de a una y guarda cada tira con putCapture, con el contexto del ticket', async () => {
+  it('processes the photos one at a time and saves each slip with putCapture, with the ticket context', async () => {
     const first = deferred<CaptureResult>();
     h.captureSlip.mockReturnValueOnce(first.promise).mockResolvedValueOnce(rejected('other_ticket', 'R2X5K7QA'));
     start(await storeWith(KEY));
     await screen.findByText('0 of 4 handed in.');
-    // Dos elecciones seguidas, como dos fotos de la cámara: la segunda espera a que termine la primera.
+    // Two choices in a row, like two camera photos: the second waits for the first to finish.
     await choose(photo('a.jpg'));
     await choose(photo('b.jpg'));
     expect(h.captureSlip).toHaveBeenCalledTimes(1);
@@ -266,7 +266,7 @@ describe('página de captura', () => {
     expect(slip).toEqual(slipDoc(1, 'new-1', 50));
     expect(images).toEqual({ boxesView: Uint8Array.of(1), boxesViewReversed: Uint8Array.of(2), boxes: [3, 4, 5, 6].map((b) => Uint8Array.of(b)) });
 
-    // Las tarjetas: la más nueva arriba. La guardada lleva el número, el nombre y sus 4 recortes.
+    // The cards: the newest on top. The saved one carries the number, the name and its 4 crops.
     await waitFor(() => expect(cardText(0)).toContain('This slip is from ticket R2X5K7QA'));
     expect(cardText(0)).toContain('Not saved');
     expect(cardText(1)).toContain('No. 1 · Ava M.');
@@ -276,7 +276,7 @@ describe('página de captura', () => {
     expect(crops.map((img) => [img.getAttribute('src'), img.getAttribute('alt')])).toEqual([1, 2, 3, 4].map((n) => [`blob:crop-${n}`, `Box ${n}`]));
   });
 
-  it('guardada en este equipo mientras la tira tiene escrituras pendientes; sincronizada cuando ya no', async () => {
+  it('saved on this device while the slip has pending writes; synced when it no longer does', async () => {
     h.captureSlip.mockResolvedValue(captured(3, 'new-3', 50));
     start(memoryKeyStore());
     await screen.findByText('0 of 4 handed in.');
@@ -289,14 +289,14 @@ describe('página de captura', () => {
     expect(cardText(0)).toContain('Synced');
   });
 
-  it('una tira ya capturada se reemplaza sola y la tarjeta lo dice; la tarjeta vieja queda reemplazada', async () => {
+  it('a slip already captured is replaced on its own and the card says so; the old card stays replaced', async () => {
     h.slips = [entry(slipDoc(2, 'old', 10))];
     h.captureSlip.mockResolvedValueOnce(captured(2, 'new-a', 50)).mockResolvedValueOnce(captured(2, 'new-b', 60));
     start(memoryKeyStore());
     await screen.findByText('1 of 4 handed in.');
     await choose(photo('a.jpg'));
     await waitFor(() => expect(cardText(0)).toContain('Replaces the previous photo of this number.'));
-    // La suscripción todavía trae la captura vieja: la nueva sigue guardada en este equipo, no reemplazada.
+    // The subscription still brings the old capture: the new one stays saved on this device, not replaced.
     expect(cardText(0)).toContain('Saved on this device');
     act(() => h.emitSlips([entry(slipDoc(2, 'new-a', 50), true)]));
 
@@ -310,7 +310,7 @@ describe('página de captura', () => {
     expect(screen.getByText('1 of 4 handed in.')).toBeTruthy();
   });
 
-  it('dos fotos del mismo número antes de que la suscripción traiga la primera: la segunda también dice que reemplaza', async () => {
+  it('two photos of the same number before the subscription brings the first: the second also says it replaces', async () => {
     h.captureSlip.mockResolvedValueOnce(captured(1, 'new-a', 50)).mockResolvedValueOnce(captured(1, 'new-b', 60));
     start(memoryKeyStore());
     await screen.findByText('0 of 4 handed in.');
@@ -321,7 +321,7 @@ describe('página de captura', () => {
     expect(cardText(1)).not.toContain('Replaces');
   });
 
-  it('una tira sin refinar avisa que todo va a revisión, con "Take another" y "Keep it"', async () => {
+  it('an unrefined slip warns that everything goes to review, with "Take another" and "Keep it"', async () => {
     h.captureSlip.mockResolvedValue(captured(1, 'new-1', 50, { refined: false, cropFlags: [true, true, true, true], boxFit: ['slip', 'slip', 'slip', 'slip'] }));
     start(memoryKeyStore());
     await screen.findByText('0 of 4 handed in.');
@@ -336,7 +336,7 @@ describe('página de captura', () => {
     expect(cardText(0)).toContain('Saved on this device');
   });
 
-  it('cada rechazo lleva su consejo', async () => {
+  it('each rejection carries its advice', async () => {
     const cases: [CaptureResult, string][] = [
       [rejected('no_qr'), 'Both QR codes have to be visible'],
       [rejected('one_qr'), 'Both QR codes have to be visible'],
@@ -356,13 +356,13 @@ describe('página de captura', () => {
     await screen.findByText('0 of 4 handed in.');
     await choose(...cases.map((_, k) => photo(`${k}.jpg`)));
     await waitFor(() => expect(h.captureSlip).toHaveBeenCalledTimes(cases.length));
-    // La más nueva arriba: la última foto es la primera tarjeta.
+    // The newest on top: the last photo is the first card.
     await waitFor(() => expect(cardText(0)).toContain(cases[cases.length - 1][1]));
     cases.forEach(([, text], k) => expect(cardText(cases.length - 1 - k), String(k)).toContain(text));
     expect(h.putCapture).not.toHaveBeenCalled();
   });
 
-  it('si no se puede procesar o guardar, la tarjeta lo dice', async () => {
+  it('if it cannot be processed or saved, the card says so', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     h.captureSlip.mockRejectedValueOnce(new Error('zxing')).mockResolvedValueOnce(captured(1, 'new-1', 50));
     h.putCapture.mockRejectedValueOnce(new Error('quota'));
@@ -374,7 +374,7 @@ describe('página de captura', () => {
     expect(screen.getByText('0 of 4 handed in.')).toBeTruthy();
   });
 
-  it('"Use sample photos" solo en la demo y con el ticket de la demo', async () => {
+  it('"Use sample photos" only in the demo and with the demo ticket', async () => {
     start(memoryKeyStore(), 'en', 'DEM00001');
     await screen.findByText('0 of 4 handed in.');
     expect(screen.queryByRole('button', { name: 'Use sample photos' })).toBeNull();
@@ -388,7 +388,7 @@ describe('página de captura', () => {
     expect(await screen.findByRole('button', { name: 'Use sample photos' })).toBeTruthy();
   });
 
-  it('"Use sample photos" baja las 12 fotos de a una, cada una en su turno, y las captura con sample: true', async () => {
+  it('"Use sample photos" downloads the 12 photos one at a time, each in its turn, and captures them with sample: true', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     h.user = { uid: 'anon', isAnonymous: true, displayName: null };
     const fetched: string[] = [];
@@ -396,7 +396,7 @@ describe('página de captura', () => {
       'fetch',
       vi.fn(async (url: string) => {
         fetched.push(url);
-        // La 4 no está en Hosting (la app contesta su página), y la 5 no llega.
+        // Photo 4 is not on Hosting (the app answers with its page), and photo 5 does not arrive.
         if (url.endsWith('-4.jpg')) return { ok: true, status: 200, blob: async () => new Blob(['<html>'], { type: 'text/html' }) };
         if (url.endsWith('-5.jpg')) return { ok: false, status: 404, blob: async () => new Blob([]) };
         return { ok: true, status: 200, blob: async () => new Blob(['jpg'], { type: 'image/jpeg' }) };
@@ -407,7 +407,7 @@ describe('página de captura', () => {
     start(memoryKeyStore(), 'en', 'DEM00001');
     const button = await screen.findByRole('button', { name: 'Use sample photos' });
     await act(async () => fireEvent.click(button));
-    // Una sola foto bajada mientras la primera se procesa; el botón espera.
+    // Only one photo downloaded while the first is processing; the button waits.
     expect(fetched).toEqual(['/demo/photos/iphone16-1.jpg']);
     expect((button as HTMLButtonElement).disabled).toBe(true);
     expect(cards()).toHaveLength(12);
@@ -416,7 +416,7 @@ describe('página de captura', () => {
     await waitFor(() => expect(fetched).toHaveLength(12));
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     expect(fetched).toEqual(DEMO_PHOTOS);
-    // Diez llegaron a captureSlip, cada una como un archivo de imagen y con sample: true.
+    // Ten reached captureSlip, each as an image file and with sample: true.
     expect(h.captureSlip).toHaveBeenCalledTimes(10);
     for (const [file, ctx] of h.captureSlip.mock.calls as [File, CaptureContext][]) {
       expect(file).toBeInstanceOf(File);
@@ -425,20 +425,20 @@ describe('página de captura', () => {
     }
     expect((h.captureSlip.mock.calls[0][0] as File).name).toBe('iphone16-1.jpg');
     expect(h.putCapture).toHaveBeenCalledTimes(1);
-    // La más nueva arriba: la foto 4 es la novena tarjeta, la 5 la octava. Cada una ofrece bajarla de nuevo, sola.
+    // The newest on top: photo 4 is the ninth card, photo 5 the eighth. Each offers to download it again, alone.
     expect(cardText(8)).toContain('This sample photo could not be downloaded.');
     expect(cardText(7)).toContain('This sample photo could not be downloaded.');
     expect(cardText(8)).not.toContain('Try again');
     expect(cardText(0)).toContain('Both QR codes have to be visible');
     expect(screen.getAllByRole('button', { name: 'Download it again' })).toHaveLength(2);
 
-    // Una foto elegida después sigue con sample: false.
+    // A photo chosen afterwards stays with sample: false.
     await choose(photo('mine.jpg'));
     await waitFor(() => expect(h.captureSlip).toHaveBeenCalledTimes(11));
     expect((h.captureSlip.mock.calls[10][1] as CaptureContext).sample).toBe(false);
   });
 
-  it('"Download it again" vuelve a bajar solo esa foto de ejemplo, en la misma tarjeta, sin tocar las demás', async () => {
+  it('"Download it again" downloads only that sample photo again, in the same card, without touching the others', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     h.user = { uid: 'anon', isAnonymous: true, displayName: null };
     const fetched: string[] = [];
@@ -464,14 +464,14 @@ describe('página de captura', () => {
     expect(fetched.slice(12)).toEqual(['/demo/photos/motog32-4.jpg']);
     const [file, ctx] = h.captureSlip.mock.calls[11] as [File, CaptureContext];
     expect([file.name, ctx.sample]).toEqual(['motog32-4.jpg', true]);
-    // La misma tarjeta (Photo 4), ahora con el resultado de la captura; siguen siendo 12.
+    // The same card (Photo 4), now with the capture result; there are still 12.
     expect(cards()).toHaveLength(12);
     await waitFor(() => expect(cardText(8)).toContain('Both QR codes have to be visible'));
     expect(cardText(8)).toContain('Photo 4');
     expect(screen.queryByRole('button', { name: 'Download it again' })).toBeNull();
   });
 
-  it('al salir, revoca las URLs de los recortes', async () => {
+  it('on leaving, it revokes the URLs of the crops', async () => {
     h.captureSlip.mockResolvedValue(captured(1, 'new-1', 50));
     const view = start(memoryKeyStore());
     await screen.findByText('0 of 4 handed in.');

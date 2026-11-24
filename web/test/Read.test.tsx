@@ -12,8 +12,8 @@ import type { ReadingBatchDoc, SlipDoc, TicketDoc } from '../src/data/schema';
 import { I18nProvider } from '../src/i18n/i18n';
 
 /*
- * La página de lectura con la capa de datos simulada y la lectura de este equipo (ReadingContext) puesta por la prueba:
- * lo que se prueba es lo que muestra. El motor, el lock y la capacidad los prueba useEngine.test.tsx.
+ * The reading page with the data layer mocked and this device's reading (ReadingContext) set by the test: what is
+ * tested is what it shows. The engine, the lock and the capability are tested by useEngine.test.tsx.
  */
 const h = vi.hoisted(() => ({
   ticket: null as unknown,
@@ -157,7 +157,7 @@ beforeEach(() => {
   h.rearms = [];
   h.settingsLoaded = true;
   h.ticket = ticket();
-  // N.º 1: la 1 en disputa, la 2 y la 4 aceptadas, la 3 (palabra con Nano) a revisión. N.º 2: sin lecturas.
+  // Seat 1: Q1 disputed, Q2 and Q4 accepted, Q3 (word read by Nano) needs review. Seat 2: no readings.
   h.slips = [slipEntry(1), slipEntry(2)];
   h.batches = [
     nanoBatch(1, [
@@ -170,8 +170,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('página de lectura', () => {
-  it('cuántos casilleros hay en cada estado, y cada tira con el estado de sus casilleros y la fuente de sus lecturas', () => {
+describe('reading page', () => {
+  it('how many boxes are in each state, and each slip with the state of its boxes and the source of its readings', () => {
     start(session());
     expect(counts()).toEqual(['2Accepted', '0Blank', '4Pending', '0Pending, retrying', '2To review', '0Reviewed']);
     const [first, second] = [...document.querySelectorAll<HTMLElement>('.tz-read-slip')];
@@ -182,7 +182,7 @@ describe('página de lectura', () => {
     expect(within(second).queryByRole('button', { name: /On a device|In the cloud/ })).toBeNull();
   });
 
-  it('"Este equipo": lee en local, la receta que sigue y "Leyendo 12 de 36 en este equipo"', () => {
+  it('"This device": reads locally, the recipe that follows and "Reading 12 of 36 on this device"', () => {
     start(session({ progress: { slipId: `${TICKET_ID}-1`, done: 12, total: 36, recipe: 'local', demoLimit: false, demoUncountable: false } }));
     expect(screen.getByText('This device reads slips with Gemini Nano.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Turn on reading on this device' })).toBeNull();
@@ -190,7 +190,7 @@ describe('página de lectura', () => {
     expect(screen.getByText('Reading 12 of 36 on this device')).toBeTruthy();
   });
 
-  it('sin lectura local: el botón para activarla; con la compu activa en 24 h, el aviso; "Leer ahora en la nube" marca el ticket', () => {
+  it('no local reading: the button to turn it on; with the computer active in 24 h, the notice; "Read now in the cloud" marks the ticket', () => {
     const reading = session({ capability: 'unavailable', routing: { ...ROUTING, deviceCanReadLocal: false } });
     start(reading);
     fireEvent.click(screen.getByRole('button', { name: 'Turn on reading on this device' }));
@@ -200,22 +200,25 @@ describe('página de lectura', () => {
     expect(reading.forceCloud).toHaveBeenCalledWith(TICKET_ID);
   });
 
-  it('un ticket marcado para la nube lo dice, y la receta que sigue es la nube', () => {
+  it('a ticket marked for the cloud says so, and the recipe that follows is the cloud', () => {
     start(session({ capability: 'unavailable', routing: { ...ROUTING, deviceCanReadLocal: false }, isForced: (id) => id === TICKET_ID }));
     expect(screen.queryByRole('button', { name: 'Read now in the cloud' })).toBeNull();
     expect(screen.getByText("This ticket's slips are read in the cloud now.")).toBeTruthy();
     expect(screen.getByText('Next readings: in the cloud')).toBeTruthy();
   });
 
-  it('ningún equipo puede leer: el aviso y "Cargar a mano", que abre la revisión con ?manual=1; sin la nube no hay "Leer ahora"', () => {
+  it('no device can read: the notice and "Enter by hand", which opens the review with ?manual=1; without the cloud there is no "Read now"', () => {
     start(session({ capability: 'unavailable', routing: { ...ROUTING, preference: 'devices_only', deviceCanReadLocal: false, localReaderActiveWithin24h: false } }));
     expect(screen.getByText(/No device can read: turn on reading on a computer with Gemini Nano/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Enter by hand' }).getAttribute('href')).toBe(`/ticket/${TICKET_ID}/review?manual=1`);
     expect(screen.queryByRole('button', { name: 'Read now in the cloud' })).toBeNull();
   });
 
-  describe('"Leer ahora en la nube" solo con alguna tira abierta (tarea 18, m1)', () => {
-    /** La tira 1 resuelta: los cuatro casilleros aceptados, salvo la palabra de Nano, a revisión (otra lectura no la cambia). */
+  describe('"Read now in the cloud" only with some slip open (task 18, m1)', () => {
+    /**
+     * Slip 1 resolved: the four boxes accepted, except Nano's word, which needs review (another reading does not
+     * change it).
+     */
     const settled = () => {
       h.slips = [slipEntry(1)];
       h.batches = [
@@ -229,7 +232,7 @@ describe('página de lectura', () => {
     };
     const noLocal = { capability: 'unavailable' as const, routing: { ...ROUTING, deviceCanReadLocal: false } };
 
-    it('con todas las tiras resueltas: ni el botón ni el aviso de que se leen en la nube', () => {
+    it('with all slips resolved: neither the button nor the notice that they are read in the cloud', () => {
       settled();
       start(session(noLocal));
       expect(counts()).toEqual(['3Accepted', '0Blank', '0Pending', '0Pending, retrying', '1To review', '0Reviewed']);
@@ -239,8 +242,8 @@ describe('página de lectura', () => {
       expect(screen.queryByText("This ticket's slips are read in the cloud now.")).toBeNull();
     });
 
-    it('una tira con un casillero agotado sigue abierta: el botón está', () => {
-      // El casillero 1 sin lecturas y agotado: a revisión por retries_exhausted, que otra receta puede leer.
+    it('a slip with an exhausted box stays open: the button is there', () => {
+      // Box 1 with no readings and exhausted: needs review by retries_exhausted, which another recipe can read.
       const entry = slipEntry(1);
       entry.doc = { ...entry.doc, attempts: { captureId: 'cap-1', log: {}, exhaustedBoxes: [1] } };
       const batch = nanoBatch(1, [
@@ -257,10 +260,10 @@ describe('página de lectura', () => {
     });
   });
 
-  describe('"Leer ahora en la nube" con las lecturas de nube agotadas (M3)', () => {
+  describe('"Read now in the cloud" with the cloud readings exhausted (M3)', () => {
     const noLocal = { capability: 'unavailable' as const, routing: { ...ROUTING, deviceCanReadLocal: false } };
     const exhausted = { count: 4, failures: 4, nextAt: 500, exhausted: true, lastFailure: 'model_error', models: ['gemini-3.5-flash-lite'] };
-    /** La tira 1, leída por la lectura 1 de la nube, con la lectura 2 agotada: los cuatro casilleros a revisión. */
+    /** Slip 1, read by cloud reading 1, with reading 2 exhausted: the four boxes need review. */
     const exhaustedInCloud = () => {
       const entry = slipEntry(1);
       const log = { 'cloud:boxes_view': { ...exhausted, count: 1, failures: 0, nextAt: 100, exhausted: false, lastFailure: null }, 'cloud:boxes_view_reversed': exhausted };
@@ -271,7 +274,7 @@ describe('página de lectura', () => {
     };
     const MARK = { captureId: 'cap-1', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: 500 } } };
 
-    it('marcado sin nada por probar: lo dice y ofrece otra vez el botón; al pulsarlo, escribe la marca de la tira y dice que se lee en la nube', () => {
+    it('marked with nothing left to try: says so and offers the button again; on click, writes the slip mark and says it is read in the cloud', () => {
       exhaustedInCloud();
       const reading = session({ ...noLocal, isForced: (id) => id === TICKET_ID });
       start(reading);
@@ -285,7 +288,7 @@ describe('página de lectura', () => {
       expect(screen.queryByText(/No cloud reading is left/)).toBeNull();
     });
 
-    it('con la marca ya guardada en la tira, el ticket marcado dice que se lee en la nube', () => {
+    it('with the mark already saved on the slip, the marked ticket says it is read in the cloud', () => {
       exhaustedInCloud();
       const [entry] = h.slips as SlipEntry[];
       entry.doc = { ...entry.doc, cloudRearm: MARK };
@@ -293,7 +296,7 @@ describe('página de lectura', () => {
       expect(screen.getByText("This ticket's slips are read in the cloud now.")).toBeTruthy();
     });
 
-    it('sin marcar: el botón; al pulsarlo, solo las tiras con lecturas de nube agotadas reciben una marca', () => {
+    it('not marked: the button; on click, only the slips with exhausted cloud readings get a mark', () => {
       exhaustedInCloud();
       h.slips = [...h.slips, slipEntry(2)];
       const reading = session(noLocal);
@@ -303,7 +306,7 @@ describe('página de lectura', () => {
       expect(reading.forceCloud).toHaveBeenCalledWith(TICKET_ID);
     });
 
-    it('en español', () => {
+    it('in Spanish', () => {
       exhaustedInCloud();
       render(
         <I18nProvider lang="es" onLangChange={() => {}}>
@@ -322,13 +325,13 @@ describe('página de lectura', () => {
     });
   });
 
-  describe('el tope diario del visitante de la demo pausa la nube', () => {
+  describe("the demo visitor's daily cap pauses the cloud", () => {
     const noLocal = { capability: 'unavailable' as const, routing: { ...ROUTING, deviceCanReadLocal: false } };
     const atLimit = { slipId: null, done: 0, total: 2, recipe: null, demoLimit: true, demoUncountable: false };
     const NOTICE =
       "You've reached this demo's daily cloud limit for this visitor. Your own photos will be read tomorrow, or turn on reading on this device; the sample photos use the recorded reading.";
 
-    it('lo dice, no dice que las tiras se leen en la nube, y "Leer ahora en la nube" queda apagado con ese motivo', () => {
+    it('says so, does not say the slips are read in the cloud, and "Read now in the cloud" is off with that reason', () => {
       start(session({ ...noLocal, isForced: (id) => id === TICKET_ID, progress: atLimit }));
       const notice = screen.getByText(NOTICE);
       expect(screen.queryByText("This ticket's slips are read in the cloud now.")).toBeNull();
@@ -339,13 +342,13 @@ describe('página de lectura', () => {
       expect(button.getAttribute('aria-describedby')).toBe(notice.id);
     });
 
-    it('sin marcar el ticket, también', () => {
+    it('without marking the ticket, too', () => {
       start(session({ ...noLocal, progress: atLimit }));
       expect(screen.getByText(NOTICE)).toBeTruthy();
       expect((screen.getByRole('button', { name: 'Read now in the cloud' }) as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it('con la lectura local lista, dice que este equipo sigue leyendo', () => {
+    it('with local reading ready, says this device keeps reading', () => {
       start(session({ progress: atLimit }));
       expect(
         screen.getByText(
@@ -354,20 +357,21 @@ describe('página de lectura', () => {
       ).toBeTruthy();
     });
 
-    it('aviso del tope de la demo con Nano listo y la receta de nube (ticket forzado): usa read.demoLimit, no la variante .local', () => {
-      // Nano está listo, pero el ticket marcado para la nube sigue la receta de nube: este equipo no lee sus tiras.
+    it('demo cap notice with Nano ready and the cloud recipe (forced ticket): uses read.demoLimit, not the .local variant', () => {
+      // Nano is ready, but the ticket marked for the cloud follows the cloud recipe: this device does not read its
+      // slips.
       start(session({ isForced: (id) => id === TICKET_ID, progress: atLimit }));
       expect(screen.getByText(NOTICE)).toBeTruthy();
       expect(screen.queryByText(/This device keeps reading your own photos/)).toBeNull();
     });
 
-    it('sin la pausa, ni el aviso', () => {
+    it('without the pause, no notice', () => {
       start(session({ ...noLocal, progress: { ...atLimit, demoLimit: false } }));
       expect(screen.queryByText(/daily cloud limit/)).toBeNull();
       expect((screen.getByRole('button', { name: 'Read now in the cloud' }) as HTMLButtonElement).disabled).toBe(false);
     });
 
-    it('en español', () => {
+    it('in Spanish', () => {
       render(
         <I18nProvider lang="es" onLangChange={() => {}}>
           <ClassKeysContext value={classKeys(memoryKeyStore())}>
@@ -408,7 +412,7 @@ describe('página de lectura', () => {
     });
   });
 
-  describe('la demo no puede contar sus llamadas a la nube (D5)', () => {
+  describe('the demo cannot count its cloud calls (D5)', () => {
     const uncountable = { slipId: null, done: 0, total: 2, recipe: null, demoLimit: false, demoUncountable: true };
     const cloudRecipe = { capability: 'unavailable' as const, routing: { ...ROUTING, deviceCanReadLocal: false, localReaderActiveWithin24h: false } };
     const NOTICE =
@@ -416,7 +420,7 @@ describe('página de lectura', () => {
     const NOTICE_LOCAL =
       "This demo can't count its cloud calls right now, so cloud reading is paused for a few minutes. This device keeps reading your own photos with Gemini Nano, and what needs the cloud waits; the sample photos use the recorded reading.";
 
-    it('con progress.demoUncountable y la receta de nube, muestra read.demoUncountable y "Read now in the cloud" deshabilitado con ese motivo', () => {
+    it('with progress.demoUncountable and the cloud recipe, shows read.demoUncountable and "Read now in the cloud" disabled with that reason', () => {
       start(session({ ...cloudRecipe, progress: uncountable }));
       const notice = screen.getByText(NOTICE);
       expect(screen.queryByText(NOTICE_LOCAL)).toBeNull();
@@ -427,7 +431,7 @@ describe('página de lectura', () => {
       expect(button.getAttribute('aria-describedby')).toBe(notice.id);
     });
 
-    it('con la receta local, muestra la variante .local', () => {
+    it('with the local recipe, shows the .local variant', () => {
       start(session({ progress: uncountable }));
       const notice = screen.getByText(NOTICE_LOCAL);
       expect(screen.queryByText(NOTICE)).toBeNull();
@@ -437,13 +441,13 @@ describe('página de lectura', () => {
       expect(button.getAttribute('aria-describedby')).toBe(notice.id);
     });
 
-    it('sin la pausa, ni el aviso', () => {
+    it('without the pause, no notice', () => {
       start(session({ ...cloudRecipe, progress: { ...uncountable, demoUncountable: false } }));
       expect(screen.queryByText(/can't count its cloud calls/)).toBeNull();
       expect((screen.getByRole('button', { name: 'Read now in the cloud' }) as HTMLButtonElement).disabled).toBe(false);
     });
 
-    it('en español', () => {
+    it('in Spanish', () => {
       render(
         <I18nProvider lang="es" onLangChange={() => {}}>
           <ClassKeysContext value={classKeys(memoryKeyStore())}>
@@ -465,13 +469,13 @@ describe('página de lectura', () => {
     });
   });
 
-  it('sin conexión: las tiras esperan', () => {
+  it('no connection: the slips wait', () => {
     start(session({ routing: { ...ROUTING, preference: 'cloud', online: false } }));
     expect(screen.getByText('No connection: the slips wait')).toBeTruthy();
   });
 
-  it('sin conexión y sin los ajustes cargados: las tiras esperan la conexión, no "ningún equipo puede leer" ni "espera a la compu"', () => {
-    // Sin los ajustes guardados, el enrutador supone "Solo mis dispositivos" (useEngine): la preferencia real no se sabe.
+  it('no connection and settings not loaded: the slips wait for the connection, not "no device can read" nor "waits for the computer"', () => {
+    // Without the saved settings, the router assumes "Only my devices" (useEngine): the real preference is unknown.
     const offline = (localReaderActiveWithin24h: boolean) => ({
       capability: 'unavailable' as const,
       routing: { ...ROUTING, preference: 'devices_only' as const, deviceCanReadLocal: false, localReaderActiveWithin24h, online: false },
@@ -479,7 +483,7 @@ describe('página de lectura', () => {
     const OFFLINE = 'No connection: the slips wait';
     const COMPUTER = 'Your computer was active in the last 24 hours: it will read these slips';
 
-    // Con "Solo mis dispositivos" guardado, los avisos de siempre son ciertos.
+    // With "Only my devices" saved, the usual notices are true.
     start(session(offline(false)));
     expect(screen.getByText(/No device can read/)).toBeTruthy();
     cleanup();
@@ -498,9 +502,9 @@ describe('página de lectura', () => {
     expect(screen.queryByText(COMPUTER)).toBeNull();
   });
 
-  // Tarea 2b: con conexión pero sin los ajustes guardados (Firestore caído, o su oyente que falló), el enrutador supone
-  // "Solo mis dispositivos": "ningún equipo puede leer" o "espera a la compu" podrían no ser ciertos.
-  describe('sin los ajustes cargados (tarea 2b)', () => {
+  // Task 2b: with a connection but without the saved settings (Firestore down, or its listener failed), the router
+  // assumes "Only my devices": "no device can read" or "waits for the computer" might not be true.
+  describe('settings not loaded (task 2b)', () => {
     const SETTINGS = 'Waiting for your settings: the slips wait';
     const OFFLINE = 'No connection: the slips wait';
     const COMPUTER = 'Your computer was active in the last 24 hours: it will read these slips';
@@ -539,7 +543,7 @@ describe('página de lectura', () => {
       expect(screen.queryByText(SETTINGS)).toBeNull();
     });
 
-    it('en español', () => {
+    it('in Spanish', () => {
       h.settingsLoaded = false;
       render(
         <I18nProvider lang="es" onLangChange={() => {}}>
@@ -558,13 +562,13 @@ describe('página de lectura', () => {
     });
   });
 
-  it('sin conexión, un ticket forzado no muestra read.forced ni read.forcedNone, y muestra el aviso de sin conexión', () => {
+  it('no connection, a forced ticket does not show read.forced or read.forcedNone, and shows the no-connection notice', () => {
     const forcedNoLocal = { capability: 'unavailable' as const, isForced: (id: string) => id === TICKET_ID };
     const routing = (online: boolean) => ({ routing: { ...ROUTING, deviceCanReadLocal: false, online } });
     const FORCED = "This ticket's slips are read in the cloud now.";
     const FORCED_NONE = "No cloud reading is left to try on this ticket's slips.";
 
-    // Con trabajo para la nube: con conexión dice que se leen ahí; sin conexión, solo que las tiras esperan.
+    // With cloud work: with a connection it says they are read there; with no connection, only that the slips wait.
     start(session({ ...forcedNoLocal, ...routing(true) }));
     expect(screen.getByText(FORCED)).toBeTruthy();
     cleanup();
@@ -574,7 +578,8 @@ describe('página de lectura', () => {
     expect(screen.queryByText(FORCED_NONE)).toBeNull();
     cleanup();
 
-    // Sin nada por probar en la nube (las dos lecturas de nube agotadas): con conexión lo dice; sin conexión, tampoco.
+    // With nothing left to try in the cloud (both cloud readings exhausted): with a connection it says so; with no
+    // connection, neither.
     const entry = slipEntry(1);
     const spent = { count: 4, failures: 4, nextAt: 500, exhausted: true, lastFailure: 'model_error', models: ['gemini-3.5-flash-lite'] };
     entry.doc = { ...entry.doc, attempts: { captureId: 'cap-1', log: { 'cloud:boxes_view': spent, 'cloud:boxes_view_reversed': spent }, exhaustedBoxes: [1, 2, 3, 4] } };
@@ -588,7 +593,7 @@ describe('página de lectura', () => {
     expect(screen.queryByText(FORCED_NONE)).toBeNull();
   });
 
-  it('el motor corre en otra pestaña: los conteos y las tiras se ven, y los dos botones quedan apagados con el motivo', () => {
+  it('the engine runs in another tab: the counts and slips are visible, and the two buttons are off with the reason', () => {
     start(session({ engine: 'other_tab', capability: 'unavailable', routing: { ...ROUTING, deviceCanReadLocal: false } }));
     expect(counts()).toHaveLength(6);
     const reason = screen.getByText('Reading runs in another tab of this browser');

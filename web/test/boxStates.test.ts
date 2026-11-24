@@ -59,15 +59,15 @@ describe('displayStatus', () => {
     expect(displayStatus(state(status, status === 'disputed' ? 'disagree' : null), failing)).toBe(shown);
   });
 
-  it('pending con same_model: pendiente, reintentando', () => {
+  it('pending with same_model: pending, retrying', () => {
     expect(displayStatus(state('pending', 'same_model'), {})).toBe('pending_retrying');
   });
 
-  it('pending con una clave del registro con fallas y sin agotar: pendiente, reintentando', () => {
+  it('pending with a registry key with failures and not exhausted: pending, retrying', () => {
     expect(displayStatus(state('pending'), failing)).toBe('pending_retrying');
   });
 
-  it('otro pending: pendiente', () => {
+  it('another pending: pending', () => {
     expect(displayStatus(state('pending'), {})).toBe('pending');
     expect(displayStatus(state('pending'), { 'cloud:boxes_view': attempts() })).toBe('pending');
     expect(displayStatus(state('pending'), { 'cloud:boxes_view': attempts({ failures: 4, count: 4, exhausted: true, lastFailure: 'model_error' }) })).toBe('pending');
@@ -75,7 +75,7 @@ describe('displayStatus', () => {
 });
 
 describe('displayStates', () => {
-  it('usa el exhaustedBoxes guardado: un casillero agotado sale needs_review aunque quien mira no tenga receta', () => {
+  it('uses the saved exhaustedBoxes: an exhausted box comes out needs_review even if the viewer has no recipe', () => {
     const slip = slipDoc({ attempts: { captureId: 'cap-1', log: {}, exhaustedBoxes: [2] } });
     const states = displayStates(slip, [cloudView(1, '4'), cloudView(2, '7'), cloudView(3, 'B')], TYPES, policy);
     expect(states.map((s) => [s.status, s.reason])).toEqual([
@@ -85,12 +85,12 @@ describe('displayStates', () => {
     ]);
   });
 
-  it('descarta el exhaustedBoxes de otra captura', () => {
+  it('discards the exhaustedBoxes of another capture', () => {
     const slip = slipDoc({ attempts: { captureId: 'cap-0', log: {}, exhaustedBoxes: [1, 2, 3] } });
     expect(displayStates(slip, [], TYPES, policy).map((s) => s.status)).toEqual(['pending', 'pending', 'pending']);
   });
 
-  it('un recorte con borde impreso va a revisión', () => {
+  it('a crop with a printed edge goes to review', () => {
     const slip = slipDoc({ cropFlags: [false, true, false] });
     const readings = [1, 2, 3].flatMap((n) => [cloudView(n, '7'), reversed(n, '7')]);
     expect(displayStates(slip, readings, ['integer', 'integer', 'integer'], policy).map((s) => [s.status, s.reason])).toEqual([
@@ -102,7 +102,7 @@ describe('displayStates', () => {
 });
 
 describe('slipStates', () => {
-  it('pasa los casilleros agotados del plan a resolveBox', () => {
+  it('passes the exhausted boxes of the plan to resolveBox', () => {
     const log: AttemptLog = { 'cloud:boxes_view_reversed': attempts({ count: 4, failures: 4, exhausted: true, lastFailure: 'model_error', models: [M31] }) };
     const q: QueueSlip = {
       id: 'TCKT0001-1',
@@ -119,28 +119,29 @@ describe('slipStates', () => {
 });
 
 describe('boxSources y slipSources', () => {
-  it('un par RECORDED da solo RECORDED', () => {
+  it('a RECORDED pair gives only RECORDED', () => {
     expect(boxSources([recorded(cloudView(1, '4')), recorded(reversed(1, '4'))])).toEqual({ sources: ['RECORDED'], models: [M35, M31] });
   });
 
-  it('un par nano:per_box más cloud:boxes_view da ON_DEVICE e IN_CLOUD', () => {
+  it('a nano:per_box plus cloud:boxes_view pair gives ON_DEVICE and IN_CLOUD', () => {
     expect(boxSources([cloudView(1, '4'), nanoBox(1, '4')])).toEqual({ sources: ['ON_DEVICE', 'IN_CLOUD'], models: [ON_DEVICE_MODEL, M35] });
   });
 
-  it('solo las primarias que sostienen el estado y el último árbitro', () => {
-    // Tres roles primarios: el par son los dos primeros (Nano y la vista); la vista invertida y el primer árbitro no cuentan.
+  it('only the primary ones that hold the state and the last arbiter', () => {
+    // Three primary roles: the pair is the first two (Nano and the view); the reversed view and the first arbiter do
+    // not count.
     const readings = [nanoBox(1, '4', 1), cloudView(1, '4', M35, 3), reversed(1, '4', 'gemini-4-hydrogen', 4), arbiter(1, '4', 5, 'gemini-3.8-flash'), arbiter(1, '4', 9, M31)];
     expect(boxSources(readings)).toEqual({ sources: ['ON_DEVICE', 'IN_CLOUD'], models: [ON_DEVICE_MODEL, M35, M31] });
     expect(boxSources([cloudView(1, '4'), reversed(1, '4'), recorded(nanoBox(1, '4', 9))])).toEqual({ sources: ['IN_CLOUD'], models: [M35, M31] });
     expect(boxSources([nanoBox(1, '4'), nanoView(1, '4')])).toEqual({ sources: ['ON_DEVICE'], models: [ON_DEVICE_MODEL] });
   });
 
-  it('las lecturas del docente no son una fuente', () => {
+  it('readings by the teacher are not a source', () => {
     const teacher: Reading = { readerId: 'teacher', kind: 'teacher', source: 'TEACHER', model: 'teacher', raw: '4', at: 9 };
     expect(boxSources([teacher])).toEqual({ sources: [], models: [] });
   });
 
-  it('slipSources: la unión de los casilleros, sin repetir y en el orden ON_DEVICE, IN_CLOUD, RECORDED', () => {
+  it('slipSources: the union of the boxes, without repeats and in the order ON_DEVICE, IN_CLOUD, RECORDED', () => {
     const readings = [recorded(cloudView(2, '7')), recorded(reversed(2, '7')), cloudView(1, '4'), reversed(1, '4'), nanoBox(3, 'B'), nanoView(3, 'B')];
     expect(slipSources(readings)).toEqual({ sources: ['ON_DEVICE', 'IN_CLOUD', 'RECORDED'], models: [M35, M31, ON_DEVICE_MODEL] });
   });
@@ -150,20 +151,20 @@ describe('readingOpen', () => {
   const q = (readings: BoxReading[], over: Partial<SlipDoc> = {}): QueueSlip => ({ id: 'TCKT0001-1', slip: slipDoc(over), types: TYPES, language: 'es', readings });
   const pair = (n: number, raw: string) => [cloudView(n, raw), reversed(n, raw)];
 
-  it('abierta con un casillero pendiente o en disputa sin árbitro', () => {
+  it('open with a pending box or a disputed one with no arbiter', () => {
     expect(readingOpen(q([...pair(1, '4'), ...pair(2, '7'), cloudView(3, 'B')]))).toBe(true);
     expect(readingOpen(q([...pair(1, '4'), ...pair(2, '7'), cloudView(3, 'B'), reversed(3, 'C')]))).toBe(true);
   });
 
-  it('cerrada cuando cada casillero quedó aceptado o con árbitro', () => {
+  it('closed when every box ended up accepted or with an arbiter', () => {
     expect(readingOpen(q([...pair(1, '4'), ...pair(2, '7'), ...pair(3, 'B')]))).toBe(false);
     expect(readingOpen(q([...pair(1, '4'), ...pair(2, '7'), cloudView(3, 'B'), reversed(3, 'C'), arbiter(3, 'B', 9, 'gemini-3.8-flash')]))).toBe(false);
   });
 
-  // Tarea 18, enmienda del controlador: "Leer ahora en la nube" tiene que poder terminar lo que el equipo no pudo.
+  // Task 18, controller amendment: "Read now in the cloud" has to be able to finish what the device could not.
   const exhausted3: Partial<SlipDoc> = { attempts: { captureId: 'cap-1', log: {}, exhaustedBoxes: [3] } };
 
-  it('abierta con un casillero a revisión que otra lectura puede resolver: retries_exhausted o same_model', () => {
+  it('open with a box to review that another reading can resolve: retries_exhausted or same_model', () => {
     const none = q([...pair(1, '4'), ...pair(2, '7')], exhausted3);
     expect(displayStates(none.slip, none.readings, none.types, policy)[2]).toMatchObject({ status: 'needs_review', reason: 'retries_exhausted' });
     expect(readingOpen(none)).toBe(true);
@@ -172,12 +173,13 @@ describe('readingOpen', () => {
     expect(readingOpen(sameModel)).toBe(true);
   });
 
-  it('cerrada con un casillero a revisión que otra lectura no cambia: arbiter_unconfirmed, crop_flagged, word_local o improper_fraction', () => {
+  it('closed with a box to review that another reading does not change: arbiter_unconfirmed, crop_flagged, word_local or improper_fraction', () => {
     const cases: [string, QueueSlip][] = [
       ['arbiter_unconfirmed', q([...pair(1, '4'), ...pair(2, '7'), cloudView(3, 'B'), reversed(3, 'C'), arbiter(3, 'D', 9, 'gemini-3.8-flash')])],
       ['crop_flagged', q([...pair(1, '4'), ...pair(2, '7'), ...pair(3, 'B')], { cropFlags: [false, false, true] })],
       ['word_local', { ...q([...pair(1, '4'), ...pair(2, '7'), nanoBox(3, 'gato'), nanoView(3, 'gato')]), types: ['integer', 'integer', 'word'] }],
-      // En el conjunto B, los dos modelos de nube leyeron igual «8 1/2» como «81/2»: releer no lo arregla y gastaría cuota.
+      // In set B, both cloud models read "8 1/2" the same way as "81/2": rereading does not fix it and would spend
+      // quota.
       ['improper_fraction', { ...q([...pair(1, '4'), ...pair(2, '7'), ...pair(3, '81/2')]), types: ['integer', 'integer', 'fraction'] }],
     ];
     for (const [reason, slip] of cases) {

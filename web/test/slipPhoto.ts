@@ -1,20 +1,20 @@
 import { LAYOUT_T1, applyHomography, boxRects, qrCorners, solveHomography, type Mat3, type Point, type QrDetection, type Rect } from '@tiza/shared';
 import type { PixelBuffer } from '../src/imaging/pixelBuffer';
 
-// Tiras sintéticas con el trazo impreso real, para las pruebas de los bordes (boxEdges) y del refinado (refine).
+// Synthetic slips with the real printed stroke, for the tests of the edges (boxEdges) and of the refinement (refine).
 
 export type RGB = [number, number, number];
 export type Side = 'left' | 'right' | 'top' | 'bottom';
 
-// Homografía identidad a 10 px por mm: el píxel (i, j) de la foto cubre [i, i + 1) x [j, j + 1) décimas de mm.
+// Identity homography at 10 px per mm: pixel (i, j) of the photo covers [i, i + 1) x [j, j + 1) tenths of a mm.
 export const PX = 10;
 export const H: Mat3 = [PX, 0, 0, 0, PX, 0, 0, 0, 1];
 export const BACKGROUND: RGB = [246, 244, 238];
-export const BOX_GRAY: RGB = [0x8a, 0x98, 0xa8]; // el trazo de slipSvg
-export const INK: RGB = [35, 40, 70]; // lapicera oscura, más oscura que el trazo impreso
+export const BOX_GRAY: RGB = [0x8a, 0x98, 0xa8]; // the stroke of slipSvg
+export const INK: RGB = [35, 40, 70]; // dark pen, darker than the printed stroke
 export const STROKE_MM = 0.4;
 
-/** Búfer de `widthMm` x `heightMm` a 10 px por mm, de fondo claro. */
+/** A buffer of `widthMm` x `heightMm` at 10 px per mm, with a light background. */
 export function blankBuffer(widthMm: number, heightMm: number): PixelBuffer {
   const width = Math.round(widthMm * PX);
   const height = Math.round(heightMm * PX);
@@ -23,12 +23,12 @@ export function blankBuffer(widthMm: number, heightMm: number): PixelBuffer {
   return { width, height, data };
 }
 
-/** Foto de la tira entera, 210 x 99 mm (o `heightMm`) a 10 px por mm, de fondo claro. */
+/** Photo of the whole slip, 210 x 99 mm (or `heightMm`) at 10 px per mm, with a light background. */
 export function blankPhoto(heightMm: number = LAYOUT_T1.slip.h): PixelBuffer {
   return blankBuffer(LAYOUT_T1.slip.w, heightMm);
 }
 
-/** Pinta un rectángulo en mm, con la fracción exacta de cada píxel que cubre (antialias). */
+/** Paints a rectangle in mm, with the exact fraction of each pixel it covers (antialiasing). */
 export function fillRect(buf: PixelBuffer, r: Rect, color: RGB): void {
   const [x0, x1, y0, y1] = [Math.max(0, r.x * PX), Math.min(buf.width, (r.x + r.w) * PX), Math.max(0, r.y * PX), Math.min(buf.height, (r.y + r.h) * PX)];
   for (let py = Math.floor(y0); py < Math.ceil(y1); py++) {
@@ -41,9 +41,9 @@ export function fillRect(buf: PixelBuffer, r: Rect, color: RGB): void {
 }
 
 /**
- * Los 5 casilleros de T1 corridos en x (`dx` mm, o `dx(x)` para cada borde vertical en x) y `dy` mm en y: el contorno
- * gris de 0,4 mm centrado en el borde, como lo dibuja slipSvg, y una barra gris corta en la línea base del rótulo,
- * como el trazo horizontal de un número. `skip`: casilleros sin dibujar (desde 0). `omit(k, side)`: lados sin dibujar.
+ * The 5 boxes of T1 shifted in x (`dx` mm, or `dx(x)` for each vertical edge at x) and `dy` mm in y: the gray 0.4 mm
+ * outline centered on the edge, as slipSvg draws it, and a short gray bar on the baseline of the label, like the
+ * horizontal stroke of a number. `skip`: boxes not drawn (from 0). `omit(k, side)`: sides not drawn.
  */
 export function drawBoxes(
   buf: PixelBuffer,
@@ -77,7 +77,7 @@ export function invert(m: Mat3): Mat3 {
     C / det, (b * g - a * h) / det, (a * e - b * d) / det];
 }
 
-/** Gira `p` `deg` grados sobre el centro del QR que empieza en `q`. */
+/** Rotates `p` `deg` degrees around the center of the QR that starts at `q`. */
 function rotateAboutQr(q: Point, deg: number): (p: Point) => Point {
   const t = (deg * Math.PI) / 180;
   const c = { x: q.x + LAYOUT_T1.qrSize / 2, y: q.y + LAYOUT_T1.qrSize / 2 };
@@ -87,7 +87,7 @@ function rotateAboutQr(q: Point, deg: number): (p: Point) => Point {
   });
 }
 
-/** La homografía que resuelve matchSlip con un QR exacto y el otro (`which`) girado `deg` grados sobre su centro. */
+/** The homography matchSlip solves with one exact QR and the other (`which`) rotated `deg` degrees about its center. */
 export function tilted(truth: Mat3, which: 'A' | 'B', deg: number): Mat3 {
   const rot = rotateAboutQr(which === 'A' ? LAYOUT_T1.qrA : LAYOUT_T1.qrB, deg);
   return solveHomography((['A', 'B'] as const).flatMap((k) =>
@@ -95,8 +95,8 @@ export function tilted(truth: Mat3, which: 'A' | 'B', deg: number): Mat3 {
 }
 
 /**
- * Las detecciones de los dos QR de la tira `TEST0001` N.º `seat` fotografiada con `truth`, con el QR A detectado
- * girado `degA` grados sobre su centro (como el QR inclinado de las fotos de E6). Con ellas, matchSlip da
+ * The detections of the two QR codes of slip `TEST0001` seat `seat` photographed with `truth`, with QR A detected
+ * rotated `degA` degrees around its center (like the tilted QR of the E6 photos). With them, matchSlip gives
  * `tilted(truth, 'A', degA)`.
  */
 export function tiltedDetections(truth: Mat3, degA: number, seat = 1): QrDetection[] {

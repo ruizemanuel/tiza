@@ -6,8 +6,8 @@ import type { Entry } from '../src/data/repo';
 import type { ClassDoc, ReadingBatchDoc, SlipDoc, SuggestionDoc, TicketDoc } from '../src/data/schema';
 
 /*
- * La parte pura de los resultados: los estados salen de displayStates con el registro de intentos guardado (no de la
- * receta de quien mira) y el diagnóstico, de diagnose con las sugerencias que valen.
+ * The pure part of the results: the states come from displayStates with the saved attempt log (not from the recipe of
+ * whoever is looking) and the diagnosis, from diagnose with the suggestions that count.
  */
 
 const TICKET_ID = 'TCKT0001';
@@ -70,7 +70,7 @@ function slip(seat: number, exhaustedBoxes: number[] = []): { id: string; doc: S
 const view = (box: number, raw: string): BoxReading => ({ box, readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: 'gemini-3.5-flash-lite', raw, at: 10 + box });
 const reversed = (box: number, raw: string): BoxReading => ({ box, readerId: 'cloud:boxes_view_reversed', kind: 'boxes_view', source: 'IN_CLOUD', model: 'gemini-3.1-flash-lite', raw, at: 20 + box });
 
-/** Las dos lecturas de la nube de cada casillero; null deja el casillero con la primera lectura sola. */
+/** The two cloud readings of each box; null leaves the box with the first reading alone. */
 function batches(seat: number, raws: (string | [string, null])[]): ReadingBatchDoc[] {
   const first = raws.map((raw, i) => view(i + 1, typeof raw === 'string' ? raw : raw[0]));
   const second = raws.flatMap((raw, i) => (typeof raw === 'string' ? [reversed(i + 1, raw)] : []));
@@ -96,7 +96,10 @@ function suggestion(answer: string, misconceptionId: string | null, status: Sugg
   };
 }
 
-/** N.º 1: P1 con el error del mapa y P2 con una sola lectura; N.º 2: P1 con una respuesta que el mapa no prevé. */
+/**
+ * Seat 1: Q1 with the map misconception and Q2 with a single reading; seat 2: Q1 with an answer the map does not
+ * foresee.
+ */
 function docs(over: Partial<TicketDocs> = {}): TicketDocs {
   return {
     ticketId: TICKET_ID,
@@ -110,20 +113,20 @@ function docs(over: Partial<TicketDocs> = {}): TicketDocs {
 }
 
 describe('buildTicketData', () => {
-  it('un casillero agotado según el registro guardado cuenta en "Falta revisar", sin receta de quien mira', () => {
+  it('a box exhausted according to the saved log counts in "Still to review", without the recipe of the viewer', () => {
     const data = buildTicketData(docs(), policy);
-    // El registro guardado dice que la segunda lectura de P2 ya no llega: a revisión, no pendiente.
+    // The saved log says the second reading of Q2 no longer arrives: it needs review, it is not pending.
     expect(data.states.get(`${TICKET_ID}-1`)?.[1]).toMatchObject({ status: 'needs_review', reason: 'retries_exhausted' });
     expect(data.diagnosis.questions[1].unresolved).toEqual([1]);
     expect(data.diagnosis.groupOf[1]).toBe('to_review');
   });
 
-  it('sin el casillero en el registro guardado, el mismo casillero queda pendiente', () => {
+  it('without the box in the saved log, the same box stays pending', () => {
     const data = buildTicketData(docs({ slips: [slip(1), slip(2)] }), policy);
     expect(data.states.get(`${TICKET_ID}-1`)?.[1]).toMatchObject({ status: 'pending' });
   });
 
-  it('una sugerencia rechazada no cambia el diagnóstico, ni una de un error nuevo sin confirmar', () => {
+  it('a rejected suggestion does not change the diagnosis, nor does one of a new unconfirmed misconception', () => {
     const before = buildTicketData(docs(), policy).diagnosis;
     expect(before.questions[0].unclassified).toEqual([{ answer: '7/12', seats: [2] }]);
     const rejected = buildTicketData(docs({ suggestions: [suggestion('7/12', 'm2', 'rejected')] }), policy).diagnosis;
@@ -132,7 +135,7 @@ describe('buildTicketData', () => {
     expect(newOne).toEqual(before);
   });
 
-  it('una confirmada cuenta como del error; una sugerida con id de error, como sugerida', () => {
+  it('a confirmed one counts as of the misconception; a suggested one with a misconception id, as suggested', () => {
     const confirmed = buildTicketData(docs({ suggestions: [suggestion('7/12', 'm2', 'confirmed')] }), policy).diagnosis;
     expect(confirmed.questions[0].misconceptions).toEqual([
       { id: 'm1', seats: [1], suggestedSeats: [] },
@@ -144,7 +147,7 @@ describe('buildTicketData', () => {
     expect(suggested.groupOf[2]).toBe('m:m2');
   });
 
-  it('los números de lista van de 1 a seatCount, los traslados del ticket valen, y lleva el ticket, el curso y las tiras', () => {
+  it('the seat numbers go from 1 to seatCount, the ticket moves count, and it carries the ticket, the class and the slips', () => {
     const data = buildTicketData(docs({ ticket: ticket({ groupOverrides: { '2': 'ready' } }) }), policy);
     expect(data.diagnosis.submitted).toEqual([1, 2]);
     expect(data.diagnosis.missing).toEqual([3]);

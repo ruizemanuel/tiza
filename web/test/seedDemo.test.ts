@@ -7,8 +7,8 @@ import type { ClassDoc, TicketDoc } from '../src/data/schema';
 import { DEMO_CLASS, DEMO_TICKET, DEMO_TICKET_ID } from '../src/demo/demoTicket';
 
 /*
- * El curso y el ticket de la demo. buildDemoSeed es puro (salvo WebCrypto); ensureDemoSeeded corre sobre un
- * repositorio en memoria, que anota cada escritura en el orden en que llega.
+ * The demo class and ticket. buildDemoSeed is pure (except for WebCrypto); ensureDemoSeeded runs on an in-memory
+ * repository, which records each write in the order it arrives.
  */
 const h = vi.hoisted(() => ({
   classes: new Map<string, unknown>(),
@@ -38,7 +38,7 @@ const { DEMO_CLASS_ID, buildDemoSeed, ensureDemoSeeded } = await import('../src/
 
 const NOW = 1_763_700_000_000;
 
-/** Un almacén de claves en memoria que anota cada clave guardada. */
+/** An in-memory key store that records each key saved. */
 function keyStore(): KeyStore {
   const store = memoryKeyStore();
   return {
@@ -59,7 +59,7 @@ beforeEach(() => {
 });
 
 describe('buildDemoSeed', () => {
-  it('el curso: 14 alumnos ficticios, en inglés, de la demo, con la lista sellada con la clave y atada al curso', async () => {
+  it('the class: 14 fictional students, in English, from the demo, with the roster sealed with the key and bound to the class', async () => {
     const key = generateClassKey();
     const seed = await buildDemoSeed(NOW, key, 'demo-x');
     expect(seed.classId).toBe('demo-x');
@@ -69,12 +69,12 @@ describe('buildDemoSeed', () => {
     expect(roster).toBeInstanceOf(Uint8Array);
     expect(await openRoster(key, 'demo-x', roster!)).toEqual({ names: NAMES });
     expect(Object.keys(NAMES)).toHaveLength(14);
-    // Con otra clave o atada a otro curso, no abre.
+    // With another key or bound to another class, it does not open.
     await expect(openRoster(generateClassKey(), 'demo-x', roster!)).rejects.toThrow();
     await expect(openRoster(key, 'otro', roster!)).rejects.toThrow();
   });
 
-  it('el ticket: DEM00001, aprobado, de la demo, escrito a mano (sin generatedBy) y en forma canónica', async () => {
+  it('the ticket: DEM00001, approved, from the demo, written by hand (without generatedBy) and in canonical form', async () => {
     const seed = await buildDemoSeed(NOW, generateClassKey(), 'demo-x');
     expect(seed.ticketId).toBe(DEMO_TICKET_ID);
     expect(seed.ticketId).toBe('DEM00001');
@@ -90,14 +90,14 @@ describe('buildDemoSeed', () => {
       demo: true,
     });
     expect(parseTicketContent(seed.ticket)).toEqual({ ok: true, ticket: DEMO_TICKET });
-    // Una copia: cambiar el ticket sembrado no toca la constante.
+    // A copy: changing the seeded ticket does not touch the constant.
     seed.ticket.questions[0].key = '1/6';
     expect(DEMO_TICKET.questions[0].key).toBe('5/6');
   });
 });
 
 describe('ensureDemoSeeded', () => {
-  it('un usuario nuevo: guarda la clave antes de crear el curso, y crea el curso y el ticket', async () => {
+  it('a new user: saves the key before creating the class, and creates the class and the ticket', async () => {
     const keys = keyStore();
     expect(await ensureDemoSeeded('anon-1', keys)).toEqual({ classId: DEMO_CLASS_ID, ticketId: DEMO_TICKET_ID });
     expect(h.events).toEqual([`saveKey ${DEMO_CLASS_ID}`, `createClass ${DEMO_CLASS_ID}`, `saveTicket ${DEMO_TICKET_ID}`]);
@@ -108,7 +108,7 @@ describe('ensureDemoSeeded', () => {
     expect([ticket.classId, ticket.status, ticket.demo, ticket.generatedBy]).toEqual([DEMO_CLASS_ID, 'approved', true, null]);
   });
 
-  it('es idempotente: la segunda vez no escribe nada', async () => {
+  it('is idempotent: the second time it writes nothing', async () => {
     const keys = keyStore();
     await ensureDemoSeeded('anon-1', keys);
     h.events = [];
@@ -116,7 +116,7 @@ describe('ensureDemoSeeded', () => {
     expect(h.events).toEqual([]);
   });
 
-  it('el ticket ya está: no lo pisa, así quedan los movimientos del juez', async () => {
+  it("the ticket is already there: it does not overwrite it, so the judge's moves stay", async () => {
     const keys = keyStore();
     await ensureDemoSeeded('anon-1', keys);
     const moved = { ...(h.tickets.get(`anon-1/${DEMO_TICKET_ID}`) as TicketDoc), groupOverrides: { '5': 'ready' } };
@@ -128,7 +128,7 @@ describe('ensureDemoSeeded', () => {
     expect(h.tickets.get(`anon-1/${DEMO_TICKET_ID}`)).toBe(moved);
   });
 
-  it('el curso ya está pero este equipo no tiene la clave: clave nueva, guardada antes, y la lista ficticia sellada de nuevo', async () => {
+  it('the class is already there but this device does not have the key: new key, saved first, and the fictional roster sealed again', async () => {
     await ensureDemoSeeded('anon-1', keyStore());
     h.events = [];
     const fresh = keyStore();
@@ -138,7 +138,7 @@ describe('ensureDemoSeeded', () => {
     expect(await openRoster((await fresh.load(DEMO_CLASS_ID))!, DEMO_CLASS_ID, c.roster!)).toEqual({ names: NAMES });
   });
 
-  it('la clave de este equipo no abre la lista (de otra sesión de la demo): también la reemplaza', async () => {
+  it('the key of this device does not open the roster (from another demo session): it also replaces it', async () => {
     await ensureDemoSeeded('anon-1', keyStore());
     const stale = keyStore();
     await stale.save(DEMO_CLASS_ID, generateClassKey());
@@ -149,9 +149,9 @@ describe('ensureDemoSeeded', () => {
     expect(await openRoster((await stale.load(DEMO_CLASS_ID))!, DEMO_CLASS_ID, c.roster!)).toEqual({ names: NAMES });
   });
 
-  it('si la clave no se puede guardar, no crea nada y falla', async () => {
-    const broken: KeyStore = { ...memoryKeyStore(), save: async () => Promise.reject(new Error('sin IndexedDB')) };
-    await expect(ensureDemoSeeded('anon-1', broken)).rejects.toThrow('sin IndexedDB');
+  it('if the key cannot be saved, it creates nothing and fails', async () => {
+    const broken: KeyStore = { ...memoryKeyStore(), save: async () => Promise.reject(new Error('no IndexedDB')) };
+    await expect(ensureDemoSeeded('anon-1', broken)).rejects.toThrow('no IndexedDB');
     expect(h.events).toEqual([]);
   });
 });

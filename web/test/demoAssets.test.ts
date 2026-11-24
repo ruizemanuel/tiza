@@ -9,8 +9,8 @@ import { recordedBatch } from '../src/reading/recorded';
 import type { RecordedReadings } from '../src/reading/recorded';
 
 /*
- * Las fotos de ejemplo y la lectura grabada de la demo. Los archivos los agrega el controlador después (paso 6): acá
- * `fetch` está simulado, y nada necesita que existan.
+ * The sample photos and the recorded reading of the demo. The controller adds the files later (step 6): here
+ * `fetch` is mocked, and nothing needs them to exist.
  */
 
 type BoxReading = Reading & { box: number };
@@ -50,7 +50,7 @@ const batch = (slip: SlipDoc, readings: BoxReading[], captureId = slip.captureId
   readings,
 });
 
-/** `fetch` contesta este cuerpo (o falla) para la lectura grabada. */
+/** `fetch` answers this body (or fails) for the recorded reading. */
 function serve(body: string | null, status = 200) {
   const fetchMock = vi.fn(async () => {
     if (body === null) throw new TypeError('Failed to fetch');
@@ -63,7 +63,7 @@ function serve(body: string | null, status = 200) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('DEMO_PHOTOS', () => {
-  it('las 12 tiras en orden de lista: del iPhone, salvo la 4 y la 7, del Moto', () => {
+  it('the 12 slips in seat order: from the iPhone, except 4 and 7, from the Moto', () => {
     expect(DEMO_PHOTOS).toEqual([
       '/demo/photos/iphone16-1.jpg',
       '/demo/photos/iphone16-2.jpg',
@@ -87,14 +87,14 @@ describe('loadRecordedReadings', () => {
     slips: { '1': [read(1, 'cloud:boxes_view', '5/6'), read(1, 'cloud:boxes_view_reversed', '5/6')] },
   };
 
-  it('lee /demo/recorded.json', async () => {
+  it('reads /demo/recorded.json', async () => {
     const fetchMock = serve(JSON.stringify(good));
     expect(await loadRecordedReadings()).toEqual(good);
     expect(fetchMock).toHaveBeenCalledWith('/demo/recorded.json', { signal: expect.any(AbortSignal) });
   });
 
-  it('sin el archivo, sin red, con otra cosa que JSON (la página de la app) o de otro ticket: null', async () => {
-    serve('no existe', 404);
+  it('without the file, without network, with something other than JSON (the app page) or from another ticket: null', async () => {
+    serve('does not exist', 404);
     expect(await loadRecordedReadings()).toBeNull();
     serve(null);
     expect(await loadRecordedReadings()).toBeNull();
@@ -106,7 +106,7 @@ describe('loadRecordedReadings', () => {
     expect(await loadRecordedReadings()).toBeNull();
   });
 
-  it('descarta cada lectura que no es de las dos vistas de nube o no cumple el contrato, y los números de lista raros', async () => {
+  it('discards every reading that is not from the two cloud views or breaks the contract, and odd seat numbers', async () => {
     serve(
       JSON.stringify({
         ticketId: DEMO_TICKET_ID,
@@ -134,13 +134,13 @@ describe('loadRecordedReadings', () => {
     });
   });
 
-  it('sin ninguna lectura válida: null', async () => {
+  it('without any valid reading: null', async () => {
     serve(JSON.stringify({ ticketId: DEMO_TICKET_ID, slips: { '1': [read(1, 'cloud:arbiter', 'A')] } }));
     expect(await loadRecordedReadings()).toBeNull();
   });
 });
 
-describe('exportar y volver a cargar la lectura grabada', () => {
+describe('exporting and reloading the recorded reading', () => {
   const s1 = slipDoc(1, 'c1');
   const s2 = slipDoc(2, 'c2');
   const s3 = slipDoc(3, 'c3');
@@ -148,13 +148,13 @@ describe('exportar y volver a cargar la lectura grabada', () => {
     batch(s1, [read(1, 'cloud:boxes_view', '5/6'), read(2, 'cloud:boxes_view', 'A'), read(1, 'nano:per_box', '5/6')]),
     batch(s1, [read(1, 'cloud:boxes_view_reversed', '5/6'), read(2, 'cloud:boxes_view_reversed', 'A'), read(1, 'cloud:arbiter', '5/6')]),
     batch(s1, [read(1, 'teacher', '5/6'), read(2, 'cloud:boxes_view', 'B', { source: 'RECORDED' })]),
-    // Otra captura del 1: no cuenta.
+    // Another capture of seat 1: it does not count.
     batch(s1, [read(1, 'cloud:boxes_view', '2/5')], 'old'),
-    // El 2 tiene una sola vista del casillero 2.
+    // Seat 2 has a single view of box 2.
     batch(s2, [read(1, 'cloud:boxes_view', '1/2'), read(1, 'cloud:boxes_view_reversed', '1/2', { model: A }), read(2, 'cloud:boxes_view', '15')]),
   ];
 
-  it('de la captura vigente de cada tira, solo las lecturas de nube de las dos vistas, por número de lista', () => {
+  it('from the current capture of each slip, only the cloud readings of the two views, by seat number', () => {
     const rec = recordedFromBatches(DEMO_TICKET_ID, [s2, s1, s3], batches);
     expect(rec).toEqual({
       ticketId: DEMO_TICKET_ID,
@@ -165,7 +165,7 @@ describe('exportar y volver a cargar la lectura grabada', () => {
     });
   });
 
-  it('el resumen: casilleros con las dos vistas, modelos, y los números que faltan o están incompletos', () => {
+  it('the summary: boxes with both views, models, and the seat numbers that are missing or incomplete', () => {
     const rec = recordedFromBatches(DEMO_TICKET_ID, [s1, s2, s3], batches);
     expect(recordedSummary(rec, [s1, s2, s3], [1, 2, 3, 4])).toEqual({
       rows: [
@@ -177,7 +177,7 @@ describe('exportar y volver a cargar la lectura grabada', () => {
     });
   });
 
-  it('lo exportado, cargado y pasado por recordedBatch, da un lote que parseReadingBatch acepta entero, todo grabado', async () => {
+  it('what is exported, loaded and passed through recordedBatch gives a batch that parseReadingBatch accepts whole, all recorded', async () => {
     const rec = recordedFromBatches(DEMO_TICKET_ID, [s1, s2], batches);
     serve(JSON.stringify(rec));
     const loaded = await loadRecordedReadings();

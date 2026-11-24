@@ -19,8 +19,8 @@ import { warpRegion } from '../src/imaging/warp';
 import { paintSlip, pixelAt } from './helpers';
 import { BOX_GRAY, H, blankPhoto, drawBoxes, fillRect, tiltedDetections } from './slipPhoto';
 
-// rectifySlip detecta los QR con zxing; aquí el detector devuelve las detecciones que fija cada prueba y cuenta las
-// veces que se lo llama.
+// rectifySlip detects the QR codes with zxing; here the detector returns the detections each test sets and counts the
+// times it is called.
 const detector = vi.hoisted(() => ({ detections: [] as QrDetection[], calls: 0 }));
 vi.mock('../src/imaging/detectQr', () => ({
   detectQrs: async () => {
@@ -34,19 +34,19 @@ const dets = (h: Mat3, seatB = 17) => [
   { text: `T1:TEST0001:${seatB}:B`, corners: qrCorners(LAYOUT_T1, 'B').map((p) => applyHomography(h, p)) },
 ];
 
-// La tira derecha y la misma girada 180° en la foto de 1400 x 760 de paintSlip: el píxel (i, j) de una es el
-// (1399 - i, 759 - j) de la otra.
+// The upright slip and the same one rotated 180° in the 1400 x 760 photo of paintSlip: pixel (i, j) of one is
+// (1399 - i, 759 - j) of the other.
 const UPRIGHT: Mat3 = [6, 0, 50, 0, 6, 70, 0, 0, 1];
 const UPSIDE_DOWN: Mat3 = [-6, 0, 1350, 0, -6, 690, 0, 0, 1];
-// paintSlip pinta el casillero i (desde 0) de (40i + 40, 0, 0).
+// paintSlip paints box i (from 0) with (40i + 40, 0, 0).
 const BOX_COLOURS = [40, 80, 120, 160, 200].map((r) => [r, 0, 0, 255]);
 
 function slipOf(r: RectifyResult): RectifiedSlip {
-  if (!r.ok) throw new Error(`no se enderezó: ${r.reason}`);
+  if (!r.ok) throw new Error(`not straightened: ${r.reason}`);
   return r.slip;
 }
 
-/** El color RGBA de un búfer de un solo color, o null si tiene más de uno. */
+/** The RGBA color of a single-color buffer, or null if it has more than one. */
 function uniformColour(buf: PixelBuffer): number[] | null {
   const first = Array.from(buf.data.subarray(0, 4));
   for (let o = 4; o < buf.data.length; o += 4) {
@@ -55,19 +55,19 @@ function uniformColour(buf: PixelBuffer): number[] | null {
   return first;
 }
 
-it('devuelve identidad, casilleros y vista', () => {
+it('returns identity, boxes and view', () => {
   const h: Mat3 = [6, 0, 50, 0, 6, 70, 0, 0, 1];
   const r = rectifyFromDetections(paintSlip(h), dets(h), 5);
   expect(r.ok && [r.slip.ticketId, r.slip.seat, r.slip.boxes.length]).toEqual(['TEST0001', 17, 5]);
   expect(r.ok && [r.slip.boxesView.width, r.slip.boxesView.height]).toEqual([1720, 300]);
 });
-it('informa el residuo y la escala de la foto', () => {
+it('reports the residual and the scale of the photo', () => {
   const h: Mat3 = [6, 0, 50, 0, 6, 70, 0, 0, 1];
   const r = rectifyFromDetections(paintSlip(h), dets(h), 5);
   expect(r.ok && r.slip.residualPx).toBeCloseTo(0, 6);
   expect(r.ok && r.slip.scalePxPerMm).toBeCloseTo(6, 3);
 });
-it('con { refine: false } devuelve la matriz de matchSlip y no refina', () => {
+it('with { refine: false } returns the matchSlip matrix and does not refine', () => {
   const h: Mat3 = [6, 0.2, 50, -0.1, 6, 70, 0.0001, 0, 1];
   const detections = dets(h);
   const r = rectifyFromDetections(paintSlip(h), detections, 5, { refine: false });
@@ -76,8 +76,8 @@ it('con { refine: false } devuelve la matriz de matchSlip y no refina', () => {
   expect(r.ok && r.slip.slipToImage.map((v, i) => Math.abs(v - h[i]) < 1e-6)).toEqual(Array(9).fill(true));
   expect(r.ok && r.slip.refinement).toBeNull();
 });
-it('por defecto intenta refinar; sin trazo impreso que medir, deja la matriz de matchSlip', () => {
-  // paintSlip pinta los casilleros llenos, sin el contorno gris de slipSvg: no hay bordes que medir.
+it('by default it tries to refine; with no printed stroke to measure, it keeps the matchSlip matrix', () => {
+  // paintSlip paints the boxes filled, without the gray outline of slipSvg: there are no edges to measure.
   const h: Mat3 = [6, 0.2, 50, -0.1, 6, 70, 0.0001, 0, 1];
   const detections = dets(h);
   const slip = slipOf(rectifyFromDetections(paintSlip(h), detections, 5));
@@ -85,31 +85,31 @@ it('por defecto intenta refinar; sin trazo impreso que medir, deja la matriz de 
   expect(slip.refinement).toEqual({ refined: false, reason: 'too_few_vertices', pass: 1, vertices: 0, boxesUsed: [] });
   expect(slip.slipToImage).toEqual(m.ok && m.slip.slipToImage);
 });
-it('rechaza una foto tomada de muy lejos', () => {
+it('rejects a photo taken from too far away', () => {
   const h: Mat3 = [3, 0, 50, 0, 3, 70, 0, 0, 1];
   expect(rectifyFromDetections(paintSlip(h), dets(h), 5)).toEqual({ ok: false, reason: 'too_small' });
 });
-it('propaga el motivo cuando hay dos tiras', () => {
+it('propagates the reason when there are two slips', () => {
   const h: Mat3 = [6, 0, 50, 0, 6, 70, 0, 0, 1];
   expect(rectifyFromDetections(paintSlip(h), dets(h, 18), 5)).toEqual({ ok: false, reason: 'multiple_slips' });
 });
-it('rechaza una tira que se sale de la foto', () => {
+it('rejects a slip that goes out of the photo', () => {
   const h: Mat3 = [6, 0, -100, 0, 6, 70, 0, 0, 1];
   expect(rectifyFromDetections(paintSlip(h), dets(h), 5)).toEqual({ ok: false, reason: 'out_of_frame' });
 });
 
 describe.each([
-  ['por defecto', {}],
-  ['con { refine: false }', { refine: false }],
-] as const)('recortes de casillero, %s', (_, opts) => {
-  it('miden 290 x 190, van en orden y cada uno es del color de su casillero de borde a borde', () => {
+  ['by default', {}],
+  ['with { refine: false }', { refine: false }],
+] as const)('box crops, %s', (_, opts) => {
+  it('measure 290 x 190, go in order and each is the color of its box from edge to edge', () => {
     const slip = slipOf(rectifyFromDetections(paintSlip(UPRIGHT), dets(UPRIGHT), 5, opts));
-    // 32 x 22 mm menos cropInset (1,5 mm) por lado, a 10 px por mm.
+    // 32 x 22 mm minus cropInset (1.5 mm) per side, at 10 px per mm.
     expect(slip.boxes.map((b) => [b.width, b.height])).toEqual(Array(5).fill([290, 190]));
     expect(slip.boxes.map((b) => pixelAt(b, 145, 95))).toEqual(BOX_COLOURS);
     expect(slip.boxes.map(uniformColour)).toEqual(BOX_COLOURS);
   });
-  it('la foto al revés da los mismos recortes y la misma vista', () => {
+  it('the upside-down photo gives the same crops and the same view', () => {
     const upright = slipOf(rectifyFromDetections(paintSlip(UPRIGHT), dets(UPRIGHT), 5, opts));
     const upsideDown = slipOf(rectifyFromDetections(paintSlip(UPSIDE_DOWN), dets(UPSIDE_DOWN), 5, opts));
     expect([upsideDown.ticketId, upsideDown.seat]).toEqual([upright.ticketId, upright.seat]);
@@ -118,7 +118,7 @@ describe.each([
   });
 });
 
-it('rectifySlip refina por defecto y pasa las opciones a rectifyFromDetections', async () => {
+it('rectifySlip refines by default and passes the options to rectifyFromDetections', async () => {
   const photo = paintSlip(UPRIGHT);
   detector.detections = dets(UPRIGHT);
   const byDefault = await rectifySlip(photo, 5);
@@ -129,9 +129,9 @@ it('rectifySlip refina por defecto y pasa las opciones a rectifyFromDetections',
   expect(slipOf(raw).refinement).toBeNull();
 });
 
-// --- Ajuste por casillero, control de los recortes y vista invertida. ---
+// --- Per-box fit, crop control and reversed view. ---
 
-/** Las detecciones exactas de la tira fotografiada con H: matchSlip da H. */
+/** The exact detections of the slip photographed with H: matchSlip gives H. */
 const EXACT = tiltedDetections(H, 0);
 const BOX_3 = boxRects(LAYOUT_T1, 5)[2];
 
@@ -139,14 +139,14 @@ function inset(r: Rect, mm: number): Rect {
   return { x: r.x + mm, y: r.y + mm, w: r.w - 2 * mm, h: r.h - 2 * mm };
 }
 
-/** Bordes medidos armados a mano: cropBoxes solo mira `boxes`. */
+/** Hand-built measured edges: cropBoxes only looks at `boxes`. */
 function edgesOf(boxes: BoxEdgeOffsets[]): BoxEdges {
   return { boxes, maxAbsMm: null, maxMeasuredAbsMm: null, missing: 0 };
 }
 
 /**
- * La tira entera a 10 px por mm (con H, un mm de la tira son 10 píxeles de la foto), con un color distinto en cada
- * píxel: un recorte corrido no coincide con otro.
+ * The whole slip at 10 px per mm (with H, one mm of the slip is 10 pixels of the photo), with a different color in each
+ * pixel: a shifted crop does not match another.
  */
 function texturedPhoto(): PixelBuffer {
   const photo = blankPhoto();
@@ -156,7 +156,7 @@ function texturedPhoto(): PixelBuffer {
   return photo;
 }
 
-it('en la tira sintética exacta: refina, boxFit todo box, recortes de 290 x 190 y cropFlags todo false', () => {
+it('on the exact synthetic slip: refines, boxFit all box, crops of 290 x 190 and cropFlags all false', () => {
   const photo = blankPhoto();
   drawBoxes(photo);
   const slip = slipOf(rectifyFromDetections(photo, EXACT, 5));
@@ -166,9 +166,9 @@ it('en la tira sintética exacta: refina, boxFit todo box, recortes de 290 x 190
   expect(slip.cropFlags).toEqual(Array(5).fill(false));
 });
 
-it('cropFlags marca solo el recorte que tiene un borde impreso adentro', () => {
-  // Una línea gris como el trazo impreso, 1,2 mm adentro del lado izquierdo del recorte del casillero 2: a 2,7 mm del
-  // borde, no hace par con él (2 ± 0,4 mm), así que los bordes se siguen midiendo.
+it('cropFlags marks only the crop that has a printed edge inside', () => {
+  // A gray line like the printed stroke, 1.2 mm inside the left side of the box 2 crop: at 2.7 mm from the edge, it
+  // does not pair with it (2 ± 0.4 mm), so the edges are still measured.
   const photo = blankPhoto();
   drawBoxes(photo);
   const b = boxRects(LAYOUT_T1, 5)[1];
@@ -179,7 +179,7 @@ it('cropFlags marca solo el recorte que tiene un borde impreso adentro', () => {
   expect(slip.cropFlags).toEqual([false, true, false, false, false]);
 });
 
-it('cropBoxes: el casillero 3 con left y right en +0,8 mm sale 8 píxeles más a la derecha, con boxFit box', () => {
+it('cropBoxes: box 3 with left and right at +0.8 mm comes out 8 pixels further right, with boxFit box', () => {
   const photo = texturedPhoto();
   const zero: BoxEdgeOffsets = { left: 0, right: 0, top: 0, bottom: 0 };
   const base = cropBoxes(photo, H, 5, edgesOf(Array(5).fill(zero)));
@@ -188,15 +188,15 @@ it('cropBoxes: el casillero 3 con left y right en +0,8 mm sale 8 píxeles más a
   expect(shifted.boxFit).toEqual(Array(5).fill('box'));
   const [b, s] = [base.boxes[2], shifted.boxes[2]];
   expect([s.width, s.height]).toEqual([290, 190]);
-  // El recorte sin corrimiento empieza en el píxel (775, 705) de la foto; el corrido, 8 píxeles más a la derecha.
+  // The crop without shift starts at pixel (775, 705) of the photo; the shifted one, 8 pixels further right.
   expect(pixelAt(b, 0, 0)).toEqual(pixelAt(photo, 775, 705));
   expect(pixelAt(s, 0, 0)).toEqual(pixelAt(photo, 783, 705));
   for (const [x, y] of [[0, 0], [100, 50], [281, 189]]) expect(pixelAt(s, x, y)).toEqual(pixelAt(b, x + 8, y));
-  // Los demás casilleros no cambian.
+  // The other boxes do not change.
   for (const k of [0, 1, 3, 4]) expect(shifted.boxes[k]).toEqual(base.boxes[k]);
 });
 
-it('cropBoxes: con un borde del casillero 3 sin medir, su recorte sale de la matriz y boxFit es slip', () => {
+it('cropBoxes: with one edge of box 3 not measured, its crop comes from the matrix and boxFit is slip', () => {
   const photo = texturedPhoto();
   const off: BoxEdgeOffsets = { left: 0.8, right: 0.8, top: 0, bottom: 0 };
   const r = cropBoxes(photo, H, 5, edgesOf(Array.from({ length: 5 }, (_, k) => (k === 2 ? { ...off, top: null } : off))));
@@ -205,14 +205,14 @@ it('cropBoxes: con un borde del casillero 3 sin medir, su recorte sale de la mat
   expect(pixelAt(r.boxes[2], 0, 0)).toEqual(pixelAt(photo, 775, 705));
 });
 
-it('una foto sin casilleros impresos no se refina: boxFit todo slip y cropFlags todo true', () => {
+it('a photo without printed boxes is not refined: boxFit all slip and cropFlags all true', () => {
   const slip = slipOf(rectifyFromDetections(blankPhoto(), EXACT, 5));
   expect(slip.refinement).toMatchObject({ refined: false, reason: 'too_few_vertices' });
   expect(slip.boxFit).toEqual(Array(5).fill('slip'));
   expect(slip.cropFlags).toEqual(Array(5).fill(true));
 });
 
-it('con { refine: false } no se miden los bordes: boxFit todo slip y cropFlags todo true', () => {
+it('with { refine: false } the edges are not measured: boxFit all slip and cropFlags all true', () => {
   const photo = blankPhoto();
   drawBoxes(photo);
   const slip = slipOf(rectifyFromDetections(photo, EXACT, 5, { refine: false }));
@@ -221,19 +221,19 @@ it('con { refine: false } no se miden los bordes: boxFit todo slip y cropFlags t
   expect(slip.cropFlags).toEqual(Array(5).fill(true));
 });
 
-it('boxesViewReversed tiene los recortes en orden inverso', () => {
+it('boxesViewReversed has the crops in reverse order', () => {
   const slip = slipOf(rectifyFromDetections(paintSlip(UPRIGHT), dets(UPRIGHT), 5));
   expect(slip.boxesViewReversed).toEqual(composeMontage(slip.boxes, [4, 3, 2, 1, 0]));
-  // Primero el casillero 5 y después el 4: recortes de 290 px con huecos de 20.
+  // First box 5 and then 4: crops of 290 px with gaps of 20.
   expect(pixelAt(slip.boxesViewReversed, 145, 95)).toEqual(BOX_COLOURS[4]);
   expect(pixelAt(slip.boxesViewReversed, 290 + 20 + 145, 95)).toEqual(BOX_COLOURS[3]);
   const three = slipOf(rectifyFromDetections(paintSlip(UPRIGHT), dets(UPRIGHT), 3));
   expect(three.boxesViewReversed).toEqual(composeMontage(three.boxes, [2, 1, 0]));
 });
 
-it.each([0, 6])('boxCount %d lanza RangeError antes de mirar los QR', async (n) => {
+it.each([0, 6])('boxCount %d throws RangeError before looking at the QR codes', async (n) => {
   const photo: PixelBuffer = { width: 1, height: 1, data: new Uint8ClampedArray(4) };
-  // Sin QR, matchSlip respondería no_qr: que lance muestra que boxCount se valida antes.
+  // With no QR, matchSlip would answer no_qr: throwing shows that boxCount is validated first.
   expect(() => rectifyFromDetections(photo, [], n)).toThrow(RangeError);
   detector.calls = 0;
   await expect(rectifySlip(photo, n)).rejects.toThrow(RangeError);

@@ -1,37 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import { displayName, parseNamesText } from '../src/app/classes/roster';
 
-describe('parseNamesText: una línea por número de lista', () => {
-  it('la línea k es el número k; se recortan los espacios; una línea vacía es un número sin nombre', () => {
+describe('parseNamesText: one line per seat number', () => {
+  it('line k is number k; spaces are trimmed; an empty line is a number with no name', () => {
     expect(parseNamesText('  Ava M. \n\nBruno T.\n', 3)).toEqual({ roster: { names: { '1': 'Ava M.', '3': 'Bruno T.' } }, problems: [] });
   });
 
-  it('una línea con solo espacios o tabulaciones cuenta como vacía', () => {
+  it('a line with only spaces or tabs counts as empty', () => {
     expect(parseNamesText('Ava\n \t  \nCami', 3)).toEqual({ roster: { names: { '1': 'Ava', '3': 'Cami' } }, problems: [] });
   });
 
-  it('acepta CRLF', () => {
+  it('accepts CRLF', () => {
     expect(parseNamesText('Ava\r\nBruno\r\n', 2)).toEqual({ roster: { names: { '1': 'Ava', '2': 'Bruno' } }, problems: [] });
   });
 
-  it('texto vacío: lista vacía, sin problemas', () => {
+  it('empty text: empty roster, no problems', () => {
     expect(parseNamesText('', 30)).toEqual({ roster: { names: {} }, problems: [] });
   });
 
-  it('más líneas no vacías que alumnos: un problema por cada línea de más, con su número de línea', () => {
+  it('more non-empty lines than students: one problem for each extra line, with its line number', () => {
     expect(parseNamesText('A\nB\nC\n\nD\n', 2)).toEqual({ roster: { names: { '1': 'A', '2': 'B' } }, problems: ['extra_line:3', 'extra_line:5'] });
   });
 
-  it('las líneas vacías después del último número no son problemas', () => {
+  it('empty lines after the last number are not problems', () => {
     expect(parseNamesText('A\nB\n\n  \n\r\n', 2)).toEqual({ roster: { names: { '1': 'A', '2': 'B' } }, problems: [] });
   });
 
-  it('con CRLF, el número de la línea de más sigue siendo el del texto pegado', () => {
+  it('with CRLF, the number of the extra line is still that of the pasted text', () => {
     expect(parseNamesText('A\r\n\r\nC\r\nD', 2).problems).toEqual(['extra_line:3', 'extra_line:4']);
   });
 
-  // JSON.stringify escribe un surrogate suelto como un escape, y iOS rechaza la lista entera al leerla.
-  it('parseNamesText reemplaza un surrogate suelto por U+FFFD y deja igual un emoji, las tildes, la eñe y un apóstrofo', () => {
+  // JSON.stringify writes a lone surrogate as an escape, and iOS rejects the whole roster when reading it.
+  it('parseNamesText replaces a lone surrogate with U+FFFD and leaves an emoji, the accents, the ñ and an apostrophe unchanged', () => {
     const lone = 'Ana ' + String.fromCharCode(0xd83d);
     const emoji = 'Luz ' + String.fromCodePoint(0x1f600);
     const { roster, problems } = parseNamesText([lone, emoji, 'Ñandú Benítez', "O'Neill"].join('\n'), 4);
@@ -45,17 +45,17 @@ describe('parseNamesText: una línea por número de lista', () => {
 describe('displayName', () => {
   const names = { 17: 'Ava M.', 3: 'Bruno T.' };
 
-  it('con nombre', () => {
+  it('with a name', () => {
     expect(displayName(17, names, 'en')).toBe('No. 17 · Ava M.');
     expect(displayName(17, names, 'es')).toBe('N.º 17 · Ava M.');
   });
 
-  it('un número sin nombre en la lista', () => {
+  it('a number with no name in the roster', () => {
     expect(displayName(5, names, 'en')).toBe('No. 5');
     expect(displayName(5, names, 'es')).toBe('N.º 5');
   });
 
-  it('sin lista', () => {
+  it('without a roster', () => {
     expect(displayName(17, null, 'en')).toBe('No. 17');
     expect(displayName(17, null, 'es')).toBe('N.º 17');
   });

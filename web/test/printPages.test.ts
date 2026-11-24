@@ -4,7 +4,7 @@ import protocol from '../../eval/sets/B/protocol.json';
 import { setBSlips, slipPages } from '../src/lab/printPages';
 import { qrMatrix } from '../src/imaging/qrMatrix';
 
-it('el conjunto B da 40 tiras del ticket SETB0001 con instrumento y estilo en el encabezado', () => {
+it('set B gives 40 slips of ticket SETB0001 with instrument and style in the header', () => {
   const slips = setBSlips(protocol);
   expect(slips.map((s) => s.seat)).toEqual(protocol.slips.map((s) => s.seat));
   expect(slips.every((s) => s.ticketId === 'SETB0001' && s.studentLabel === null && s.language === 'es')).toBe(true);
@@ -13,7 +13,7 @@ it('el conjunto B da 40 tiras del ticket SETB0001 con instrumento y estilo en el
   expect(slips[5].className).toBe('Instrument: marker · Style: cursive');
 });
 
-it('cada línea de la tira dice el tipo y qué escribir en su casillero, y el blanco se pide', () => {
+it('each line of the slip says the type and what to write in its box, and the blank is requested', () => {
   const label: Record<string, string> =
     { integer: 'integer', fraction: 'fraction', decimal: 'decimal', percent: 'percent', choice: 'choice', word: 'word' };
   const slips = setBSlips(protocol);
@@ -23,7 +23,7 @@ it('cada línea de la tira dice el tipo y qué escribir en su casillero, y el bl
   }
 });
 
-it('las 40 tiras entran en 14 hojas de a 3', () => {
+it('the 40 slips fit on 14 sheets of 3', () => {
   const pages = slipPages(setBSlips(protocol), qrMatrix);
   expect(pages).toHaveLength(14);
   expect(pages[0]).toContain('Instrument: pencil · Style: print');

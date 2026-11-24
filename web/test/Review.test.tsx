@@ -11,9 +11,9 @@ import type { ClassDoc, ReadingBatchDoc, SlipDoc, SlipImagesDoc, TicketDoc } fro
 import { I18nProvider } from '../src/i18n/i18n';
 
 /*
- * La página de revisión con la capa de datos simulada: el ticket, el curso, las tiras, los lotes de lecturas y las
- * imágenes los pone la prueba; appendReadings solo registra el lote. Los estados salen de las lecturas con las reglas
- * de verdad (displayStates). Los atajos van como teclas sobre la página, como los recibe el navegador.
+ * The review page with the data layer mocked: the ticket, the class, the slips, the reading batches and the images
+ * are set by the test; appendReadings only records the batch. States come from the readings with the real rules
+ * (displayStates). Shortcuts go as keys on the page, as the browser receives them.
  */
 const h = vi.hoisted(() => ({
   ticket: null as unknown,
@@ -130,7 +130,7 @@ const recorded = (box: number, readerId: 'cloud:boxes_view' | 'cloud:boxes_view_
   at,
 });
 
-/** Dos lecturas de Nano por casillero: [lectura del casillero, lectura de la vista]. */
+/** Two Nano readings per box: [box reading, view reading]. */
 function nanoBatch(seat: number, raws: [string, string][]): ReadingBatchDoc {
   const readings = raws.flatMap(([a, b], i) => [nano(i + 1, 'nano:per_box', a, 10 + i), nano(i + 1, 'nano:boxes_view', b, 20 + i)]);
   return { ticketId: TICKET_ID, seat, captureId: `cap-${seat}`, deviceId: 'device-9', readings };
@@ -164,14 +164,14 @@ function start(query = '') {
   );
 }
 
-/** Una tecla sobre la página, fuera de todo campo. */
+/** A key on the page, outside any field. */
 async function press(key: string) {
   await act(async () => {
     fireEvent.keyDown(document.body, { key });
   });
 }
 
-/** El lote que guardó la última confirmación. */
+/** The batch saved by the last confirmation. */
 function lastBatch(): ReadingBatchDoc {
   const calls = h.appendReadings.mock.calls;
   expect(calls.length).toBeGreaterThan(0);
@@ -183,7 +183,7 @@ function lastBatch(): ReadingBatchDoc {
 beforeEach(async () => {
   h.ticket = ticket();
   h.classes = [{ id: CLASS_ID, doc: await classDoc() }];
-  // N.º 1: la pregunta 1 en disputa (3 u 8), la 2 y la 4 aceptadas, la 3 (palabra con Nano) a revisión.
+  // Seat 1: Q1 disputed (3 or 8), Q2 and Q4 accepted, Q3 (word read by Nano) needs review.
   h.slips = [slipEntry(1)];
   h.batches = [
     nanoBatch(1, [
@@ -198,8 +198,8 @@ beforeEach(async () => {
 });
 afterEach(cleanup);
 
-describe('revisión de un toque', () => {
-  it('agrupada por pregunta: el recorte grande, el número y el nombre, y los candidatos', async () => {
+describe('one-touch review', () => {
+  it('grouped by question: the large crop, the number and the name, and the candidates', async () => {
     start();
     expect(screen.getByRole('heading', { name: 'Question 1 · 1 left' })).toBeTruthy();
     expect(await screen.findByText('No. 1 · Ava M.')).toBeTruthy();
@@ -209,7 +209,7 @@ describe('revisión de un toque', () => {
     expect(screen.getByRole('button', { name: /On a device/ })).toBeTruthy();
   });
 
-  it('"2" guarda el segundo candidato como lectura del docente, con la captura vigente, y pasa al siguiente', async () => {
+  it('"2" saves the second candidate as a teacher reading, with the current capture, and moves on to the next', async () => {
     start();
     await press('2');
     expect(lastBatch()).toEqual({
@@ -222,7 +222,7 @@ describe('revisión de un toque', () => {
     expect(screen.getByRole('heading', { name: 'Question 3 · 1 left' })).toBeTruthy();
   });
 
-  it('"b" guarda una lectura del docente con raw vacío', async () => {
+  it('"b" saves a teacher reading with empty raw', async () => {
     start();
     await press('b');
     const [reading] = lastBatch().readings;
@@ -230,13 +230,13 @@ describe('revisión de un toque', () => {
     expect(reading).not.toHaveProperty('mark');
   });
 
-  it('"i" guarda mark: illegible', async () => {
+  it('"i" saves mark: illegible', async () => {
     start();
     await press('i');
     expect(lastBatch().readings[0]).toMatchObject({ readerId: 'teacher', raw: '', mark: 'illegible', box: 1 });
   });
 
-  it('"o", "3 cm" y Enter en una pregunta integer avisa; un segundo Enter guarda "3 cm" tal cual', async () => {
+  it('"o", "3 cm" and Enter on an integer question warns; a second Enter saves "3 cm" as is', async () => {
     start();
     await press('o');
     const input = screen.getByLabelText('Other answer') as HTMLInputElement;
@@ -253,7 +253,7 @@ describe('revisión de un toque', () => {
     expect(lastBatch().readings[0]).toMatchObject({ readerId: 'teacher', raw: '3 cm', box: 1 });
   });
 
-  it('un texto válido en "Otra…" se guarda con el primer Enter', async () => {
+  it('a valid text in "Other…" is saved with the first Enter', async () => {
     start();
     await press('o');
     const input = screen.getByLabelText('Other answer');
@@ -264,7 +264,7 @@ describe('revisión de un toque', () => {
     expect(lastBatch().readings[0]).toMatchObject({ raw: '12', box: 1 });
   });
 
-  it('"j" y "→" pasan al siguiente; "k" y "←" vuelven', async () => {
+  it('"j" and "→" go to the next; "k" and "←" go back', async () => {
     start();
     await press('j');
     expect(screen.getByRole('heading', { name: 'Question 3 · 1 left' })).toBeTruthy();
@@ -277,7 +277,7 @@ describe('revisión de un toque', () => {
     expect(h.appendReadings).not.toHaveBeenCalled();
   });
 
-  it('una tarjeta cuyo par es RECORDED muestra solo la etiqueta "Recorded reading"', async () => {
+  it('a card whose pair is RECORDED shows only the "Recorded reading" label', async () => {
     h.slips = [slipEntry(2)];
     h.batches = [
       {
@@ -296,11 +296,11 @@ describe('revisión de un toque', () => {
     expect(screen.queryByRole('button', { name: /On a device/ })).toBeNull();
   });
 
-  it('un casillero pendiente entra solo con ?manual=1', async () => {
-    // Solo la pregunta 1 tiene lecturas: de la 2 a la 4, pendientes.
+  it('a pending box comes in only with ?manual=1', async () => {
+    // Only question 1 has readings: 2 to 4 are pending.
     h.batches = [nanoBatch(1, [['3', '8']])];
     start();
-    // Sin la carga a mano, solo la pregunta 1: "j" no tiene adónde ir.
+    // Without manual entry, only question 1: "j" has nowhere to go.
     expect(screen.getByText('1 of 1')).toBeTruthy();
     await press('j');
     expect(screen.getByRole('heading', { name: 'Question 1 · 1 left' })).toBeTruthy();
@@ -311,7 +311,7 @@ describe('revisión de un toque', () => {
     expect(screen.getByRole('heading', { name: 'Question 2 · 1 left' })).toBeTruthy();
   });
 
-  it('sin nada por revisar lo dice', () => {
+  it('with nothing to review it says so', () => {
     h.batches = [
       nanoBatch(1, [
         ['3', '3'],

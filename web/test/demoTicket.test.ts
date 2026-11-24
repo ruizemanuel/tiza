@@ -16,16 +16,16 @@ import { qrMatrix } from '../src/imaging/qrMatrix';
 
 const SEATS = Object.keys(DEMO_CLASS.names).map(Number);
 
-/** Lo esperado de un casillero como si las dos lecturas lo hubieran aceptado: el canónico, o en blanco. */
+/** What is expected of a box as if both readings had accepted it: the canonical one, or blank. */
 function acceptedBox(type: string, expected: string): BoxState {
   const n = normalizeAnswer(type as AnswerType, expected);
-  if (n.kind === 'invalid') throw new Error(`«${expected}» no es un ${type}`);
+  if (n.kind === 'invalid') throw new Error(`"${expected}" is not a ${type}`);
   return n.kind === 'blank'
     ? { status: 'blank', value: null, blank: true, illegible: false, candidates: [], resolvedBy: 'consensus', reason: null }
     : { status: 'accepted', value: n.canonical, blank: false, illegible: false, candidates: [n.canonical], resolvedBy: 'consensus', reason: null };
 }
 
-it('el ticket demo pasa parseTicketContent y ya está en forma canónica', () => {
+it('the demo ticket passes parseTicketContent and is already in canonical form', () => {
   const parsed = parseTicketContent(DEMO_TICKET);
   expect(parsed).toEqual({ ok: true, ticket: DEMO_TICKET });
   expect(DEMO_TICKET_ID).toBe('DEM00001');
@@ -40,7 +40,7 @@ it('el ticket demo pasa parseTicketContent y ya está en forma canónica', () =>
   ]);
 });
 
-it('la clase demo tiene 14 alumnos numerados de 1 a 14, en inglés', () => {
+it('the demo class has 14 students numbered 1 to 14, in English', () => {
   expect(SEATS).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
   expect(DEMO_CLASS.name).toBe('Grade 5 · Room 12');
   expect(DEMO_CLASS.language).toBe('en');
@@ -48,7 +48,7 @@ it('la clase demo tiene 14 alumnos numerados de 1 a 14, en inglés', () => {
   expect(DEMO_CLASS.names[14]).toBe('Nora F.');
 });
 
-it('el protocolo tiene 12 tiras de 5 casilleros con los tipos del ticket', () => {
+it('the protocol has 12 slips of 5 boxes with the ticket types', () => {
   expect(protocol.ticketId).toBe(DEMO_TICKET_ID);
   expect(protocol.layoutId).toBe(LAYOUT_T1.id);
   expect(protocol.slips.map((s) => s.seat)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
@@ -61,7 +61,7 @@ it('el protocolo tiene 12 tiras de 5 casilleros con los tipos del ticket', () =>
   }
 });
 
-it('el protocolo dice lo de la tabla de la tarea 9a: qué escribir en cada casillero y con qué', () => {
+it('the protocol says what the table of task 9a says: what to write in each box and with what', () => {
   const table = protocol.slips.map((s) => [s.seat, ...s.boxes.map((b) => b.expected || '-'), s.instrument, s.expectedGroup].join(' '));
   expect(table).toEqual([
     '1 5/6 A 1/2 15 1/2 lapiz ready',
@@ -79,12 +79,12 @@ it('el protocolo dice lo de la tabla de la tarea 9a: qué escribir en cada casil
   ]);
 });
 
-it('diagnose con lo esperado como casilleros aceptados deja a cada alumno en su grupo esperado; 13 y 14 no entregan', () => {
+it('diagnose with the expected as accepted boxes puts each student in their expected group; 13 and 14 do not submit', () => {
   const slips: SlipResult[] = protocol.slips.map((s) => ({ seat: s.seat, boxes: s.boxes.map((b) => acceptedBox(b.type, b.expected)) }));
   const d = diagnose(DEMO_TICKET, SEATS, slips, [], [], {});
   const expected: Record<number, GroupKey> = Object.fromEntries(protocol.slips.map((s) => [s.seat, s.expectedGroup as GroupKey]));
   expect(d.groupOf).toEqual({ ...expected, 13: 'not_submitted', 14: 'not_submitted' });
-  // Los grupos que la demo muestra: listos, m1, m2, m3, m5, mirar de cerca y los que no entregaron.
+  // The groups the demo shows: ready, m1, m2, m3, m5, close look and those that did not submit.
   expect(d.groups.map((g) => [g.key, g.seats])).toEqual([
     ['ready', [1, 2, 3, 4]],
     ['m:m1', [5, 6, 7, 8]],
@@ -96,7 +96,7 @@ it('diagnose con lo esperado como casilleros aceptados deja a cada alumno en su 
   ]);
 });
 
-it('la clase demo se imprime en 4 hojas: 12 tiras en inglés con nombre y enunciados', () => {
+it('the demo class prints on 4 sheets: 12 slips in English with name and prompts', () => {
   const slips = demoSlips(protocol);
   expect(slips.map((s) => s.seat)).toEqual(protocol.slips.map((s) => s.seat));
   for (const s of slips) {
@@ -120,7 +120,7 @@ it('la clase demo se imprime en 4 hojas: 12 tiras en inglés con nombre y enunci
   expect(pages.join('')).not.toContain('N.º');
 });
 
-it('la hoja de llenado tiene una fila por tira, con el blanco y el grupo en español', () => {
+it('the fill sheet has one row per slip, with seat, name, the cells ("(blank)" for an empty one), the instrument and the group', () => {
   const rows = demoFillRows(protocol);
   expect(rows).toHaveLength(12);
   expect(rows[0]).toEqual({ seat: 1, name: 'Ava M.', cells: ['5/6', 'A', '1/2', '15', '1/2'], instrument: 'pencil', group: 'ready' });

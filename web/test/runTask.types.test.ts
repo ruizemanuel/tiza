@@ -5,9 +5,9 @@ import { runTextTask } from '../src/ai/textTask';
 import type { ModelClient } from '../src/ai/modelClient';
 
 /*
- * Pruebas de tipos: las comprueba `npm run typecheck`. La función no se llama; vitest solo ve que existe.
- * Cada `@ts-expect-error` tiene que encontrar un error: si la firma de runTask dejara pasar la entrada equivocada,
- * la directiva sobraría y typecheck fallaría.
+ * Type tests: `npm run typecheck` checks them. The function is not called; vitest only sees that it exists.
+ * Each `@ts-expect-error` has to find an error: if the signature of runTask let the wrong input through, the
+ * directive would be unused and typecheck would fail.
  */
 function typeChecks(
   client: ModelClient,
@@ -19,29 +19,30 @@ function typeChecks(
 ) {
   const cloud = { route: 'cloud', cloudModel: 'gemini-3.5-flash-lite' } as const;
 
-  // @ts-expect-error: generate_ticket no acepta la entrada de read_box
+  // @ts-expect-error: generate_ticket does not accept the input of read_box
   void runTask(client, 'generate_ticket', readBoxInput, cloud);
-  // @ts-expect-error: read_boxes_view no acepta la entrada de read_box
+  // @ts-expect-error: read_boxes_view does not accept the input of read_box
   void runTask(client, 'read_boxes_view', readBoxInput, cloud);
-  // @ts-expect-error: read_box no acepta la entrada de read_boxes_view
+  // @ts-expect-error: read_box does not accept the input of read_boxes_view
   void runTask(client, 'read_box', viewInput, { route: 'on_device' });
 
-  // Una tarea individual no se puede pedir por la nube ni por preferir el dispositivo: lo impide el tipo (spec §7).
-  // @ts-expect-error: student_note solo admite la ruta on_device
+  // An individual task cannot be requested through the cloud or by preferring the device: the type prevents it
+  // (spec §7).
+  // @ts-expect-error: student_note only admits the on_device route
   void runTask(client, 'student_note', noteInput, { route: 'cloud', cloudModel: 'x' });
-  // @ts-expect-error: student_note solo admite la ruta on_device
+  // @ts-expect-error: student_note only admits the on_device route
   void runTask(client, 'student_note', noteInput, { route: 'prefer_on_device', cloudModel: 'x' });
   void runTask(client, 'student_note', noteInput, { route: 'on_device' });
-  // @ts-expect-error: el mensaje del curso va solo por prefer_on_device
+  // @ts-expect-error: the class message goes only through prefer_on_device
   void runTask(client, 'class_message', messageInput, cloud);
   void runTask(client, 'class_message', messageInput, { route: 'prefer_on_device', cloudModel: 'x' });
-  // @ts-expect-error: prefer_on_device nombra su modelo de nube, como la nube
+  // @ts-expect-error: prefer_on_device names its cloud model, like the cloud
   void runTask(client, 'class_message', messageInput, { route: 'prefer_on_device' });
-  // @ts-expect-error: ninguna lectura va por prefer_on_device
+  // @ts-expect-error: no reading goes through prefer_on_device
   void runTask(client, 'read_box', readBoxInput, { route: 'prefer_on_device', cloudModel: 'x' });
-  // @ts-expect-error: una tarea individual tampoco se corre con runTextTask, que va por la nube
+  // @ts-expect-error: an individual task is not run with runTextTask either, which goes through the cloud
   void runTextTask(client, 'student_note', noteInput, ['x'], []);
-  // @ts-expect-error: runTextTask lleva el mensaje del curso solo si se le pide prefer_on_device
+  // @ts-expect-error: runTextTask carries the class message only if prefer_on_device is requested
   void runTextTask(client, 'class_message', messageInput, ['x'], []);
   void runTextTask(client, 'class_message', messageInput, ['x'], [], 'prefer_on_device');
 
@@ -54,12 +55,12 @@ function typeChecks(
   void runTask(client, 'read_box', readBoxInput, { route: 'on_device' }).then((r) => {
     if (!r.ok) return;
     const text: string = r.json.text;
-    // @ts-expect-error: read_box no devuelve preguntas
+    // @ts-expect-error: read_box does not return questions
     void r.json.questions;
     void text;
   });
 }
 
-it('las pruebas de tipos de runTask existen (las corre typecheck)', () => {
+it('the runTask type tests exist (typecheck runs them)', () => {
   expect(typeof typeChecks).toBe('function');
 });

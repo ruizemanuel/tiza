@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeviceDoc } from '../src/data/schema';
 
-/* El latido del equipo con el repositorio simulado: solo se mira qué escribe y cuándo. */
+/* The device heartbeat with the repository mocked: it only checks what it writes and when. */
 const h = vi.hoisted(() => ({ upsert: vi.fn(async (_uid: string, _id: string, _doc: unknown) => {}) }));
 vi.mock('../src/data/repo', () => ({ upsertDevice: h.upsert }));
 
@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe('startHeartbeat', () => {
-  it('con la pestaña visible escribe enseguida y cada HEARTBEAT_MS', () => {
+  it('with the tab visible it writes right away and every HEARTBEAT_MS', () => {
     setVisibility('visible');
     const stop = startHeartbeat('u1', () => true);
     expect(written()).toEqual([true]);
@@ -33,7 +33,7 @@ describe('startHeartbeat', () => {
     stop();
   });
 
-  it('con la pestaña oculta no escribe, salvo el primer latido con writeNow; los siguientes esperan a que se vea', () => {
+  it('with the tab hidden it does not write, except the first heartbeat with writeNow; the next ones wait until it is visible', () => {
     setVisibility('hidden');
     startHeartbeat('u1', () => true)();
     expect(written()).toEqual([]);

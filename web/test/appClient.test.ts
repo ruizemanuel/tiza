@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ModelCall } from '../src/ai/modelClient';
 
 /*
- * El cliente de AI Logic de la app: uno solo, aunque lo pidan la generación de tickets (appModelClient) y la lectura
- * (lazyAppClient). Cada cliente tiene su propia cola de llamadas locales, así que dos romperían "una llamada local a
- * la vez".
+ * The app's AI Logic client: a single one, even if both ticket generation (appModelClient) and reading
+ * (lazyAppClient) ask for it. Each client has its own queue of local calls, so two would break "one local call at a
+ * time".
  */
 const h = vi.hoisted(() => ({
   created: [] as { initDeviceModel: ReturnType<typeof vi.fn>; generate: ReturnType<typeof vi.fn> }[],
@@ -20,7 +20,7 @@ vi.mock('../src/ai/firebaseModelClient', () => ({
 const { appModelClient, lazyAppClient } = await import('../src/ai/appClient');
 
 describe('appClient', () => {
-  it('la generación y la lectura usan el mismo cliente, creado una sola vez', async () => {
+  it('generation and reading use the same client, created only once', async () => {
     const first = await appModelClient();
     const progress = () => {};
     await lazyAppClient.initDeviceModel(progress);

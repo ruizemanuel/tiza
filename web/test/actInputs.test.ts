@@ -19,7 +19,7 @@ const ticket: TicketContent = {
   errorMap: [],
 };
 
-/** Solo los grupos: lo único que leen estas entradas, además de cuántos entregaron. */
+/** Only the groups: the only thing these inputs read, besides how many submitted. */
 const diagnosis: Diagnosis = {
   submitted: [1, 2, 3, 4, 5, 6],
   missing: [7],
@@ -35,13 +35,13 @@ const diagnosis: Diagnosis = {
 };
 
 describe('settledGroups', () => {
-  it('deja los grupos con un resultado, en su orden: sin los que falta leer ni los que no entregaron', () => {
+  it('keeps the groups with a result, in their order: not those still to be read, nor those that did not submit', () => {
     expect(settledGroups(diagnosis).map((g) => g.key)).toEqual(['ready', 'm:m2', 'close_look']);
   });
 });
 
 describe('planReteachInput', () => {
-  it('lleva tema, grado, idioma, los enunciados y cada grupo con su tamaño y su error: ningún número de lista', () => {
+  it('carries topic, grade, language, the prompts and each group with its size and its misconception: no seat number', () => {
     const input = planReteachInput(ticket, diagnosis, true);
     expect(input).toEqual({
       language: 'es',
@@ -65,7 +65,7 @@ describe('planReteachInput', () => {
 });
 
 describe('noteTemplateInput', () => {
-  it('cada grupo da su clase, su error si tiene uno y la cantidad de preguntas', () => {
+  it('each group gives its kind, its misconception if it has one and the number of questions', () => {
     expect(noteTemplateInput(ticket, 'ready')).toEqual({ language: 'es', groupKind: 'ready', misconception: null, total: 4 });
     expect(noteTemplateInput(ticket, 'close_look')).toEqual({ language: 'es', groupKind: 'close_look', misconception: null, total: 4 });
     expect(noteTemplateInput(ticket, 'm:m1')).toEqual({
@@ -78,7 +78,7 @@ describe('noteTemplateInput', () => {
 });
 
 describe('classMessageInput', () => {
-  it('lleva cuántos entregaron de cuántos y los grupos con su nombre en el idioma del curso, su tamaño y si son un error', () => {
+  it('carries how many submitted out of how many and the groups with their name in the class language, their size and whether they are a misconception', () => {
     expect(classMessageInput(ticket, diagnosis, 30)).toEqual({
       language: 'es',
       topic: 'Fracciones',
@@ -91,7 +91,7 @@ describe('classMessageInput', () => {
       ],
     });
   });
-  it('en inglés, el grupo de un error también va marcado como un error de esos alumnos (tarea 18, F1)', () => {
+  it('in English, a misconception group is also marked as a mistake of those students (task 18, F1)', () => {
     expect(classMessageInput({ ...ticket, language: 'en' }, diagnosis, 30).groups).toEqual([
       { label: 'Ready to move on', size: 2, mistake: false },
       { label: 'Resta al revés', size: 3, mistake: true },

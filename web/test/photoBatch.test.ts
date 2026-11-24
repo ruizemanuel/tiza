@@ -49,7 +49,7 @@ const CLEAN5 = Array.from({ length: 5 }, () => CLEAN);
 const INTRUDED = [{ ...CLEAN, right: true }, CLEAN, CLEAN, CLEAN, CLEAN];
 const REFINED: Refinement = { refined: true, slipToImage: H2, residualMm: 0.08, boxesUsed: [1, 2, 3, 4, 5], vertices: 20, rejected: 0 };
 const NOT_REFINED: Refinement = { refined: false, reason: 'too_few_vertices', pass: 1, vertices: 6, boxesUsed: [1, 3, 5] };
-// De dónde salió cada recorte y si va a revisión, como los da rectifyFromDetections.
+// Where each crop came from and whether it goes to review, as rectifyFromDetections gives them.
 const PER_BOX = { boxFit: Array<BoxFit>(5).fill('box'), cropFlags: Array<boolean>(5).fill(false) };
 const ALL_SLIP = { boxFit: Array<BoxFit>(5).fill('slip'), cropFlags: Array<boolean>(5).fill(true) };
 const MIXED = { boxFit: ['box', 'box', 'slip', 'box', 'box'] as BoxFit[], cropFlags: [false, false, true, false, true] };
@@ -70,7 +70,7 @@ const record = (
   refined: RefinedRecord | null = result.ok ? REF : null,
 ) => photoRecord({ photo, width: 4032, height: 3024, detectMs: 210, detections: QR, result, raw, refined });
 
-it('el N.º sale del final del nombre <telefono>-<luz>-<numero>', () => {
+it('the seat comes from the end of the name <phone>-<light>-<number>', () => {
   expect(seatFromName('iphone-buena-1.jpg')).toBe(1);
   expect(seatFromName('moto-mala-6.JPG')).toBe(6);
   expect(seatFromName('iphone-mala-12.jpeg')).toBe(12);
@@ -80,7 +80,7 @@ it('el N.º sale del final del nombre <telefono>-<luz>-<numero>', () => {
   expect(seatFromName('moto-buena-100.jpg')).toBeNull();
 });
 
-it('una foto enderezada guarda identidad, escala, el chequeo del N.º y las dos versiones, sin imágenes', () => {
+it('a straightened photo saves identity, scale, the seat check and the two versions, without images', () => {
   const r = record('iphone-buena-3.jpg', rectified(3));
   expect(r).toEqual({
     photo: 'iphone-buena-3.jpg',
@@ -129,22 +129,22 @@ it('una foto enderezada guarda identidad, escala, el chequeo del N.º y las dos 
   expect(record('iphone16-up.jpg', rectified(3)).seatMatchesName).toBeNull();
 });
 
-it('una foto que no se endereza guarda el motivo y los QR; una que no se lee, el error y el paso', () => {
+it('a photo that is not straightened saves the reason and the QR codes; one that cannot be read, the error and the step', () => {
   expect(record('moto-mala-2.jpg', { ok: false, reason: 'one_qr' })).toEqual({
     photo: 'moto-mala-2.jpg', width: 4032, height: 3024, detectMs: 210, qr: QR,
     ok: false, reason: 'one_qr', error: null, errorStep: null, ticketId: null, seat: null, nameSeat: 2, seatMatchesName: null,
     scalePxPerMm: null, residualPx: null, raw: null, refined: null,
   });
-  expect(errorRecord('raro-1.heic', 'decode', 'el navegador no puede decodificar la imagen (tipo: image/heic)')).toEqual({
+  expect(errorRecord('raro-1.heic', 'decode', 'the browser cannot decode the image (type: image/heic)')).toEqual({
     photo: 'raro-1.heic', width: null, height: null, detectMs: null, qr: [],
-    ok: false, reason: null, error: 'el navegador no puede decodificar la imagen (tipo: image/heic)', errorStep: 'decode',
+    ok: false, reason: null, error: 'the browser cannot decode the image (type: image/heic)', errorStep: 'decode',
     ticketId: null, seat: null, nameSeat: 1, seatMatchesName: null, scalePxPerMm: null, residualPx: null, raw: null, refined: null,
   });
   expect(errorRecord('moto-mala-3.jpg', 'detect', 'wasm', { width: 4080, height: 3072 })).toMatchObject(
     { width: 4080, height: 3072, error: 'wasm', errorStep: 'detect', ok: false });
 });
 
-it('una falla después de enderezar guarda ticket, N.º y escala, y dice en qué paso falló', () => {
+it('a failure after straightening saves ticket, seat and scale, and says at which step it failed', () => {
   const edges = withFailure(record('iphone-buena-3.jpg', rectified(3), versionRecord(H, null, null)), 'edges', 'boom');
   expect(edges).toMatchObject({
     ok: true, ticketId: 'TEST0001', seat: 3, seatMatchesName: true, scalePxPerMm: 6.5, error: 'boom', errorStep: 'edges',
@@ -152,21 +152,21 @@ it('una falla después de enderezar guarda ticket, N.º y escala, y dice en qué
   });
   const refine = withFailure(record('iphone-buena-5.jpg', rectified(5), RAW, null), 'refine', 'boom');
   expect(refine).toMatchObject({ ok: true, seat: 5, raw: RAW, refined: null, error: 'boom', errorStep: 'refine' });
-  const images = withFailure(record('iphone-buena-4.jpg', rectified(4)), 'images', 'sin OffscreenCanvas');
-  expect(images).toMatchObject({ ok: true, seat: 4, raw: RAW, refined: REF, error: 'sin OffscreenCanvas', errorStep: 'images' });
-  // Sin bordes la tira se puede leer igual; sin imágenes, no; sin la versión refinada, solo con la de los QR.
+  const images = withFailure(record('iphone-buena-4.jpg', rectified(4)), 'images', 'no OffscreenCanvas');
+  expect(images).toMatchObject({ ok: true, seat: 4, raw: RAW, refined: REF, error: 'no OffscreenCanvas', errorStep: 'images' });
+  // Without edges the slip can be read anyway; without images, no; without the refined version, only with the QR one.
   const raw = planRun([edges, refine, images], r2Expected, 5, 'raw');
   expect(raw.slips.map((s) => s.photo)).toEqual(['iphone-buena-3.jpg', 'iphone-buena-5.jpg']);
-  expect(raw.skipped).toEqual([{ photo: 'iphone-buena-4.jpg', reason: 'failed to build the images: sin OffscreenCanvas' }]);
+  expect(raw.skipped).toEqual([{ photo: 'iphone-buena-4.jpg', reason: 'failed to build the images: no OffscreenCanvas' }]);
   const refined = planRun([edges, refine, images], r2Expected, 5, 'refined');
   expect(refined.slips.map((s) => s.photo)).toEqual(['iphone-buena-3.jpg']);
   expect(refined.skipped).toEqual([
     { photo: 'iphone-buena-5.jpg', reason: 'failed to refine with the printed edges: boom' },
-    { photo: 'iphone-buena-4.jpg', reason: 'failed to build the images: sin OffscreenCanvas' },
+    { photo: 'iphone-buena-4.jpg', reason: 'failed to build the images: no OffscreenCanvas' },
   ]);
 });
 
-it('con la versión refinada, cada tira dice si sus recortes salen de la homografía refinada o de la de los QR', () => {
+it('with the refined version, each slip says whether its crops come from the refined homography or from the QR one', () => {
   const photos = [
     record('iphone-buena-1.jpg', rectified(1)),
     record('iphone-buena-2.jpg', rectified(2), RAW, refinedRecord(NOT_REFINED, versionRecord(H, EDGES, INTRUDED), ALL_SLIP)),
@@ -178,28 +178,29 @@ it('con la versión refinada, cada tira dice si sus recortes salen de la homogra
   expect(Object.keys(REFINE_REASONS)).toEqual(['too_few_vertices', 'too_few_boxes', 'no_first_boxes', 'no_last_boxes', 'degenerate']);
 });
 
-it('planRun con refined pasa los cropFlags del registro refinado; con raw, todos en true', () => {
+it('planRun with refined passes the cropFlags of the refined record; with raw, all true', () => {
   const photos = [
     record('iphone-buena-1.jpg', rectified(1), RAW, refinedRecord(REFINED, versionRecord(H2, EDGES2, CLEAN5), MIXED)),
-    // Sin refinar: rectifySlip ya los marca a todos.
+    // Unrefined: rectifySlip already marks them all.
     record('iphone-buena-2.jpg', rectified(2), RAW, refinedRecord(NOT_REFINED, versionRecord(H, EDGES, INTRUDED), ALL_SLIP)),
   ];
   const refined = planRun(photos, r2Expected, 5, 'refined').slips;
   expect(refined.map((s) => s.cropFlags)).toEqual([MIXED.cropFlags, ALL_SLIP.cropFlags]);
   expect(planRun(photos, r2Expected, 5, 'raw').slips.map((s) => s.cropFlags)).toEqual([Array(5).fill(true), Array(5).fill(true)]);
-  // La tira del banco los lleva.
+  // The bench slip carries them.
   const images = { boxes: [1, 2, 3, 4, 5].map((k) => new Blob([`c${k}`])), view: new Blob(['v']), reversed: new Blob(['r']) };
   expect(toBenchSlip(refined[0], images).cropFlags).toEqual(MIXED.cropFlags);
 });
 
-it('el archivo del lote resume lo que pide R2 en cada versión: tope de bordes, bordes sin trazo, el peor e intrusión', () => {
+it('the batch file summarizes what R2 asks for in each version: edge cap, edges without stroke, the worst and intrusion', () => {
   const at14 = { ...EDGES, maxAbsMm: 1.4, maxMeasuredAbsMm: 1.4 };
   const photos: BatchPhoto[] = [
     record('iphone-buena-1.jpg', rectified(1)),
     record('iphone-buena-2.jpg', rectified(1)),
-    // No se pudo refinar: la versión refinada repite la de los QR.
+    // Could not be refined: the refined version repeats the QR one.
     record('iphone-mala-3.jpg', rectified(3), versionRecord(H, at14, CLEAN5), refinedRecord(NOT_REFINED, versionRecord(H, at14, CLEAN5), ALL_SLIP)),
-    // Una foto con bordes sin trazo: no cumple, y su peor borde medido (2,6) igual cuenta para el peor del lote.
+    // A photo with edges without stroke: it does not comply, and its worst measured edge (2.6) still counts for the
+    // batch worst.
     record(
       'iphone-mala-4.jpg',
       rectified(4),
@@ -235,7 +236,7 @@ it('el archivo del lote resume lo que pide R2 en cada versión: tope de bordes, 
       },
       refined: {
         refinedPhotos: 3,
-        // 5 + 5 + 0 + 4 recortes por sus bordes y 0 + 0 + 5 + 2 a revisión.
+        // 5 + 5 + 0 + 4 crops by their edges and 0 + 0 + 5 + 2 to review.
         boxesWithBoxFit: 14,
         boxesWithCropFlags: 7,
         photosWithinEdgeLimit: 2,
@@ -254,13 +255,13 @@ it('el archivo del lote resume lo que pide R2 en cada versión: tope de bordes, 
   expect(R2_MAX_EDGE_OFFSET_MM).toBe(1);
 });
 
-it('dice cómo se armó la imagen de cada lector, por el final de su identificador', () => {
+it('says how the image of each reader was built, by the end of its identifier', () => {
   expect(Object.keys(READER_IMAGES)).toEqual(['boxes_view', 'boxes_view_reversed', 'per_box', 'arbiter']);
   expect(READER_IMAGES.boxes_view).toMatch(/actual view/);
   expect(READER_IMAGES.boxes_view_reversed).toMatch(/without labels.*n\.\.1/);
 });
 
-it('expected.json de R2 es la tabla de la tarea y normaliza entero', () => {
+it('the expected.json of R2 is the task table and normalizes in full', () => {
   expect(r2Expected.ticketId).toBe('TEST0001');
   expect(r2Expected.boxes).toHaveLength(30);
   expect(expectedProblems(r2Expected)).toEqual([]);
@@ -273,7 +274,7 @@ it('expected.json de R2 es la tabla de la tarea y normaliza entero', () => {
   expect(r2Expected.boxes.filter((b) => b.n === 5).map((b) => b.type)).toEqual(['choice', 'choice', 'choice', 'word', 'word', 'word']);
 });
 
-it('señala los problemas de un expected.json', () => {
+it('flags the problems of an expected.json', () => {
   const bad = { ticketId: 'TEST0001', boxes: [
     { id: 'N1-C1', seat: 1, n: 1, expected: '7', type: 'measure' },
     { id: 'N1-C2', seat: 1, n: 2, expected: 'siete', type: 'integer' },
@@ -282,7 +283,7 @@ it('señala los problemas de un expected.json', () => {
   expect(expectedProblems(bad)).toEqual(['N1-C1: the type measure is not one the reader handles', 'N1-C2: "siete" does not normalize']);
 });
 
-it('busca los casilleros esperados por ticket y N.º, en orden, o dice por qué no', () => {
+it('looks up the expected boxes by ticket and seat, in order, or says why not', () => {
   expect(expectedBoxes(r2Expected, 'TEST0001', 5, 5)).toEqual({ ok: true, boxes: [
     { id: 'N5-C1', expected: '9', type: 'integer' },
     { id: 'N5-C2', expected: '1 1/2', type: 'fraction' },
@@ -296,7 +297,7 @@ it('busca los casilleros esperados por ticket y N.º, en orden, o dice por qué 
     { ok: false, reason: 'expected.json has 5 boxes for seat 2 and the slip was straightened with 3' });
 });
 
-it('planifica la corrida con las fotos enderezadas que tienen esperados, y lista las demás con su motivo', () => {
+it('plans the run with the straightened photos that have expected values, and lists the rest with their reason', () => {
   const photos: BatchPhoto[] = [
     record('iphone-buena-1.jpg', rectified(1)),
     record('iphone-buena-9.jpg', rectified(9)),
@@ -316,7 +317,7 @@ it('planifica la corrida con las fotos enderezadas que tienen esperados, y lista
   ]);
 });
 
-it('arma la tira del banco: un casillero por recorte, con su tipo, y las dos vistas', () => {
+it('builds the bench slip: one box per crop, with its type, and the two views', () => {
   const [slip] = planRun([record('iphone-buena-6.jpg', rectified(6))], r2Expected, 5, 'refined').slips;
   const crops = [1, 2, 3, 4, 5].map((k) => new Blob([`c${k}`]));
   const view = new Blob(['v']);
@@ -334,13 +335,13 @@ it('arma la tira del banco: un casillero por recorte, con su tipo, y las dos vis
   expect(() => toBenchSlip(slip, { boxes: crops.slice(0, 4), view, reversed })).toThrow('4 crops for 5 boxes');
 });
 
-it('el nombre del JSON de una corrida lleva el conjunto, la receta, el desempate, la fecha local y el equipo', () => {
+it('the name of a run JSON carries the set, the recipe, the tiebreak, the local date and the device', () => {
   const startedAt = new Date(2026, 10, 18, 9, 30).toISOString();
   expect(runFileName({ set: 'R2', recipe: 'cloud', arbiter: true, startedAt, device: 'pc web' })).toBe('R2-cloud-arbiter-2026-11-18-pc-web.json');
   expect(runFileName({ set: 'A', recipe: 'local', arbiter: false, startedAt, device: '' })).toBe('A-local-2026-11-18-no-device.json');
 });
 
-it('los registros tienen siempre las mismas claves, en el mismo orden', () => {
+it('the records always have the same keys, in the same order', () => {
   const keys = (r: BatchPhoto) => Object.keys(r).join(',');
   const ok = record('iphone-buena-3.jpg', rectified(3));
   expect(keys(record('moto-mala-2.jpg', { ok: false, reason: 'one_qr' }))).toBe(keys(ok));

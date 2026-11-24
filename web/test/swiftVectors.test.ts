@@ -141,7 +141,7 @@ const recorded = (r: BoxReading): BoxReading => ({ ...r, source: 'RECORDED' });
 
 // ---------------------------------------------------------------------------------------------------------------
 // config: parseConfig and configValues (web/test/remoteConfig.test.ts). `problemKeys` is the key of each problem, in
-// order; the reason after it is Spanish text and is not compared.
+// order; the reason after it is free text and is not compared.
 
 function configSection() {
   const listKeys = ['cloud_reader1_models', 'cloud_reader2_models', 'arbiter_models', 'text_models'];

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ModelClient } from '../src/ai/modelClient';
 import { LOCAL_READING_FLAG, RESTORE_TIMEOUT_MS, enableLocalReading, localFailureCounter, restoreLocalReading } from '../src/app/reading/capability';
 
-/** Un cliente cuyo initDeviceModel hace lo que diga la prueba. */
+/** A client whose initDeviceModel does what the test says. */
 function client(init: (onProgress?: (fraction: number) => void) => Promise<void> = async () => {}) {
   const initDeviceModel = vi.fn(init);
   const c: ModelClient = { initDeviceModel, generate: vi.fn() };
@@ -20,20 +20,20 @@ afterEach(() => {
 });
 
 describe('restoreLocalReading', () => {
-  it('sin la marca no llama a initDeviceModel: la lectura local queda apagada', async () => {
+  it('without the mark it does not call initDeviceModel: local reading stays off', async () => {
     const { client: c, initDeviceModel } = client();
     expect(await restoreLocalReading(c)).toBe('unavailable');
     expect(initDeviceModel).not.toHaveBeenCalled();
   });
 
-  it('con la marca, llama a initDeviceModel y queda lista', async () => {
+  it('with the mark, it calls initDeviceModel and becomes ready', async () => {
     localStorage.setItem(LOCAL_READING_FLAG, '1');
     const { client: c, initDeviceModel } = client();
     expect(await restoreLocalReading(c)).toBe('ready');
     expect(initDeviceModel).toHaveBeenCalledTimes(1);
   });
 
-  it('con la marca, si initDeviceModel falla: no disponible, y la marca queda para la próxima vez', async () => {
+  it('with the mark, if initDeviceModel fails: unavailable, and the mark stays for next time', async () => {
     localStorage.setItem(LOCAL_READING_FLAG, '1');
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { client: c } = client(async () => {
@@ -45,7 +45,7 @@ describe('restoreLocalReading', () => {
     consoleError.mockRestore();
   });
 
-  it('con la marca, si initDeviceModel no termina en RESTORE_TIMEOUT_MS: no disponible, y la marca queda', async () => {
+  it('with the mark, if initDeviceModel does not finish within RESTORE_TIMEOUT_MS: unavailable, and the mark stays', async () => {
     vi.useFakeTimers();
     localStorage.setItem(LOCAL_READING_FLAG, '1');
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -63,13 +63,13 @@ describe('restoreLocalReading', () => {
     consoleWarn.mockRestore();
   });
 
-  it('el plazo es corto: unos 10 s', () => {
+  it('the deadline is short: about 10 s', () => {
     expect(RESTORE_TIMEOUT_MS).toBe(10_000);
   });
 });
 
 describe('enableLocalReading', () => {
-  it('un initDeviceModel exitoso deja la marca y pasa el progreso de la descarga', async () => {
+  it('a successful initDeviceModel leaves the mark and passes on the download progress', async () => {
     const { client: c } = client(async (onProgress) => {
       onProgress?.(0.5);
       onProgress?.(1);
@@ -80,7 +80,7 @@ describe('enableLocalReading', () => {
     expect(progress).toEqual([0.5, 1]);
   });
 
-  it('si initDeviceModel falla, no deja la marca', async () => {
+  it('if initDeviceModel fails, it leaves no mark', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { client: c } = client(async () => {
       throw new Error('API_NOT_ENABLED');
@@ -92,7 +92,7 @@ describe('enableLocalReading', () => {
 });
 
 describe('localFailureCounter', () => {
-  it('tres fallas locales seguidas borran la marca y avisan una vez; un éxito reinicia la cuenta', () => {
+  it('three local failures in a row clear the mark and warn once; a success resets the count', () => {
     localStorage.setItem(LOCAL_READING_FLAG, '1');
     const onLimit = vi.fn();
     const counter = localFailureCounter(onLimit);
@@ -106,7 +106,7 @@ describe('localFailureCounter', () => {
     counter.failure();
     expect(onLimit).toHaveBeenCalledTimes(1);
     expect(flag()).toBeNull();
-    // La cuenta vuelve a cero: hacen falta otras tres.
+    // The count goes back to zero: another three are needed.
     counter.failure();
     counter.failure();
     expect(onLimit).toHaveBeenCalledTimes(1);

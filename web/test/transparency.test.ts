@@ -25,7 +25,7 @@ const recorded = (box: number, raw: string): BoxReading => ({ ...cloud(box, raw)
 const teacher = (box: number, raw: string): BoxReading => ({ box, readerId: 'teacher', kind: 'teacher', source: 'TEACHER', model: TEACHER_MODEL, raw, at: 9 });
 
 describe('transparencyCounts', () => {
-  it('cuenta los casilleros por cómo se resolvieron, un lote por llamada según su fuente y las fallas de los registros', () => {
+  it('counts the boxes by how they were resolved, one batch per call according to its source and the failures of the logs', () => {
     const states = [
       state('accepted'),
       state('accepted'),
@@ -39,12 +39,12 @@ describe('transparencyCounts', () => {
       state('needs_review'),
     ];
     const batches = [
-      batch(1, [nano(1, '3')]), // una llamada por casillero en el equipo
+      batch(1, [nano(1, '3')]), // one call per box on the device
       batch(1, [nano(2, '4')]),
-      batch(1, [view(1, '3'), view(2, '4')]), // una llamada por la vista de casilleros
+      batch(1, [view(1, '3'), view(2, '4')]), // one call for the boxes view
       batch(2, [cloud(1, '5'), cloud(2, '6')]),
       batch(3, [recorded(1, '7'), recorded(2, '8')]),
-      batch(2, [teacher(1, '5')]), // la lectura del docente no es una llamada: cuenta en `reviewed`
+      batch(2, [teacher(1, '5')]), // the teacher reading is not a call: it counts in `reviewed`
       batch(2, [teacher(2, '6')]),
     ];
     const logs: AttemptLog[] = [
@@ -63,7 +63,7 @@ describe('transparencyCounts', () => {
     });
   });
 
-  it('sin casilleros ni lotes, todo en cero', () => {
+  it('with no boxes or batches, all zero', () => {
     expect(transparencyCounts([], [], [])).toEqual({
       consensus: 0,
       arbitrated: 0,

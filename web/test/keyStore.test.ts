@@ -6,7 +6,7 @@ const KEY_A = fromHex('000102030405060708090a0b0c0d0e0f101112131415161718191a1b1
 const KEY_B = fromHex('ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff');
 
 describe('memoryKeyStore', () => {
-  it('guarda, carga y lista', async () => {
+  it('saves, loads and lists', async () => {
     const store = memoryKeyStore();
     expect(await store.list()).toEqual([]);
     expect(await store.load('claseA')).toBeNull();
@@ -16,14 +16,14 @@ describe('memoryKeyStore', () => {
     expect(toHex(await store.load('claseB'))).toBe(toHex(KEY_B));
     expect(await store.list()).toEqual(['claseA', 'claseB']);
   });
-  it('guardar otra vez el mismo curso reemplaza la clave', async () => {
+  it('saving the same class again replaces the key', async () => {
     const store = memoryKeyStore();
     await store.save('claseA', KEY_A);
     await store.save('claseA', KEY_B);
     expect(toHex(await store.load('claseA'))).toBe(toHex(KEY_B));
     expect(await store.list()).toEqual(['claseA']);
   });
-  it('guarda y entrega copias: cambiar un arreglo afuera no cambia la clave guardada', async () => {
+  it('saves and hands out copies: changing an array outside does not change the stored key', async () => {
     const store = memoryKeyStore();
     const key = KEY_A.slice();
     await store.save('claseA', key);
@@ -33,7 +33,7 @@ describe('memoryKeyStore', () => {
     loaded![1] = 0xbb;
     expect(toHex(await store.load('claseA'))).toBe(toHex(KEY_A));
   });
-  it('cada almacén en memoria es independiente', async () => {
+  it('each in-memory store is independent', async () => {
     const a = memoryKeyStore();
     await a.save('claseA', KEY_A);
     expect(await memoryKeyStore().list()).toEqual([]);
@@ -41,8 +41,8 @@ describe('memoryKeyStore', () => {
 });
 
 /*
- * indexedDbKeyStore guarda de verdad solo en el navegador: Node no trae IndexedDB. Acá, con un IndexedDB simulado
- * mínimo, se comprueba cuándo vuelve a abrir la conexión.
+ * indexedDbKeyStore really stores only in the browser: Node has no IndexedDB. Here, with a minimal mocked IndexedDB,
+ * it is checked when it opens the connection again.
  */
 interface FakeConnection {
   closed: boolean;
@@ -53,7 +53,7 @@ interface FakeConnection {
   transaction(): unknown;
 }
 
-/** Un pedido de IndexedDB que se cumple en la próxima vuelta del bucle. */
+/** An IndexedDB request that is fulfilled on the next turn of the loop. */
 function fakeRequest<T>(result: () => T) {
   const req = { result: undefined as T | undefined, error: null, onsuccess: null as null | (() => void), onerror: null };
   setTimeout(() => {
@@ -71,7 +71,7 @@ function fakeIndexedDb() {
     const req = { result: null as FakeConnection | null, error: null as DOMException | null, onsuccess: null as null | (() => void), onerror: null as null | (() => void), onupgradeneeded: null };
     if (failNextOpen) {
       failNextOpen = false;
-      req.error = new DOMException('no se pudo abrir', 'UnknownError');
+      req.error = new DOMException('could not open', 'UnknownError');
       setTimeout(() => req.onerror?.());
       return req;
     }
@@ -111,12 +111,12 @@ function fakeIndexedDb() {
   return { open, connections, failOnce: () => (failNextOpen = true) };
 }
 
-describe('indexedDbKeyStore: la conexión', () => {
+describe('indexedDbKeyStore: the connection', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('usa una sola conexión mientras sirve', async () => {
+  it('uses a single connection while it works', async () => {
     const idb = fakeIndexedDb();
     const store = indexedDbKeyStore('tiza-keys');
     await store.save('claseA', KEY_A);
@@ -125,7 +125,7 @@ describe('indexedDbKeyStore: la conexión', () => {
     expect(idb.open).toHaveBeenCalledTimes(1);
   });
 
-  it('si el navegador cierra la conexión (close), la próxima llamada abre otra', async () => {
+  it('if the browser closes the connection (close), the next call opens another', async () => {
     const idb = fakeIndexedDb();
     const store = indexedDbKeyStore('tiza-keys');
     await store.save('claseA', KEY_A);
@@ -135,7 +135,7 @@ describe('indexedDbKeyStore: la conexión', () => {
     expect(idb.open).toHaveBeenCalledTimes(2);
   });
 
-  it('versionchange (borrar la base en DevTools): cierra la conexión y la próxima llamada abre otra', async () => {
+  it('versionchange (deleting the database in DevTools): closes the connection and the next call opens another', async () => {
     const idb = fakeIndexedDb();
     const store = indexedDbKeyStore('tiza-keys');
     await store.load('claseA');
@@ -146,7 +146,7 @@ describe('indexedDbKeyStore: la conexión', () => {
     expect(idb.open).toHaveBeenCalledTimes(2);
   });
 
-  it('el aviso tardío de una conexión vieja no tira la nueva', async () => {
+  it('the late notice of an old connection does not drop the new one', async () => {
     const idb = fakeIndexedDb();
     const store = indexedDbKeyStore('tiza-keys');
     await store.load('claseA');
@@ -157,11 +157,11 @@ describe('indexedDbKeyStore: la conexión', () => {
     expect(idb.open).toHaveBeenCalledTimes(2);
   });
 
-  it('si abrir falla, la próxima llamada vuelve a probar', async () => {
+  it('if opening fails, the next call tries again', async () => {
     const idb = fakeIndexedDb();
     const store = indexedDbKeyStore('tiza-keys');
     idb.failOnce();
-    await expect(store.load('claseA')).rejects.toThrow('no se pudo abrir');
+    await expect(store.load('claseA')).rejects.toThrow('could not open');
     expect(await store.load('claseA')).toBeNull();
     expect(idb.open).toHaveBeenCalledTimes(2);
   });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Diagnosis, Misconception, TicketContent } from '@tiza/shared';
 import { noteFacts } from '../src/app/act/noteFacts';
 
-/** Un ticket de 4 preguntas con estos errores conceptuales. */
+/** A ticket of 4 questions with these misconceptions. */
 function ticket(misconceptions: [string, string][]): TicketContent {
   return {
     topic: 'Fracciones',
@@ -16,11 +16,11 @@ function ticket(misconceptions: [string, string][]): TicketContent {
 
 interface QuestionSeats {
   correct?: number[];
-  shown?: Record<string, number[]>; // del mapa o confirmados
+  shown?: Record<string, number[]>; // from the map or confirmed
   suggested?: Record<string, number[]>;
 }
 
-/** Un diagnóstico con solo lo que lee noteFacts: por pregunta, quién acertó y quién mostró cada error. */
+/** A diagnosis with only what noteFacts reads: per question, who got it right and who showed each misconception. */
 function diagnosis(t: TicketContent, questions: QuestionSeats[]): Diagnosis {
   return {
     submitted: [],
@@ -67,32 +67,32 @@ describe('noteFacts', () => {
     { ticket: second, diagnosis: diagnosis(second, [{ shown: { y: [7], x: [3] } }]) },
   ];
 
-  it('correct y total salen del ticket actual; shown lista cada error mostrado ahora una vez, en el orden del ticket', () => {
+  it('correct and total come from the current ticket; shown lists each misconception shown now once, in the ticket order', () => {
     const facts = noteFacts(current, previous, 7);
     expect(facts.correct).toBe(1);
     expect(facts.total).toBe(4);
-    // m1 en dos preguntas cuenta una vez; m2 es una sugerencia, y también lo mostró.
+    // m1 in two questions counts once; m2 is a suggestion, and the student showed it too.
     expect(facts.shown).toEqual(['Suma partes', 'Resta al revés']);
   });
 
-  it('repeated: los de shown que el mismo número mostró en un ticket anterior, sin distinguir mayúsculas', () => {
-    // "suma PARTES" del primer ticket es "Suma partes". "Resta al revés" lo mostró el 3 antes, no el 7.
+  it('repeated: those in shown that the same seat showed in a previous ticket, ignoring case', () => {
+    // "suma PARTES" from the first ticket is "Suma partes". Seat 3 showed "Resta al revés" before, not seat 7.
     expect(noteFacts(current, previous, 7).repeated).toEqual(['Suma partes']);
     expect(noteFacts(current, previous, 3).repeated).toEqual(['Resta al revés']);
   });
 
-  it('overcome: los que mostró antes, que el ticket actual también tiene y que ahora no mostró', () => {
-    // "No simplifica" está en el ticket actual y el 7 no lo mostró; "Ordena mal" no está en el ticket actual.
+  it('overcome: those shown before, which the current ticket also has and which were not shown now', () => {
+    // "No simplifica" is in the current ticket and seat 7 did not show it; "Ordena mal" is not in the current ticket.
     expect(noteFacts(current, previous, 7).overcome).toEqual(['No simplifica']);
     expect(noteFacts(current, previous, 3).overcome).toEqual([]);
   });
 
-  it('un alumno sin historial: solo lo de este ticket', () => {
+  it('a student with no history: only what is in this ticket', () => {
     expect(noteFacts(current, previous, 9)).toEqual({ correct: 3, total: 4, shown: ['No simplifica'], repeated: [], overcome: [] });
     expect(noteFacts(current, [], 7)).toEqual({ correct: 1, total: 4, shown: ['Suma partes', 'Resta al revés'], repeated: [], overcome: [] });
   });
 
-  it('un alumno que no aparece en el ticket actual no tiene aciertos ni errores', () => {
+  it('a student who does not appear in the current ticket has no correct answers or misconceptions', () => {
     expect(noteFacts(current, previous, 20)).toEqual({ correct: 0, total: 4, shown: [], repeated: [], overcome: [] });
   });
 });

@@ -31,7 +31,7 @@ const NAMES: Record<number, string> = { 1: 'Ava M.', 2: 'Bruno T.', 5: 'Sofía G
 const ALL: PrintOptions = { names: true, statements: true, seats: [1, 2, 3] };
 
 describe('slipsForTicket', () => {
-  it('lleva el id, el tema como título, el curso, el idioma del ticket y sus enunciados', () => {
+  it('carries the id, the topic as title, the class, the ticket language and its prompts', () => {
     const [slip] = slipsForTicket({ ...TICKET, language: 'en' }, '5B', NAMES, { ...ALL, seats: [1] });
     expect(slip).toEqual({
       ticketId: 'K7M2Q9XA',
@@ -44,32 +44,32 @@ describe('slipsForTicket', () => {
     });
   });
 
-  it('con nombres, cada tira lleva el nombre guardado de su número; un número sin nombre, ninguno', () => {
+  it('with names, each slip carries the saved name of its seat; a seat with no name, none', () => {
     const slips = slipsForTicket(TICKET, '5B', NAMES, ALL);
     expect(slips.map((s) => s.studentLabel)).toEqual(['Ava M.', 'Bruno T.', null]);
   });
 
-  it('con nombres pero sin lista abierta, ninguna tira lleva nombre', () => {
+  it('with names but without the roster open, no slip carries a name', () => {
     const slips = slipsForTicket(TICKET, '5B', null, ALL);
     expect(slips.map((s) => s.studentLabel)).toEqual([null, null, null]);
   });
 
-  it('sin nombres, studentLabel es null aunque la lista tenga el nombre', () => {
+  it('without names, studentLabel is null even if the roster has the name', () => {
     const slips = slipsForTicket(TICKET, '5B', NAMES, { ...ALL, names: false });
     expect(slips.map((s) => s.studentLabel)).toEqual([null, null, null]);
   });
 
-  it('un nombre en blanco no se imprime', () => {
+  it('a blank name is not printed', () => {
     const [slip] = slipsForTicket(TICKET, '5B', { 1: '   ' }, { ...ALL, seats: [1] });
     expect(slip.studentLabel).toBeNull();
   });
 
-  it('sin enunciados, las preguntas son cadenas vacías, una por pregunta del ticket', () => {
+  it('without prompts, the questions are empty strings, one per ticket question', () => {
     const slips = slipsForTicket(TICKET, '5B', NAMES, { ...ALL, statements: false });
     for (const slip of slips) expect(slip.questions).toEqual(['', '', '', '']);
   });
 
-  it('una tira por número elegido, en el orden dado', () => {
+  it('one slip per chosen seat, in the given order', () => {
     expect(slipsForTicket(TICKET, '5B', NAMES, { ...ALL, seats: [2, 5, 7] }).map((s) => s.seat)).toEqual([2, 5, 7]);
     expect(slipsForTicket(TICKET, '5B', NAMES, { ...ALL, seats: [7, 2] }).map((s) => s.seat)).toEqual([7, 2]);
     expect(slipsForTicket(TICKET, '5B', NAMES, { ...ALL, seats: [] })).toEqual([]);
@@ -79,84 +79,84 @@ describe('slipsForTicket', () => {
 describe('parseSeatList', () => {
   const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
-  it('vacío o solo espacios: todos los números del curso', () => {
+  it('empty or only spaces: all the seats of the class', () => {
     expect(parseSeatList('', 28)).toEqual({ seats: range(1, 28), problems: [] });
     expect(parseSeatList('  \t\n ', 3)).toEqual({ seats: [1, 2, 3], problems: [] });
   });
 
-  it('solo separadores, sin ningún número: también todos', () => {
+  it('only separators, without any number: also all', () => {
     expect(parseSeatList(' , ;, ', 3)).toEqual({ seats: [1, 2, 3], problems: [] });
   });
 
-  it('un rango', () => {
+  it('a range', () => {
     expect(parseSeatList('1-14', 28)).toEqual({ seats: range(1, 14), problems: [] });
   });
 
-  it('un rango con espacios o con guion largo', () => {
+  it('a range with spaces or with an em dash', () => {
     expect(parseSeatList('1 - 3', 28).seats).toEqual([1, 2, 3]);
     expect(parseSeatList('4–6', 28).seats).toEqual([4, 5, 6]);
     expect(parseSeatList('7 — 8', 28).seats).toEqual([7, 8]);
   });
 
-  it('un rango al revés es el mismo rango', () => {
+  it('a reversed range is the same range', () => {
     expect(parseSeatList('14-1', 28)).toEqual(parseSeatList('1-14', 28));
   });
 
-  it('una lista, separada por comas, punto y coma o espacios, sale en orden', () => {
+  it('a list, separated by commas, semicolons or spaces, comes out in order', () => {
     expect(parseSeatList('3,5,8', 28)).toEqual({ seats: [3, 5, 8], problems: [] });
     expect(parseSeatList('8, 3;5 12', 28)).toEqual({ seats: [3, 5, 8, 12], problems: [] });
   });
 
-  it('rangos y números juntos, sin repetidos', () => {
+  it('ranges and numbers together, without repeats', () => {
     expect(parseSeatList('3,3, 1-4, 2', 28)).toEqual({ seats: [1, 2, 3, 4], problems: [] });
     expect(parseSeatList('10-12, 1-3, 11', 28)).toEqual({ seats: [1, 2, 3, 10, 11, 12], problems: [] });
   });
 
-  it('los ceros a la izquierda no cambian el número', () => {
+  it('leading zeros do not change the number', () => {
     expect(parseSeatList('05, 007', 28).seats).toEqual([5, 7]);
   });
 
-  it('un número fuera del curso es un problema y no entra', () => {
+  it('a number outside the class is a problem and does not go in', () => {
     expect(parseSeatList('0, 3, 29', 28)).toEqual({ seats: [3], problems: ['out_of_range:0', 'out_of_range:29'] });
   });
 
-  it('un rango que se pasa del curso: entra la parte de adentro y el extremo de afuera es un problema', () => {
+  it('a range that goes past the class: the part inside goes in and the outer end is a problem', () => {
     expect(parseSeatList('25-30', 28)).toEqual({ seats: [25, 26, 27, 28], problems: ['out_of_range:30'] });
     expect(parseSeatList('0-2', 28)).toEqual({ seats: [1, 2], problems: ['out_of_range:0'] });
     expect(parseSeatList('30-40', 28)).toEqual({ seats: [], problems: ['out_of_range:30', 'out_of_range:40'] });
   });
 
-  it('un rango enorme no recorre los números de afuera', () => {
+  it('a huge range does not walk the numbers outside', () => {
     expect(parseSeatList('1-1000000000', 3)).toEqual({ seats: [1, 2, 3], problems: ['out_of_range:1000000000'] });
   });
 
-  it('lo que no es un número ni un rango es un problema, con el texto escrito', () => {
+  it('what is neither a number nor a range is a problem, with the text as written', () => {
     expect(parseSeatList('a, 3-, -5, 1-2-3, 2.5, 7', 28)).toEqual({
       seats: [7],
       problems: ['bad_token:a', 'bad_token:3-', 'bad_token:-5', 'bad_token:1-2-3', 'bad_token:2.5'],
     });
   });
 
-  it('cada problema aparece una vez, en el orden del texto', () => {
+  it('each problem appears once, in the order of the text', () => {
     expect(parseSeatList('40, x, 40, x, 1', 28)).toEqual({ seats: [1], problems: ['out_of_range:40', 'bad_token:x'] });
   });
 });
 
 describe('seatProblem', () => {
-  it('lee los códigos de parseSeatList', () => {
+  it('reads the parseSeatList codes', () => {
     expect(seatProblem('out_of_range:29')).toEqual({ kind: 'out_of_range', seat: 29 });
     expect(seatProblem('bad_token:1-2-3')).toEqual({ kind: 'bad_token', text: '1-2-3' });
     expect(seatProblem('bad_token:a:b')).toEqual({ kind: 'bad_token', text: 'a:b' });
   });
 
-  it('cualquier otro texto no es un problema de números', () => {
+  it('any other text is not a seat-number problem', () => {
     expect(seatProblem('extra_line:3')).toBeNull();
     expect(seatProblem('out_of_range:x')).toBeNull();
   });
 });
 
 describe('pageSvgs', () => {
-  it('3 tiras por hoja A4, en orden', () => {
+  it('3 slips per A4 sheet, in order', () => {
     const slips = slipsForTicket(TICKET, '5B', NAMES, { ...ALL, seats: [1, 2, 3, 4, 5] });
     const pages = pageSvgs(slips, qrMatrix);
     expect(pages).toHaveLength(2);
@@ -168,11 +168,11 @@ describe('pageSvgs', () => {
     expect(pages[1]).toContain('Sofía G.');
   });
 
-  it('sin tiras, ninguna hoja', () => {
+  it('without slips, no sheet', () => {
     expect(pageSvgs([], qrMatrix)).toEqual([]);
   });
 
-  it('sin enunciados y sin nombres, la hoja no los lleva', () => {
+  it('without prompts and without names, the sheet does not carry them', () => {
     const slips = slipsForTicket(TICKET, '5B', NAMES, { names: false, statements: false, seats: [1] });
     const [page] = pageSvgs(slips, qrMatrix);
     expect(page).not.toContain('data-zone="question"');

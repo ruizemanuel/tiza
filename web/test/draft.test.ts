@@ -31,7 +31,7 @@ const apply = (d: TicketDraft, ...actions: DraftAction[]) => actions.reduce(draf
 const numbers = (d: TicketDraft) => d.questions.map((q) => q.n);
 
 describe('draftFromOutput', () => {
-  it('arma el contenido del ticket con la entrada, las preguntas numeradas y la respuesta como clave', () => {
+  it('builds the ticket content with the input, the numbered questions and the answer as key', () => {
     const d = generated();
     expect(d).toMatchObject({ topic: 'fracciones', grade: '5.º', language: 'es' });
     expect(numbers(d)).toEqual([1, 2, 3, 4, 5]);
@@ -40,17 +40,17 @@ describe('draftFromOutput', () => {
     expect(d.errorMap).toEqual(output.errorMap);
     expect(parseTicketContent(d).ok).toBe(true);
   });
-  it('la equivalencia de fracciones solo queda en las preguntas de tipo fraction', () => {
+  it('fraction equivalence stays only on questions of type fraction', () => {
     expect(generated().questions.map((q) => q.acceptEquivalentFractions)).toEqual([true, false, false, false, false]);
   });
-  it('no copia campos de más', () => {
+  it('does not copy extra fields', () => {
     const extra = { ...output, questions: output.questions.map((q) => ({ ...q, note: 'x' })), extra: true } as GenerateTicketOutput;
     expect(Object.keys(draftFromOutput(extra, input).questions[0]).sort()).toEqual(['acceptEquivalentFractions', 'key', 'n', 'prompt', 'type']);
   });
 });
 
 describe('blankDraft', () => {
-  it.each([4, 5] as const)('tiene %i preguntas vacías, un error vacío y el mapa vacío', (questionCount) => {
+  it.each([4, 5] as const)('has %i empty questions, an empty misconception and the empty map', (questionCount) => {
     const d = blankDraft({ ...input, questionCount });
     expect(d).toMatchObject({ topic: 'fracciones', grade: '5.º', language: 'es', errorMap: [] });
     expect(numbers(d)).toEqual(Array.from({ length: questionCount }, (_, i) => i + 1));
@@ -60,8 +60,8 @@ describe('blankDraft', () => {
   });
 });
 
-describe('draftReducer: preguntas', () => {
-  it('mover una pregunta la renumera y mueve sus entradas del mapa', () => {
+describe('draftReducer: questions', () => {
+  it('moving a question renumbers it and moves its map entries', () => {
     const d = apply(generated(), { type: 'move_question', from: 1, to: 3 });
     expect(numbers(d)).toEqual([1, 2, 3, 4, 5]);
     expect(d.questions.map((q) => q.key)).toEqual(['12', '50%', '3/4', 'A', 'denominador']);
@@ -73,16 +73,16 @@ describe('draftReducer: preguntas', () => {
     ]);
     expect(parseTicketContent(d).ok).toBe(true);
   });
-  it('mover hacia arriba también', () => {
+  it('moving up too', () => {
     const d = apply(generated(), { type: 'move_question', from: 3, to: 2 });
     expect(d.questions.map((q) => q.key)).toEqual(['3/4', '50%', '12', 'A', 'denominador']);
     expect(d.errorMap.map((e) => e.question)).toEqual([1, 3, 2, 1]);
   });
-  it('mover fuera de rango, o al mismo lugar, no cambia nada', () => {
+  it('moving out of range, or to the same place, changes nothing', () => {
     const d = generated();
     for (const [from, to] of [[0, 2], [1, 6], [2, 2], [1.5, 2]]) expect(draftReducer(d, { type: 'move_question', from, to })).toBe(d);
   });
-  it('borrar una pregunta borra sus entradas, renumera las otras y sus entradas', () => {
+  it('deleting a question deletes its entries, renumbers the others and their entries', () => {
     const d = apply(generated(), { type: 'remove_question', n: 1 });
     expect(numbers(d)).toEqual([1, 2, 3, 4]);
     expect(d.questions.map((q) => q.key)).toEqual(['12', '50%', 'A', 'denominador']);
@@ -91,12 +91,12 @@ describe('draftReducer: preguntas', () => {
       { question: 2, answer: '5%', misconceptionId: 'm1' },
     ]);
   });
-  it('borrar no baja de 4 preguntas', () => {
+  it('deleting does not go below 4 questions', () => {
     const four = apply(generated(), { type: 'remove_question', n: 5 });
     expect(four.questions).toHaveLength(4);
     expect(draftReducer(four, { type: 'remove_question', n: 1 })).toBe(four);
   });
-  it('agregar no pasa de 5 preguntas, y la nueva va al final, vacía y numerada', () => {
+  it('adding does not go past 5 questions, and the new one goes at the end, empty and numbered', () => {
     const d = generated();
     expect(draftReducer(d, { type: 'add_question' })).toBe(d);
     const four = apply(d, { type: 'remove_question', n: 2 });
@@ -104,11 +104,11 @@ describe('draftReducer: preguntas', () => {
     expect(numbers(back)).toEqual([1, 2, 3, 4, 5]);
     expect(back.questions[4]).toEqual({ n: 5, prompt: '', type: 'integer', key: '', acceptEquivalentFractions: false });
   });
-  it('edita una pregunta sin tocar su número', () => {
+  it('edits a question without touching its number', () => {
     const d = apply(generated(), { type: 'edit_question', n: 2, patch: { prompt: '¿Cuánto es 4 × 3?', key: '12' } });
     expect(d.questions[1]).toEqual({ n: 2, prompt: '¿Cuánto es 4 × 3?', type: 'integer', key: '12', acceptEquivalentFractions: false });
   });
-  it('la equivalencia vale solo en fraction: al cambiar a otro tipo se apaga, y no se enciende fuera de fraction', () => {
+  it('equivalence holds only on fraction: changing to another type turns it off, and it is not turned on outside fraction', () => {
     const d = apply(generated(), { type: 'edit_question', n: 1, patch: { type: 'decimal' } });
     expect(d.questions[0]).toMatchObject({ type: 'decimal', acceptEquivalentFractions: false });
     const e = apply(d, { type: 'edit_question', n: 1, patch: { acceptEquivalentFractions: true } });
@@ -116,15 +116,15 @@ describe('draftReducer: preguntas', () => {
     const f = apply(e, { type: 'edit_question', n: 1, patch: { type: 'fraction', acceptEquivalentFractions: true } });
     expect(f.questions[0].acceptEquivalentFractions).toBe(true);
   });
-  it('renumera también un borrador que llegó mal numerado', () => {
+  it('also renumbers a draft that arrived badly numbered', () => {
     const d = generated();
     const messy = { ...d, questions: d.questions.map((q) => ({ ...q, n: 9 })) };
     expect(numbers(apply(messy, { type: 'edit_question', n: 1, patch: { prompt: 'x' } }))).toEqual([1, 2, 3, 4, 5]);
   });
 });
 
-describe('draftReducer: errores conceptuales', () => {
-  it('borrar un error borra sus entradas del mapa', () => {
+describe('draftReducer: misconceptions', () => {
+  it('deleting a misconception deletes its map entries', () => {
     const d = apply(generated(), { type: 'remove_misconception', id: 'm1' });
     expect(d.misconceptions.map((m) => m.id)).toEqual(['m2']);
     expect(d.errorMap).toEqual([
@@ -132,41 +132,41 @@ describe('draftReducer: errores conceptuales', () => {
       { question: 1, answer: '1/6', misconceptionId: 'm2' },
     ]);
   });
-  it('mover cambia el orden (la prioridad) sin tocar el mapa', () => {
+  it('moving changes the order (the priority) without touching the map', () => {
     const before = generated();
     const d = apply(before, { type: 'move_misconception', from: 2, to: 1 });
     expect(d.misconceptions.map((m) => m.id)).toEqual(['m2', 'm1']);
     expect(d.errorMap).toEqual(before.errorMap);
     expect(draftReducer(d, { type: 'move_misconception', from: 3, to: 1 })).toBe(d);
   });
-  it('agregar suma uno vacío con un id que no está en uso', () => {
+  it('adding appends an empty one with an id that is not in use', () => {
     const d = apply(generated(), { type: 'remove_misconception', id: 'm1' }, { type: 'add_misconception' }, { type: 'add_misconception' });
     expect(d.misconceptions.map((m) => m.id)).toEqual(['m2', 'm1', 'm3']);
     expect(d.misconceptions[1]).toEqual({ id: 'm1', name: '', explanation: '', hint: '' });
   });
-  it('edita un error sin tocar su id', () => {
+  it('edits a misconception without touching its id', () => {
     const d = apply(generated(), { type: 'edit_misconception', id: 'm2', patch: { hint: 'Dibujá filas y columnas.' } });
     expect(d.misconceptions[1]).toEqual({ ...output.misconceptions[1], hint: 'Dibujá filas y columnas.' });
   });
 });
 
-describe('draftReducer: mapa', () => {
-  it('set_map_entry agrega una entrada nueva al final', () => {
+describe('draftReducer: map', () => {
+  it('set_map_entry adds a new entry at the end', () => {
     const d = apply(generated(), { type: 'set_map_entry', question: 4, answer: ' B ', misconceptionId: 'm1' });
     expect(d.errorMap.at(-1)).toEqual({ question: 4, answer: 'B', misconceptionId: 'm1' });
     expect(d.errorMap).toHaveLength(5);
   });
-  it('set_map_entry con la misma pregunta y respuesta cambia el error en su lugar', () => {
+  it('set_map_entry with the same question and answer changes the misconception in place', () => {
     const d = apply(generated(), { type: 'set_map_entry', question: 1, answer: '2/6', misconceptionId: 'm2' });
     expect(d.errorMap[0]).toEqual({ question: 1, answer: '2/6', misconceptionId: 'm2' });
     expect(d.errorMap).toHaveLength(4);
   });
-  it('set_map_entry ignora una pregunta que no existe o una respuesta vacía', () => {
+  it('set_map_entry ignores a question that does not exist or an empty answer', () => {
     const d = generated();
     expect(draftReducer(d, { type: 'set_map_entry', question: 6, answer: '3', misconceptionId: 'm1' })).toBe(d);
     expect(draftReducer(d, { type: 'set_map_entry', question: 1, answer: '  ', misconceptionId: 'm1' })).toBe(d);
   });
-  it('remove_map_entry borra solo esa entrada', () => {
+  it('remove_map_entry deletes only that entry', () => {
     const d = apply(generated(), { type: 'remove_map_entry', question: 1, answer: '2/6' });
     expect(d.errorMap).toEqual(output.errorMap.slice(1));
   });

@@ -4,17 +4,17 @@ import { generateClassKey } from '../src/crypto/envelope';
 import { decodeRecoveryCode, encodeRecoveryCode } from '../src/crypto/recoveryCode';
 import { fromHex, toHex } from './helpers';
 
-// 54 símbolos de Crockford en 9 grupos de 6.
+// 54 Crockford symbols in 9 groups of 6.
 const SHAPE = /^[0-9A-HJKMNP-TV-Z]{6}(-[0-9A-HJKMNP-TV-Z]{6}){8}$/;
 
-describe('vectores compartidos', () => {
+describe('shared vectors', () => {
   it.each(vectors.recovery)('encode: $name', async (v) => {
     expect(await encodeRecoveryCode(fromHex(v.keyHex))).toBe(v.code);
   });
   it.each(vectors.recovery)('decode: $name', async (v) => {
     expect(toHex(await decodeRecoveryCode(v.code))).toBe(v.keyHex);
   });
-  it.each(vectors.recoveryAliases)('decode también: $name', async (v) => {
+  it.each(vectors.recoveryAliases)('decode also: $name', async (v) => {
     expect(toHex(await decodeRecoveryCode(v.input))).toBe(v.keyHex);
   });
   it.each(vectors.badRecovery)('null: $name', async (v) => {
@@ -22,8 +22,8 @@ describe('vectores compartidos', () => {
   });
 });
 
-describe('claves al azar', () => {
-  it('100 claves van y vuelven, también en minúsculas y con O, I y L', async () => {
+describe('random keys', () => {
+  it('100 keys go and come back, also in lowercase and with O, I and L', async () => {
     for (let i = 0; i < 100; i++) {
       const key = generateClassKey();
       const code = await encodeRecoveryCode(key);
@@ -34,7 +34,7 @@ describe('claves al azar', () => {
       expect(toHex(await decodeRecoveryCode(aliased))).toBe(toHex(key));
     }
   });
-  it('control equivocado, una U o un largo distinto dan null', async () => {
+  it('wrong check, a U or a different length give null', async () => {
     for (let i = 0; i < 100; i++) {
       const code = await encodeRecoveryCode(generateClassKey());
       const last = code.at(-1) === 'Z' ? 'Y' : 'Z';
@@ -44,7 +44,7 @@ describe('claves al azar', () => {
       expect(await decodeRecoveryCode(`${code}0`)).toBeNull();
     }
   });
-  it('rechaza codificar una clave que no es de 32 bytes', async () => {
+  it('refuses to encode a key that is not 32 bytes', async () => {
     await expect(encodeRecoveryCode(new Uint8Array(31))).rejects.toThrow(RangeError);
   });
 });
