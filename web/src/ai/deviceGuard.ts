@@ -6,8 +6,8 @@
 export function assertOnDeviceAdapter(model: object): void {
   if (!(model as { chromeAdapter?: unknown }).chromeAdapter) {
     throw new Error(
-      'el SDK no tiene adaptador del dispositivo en este navegador (no hay modelo local), ' +
-        'o cambió el campo interno chromeAdapter del SDK; la llamada local no se envía',
+      'the SDK has no device adapter in this browser (there is no local model), ' +
+        'or the SDK internal field chromeAdapter changed; the local call is not sent',
     );
   }
 }

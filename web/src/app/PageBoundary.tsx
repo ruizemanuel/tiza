@@ -34,7 +34,7 @@ export class PageBoundary extends Component<{ children: ReactNode }, State> {
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
-    console.error('No se pudo mostrar la página', error, info.componentStack);
+    console.error('could not show the page', error, info.componentStack);
   }
 
   render() {

@@ -220,12 +220,12 @@ describe('captureSlip (navegador)', () => {
   });
 
   it('un JPEG de 12 MP pasa el encabezado y se decodifica; si no se puede → decode_failed con el mensaje', async () => {
-    decoder.fileToPixelBuffer.mockRejectedValue(new Error('el navegador no puede decodificar la imagen (tipo: image/jpeg)'));
+    decoder.fileToPixelBuffer.mockRejectedValue(new Error('the browser cannot decode the image (type: image/jpeg)'));
     const file = new Blob([baselineJpeg(4000, 3000)], { type: 'image/jpeg' });
     expect(await captureSlip(file, context())).toEqual({
       ok: false,
       reason: 'decode_failed',
-      detail: 'el navegador no puede decodificar la imagen (tipo: image/jpeg)',
+      detail: 'the browser cannot decode the image (type: image/jpeg)',
     });
     expect(decoder.fileToPixelBuffer).toHaveBeenCalledWith(file);
   });

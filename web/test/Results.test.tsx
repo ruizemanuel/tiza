@@ -10,9 +10,9 @@ import type { ClassDoc, ReadingBatchDoc, SlipDoc, SlipImagesDoc, SuggestionDoc, 
 import { I18nProvider } from '../src/i18n/i18n';
 
 /*
- * La página de resultados con la capa de datos simulada: el ticket, el curso, las tiras, las lecturas, las sugerencias
- * y las imágenes los pone la prueba; las escrituras solo registran, y la tarea de texto la contesta la prueba. Los
- * estados y el diagnóstico salen con las reglas de verdad.
+ * The results page with the data layer mocked: the ticket, the class, the slips, the readings, the suggestions and the
+ * images are set by the test; the writes only record, and the text task is answered by the test. The states and the
+ * diagnosis come out of the real rules.
  */
 const h = vi.hoisted(() => ({
   online: true,
@@ -127,7 +127,7 @@ function slipEntry(seat: number, exhaustedBoxes: number[] = []) {
 
 type BoxReading = Reading & { box: number };
 
-/** Las dos lecturas de la nube de cada casillero: [vista, vista invertida]; con un texto solo, coinciden. */
+/** The two cloud readings of each box: [view, reversed view]; with a single text, they agree. */
 function cloudBatches(seat: number, raws: (string | [string, string])[]): ReadingBatchDoc[] {
   const pick = (raw: string | [string, string], k: 0 | 1) => (typeof raw === 'string' ? raw : raw[k]);
   const view: BoxReading[] = raws.map((raw, i) => ({ box: i + 1, readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: M35, raw: pick(raw, 0), at: 10 }));
@@ -136,7 +136,7 @@ function cloudBatches(seat: number, raws: (string | [string, string])[]): Readin
   return [batch(view), batch(reversed)];
 }
 
-/** Los lotes sin la lectura de la vista invertida de ese casillero de ese alumno: le queda una sola lectura. */
+/** The batches without the reversed-view reading of that box of that student: only one reading is left. */
 function withoutSecondReading(batches: ReadingBatchDoc[], seat: number, box: number): ReadingBatchDoc[] {
   return batches.map((b) => (b.seat === seat ? { ...b, readings: b.readings.filter((r) => !(r.box === box && r.readerId === 'cloud:boxes_view_reversed')) } : b));
 }
@@ -176,12 +176,12 @@ function start(withKey = true) {
   );
 }
 
-/** La pregunta n de la página. */
+/** Question n of the page. */
 function question(n: number): HTMLElement {
   return screen.getByRole('region', { name: `Question ${n}` });
 }
 
-/** Una tecla sobre la página, fuera de todo campo. */
+/** A key press on the page, outside any field. */
 async function press(key: string) {
   await act(async () => {
     fireEvent.keyDown(document.body, { key });
@@ -191,8 +191,8 @@ async function press(key: string) {
 beforeEach(async () => {
   h.ticket = ticket();
   h.classes = [{ id: CLASS_ID, doc: await classDoc() }];
-  // N.º 1: el error del mapa en P1. N.º 2: una respuesta imprevista en P1 y P2 en disputa (3 u 8). N.º 3: todo bien.
-  // N.º 4: en P1, una respuesta que la nube sugirió como el error m1. N.º 5 no entregó.
+  // No. 1: the map error in Q1. No. 2: an unexpected answer in Q1 and Q2 in dispute (3 or 8). No. 3: all good.
+  // No. 4: in Q1, an answer that the cloud suggested as the misconception m1. No. 5 did not hand in.
   h.slips = [1, 2, 3, 4].map((seat) => slipEntry(seat));
   h.batches = [
     ...cloudBatches(1, ['2/5', '12', 'A', '6']),
@@ -213,8 +213,8 @@ beforeEach(async () => {
 });
 afterEach(cleanup);
 
-describe('resultados', () => {
-  it('el encabezado y, por pregunta, el enunciado y las filas; un error cuenta los suyos más los sugeridos', () => {
+describe('results', () => {
+  it('the header and, per question, the prompt and the rows; a misconception counts its own plus the suggested ones', () => {
     start();
     expect(screen.getByText('Fracciones · Grade 5 · 5B · submitted 4 of 5')).toBeTruthy();
     const q1 = question(1);
@@ -223,13 +223,13 @@ describe('resultados', () => {
     expect(within(q1).getByRole('button', { name: 'Adds tops and bottoms: 2. Show the answers' })).toBeTruthy();
     expect(within(q1).getByText('Suggested: 1')).toBeTruthy();
     expect(within(q1).getByRole('button', { name: 'Unclassified: 1. Show the answers' })).toBeTruthy();
-    // Sin nadie, la fila no aparece; Bien, siempre.
+    // With nobody, the row does not appear; Correct, always.
     expect(within(q1).queryByText('Subtracts the wrong way')).toBeNull();
     expect(within(q1).queryByText('Blank')).toBeNull();
     expect(within(question(2)).getByRole('button', { name: 'Still to review: 1. Show the answers' })).toBeTruthy();
   });
 
-  it('tocar un número abre sus recortes con el valor leído, el nombre y la fuente; tocar un recorte abre la revisión, que guarda una lectura del docente', async () => {
+  it('tapping a number opens its crops with the value read, the name and the source; tapping a crop opens the review, which saves a teacher reading', async () => {
     start();
     fireEvent.click(within(question(2)).getByRole('button', { name: 'Still to review: 1. Show the answers' }));
     const grid = screen.getByRole('region', { name: 'Question 2 · Still to review' });
@@ -256,7 +256,7 @@ describe('resultados', () => {
     expect(screen.queryByText('What does it say?')).toBeNull();
   });
 
-  it('las sugeridas llevan "Suggested" en su recorte', async () => {
+  it('the suggested ones carry "Suggested" on their crop', async () => {
     start();
     fireEvent.click(within(question(1)).getByRole('button', { name: 'Adds tops and bottoms: 2. Show the answers' }));
     const grid = screen.getByRole('region', { name: 'Question 1 · Adds tops and bottoms' });
@@ -265,7 +265,7 @@ describe('resultados', () => {
     expect(within(items[1]).getByText('3/5')).toBeTruthy();
   });
 
-  it('una sola revisión abierta a la vez, y una sola grilla de evidencia en la página', () => {
+  it('only one review open at a time, and only one evidence grid on the page', () => {
     start();
     fireEvent.click(within(question(1)).getByRole('button', { name: 'Adds tops and bottoms: 2. Show the answers' }));
     fireEvent.click(screen.getByRole('button', { name: 'Review box 1 of No. 1' }));
@@ -279,7 +279,7 @@ describe('resultados', () => {
     expect(screen.queryByText('What does it say?')).toBeNull();
   });
 
-  it('"Para mañana": los grupos con sus nombres, y mover a un alumno o devolverlo a su grupo automático', async () => {
+  it('"For tomorrow": the groups with their names, and moving a student or returning them to their automatic group', async () => {
     start();
     const groups = screen.getByRole('region', { name: 'For tomorrow' });
     expect(within(groups).getByRole('heading', { name: 'Ready to move on (1)' })).toBeTruthy();
@@ -306,7 +306,7 @@ describe('resultados', () => {
     expect(h.setGroupOverride).toHaveBeenLastCalledWith('u1', TICKET_ID, 2, null);
   });
 
-  it('un alumno movido aparece en su grupo nuevo, marcado', () => {
+  it('a moved student appears in their new group, marked', () => {
     h.ticket = { ...ticket(), groupOverrides: { '3': 'close_look' } };
     start();
     const groups = screen.getByRole('region', { name: 'For tomorrow' });
@@ -316,8 +316,8 @@ describe('resultados', () => {
     expect(within(closeLook).getByText('Moved')).toBeTruthy();
   });
 
-  it('un casillero que espera una lectura no va a "Still to review": tiene su fila; uno agotado sí va a revisión', () => {
-    // N.º 2 y N.º 4 tienen una sola lectura en P2; el registro guardado de N.º 4 dice que la segunda ya no llega.
+  it('a box that waits for a reading does not go to "Still to review": it has its row; an exhausted one does go to review', () => {
+    // No. 2 and No. 4 have a single reading in Q2; the stored log of No. 4 says that the second one no longer arrives.
     h.slips = [slipEntry(1), slipEntry(2), slipEntry(3), slipEntry(4, [2])];
     h.batches = withoutSecondReading(
       withoutSecondReading(
@@ -345,12 +345,12 @@ describe('resultados', () => {
     expect(within(toReview).getAllByRole('listitem').map((item) => within(item).getByRole('button', { name: /^Review box/ }).getAttribute('aria-label'))).toEqual([
       'Review box 2 of No. 4',
     ]);
-    // El grupo de los dos dice lo que es cierto de ambos.
+    // The group of the two says what is true of both.
     const groups = screen.getByRole('region', { name: 'For tomorrow' });
     expect(within(groups).getByRole('heading', { name: 'Still being read or reviewed (2)' })).toBeTruthy();
   });
 
-  it('pasar a otra fila de la misma pregunta cierra el recorte abierto', () => {
+  it('moving to another row of the same question closes the open crop', () => {
     start();
     const q1 = question(1);
     fireEvent.click(within(q1).getByRole('button', { name: 'Correct: 1. Show the answers' }));
@@ -362,7 +362,7 @@ describe('resultados', () => {
     expect(screen.getByRole('button', { name: 'Review box 1 of No. 3' }).getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('sin la clave del curso en este equipo, solo números', async () => {
+  it('without the class key on this device, only numbers', async () => {
     start(false);
     fireEvent.click(within(question(2)).getByRole('button', { name: 'Still to review: 1. Show the answers' }));
     expect(await screen.findAllByText('No. 2')).not.toHaveLength(0);
@@ -370,13 +370,13 @@ describe('resultados', () => {
     expect(screen.queryByText(/Ava/)).toBeNull();
   });
 
-  it('el panel de transparencia, plegado, cuenta los casilleros por cómo se resolvieron y las llamadas por ruta', () => {
+  it('the transparency panel, collapsed, counts the boxes by how they were resolved and the calls by route', () => {
     start();
     const summary = screen.getByText('How this ticket was read');
     const panel = summary.closest('details') as HTMLDetailsElement;
     expect(panel.open).toBe(false);
     const count = (label: string) => within(panel).getByText(label).closest('div')?.querySelector('dd')?.textContent;
-    // Cuenta las llamadas de lectura, no las de las tareas de texto.
+    // It counts the reading calls, not those of the text tasks.
     expect(within(panel).getByText('Reading calls by route')).toBeTruthy();
     expect(within(panel).queryByText('Model calls by route')).toBeNull();
     expect(count('Accepted: two readings agreed')).toBe('15');
@@ -389,10 +389,10 @@ describe('resultados', () => {
   });
 });
 
-describe('respuestas imprevistas', () => {
+describe('unexpected answers', () => {
   const unforeseen = () => screen.getByRole('region', { name: 'Unforeseen answers' });
   const button = (name: string, scope: HTMLElement = document.body) => within(scope).getByRole('button', { name }) as HTMLButtonElement;
-  /** La tarjeta de la sugerencia de esa pregunta y esa respuesta. */
+  /** The card of the suggestion for that question and that answer. */
   const card = (n: number, answer: string) =>
     within(unforeseen())
       .getAllByRole('listitem')
@@ -415,7 +415,7 @@ describe('respuestas imprevistas', () => {
     ...[3, 4, 5, 6, 7, 8].map((k) => ({ id: `m${k}`, name: `Error ${k}`, explanation: `e${k}`, hint: `h${k}` })),
   ];
 
-  it('"Classify" manda las respuestas sin números ni nombres, con los nombres como texto prohibido, y guarda solo lo que vale', async () => {
+  it('"Classify" sends the answers without numbers or names, with the names as forbidden text, and saves only what is valid', async () => {
     h.runTextTask.mockResolvedValue({
       ok: true,
       json: {
@@ -431,7 +431,7 @@ describe('respuestas imprevistas', () => {
     });
     start();
     await waitFor(() => expect(button('Classify 1 unforeseen answer').disabled).toBe(false));
-    // Las respuestas son números: lo que no va es el número de lista.
+    // The answers are numbers: what does not go is the seat number.
     expect(screen.getByText(/these answers go to a cloud model, without seat numbers or names\./)).toBeTruthy();
     await act(async () => fireEvent.click(button('Classify 1 unforeseen answer')));
 
@@ -449,13 +449,13 @@ describe('respuestas imprevistas', () => {
     });
     expect(models).toEqual(['model-a', 'model-b']);
     expect(forbidden).toEqual(['Ava M.', 'Bruno T.']);
-    // La respuesta de P2 no estaba en la entrada: no se guarda.
+    // The answer of Q2 was not in the input: it is not saved.
     expect(h.addSuggestions).toHaveBeenCalledWith('u1', [
       { ticketId: TICKET_ID, question: 1, answer: '7/12', misconceptionId: 'm2', newMisconception: null, status: 'suggested', source: 'IN_CLOUD', model: 'model-b' },
     ]);
   });
 
-  it('mientras se abren los nombres, "Classify" espera; sin conexión, también', async () => {
+  it('while the names are opening, "Classify" waits; offline, too', async () => {
     start();
     expect(button('Classify 1 unforeseen answer').disabled).toBe(true);
     expect(within(unforeseen()).getByText('Opening the names of the class on this device…')).toBeTruthy();
@@ -468,7 +468,7 @@ describe('respuestas imprevistas', () => {
     expect(within(unforeseen()).getByText('Classifying needs a connection.')).toBeTruthy();
   });
 
-  it('sin la clave del curso no hay nombres para buscar: la lista de texto prohibido va vacía', async () => {
+  it('without the class key there are no names to look for: the forbidden-text list goes empty', async () => {
     h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: 'x', ms: 1, tried: ['model-a'] });
     start(false);
     await waitFor(() => expect(button('Classify 1 unforeseen answer').disabled).toBe(false));
@@ -477,8 +477,8 @@ describe('respuestas imprevistas', () => {
     expect(within(unforeseen()).getByRole('alert').textContent).toContain('The cloud model did not answer, or answered with an error.');
   });
 
-  it('un nombre en una pregunta o en un error no sale, y lo dice; si nada de lo que vuelve vale, también', async () => {
-    h.runTextTask.mockResolvedValue({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.questions[0].prompt', ms: 0, tried: ['model-a'] });
+  it('a name in a question or in a misconception does not go out, and it says so; if nothing that comes back is valid, too', async () => {
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'privacy_violation', detail: 'forbidden text in input.questions[0].prompt', ms: 0, tried: ['model-a'] });
     start();
     await waitFor(() => expect(button('Classify 1 unforeseen answer').disabled).toBe(false));
     await act(async () => fireEvent.click(button('Classify 1 unforeseen answer')));
@@ -491,7 +491,7 @@ describe('respuestas imprevistas', () => {
     expect(h.addSuggestions).not.toHaveBeenCalled();
   });
 
-  it('una sugerencia con un error del ticket: su fuente real, y confirmarla, cambiarla o rechazarla', async () => {
+  it('a suggestion with a misconception of the ticket: its real source, and confirming, changing or rejecting it', async () => {
     start();
     const item = card(1, '3/5');
     expect(within(item).getByText('Suggested error: Adds tops and bottoms')).toBeTruthy();
@@ -509,10 +509,10 @@ describe('respuestas imprevistas', () => {
     expect(h.addMisconception).not.toHaveBeenCalled();
   });
 
-  it('confirmar un error nuevo lo agrega al ticket y la sugerencia queda confirmada con su id', async () => {
+  it('confirming a new misconception adds it to the ticket and the suggestion is confirmed with its id', async () => {
     h.suggestions = [suggestion('3/5', 'm1'), newError('7/12', 'Multiplies across')];
     start();
-    // Con una sugerencia, 7/12 ya no se vuelve a enviar.
+    // With a suggestion, 7/12 is no longer sent again.
     expect(screen.queryByRole('button', { name: /^Classify/ })).toBeNull();
     const item = card(1, '7/12');
     expect(within(item).getByText('New error: Multiplies across')).toBeTruthy();
@@ -526,7 +526,7 @@ describe('respuestas imprevistas', () => {
     expect(h.setSuggestionStatus).toHaveBeenCalledWith('u1', 's-7/12', 'confirmed', 'm3');
   });
 
-  it('con 8 errores en el ticket, un error nuevo no se agrega: pide elegir uno de los que hay', async () => {
+  it('with 8 misconceptions in the ticket, a new one is not added: it asks to choose one of those there are', async () => {
     h.ticket = { ...ticket(), misconceptions: eight() };
     h.suggestions = [newError('7/12', 'Multiplies across')];
     start();
@@ -539,7 +539,7 @@ describe('respuestas imprevistas', () => {
     expect(h.addMisconception).not.toHaveBeenCalled();
   });
 
-  it('sin conexión, agregar el error nuevo lo dice en una línea, sin romper nada ni confirmar', async () => {
+  it('offline, adding the new misconception says so in one line, without breaking anything or confirming', async () => {
     h.suggestions = [newError('7/12', 'Multiplies across')];
     h.addMisconception.mockRejectedValue(new h.NeedsConnection('addMisconception'));
     start();
@@ -550,7 +550,7 @@ describe('respuestas imprevistas', () => {
     expect(card(1, '7/12')).toBeTruthy();
   });
 
-  it('"Suggested" en las filas y en la evidencia lleva la fuente de la clasificación, con su modelo', () => {
+  it('"Suggested" on the rows and in the evidence carries the source of the classification, with its model', () => {
     start();
     const row = within(question(1)).getByText('Suggested: 1').closest('li') as HTMLElement;
     fireEvent.click(within(row).getByRole('button', { name: /In the cloud/ }));
@@ -560,7 +560,7 @@ describe('respuestas imprevistas', () => {
     fireEvent.click(within(question(1)).getByRole('button', { name: 'Adds tops and bottoms: 2. Show the answers' }));
     const grid = screen.getByRole('region', { name: 'Question 1 · Adds tops and bottoms' });
     const items = within(grid).getAllByRole('listitem');
-    // N.º 1 tiene el error del mapa: solo la fuente de sus lecturas. N.º 4: la de sus lecturas y la de la sugerencia.
+    // No. 1 has the map error: only the source of its readings. No. 4: that of its readings and that of the suggestion.
     expect(within(items[0]).getAllByRole('button', { name: /In the cloud/ })).toHaveLength(1);
     const badges = within(items[1]).getAllByRole('button', { name: /In the cloud/ });
     expect(badges).toHaveLength(2);

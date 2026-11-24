@@ -32,21 +32,21 @@ beforeEach(() => {
   sdk.getGenerativeModel.mockReset();
 });
 
-it('una llamada local sin adaptador del dispositivo rechaza sin llamar a generateContent', async () => {
+it('a local call without a device adapter rejects without calling generateContent', async () => {
   const model = fakeModel({ adapter: false });
   sdk.getGenerativeModel.mockReturnValue(model);
-  await expect(createFirebaseModelClient().generate(call())).rejects.toThrow(/adaptador/);
+  await expect(createFirebaseModelClient().generate(call())).rejects.toThrow(/device adapter/);
   expect(model.generateContent).not.toHaveBeenCalled();
 });
 
-it('initDeviceModel sin adaptador del dispositivo rechaza sin llamar a initializeDeviceModel', async () => {
+it('initDeviceModel without a device adapter rejects without calling initializeDeviceModel', async () => {
   const model = fakeModel({ adapter: false });
   sdk.getGenerativeModel.mockReturnValue(model);
-  await expect(createFirebaseModelClient().initDeviceModel()).rejects.toThrow(/adaptador/);
+  await expect(createFirebaseModelClient().initDeviceModel()).rejects.toThrow(/device adapter/);
   expect(model.initializeDeviceModel).not.toHaveBeenCalled();
 });
 
-it('una imagen image/webp rechaza antes de crear el modelo', async () => {
+it('an image/webp image rejects before the model is created', async () => {
   const image = new Blob(['x'], { type: 'image/webp' });
   await expect(createFirebaseModelClient().generate(call({ route: 'cloud', image }))).rejects.toThrow(/image\/webp/);
   expect(sdk.getGenerativeModel).not.toHaveBeenCalled();
@@ -56,13 +56,13 @@ it.each([
   ['on_device', 'ON_DEVICE'],
   ['in_cloud', 'IN_CLOUD'],
   ['elsewhere', 'elsewhere'],
-])('traduce la fuente %s del SDK a %s', async (sdkSource, source) => {
+])('translates the SDK source %s to %s', async (sdkSource, source) => {
   sdk.getGenerativeModel.mockReturnValue(fakeModel({ adapter: true, source: sdkSource }));
   const r = await createFirebaseModelClient().generate(call({ route: 'cloud' }));
   expect(r).toEqual({ text: '{"text":"48"}', source });
 });
 
-it('dos llamadas locales iguales reutilizan un solo modelo', async () => {
+it('two equal local calls reuse a single model', async () => {
   sdk.getGenerativeModel.mockImplementation(() => fakeModel({ adapter: true, source: 'on_device' }));
   const client = createFirebaseModelClient();
   await client.generate(call());
@@ -70,7 +70,7 @@ it('dos llamadas locales iguales reutilizan un solo modelo', async () => {
   expect(sdk.getGenerativeModel).toHaveBeenCalledTimes(1);
 });
 
-it('cambiar idiomas, imagen o esquema crea otro modelo local', async () => {
+it('changing languages, image or schema creates another local model', async () => {
   sdk.getGenerativeModel.mockImplementation(() => fakeModel({ adapter: true, source: 'on_device' }));
   const client = createFirebaseModelClient();
   await client.generate(call());
@@ -83,7 +83,7 @@ it('cambiar idiomas, imagen o esquema crea otro modelo local', async () => {
 const answer = { response: { text: () => '{"text":"48"}', inferenceSource: 'on_device' } };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-/** generateContent compartido por todos los modelos; cada llamada queda pendiente hasta resolverla a mano. */
+/** generateContent shared by all the models; each call stays pending until it is resolved by hand. */
 function manualDevice() {
   const pending: { resolve: (v: unknown) => void; reject: (e: unknown) => void }[] = [];
   const generateContent = vi.fn(() => new Promise((resolve, reject) => pending.push({ resolve, reject })));
@@ -91,7 +91,7 @@ function manualDevice() {
   return { pending, generateContent };
 }
 
-it('las llamadas locales van de a una, también con claves distintas', async () => {
+it('local calls go one at a time, also with different keys', async () => {
   const device = manualDevice();
   const client = createFirebaseModelClient();
   const first = client.generate(call());
@@ -106,22 +106,22 @@ it('las llamadas locales van de a una, también con claves distintas', async () 
   await expect(second).resolves.toMatchObject({ source: 'ON_DEVICE' });
 });
 
-it('si la primera llamada local falla, la segunda igual se ejecuta', async () => {
+it('if the first local call fails, the second one still runs', async () => {
   const device = manualDevice();
   const client = createFirebaseModelClient();
   const first = client.generate(call());
   const second = client.generate(call());
   await flush();
   expect(device.generateContent).toHaveBeenCalledTimes(1);
-  device.pending[0].reject(new Error('sesión destruida'));
-  await expect(first).rejects.toThrow('sesión destruida');
+  device.pending[0].reject(new Error('session destroyed'));
+  await expect(first).rejects.toThrow('session destroyed');
   await flush();
   expect(device.generateContent).toHaveBeenCalledTimes(2);
   device.pending[1].resolve(answer);
   await expect(second).resolves.toMatchObject({ source: 'ON_DEVICE' });
 });
 
-it('una llamada de nube no espera a la cola local', async () => {
+it('a cloud call does not wait for the local queue', async () => {
   const device = manualDevice();
   const client = createFirebaseModelClient();
   void client.generate(call());
@@ -131,7 +131,7 @@ it('una llamada de nube no espera a la cola local', async () => {
   expect(device.generateContent).toHaveBeenCalledTimes(2);
 });
 
-it('una llamada local que nunca termina rechaza a los 120 s, y la siguiente corre', async () => {
+it('a local call that never finishes rejects at 120 s, and the next one runs', async () => {
   vi.useFakeTimers();
   try {
     const device = manualDevice();
@@ -153,19 +153,19 @@ it('una llamada local que nunca termina rechaza a los 120 s, y la siguiente corr
     expect(device.generateContent).toHaveBeenCalledTimes(2);
     device.pending[1].resolve(answer);
     await expect(second).resolves.toMatchObject({ source: 'ON_DEVICE' });
-    // La llamada que terminó a tiempo no deja el plazo andando.
+    // The call that finished in time does not leave the deadline running.
     expect(vi.getTimerCount()).toBe(0);
   } finally {
     vi.useRealTimers();
   }
 });
 
-it('una llamada de nube sin modelo rechaza sin crear el modelo', async () => {
-  await expect(createFirebaseModelClient().generate(call({ route: 'cloud', cloudModel: undefined }))).rejects.toThrow(/sin modelo/);
+it('a cloud call without a model rejects without creating the model', async () => {
+  await expect(createFirebaseModelClient().generate(call({ route: 'cloud', cloudModel: undefined }))).rejects.toThrow(/without a model/);
   expect(sdk.getGenerativeModel).not.toHaveBeenCalled();
 });
 
-it('los modelos de nube llevan el tope de tiempo de 60 s', async () => {
+it('cloud models carry the 60 s time cap', async () => {
   sdk.getGenerativeModel.mockReturnValue(fakeModel({ adapter: true, source: 'in_cloud' }));
   await createFirebaseModelClient().generate(call({ route: 'cloud' }));
   expect(CLOUD_TIMEOUT_MS).toBe(60000);
@@ -179,7 +179,7 @@ it('los modelos de nube llevan el tope de tiempo de 60 s', async () => {
 describe('prefer_on_device', () => {
   const prefer = (over: Partial<ModelCall> = {}) => call({ route: 'prefer_on_device', cloudModel: 'gemini-3.5-flash-lite', ...over });
 
-  it('crea un modelo PREFER_ON_DEVICE con la nube y el dispositivo configurados, y el tope de 60 s', async () => {
+  it('creates a PREFER_ON_DEVICE model with the cloud and the device configured, and the 60 s cap', async () => {
     sdk.getGenerativeModel.mockReturnValue(fakeModel({ adapter: true, source: 'in_cloud' }));
     const r = await createFirebaseModelClient().generate(prefer());
     expect(r).toEqual({ text: '{"text":"48"}', source: 'IN_CLOUD' });
@@ -205,24 +205,24 @@ describe('prefer_on_device', () => {
     );
   });
 
-  it('devuelve la fuente real: on_device es ON_DEVICE', async () => {
+  it('returns the real source: on_device is ON_DEVICE', async () => {
     sdk.getGenerativeModel.mockReturnValue(fakeModel({ adapter: true, source: 'on_device' }));
     await expect(createFirebaseModelClient().generate(prefer())).resolves.toMatchObject({ source: 'ON_DEVICE' });
   });
 
-  it('sin adaptador del dispositivo igual llama: el SDK va a la nube con el modelo pedido', async () => {
+  it('without a device adapter it still calls: the SDK goes to the cloud with the requested model', async () => {
     const model = fakeModel({ adapter: false, source: 'in_cloud' });
     sdk.getGenerativeModel.mockReturnValue(model);
     await expect(createFirebaseModelClient().generate(prefer())).resolves.toMatchObject({ source: 'IN_CLOUD' });
     expect(model.generateContent).toHaveBeenCalledTimes(1);
   });
 
-  it('sin modelo de nube rechaza sin crear el modelo', async () => {
-    await expect(createFirebaseModelClient().generate(prefer({ cloudModel: undefined }))).rejects.toThrow(/sin modelo/);
+  it('without a cloud model it rejects without creating the model', async () => {
+    await expect(createFirebaseModelClient().generate(prefer({ cloudModel: undefined }))).rejects.toThrow(/without a model/);
     expect(sdk.getGenerativeModel).not.toHaveBeenCalled();
   });
 
-  it('espera su turno en la cola del dispositivo: puede correr en él', async () => {
+  it('it waits its turn in the device queue: it can run on it', async () => {
     const device = manualDevice();
     const client = createFirebaseModelClient();
     const first = client.generate(call());
@@ -237,7 +237,7 @@ describe('prefer_on_device', () => {
     await expect(second).resolves.toMatchObject({ source: 'ON_DEVICE' });
   });
 
-  it('dos llamadas iguales reutilizan un modelo; otro modelo de nube crea otro', async () => {
+  it('two equal calls reuse a model; another cloud model creates another', async () => {
     sdk.getGenerativeModel.mockImplementation(() => fakeModel({ adapter: true, source: 'on_device' }));
     const client = createFirebaseModelClient();
     await client.generate(prefer());

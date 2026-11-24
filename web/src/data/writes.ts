@@ -25,7 +25,7 @@ export interface WriteError {
 /** An operation that needs the server and did not reach it: offline, or without a response within the cap. */
 export class NeedsConnectionError extends Error {
   constructor(op: string) {
-    super(`${op} necesita conexión con el servidor; probá de nuevo con conexión`);
+    super(`${op} needs a connection to the server; try again with a connection`);
     this.name = 'NeedsConnectionError';
   }
 }

@@ -46,7 +46,7 @@ export function getTizaApp(): FirebaseApp {
     .filter(([, value]) => !value)
     .map(([name]) => name);
   if (missing.length > 0) {
-    throw new Error(`Falta configuración de Firebase: ${missing.join(', ')}. Completala en web/.env.local (ver web/.env.example).`);
+    throw new Error(`Firebase configuration is missing: ${missing.join(', ')}. Fill it in web/.env.local (see web/.env.example).`);
   }
 
   const created = initializeApp({

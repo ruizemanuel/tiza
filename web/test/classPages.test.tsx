@@ -13,8 +13,8 @@ import { I18nProvider } from '../src/i18n/i18n';
 import type { Lang } from '../src/i18n/strings';
 
 /*
- * Las páginas de cursos con la capa de datos simulada: Firestore lo pone la prueba y las claves van a un almacén en
- * memoria. La conexión real, IndexedDB y la cámara se comprueban en el navegador.
+ * The class pages with the data layer mocked: Firestore is set by the test and the keys go to a store in memory. The
+ * real connection, IndexedDB and the camera are checked in the browser.
  */
 const h = vi.hoisted(() => ({
   calls: [] as string[],
@@ -55,14 +55,14 @@ function Where() {
   return <output data-testid="where">{useLocation().pathname}</output>;
 }
 
-/** Un almacén en memoria que anota cada guardado en `h.calls`, y que puede fallar al guardar. */
+/** An in-memory store that records each save in `h.calls`, and that can fail to save. */
 function recordingStore(failSave = false): KeyStore {
   const inner = memoryKeyStore();
   return {
     ...inner,
     async save(classId, key) {
       h.calls.push(`saveKey:${classId}`);
-      if (failSave) throw new Error('IndexedDB no disponible');
+      if (failSave) throw new Error('IndexedDB not available');
       await inner.save(classId, key);
     },
   };
@@ -106,15 +106,15 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('crear un curso', () => {
-  it('guarda la clave antes de crear, sella la lista atada al id y muestra el código; "Ir al curso" pide "Lo guardé"', async () => {
+describe('create a class', () => {
+  it('saves the key before creating, seals the list tied to the id and shows the code; "Go to the class" asks for "I saved it"', async () => {
     const store = recordingStore();
     start('/class/new', store);
     type('Name of the class', '5.º B');
     type('Grade', '5');
     type('Number of students', '3');
     type('Names (optional)', 'Ava M.\n\nBruno T.');
-    // Los nombres no van a la traducción de la página.
+    // The names do not go to the page translation.
     expect(screen.getByLabelText('Names (optional)').getAttribute('translate')).toBe('no');
     await act(async () => click('Create class'));
     await screen.findByRole('heading', { name: 'Recovery code of 5.º B' });
@@ -135,7 +135,7 @@ describe('crear un curso', () => {
     expect(screen.getByTestId('where').textContent).toBe('/class/NEWID1');
   });
 
-  it('sin nombres: igual se guarda una lista sellada (vacía) que abre con la clave guardada; el idioma sale de la interfaz', async () => {
+  it('without names: a sealed (empty) list is still saved, which opens with the saved key; the language comes from the interface', async () => {
     const store = recordingStore();
     start('/class/new', store, 'es');
     expect((screen.getByLabelText('Español') as HTMLInputElement).checked).toBe(true);
@@ -151,7 +151,7 @@ describe('crear un curso', () => {
     expect(await openRoster(key!, 'NEWID1', doc.roster!)).toEqual({ names: {} });
   });
 
-  it('el idioma del curso sigue al de la interfaz (los ajustes llegan después de cargar) hasta que el docente elige uno', () => {
+  it('the class language follows the interface language (the settings arrive after loading) until the teacher chooses one', () => {
     const keys = classKeys(recordingStore());
     function Page({ lang }: { lang: Lang }) {
       return (
@@ -177,7 +177,7 @@ describe('crear un curso', () => {
     expect(radio('Español').checked).toBe(false);
   });
 
-  it('si la clave no se puede guardar en este equipo: un error y no se crea nada', async () => {
+  it('if the key cannot be saved on this device: an error and nothing is created', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     start('/class/new', recordingStore(true));
     type('Name of the class', '5B');
@@ -190,7 +190,7 @@ describe('crear un curso', () => {
     consoleError.mockRestore();
   });
 
-  it('faltan campos o sobran líneas: no crea nada y lo dice', async () => {
+  it('missing fields or extra lines: it creates nothing and says so', async () => {
     start('/class/new', recordingStore());
     await act(async () => click('Create class'));
     expect(screen.getByText('Write the name of the class.')).toBeTruthy();
@@ -211,7 +211,7 @@ describe('crear un curso', () => {
     expect(h.calls).toEqual([]);
   });
 
-  it('"Imprimir" imprime la hoja: curso, grado y código, sin nombres de alumnos', async () => {
+  it('"Print" prints the sheet: class, grade and code, without student names', async () => {
     const print = vi.fn();
     vi.stubGlobal('print', print);
     start('/class/new', recordingStore());
@@ -226,16 +226,16 @@ describe('crear un curso', () => {
     const sheet = document.body.querySelector(':scope > .tz-recovery-sheet');
     expect(sheet?.textContent).toContain('Class: 5B');
     expect(sheet?.textContent).toContain('Grade: 5');
-    expect(sheet?.textContent).toContain(document.querySelector('.tz-code')?.textContent ?? 'sin código');
+    expect(sheet?.textContent).toContain(document.querySelector('.tz-code')?.textContent ?? 'no code');
     expect(sheet?.textContent).not.toContain('Ava');
-    // El código es un secreto: la traducción de la página no lo manda, tampoco desde la hoja impresa.
+    // The code is a secret: the page translation does not send it, not even from the printed sheet.
     expect(sheet?.querySelector('.tz-recovery-sheet__code')?.getAttribute('translate')).toBe('no');
     vi.unstubAllGlobals();
   });
 });
 
-describe('la página del curso', () => {
-  it('sin clave: los números y el aviso; el código de recuperación tipeado en varias líneas trae los nombres', async () => {
+describe('the class page', () => {
+  it('without a key: the numbers and the notice; the recovery code typed on several lines brings the names', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc() }];
     const store = recordingStore();
     start('/class/C1', store);
@@ -252,7 +252,7 @@ describe('la página del curso', () => {
     expect(Array.from((await store.load('C1'))!)).toEqual(Array.from(KEY));
   });
 
-  it('un código válido de otra clave, o mal tipeado: no guarda nada y lo dice', async () => {
+  it('a valid code from another key, or mistyped: it saves nothing and says so', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc() }];
     const store = recordingStore();
     start('/class/C1', store);
@@ -267,7 +267,7 @@ describe('la página del curso', () => {
     expect(h.calls).toEqual([]);
   });
 
-  it('escanear: un código de vínculo de otro curso se rechaza; el de este curso guarda la clave', async () => {
+  it('scan: a link code from another class is rejected; the one of this class saves the key', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc() }];
     const store = recordingStore();
     start('/class/C1', store);
@@ -277,7 +277,7 @@ describe('la página del curso', () => {
     expect(input.getAttribute('capture')).toBe('environment');
     const photo = new File(['x'], 'qr.png', { type: 'image/png' });
 
-    h.detectQrs.mockResolvedValue([{ text: 'algo que no es Tiza' }, { text: encodeLinkPayload('OTHER', KEY) }]);
+    h.detectQrs.mockResolvedValue([{ text: 'something that is not Tiza' }, { text: encodeLinkPayload('OTHER', KEY) }]);
     await act(async () => fireEvent.change(input, { target: { files: [photo] } }));
     expect(await screen.findByText('That link code is for another class. Open that class to link it.')).toBeTruthy();
     expect(h.calls).toEqual([]);
@@ -292,13 +292,13 @@ describe('la página del curso', () => {
     expect(screen.getByText('Done: this device now has the key of this class.')).toBeTruthy();
   });
 
-  it('con la clave: los nombres, y el QR de vínculo solo cuando se pide', async () => {
+  it('with the key: the names, and the link QR only when asked for', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc() }];
     const store = recordingStore();
     await store.save('C1', KEY);
     start('/class/C1', store);
     expect(await screen.findByText('No. 1 · Ava M.')).toBeTruthy();
-    // La lista con los nombres en claro no va a la traducción de la página.
+    // The list with the names in the clear does not go to the page translation.
     expect(screen.getByText('No. 1 · Ava M.').closest('ol')?.getAttribute('translate')).toBe('no');
     expect(screen.queryByRole('img', { name: 'Link code of this class' })).toBeNull();
     click('Show the link code');
@@ -307,7 +307,7 @@ describe('la página del curso', () => {
     expect(screen.queryByRole('img', { name: 'Link code of this class' })).toBeNull();
   });
 
-  it('con la clave: "Mostrar el código de recuperación" muestra el código de la clave guardada y lo imprime', async () => {
+  it('with the key: "Show the recovery code" shows the code of the saved key and prints it', async () => {
     const print = vi.fn();
     vi.stubGlobal('print', print);
     h.classes = [{ id: 'C1', doc: await classDoc() }];
@@ -333,7 +333,7 @@ describe('la página del curso', () => {
     vi.unstubAllGlobals();
   });
 
-  it('sin clave, o con una que no abre la lista: no se ofrece el código de recuperación', async () => {
+  it('without a key, or with one that does not open the list: the recovery code is not offered', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc() }];
     start('/class/C1', recordingStore());
     await screen.findByText('The names are encrypted: link this device to see them.');
@@ -346,13 +346,13 @@ describe('la página del curso', () => {
     expect(screen.queryByRole('button', { name: 'Show the recovery code' })).toBeNull();
   });
 
-  it('editar los nombres: el texto nuevo se sella otra vez con la clave del curso', async () => {
+  it('editing the names: the new text is sealed again with the class key', async () => {
     const doc = await classDoc();
     h.classes = [{ id: 'C1', doc }];
     const store = recordingStore();
     await store.save('C1', KEY);
     h.updateClassRoster.mockImplementation(async (_uid: string, _classId: string, roster: Uint8Array | null) => {
-      // Como Firestore: la escritura local llega enseguida a quien escucha.
+      // Like Firestore: the local write reaches whoever listens right away.
       h.classesCb?.([{ id: 'C1', doc: { ...doc, roster } }]);
     });
     start('/class/C1', store);
@@ -369,7 +369,7 @@ describe('la página del curso', () => {
     expect(await openRoster(KEY, 'C1', roster)).toEqual({ names: { '1': 'Cami' } });
   });
 
-  it('un curso sin nombres (lista sellada vacía): con la clave, "Agregar nombres" los sella con ella', async () => {
+  it('a class without names (empty sealed list): with the key, "Add names" seals them with it', async () => {
     const doc = await classDoc({ roster: await sealRoster(KEY, 'C1', { names: {} }) });
     h.classes = [{ id: 'C1', doc }];
     const store = recordingStore();
@@ -390,7 +390,7 @@ describe('la página del curso', () => {
     expect(await openRoster(KEY, 'C1', roster)).toEqual({ names: { '2': 'Bruno T.' } });
   });
 
-  it('un curso sin nombres (lista sellada vacía): sin clave, un código de otra clave se rechaza y el bueno se acepta', async () => {
+  it('a class without names (empty sealed list): without the key, a code from another key is rejected and the right one is accepted', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc({ roster: await sealRoster(KEY, 'C1', { names: {} }) }) }];
     const store = recordingStore();
     start('/class/C1', store);
@@ -406,7 +406,7 @@ describe('la página del curso', () => {
     expect(h.calls).toEqual(['saveKey:C1']);
   });
 
-  it('"Nuevo ticket" lleva el curso, y cada ticket enlaza a su página', async () => {
+  it('"New ticket" carries the class, and each ticket links to its page', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc() }];
     h.tickets = [{ id: 'TICKET01', doc: { topic: 'Fractions', status: 'draft' } }];
     start('/class/C1', recordingStore());
@@ -415,14 +415,14 @@ describe('la página del curso', () => {
     expect(screen.getByRole('link', { name: /Fractions/ }).getAttribute('href')).toBe('/ticket/TICKET01');
   });
 
-  it('un curso que no existe', async () => {
+  it('a class that does not exist', async () => {
     start('/class/NOPE', recordingStore());
     expect(await screen.findByText('This class does not exist, or it belongs to another account.')).toBeTruthy();
   });
 });
 
-describe('el inicio', () => {
-  it('lista los cursos con su grado y cantidad de alumnos, cada uno con su enlace', async () => {
+describe('home', () => {
+  it('lists the classes with their grade and number of students, each with its link', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc() }];
     start('/', recordingStore());
     const link = await screen.findByRole('link', { name: /5\.º B/ });
@@ -430,7 +430,7 @@ describe('el inicio', () => {
     expect(link.textContent).toContain('Grade: 5 · 3 students');
   });
 
-  it('sin cursos', () => {
+  it('without classes', () => {
     start('/', recordingStore());
     expect(screen.getByText('No classes yet. Create one to start.')).toBeTruthy();
   });

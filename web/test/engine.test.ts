@@ -18,7 +18,7 @@ import type { RecordedReadings } from '../src/reading/recorded';
 import { CLAIM_TIMEOUT_MS, LEASE_MS, RENEW_MS, UNCLAIMED_RETRY_MS, queueSlip } from '../src/reading/store';
 import type { QueueSlip, ReadingStore } from '../src/reading/store';
 
-// remoteConfig.ts importa el módulo de Firebase; acá solo hacen falta sus valores por defecto.
+// remoteConfig.ts imports the Firebase module; here only its default values are needed.
 vi.mock('../src/firebase', () => ({}));
 
 const T0 = 1_800_000_000_000;
@@ -37,7 +37,7 @@ type BoxReading = Reading & { box: number };
 type ClaimResult = Awaited<ReturnType<ReadingStore['claim']>>;
 
 // ---------------------------------------------------------------------------------------------------------------
-// Reloj falso: `sleep` espera a que la prueba adelante el reloj con `run`.
+// Fake clock: `sleep` waits for the test to advance the clock with `run`.
 
 function fakeClock(start: number) {
   let t = start;
@@ -48,7 +48,7 @@ function fakeClock(start: number) {
   return {
     now: () => t,
     sleep: (ms: number) => new Promise<void>((resolve) => sleepers.push({ at: t + Math.max(0, ms), resolve })),
-    /** Corre el motor hasta que no le queda nada que hacer antes de `ms` ms desde ahora, y deja el reloj ahí. */
+    /** Runs the engine until it has nothing left to do before `ms` ms from now, and leaves the clock there. */
     async run(ms = 0) {
       const end = t + ms;
       for (;;) {
@@ -69,7 +69,7 @@ function fakeClock(start: number) {
 type FakeClock = ReturnType<typeof fakeClock>;
 
 // ---------------------------------------------------------------------------------------------------------------
-// Tiras e imágenes. Cada imagen lleva su tira, su captura y qué es: así el cliente guionado sabe qué rol lee.
+// Slips and images. Each image carries its slip, its capture and what it is: so the scripted client knows the role.
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
@@ -109,14 +109,14 @@ const QUESTIONS: Question[] = TYPES.map((type, i) => ({ n: i + 1, prompt: `p${i 
 const TICKET_DOC = { questions: QUESTIONS, language: 'es' as const };
 
 // ---------------------------------------------------------------------------------------------------------------
-// Almacén en memoria. Avisa la cola en cada escritura, como la caché local de Firestore.
+// In-memory store. It notifies the queue on every write, like the local cache of Firestore.
 
 interface Saved {
   slipId: string;
   captureId: string;
   log: AttemptLog;
   exhaustedBoxes: number[];
-  touched: AttemptKey[]; // las claves que anotó la lectura que guardó
+  touched: AttemptKey[]; // the keys noted by the reading that it saved
 }
 
 class MemoryStore implements ReadingStore {
@@ -126,9 +126,9 @@ class MemoryStore implements ReadingStore {
   claims: { slipId: string; captureId: string; result: ClaimResult; at: number }[] = [];
   saves: Saved[] = [];
   cloudCalls = 0;
-  countTries = 0; // pedidos de cuenta, también los que fallaron
+  countTries = 0; // count requests, also the ones that failed
   cloudLimit = Number.POSITIVE_INFINITY;
-  countFails: Error | null = null; // el error con que falla la cuenta de la demo
+  countFails: Error | null = null; // the error with which the demo count fails
   forcedClaim: ((slipId: string) => ClaimResult | undefined) | null = null;
   onAppend: ((batch: ReadingBatchDoc) => void) | null = null;
   onClaim: ((slipId: string) => void) | null = null;
@@ -149,7 +149,7 @@ class MemoryStore implements ReadingStore {
     return id;
   }
 
-  /** Una captura nueva, como putCapture: sin reclamo y con un registro vacío. */
+  /** A new capture, like putCapture: without a claim and with an empty log. */
   recapture(id: string, captureId: string): void {
     const slip = { ...this.slips.get(id)!, captureId, claim: null, attempts: { captureId, log: {}, exhaustedBoxes: [] } };
     this.slips.set(id, slip);
@@ -187,7 +187,7 @@ class MemoryStore implements ReadingStore {
     return images && images.captureId === captureId ? images : null;
   }
 
-  claimHold: Promise<void> | null = null; // mientras no se cumple, la transacción del reclamo no termina
+  claimHold: Promise<void> | null = null; // while it is not fulfilled, the claim transaction does not finish
 
   async claim(slipId: string, captureId: string, now: number): Promise<ClaimResult> {
     this.events.push(`claim ${slipId}`);
@@ -209,7 +209,7 @@ class MemoryStore implements ReadingStore {
     if (this.slips.get(slipId)?.claim?.deviceId === this.deviceId) this.update(slipId, { claim: { deviceId: this.deviceId, until: now + LEASE_MS } });
   }
 
-  releaseHold: Promise<void> | null = null; // mientras no se cumple, release no termina
+  releaseHold: Promise<void> | null = null; // while it is not fulfilled, release does not finish
   releaseError: Error | null = null;
 
   async release(slipId: string): Promise<void> {
@@ -241,7 +241,7 @@ class MemoryStore implements ReadingStore {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Cliente guionado: cada llamada se reconoce por la imagen que lleva (tira, captura, vista o casillero).
+// Scripted client: each call is recognized by the image it carries (slip, capture, view or box).
 
 interface Seen {
   role: string;
@@ -251,7 +251,7 @@ interface Seen {
   model: string;
   at: number;
 }
-/** Valores por casillero (1..n), un error que lanza el cliente o una respuesta tal cual. */
+/** Values per box (1..n), an error that the client throws, or a response as is. */
 type Reply = string[] | Error | ModelResponse;
 
 type ReplyFn = (c: Seen, ctx: { calls: Seen[]; clock: FakeClock }) => Reply | Promise<Reply>;
@@ -261,7 +261,7 @@ function scriptedClient(clock: FakeClock, events: string[], reply: ReplyFn): { c
   const client: ModelClient = {
     initDeviceModel: async () => {},
     generate: async (call) => {
-      if (!call.image || call.image.type !== 'image/jpeg') throw new Error('se esperaba una imagen image/jpeg');
+      if (!call.image || call.image.type !== 'image/jpeg') throw new Error('expected an image/jpeg image');
       const [seat, captureId, kind] = (await call.image.text()).split(':');
       const local = call.route === 'on_device';
       const box = kind.startsWith('box') ? Number(kind.slice(3)) : undefined;
@@ -285,7 +285,7 @@ function scriptedClient(clock: FakeClock, events: string[], reply: ReplyFn): { c
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Armado de una prueba
+// Setting up a test
 
 const CLOUD_ROUTING: Omit<RoutingInput, 'forceCloud'> = {
   preference: 'cloud',
@@ -304,11 +304,11 @@ interface Setup {
   config?: Partial<TizaConfig>;
   isDemo?: boolean;
   recorded?: RecordedReadings | null;
-  forced?: boolean; // "leer ahora en la nube" para todas las tiras
+  forced?: boolean; // "read now in the cloud" for all the slips
   reply?: ReplyFn;
   prepare?: (store: MemoryStore) => void;
   onLocal?: (event: 'failure' | 'success', engine: { stop(): void }) => void;
-  probe?: () => boolean; // lo que encuentra la sonda de la conexión; por defecto, el servidor
+  probe?: () => boolean; // what the connection probe finds; by default, the server
 }
 
 const running: { stop(): void }[] = [];
@@ -325,8 +325,8 @@ function setup(o: Setup = {}) {
   const state = { config: { ...CONFIG_DEFAULTS, ...o.config }, routing: o.routing ?? CLOUD_ROUTING, forced: o.forced ?? false, localFailures: 0, local: [] as string[] };
   const holder: { engine?: { stop(): void; poke(): void } } = {};
   const { client, calls } = scriptedClient(clock, events, o.reply ?? (() => VALUES));
-  // La conexión de la sesión, como la arma useEngine: navigator.onLine en true, la sonda con el reloj falso, y cada
-  // cambio despierta al motor.
+  // The session connection, as useEngine builds it: navigator.onLine true, the probe with the fake clock, and each
+  // change wakes the engine.
   const conn = createConnectivity({
     navigatorOnline: () => true,
     probe: async () => o.probe?.() ?? true,
@@ -382,7 +382,7 @@ const accepted = TYPES.map(() => ['accepted', null]);
 // ---------------------------------------------------------------------------------------------------------------
 
 describe('startEngine', () => {
-  it('1. receta de nube, camino feliz: 3.1-lite y después 3.5-lite, dos lotes, todo aceptado y los intentos guardados', async () => {
+  it('1. cloud recipe, happy path: 3.1-lite and then 3.5-lite, two batches, everything accepted and the attempts saved', async () => {
     const h = setup();
     await h.clock.run();
     expect(roles(h.calls)).toEqual([
@@ -404,7 +404,7 @@ describe('startEngine', () => {
     expect(h.progress[0]).toEqual({ slipId: h.id, done: 1, total: 1, recipe: 'cloud', demoLimit: false, demoUncountable: false });
   });
 
-  it('2. la lectura 2 falla una vez con model_error: sin lectura de ese rol, nextAt + 60 s, y se reintenta con 3.5-lite', async () => {
+  it('2. reading 2 fails once with model_error: no reading of that role, nextAt + 60 s, and it is retried with 3.5-lite', async () => {
     const h = setup({ reply: (c, { calls }) => (c.role === 'cloud:boxes_view_reversed' && calls.filter((x) => x.role === c.role).length === 1 ? new Error('model overloaded') : VALUES) });
     await h.clock.run();
     expect(roles(h.calls)).toEqual([
@@ -423,7 +423,7 @@ describe('startEngine', () => {
     expect(statuses(h.states())).toEqual(accepted);
   });
 
-  it('3. 3.1-lite no responde en tres intentos de la lectura 1, que sale con 3.5-lite; el par del mismo modelo se relee con 3.1-lite', async () => {
+  it('3. 3.1-lite does not respond in three attempts of reading 1, which comes out with 3.5-lite; the pair of the same model is re-read with 3.1-lite', async () => {
     const seenPending: unknown[] = [];
     const h = setup({
       reply: (c) => {
@@ -442,12 +442,12 @@ describe('startEngine', () => {
       ['cloud:boxes_view_reversed', M31],
     ]);
     expect(h.calls.map((c) => c.at - T0)).toEqual([0, 0, 60_000, 300_000, 1_200_000, 1_200_000]);
-    // Antes de la relectura: las dos lecturas con 3.5-lite coinciden y quedan pendientes por ser del mismo modelo.
+    // Before the re-read: the two readings with 3.5-lite agree and stay pending because they are from the same model.
     expect(seenPending).toEqual([TYPES.map(() => ['pending', 'same_model'])]);
     expect(statuses(h.states())).toEqual(accepted);
   });
 
-  it('4. cuatro fallas de la lectura 2 la agotan: a revisión con retries_exhausted y los 5 casilleros en exhaustedBoxes', async () => {
+  it('4. four failures of reading 2 exhaust it: to review with retries_exhausted and the 5 boxes in exhaustedBoxes', async () => {
     const h = setup({ reply: (c) => (c.role === 'cloud:boxes_view_reversed' ? new Error('internal') : VALUES) });
     await h.clock.run(1_200_000);
     expect(h.calls.filter((c) => c.role === 'cloud:boxes_view_reversed').map((c) => c.at - T0)).toEqual([0, 60_000, 300_000, 1_200_000]);
@@ -459,7 +459,7 @@ describe('startEngine', () => {
     expect(h.calls).toHaveLength(5);
   });
 
-  it('5. reclamo taken hasta t + 120 s: ninguna llamada para esa tira y un solo intento de reclamo hasta que vence', async () => {
+  it('5. claim taken until t + 120 s: no call for that slip and a single claim attempt until it expires', async () => {
     const h = setup({ slips: [slipDoc(1, { claim: { deviceId: 'dev-b', until: T0 + 120_000 } })] });
     await h.clock.run(119_999);
     expect(h.store.claims.map((c) => c.result)).toEqual(['taken']);
@@ -475,7 +475,7 @@ describe('startEngine', () => {
     ]);
   });
 
-  it('6. sin conexión: sin reclamo, la receta local corre y no se planea ninguna llamada de nube', async () => {
+  it('6. offline: no claim, the local recipe runs and no cloud call is planned', async () => {
     const routing = { ...LOCAL_ROUTING, localReading2: 'cloud' as const, online: false };
     const h = setup({ routing });
     const q = h.store.slip(h.id);
@@ -489,7 +489,7 @@ describe('startEngine', () => {
     expect(h.store.batches.map((b) => b.readings.map((r) => [r.box, r.readerId]))).toEqual([1, 2, 3, 4, 5].map((n) => [[n, 'nano:per_box']]));
     expect(h.store.saves.at(-1)!.exhaustedBoxes).toEqual([]);
 
-    // Con conexión otra vez (la sesión avisa con poke), la lectura 2 sale por la nube.
+    // With a connection again (the session notifies with poke), reading 2 goes out through the cloud.
     h.state.routing = { ...routing, online: true };
     h.engine.poke();
     await h.clock.run();
@@ -497,7 +497,7 @@ describe('startEngine', () => {
     expect(h.store.claims.map((c) => c.result)).toEqual(['claimed']);
   });
 
-  it('7. otra captura en medio de la lectura: la segunda llamada no se hace y no queda ningún lote nuevo con la captura vieja', async () => {
+  it('7. another capture in the middle of the reading: the second call is not made and no new batch is left with the old capture', async () => {
     const h = setup({
       prepare: (store) => {
         store.onAppend = (batch) => {
@@ -506,7 +506,7 @@ describe('startEngine', () => {
       },
     });
     await h.clock.run(10_000);
-    // La captura nueva se lee después: su primera llamada espera los 4 s del mismo modelo.
+    // The new capture is read afterwards: its first call waits the 4 s of the same model.
     expect(h.calls.map((c) => [c.role, c.captureId, c.at - T0])).toEqual([
       ['cloud:boxes_view', 'cap-1', 0],
       ['cloud:boxes_view', 'cap-1b', 4000],
@@ -517,7 +517,7 @@ describe('startEngine', () => {
     expect(statuses(h.states())).toEqual(accepted);
   });
 
-  it('8. una llamada fallida no agrega lecturas', async () => {
+  it('8. a failed call adds no readings', async () => {
     const h = setup({ reply: (c) => (c.role === 'cloud:boxes_view' ? { text: 'no es JSON', source: 'IN_CLOUD' } : VALUES) });
     await h.clock.run();
     expect(h.calls).toHaveLength(2);
@@ -526,7 +526,7 @@ describe('startEngine', () => {
     expect(h.store.saves[0].log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 1, lastFailure: 'bad_json' });
   });
 
-  describe('9. cuota diaria en la demo', () => {
+  describe('9. daily quota in the demo', () => {
     const recorded: RecordedReadings = {
       ticketId: TICKET,
       slips: {
@@ -538,7 +538,7 @@ describe('startEngine', () => {
     };
     const quota = (c: Seen): Reply => (c.role === 'cloud:boxes_view' ? new Error(QUOTA_429) : VALUES);
 
-    it('con una tira de ejemplo: un lote RECORDED y ninguna llamada de nube más para esa tira', async () => {
+    it('with a sample slip: a RECORDED batch and no more cloud calls for that slip', async () => {
       const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, reply: quota });
       await h.clock.run();
       expect(roles(h.calls)).toEqual([['cloud:boxes_view', M31]]);
@@ -551,7 +551,7 @@ describe('startEngine', () => {
       expect(h.store.batches).toHaveLength(1);
     });
 
-    it('el tope diario de la demo da la lectura grabada sin llamar al modelo, y no anota ningún intento (M4)', async () => {
+    it('the daily cap of the demo gives the recorded reading without calling the model, and notes no attempt (M4)', async () => {
       expect(isDailyQuotaError(DEMO_LIMIT_DETAIL)).toBe(true);
       const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, prepare: (s) => (s.cloudLimit = 0) });
       await h.clock.run();
@@ -562,7 +562,7 @@ describe('startEngine', () => {
       expect(statuses(h.states())).toEqual(accepted);
     });
 
-    it('pasado el tope, cada tira de ejemplo recibe la lectura grabada sin volver a contar; la propia espera sin llamadas', async () => {
+    it('past the cap, each sample slip receives the recorded reading without counting again; the own one waits without calls', async () => {
       const own = slipDoc(3);
       const h = setup({ slips: [slipDoc(1, { sample: true }), own, slipDoc(2, { sample: true })], isDemo: true, recorded: { ...recorded, slips: { ...recorded.slips, '2': recorded.slips['1'] } }, prepare: (s) => (s.cloudLimit = 0) });
       await h.clock.run(2_000_000);
@@ -575,7 +575,7 @@ describe('startEngine', () => {
       expect(statuses(h.states(h.ids[1]))).toEqual(TYPES.map(() => ['pending', null]));
     });
 
-    it('si la cuenta falla por la red (Firestore unavailable): ningún intento ni lote grabado, la sesión queda sin conexión y la sonda la destraba', async () => {
+    it('if the count fails because of the network (Firestore unavailable): no attempt or recorded batch, the session goes offline and the probe unblocks it', async () => {
       const unavailable = Object.assign(new Error('Failed to get document because the client is offline.'), { code: 'unavailable' });
       let cut = true;
       const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, prepare: (s) => (s.countFails = unavailable), probe: () => !cut });
@@ -589,7 +589,7 @@ describe('startEngine', () => {
       h.store.countFails = null;
       cut = false;
       await h.clock.run(5_000);
-      // Sin intentos anotados, cada lectura sale con el primer modelo de su lista.
+      // Without noted attempts, each reading goes out with the first model of its list.
       expect(roles(h.calls)).toEqual([
         ['cloud:boxes_view', M31],
         ['cloud:boxes_view_reversed', M35],
@@ -598,7 +598,7 @@ describe('startEngine', () => {
       expect(statuses(h.states())).toEqual(accepted);
     });
 
-    it('con una tira propia (sample: false): sin lote grabado', async () => {
+    it('with an own slip (sample: false): no recorded batch', async () => {
       const h = setup({ isDemo: true, recorded, reply: quota });
       await h.clock.run(60_000);
       expect(allReadings(h.store).some((r) => r.source === 'RECORDED')).toBe(false);
@@ -609,7 +609,7 @@ describe('startEngine', () => {
       ]);
     });
 
-    it('fuera de la demo, el mismo error se reintenta normalmente', async () => {
+    it('outside the demo, the same error is retried normally', async () => {
       const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: false, recorded, reply: quota });
       await h.clock.run(60_000);
       expect(allReadings(h.store).some((r) => r.source === 'RECORDED')).toBe(false);
@@ -617,7 +617,7 @@ describe('startEngine', () => {
     });
   });
 
-  it('10. dos llamadas al mismo modelo empiezan con 4000 ms o más de diferencia', async () => {
+  it('10. two calls to the same model start 4000 ms or more apart', async () => {
     const h = setup({ slips: [slipDoc(1), slipDoc(2)] });
     await h.clock.run(10_000);
     expect(h.calls.map((c) => [c.seat, c.role, c.at - T0])).toEqual([
@@ -632,7 +632,7 @@ describe('startEngine', () => {
     }
   });
 
-  it('11. receta local con árbitro: el casillero en disputa recibe un árbitro después de las dos primarias y, sin desempate, va a revisión', async () => {
+  it('11. local recipe with an arbiter: the disputed box gets an arbiter after the two primary ones and, without a tiebreak, goes to review', async () => {
     const h = setup({
       routing: LOCAL_ROUTING,
       reply: (c) => {
@@ -649,7 +649,7 @@ describe('startEngine', () => {
     expect(statuses(h.states())).toEqual(accepted.map((s, i) => (i === 1 ? ['needs_review', 'arbiter_unconfirmed'] : s)));
   });
 
-  it('12. route_violation en una llamada local: clave agotada, onLocalFailure y ninguna otra llamada de esa tira en esa vuelta', async () => {
+  it('12. route_violation in a local call: key exhausted, onLocalFailure and no other call of that slip in that round', async () => {
     const h = setup({ routing: LOCAL_ROUTING, reply: (c) => (c.role === 'nano:per_box' && c.box === 1 ? { text: '{"text":"48"}', source: 'IN_CLOUD' } : VALUES) });
     await h.clock.run();
     const failed = h.events.indexOf(`call nano:per_box#1 ${ON_DEVICE_MODEL}`);
@@ -662,11 +662,12 @@ describe('startEngine', () => {
     expect(allReadings(h.store).some((r) => r.box === 1 && r.readerId === 'nano:per_box')).toBe(false);
   });
 
-  it('falla, éxito, falla: onLocalFailure dos veces y onLocalSuccess una, en ese orden', async () => {
+  it('failure, success, failure: onLocalFailure twice and onLocalSuccess once, in that order', async () => {
     const h = setup({
       routing: LOCAL_ROUTING,
       reply: (c) => (c.role === 'nano:per_box' && (c.box === 1 || c.box === 3) ? new Error('session destroyed') : VALUES),
-      // La sesión marcaría el equipo después de la segunda falla: acá se para el motor para mirar solo esas tres.
+      // The session would mark the device after the second failure: here the engine is stopped to look at only those
+      // three.
       onLocal: (event, engine) => {
         if (event === 'failure' && h.state.local.filter((e) => e === 'failure').length === 2) engine.stop();
       },
@@ -680,7 +681,7 @@ describe('startEngine', () => {
     expect(h.state.local).toEqual(['failure', 'success', 'failure']);
   });
 
-  it('onLocalSuccess solo con una llamada local que agrega lecturas, nunca con una de nube', async () => {
+  it('onLocalSuccess only with a local call that adds readings, never with a cloud one', async () => {
     const h = setup({ routing: { ...LOCAL_ROUTING, localReading2: 'cloud' } });
     await h.clock.run();
     expect(roles(h.calls)).toEqual([...[1, 2, 3, 4, 5].map(() => ['nano:per_box', ON_DEVICE_MODEL]), ['cloud:boxes_view', M31]]);
@@ -688,9 +689,9 @@ describe('startEngine', () => {
   });
 
   it.each([
-    ['el interruptor de Remote Config se apaga', (h: ReturnType<typeof setup>) => (h.state.config = { ...h.state.config, cloudImagesEnabled: false })],
-    ['el docente pasa a "Solo mis dispositivos"', (h: ReturnType<typeof setup>) => (h.state.routing = { ...h.state.routing, preference: 'devices_only' })],
-  ])('13. %s entre la primera y la segunda llamada de nube: la segunda no se hace y no se registra su intento', async (_what, flip) => {
+    ['the Remote Config switch is turned off', (h: ReturnType<typeof setup>) => (h.state.config = { ...h.state.config, cloudImagesEnabled: false })],
+    ['the teacher switches to "Only my devices"', (h: ReturnType<typeof setup>) => (h.state.routing = { ...h.state.routing, preference: 'devices_only' })],
+  ])('13. %s between the first and the second cloud call: the second is not made and its attempt is not recorded', async (_what, flip) => {
     const ref: { h?: ReturnType<typeof setup> } = {};
     const h = setup({
       reply: (c) => {
@@ -705,24 +706,24 @@ describe('startEngine', () => {
     expect(h.store.batches).toHaveLength(1);
   });
 
-  describe('una llamada que no salió no es una llamada fallida (M4)', () => {
-    /** Lo que muestra el panel de transparencia con los registros guardados de las tiras. */
+  describe('a call that did not go out is not a failed call (M4)', () => {
+    /** What the transparency panel shows with the stored logs of the slips. */
     const failed = (h: ReturnType<typeof setup>) => {
       const logs = h.ids.map((id) => h.store.slip(id).slip.attempts.log);
       return transparencyCounts([], h.store.batches, logs).calls.failed;
     };
 
-    it('en el tope de la demo: el panel muestra 0 llamadas fallidas, la cuenta no sigue creciendo y la nube vuelve al día siguiente', async () => {
+    it('at the demo cap: the panel shows 0 failed calls, the count does not keep growing and the cloud comes back the next day', async () => {
       const h = setup({ slips: [slipDoc(1), slipDoc(2)], isDemo: true, prepare: (s) => (s.cloudLimit = 0) });
       await h.clock.run(2_000_000);
       expect(h.calls).toHaveLength(0);
       expect(h.store.countTries).toBe(1);
       expect(failed(h)).toBe(0);
-      // La pausa llega a la página por el progreso del motor.
+      // The pause reaches the page through the progress of the engine.
       expect(h.progress.at(-1)).toMatchObject({ slipId: null, demoLimit: true });
       for (const id of h.ids) expect(statuses(h.states(id))).toEqual(TYPES.map(() => ['pending', null]));
 
-      // El día local siguiente, una cuenta más: este almacén sigue pasado del tope, así que la nube espera otro día.
+      // The next local day, one more count: this store is still past the cap, so the cloud waits another day.
       const d = new Date(h.clock.now());
       const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
       await h.clock.run(midnight - h.clock.now() - 1);
@@ -732,7 +733,7 @@ describe('startEngine', () => {
       expect(h.calls).toHaveLength(0);
       expect(failed(h)).toBe(0);
 
-      // Con lugar en el tope, se lee.
+      // With room under the cap, it reads.
       h.store.cloudLimit = Number.POSITIVE_INFINITY;
       const next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2).getTime();
       await h.clock.run(next - h.clock.now() + 10_000);
@@ -741,7 +742,7 @@ describe('startEngine', () => {
       expect(h.progress.at(-1)).toMatchObject({ demoLimit: false });
     });
 
-    it('una cuenta que falla con unavailable pero la sonda llega al servidor: no es un corte; ningún intento y la nube espera un minuto', async () => {
+    it('a count that fails with unavailable but the probe reaches the server: it is not an outage; no attempt and the cloud waits a minute', async () => {
       const unavailable = Object.assign(new Error('Could not reach Cloud Firestore backend.'), { code: 'unavailable' });
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       try {
@@ -751,7 +752,7 @@ describe('startEngine', () => {
         expect(h.store.countTries).toBe(1);
         expect(h.calls).toHaveLength(0);
         expect(h.store.saves.at(-1)!.log).toEqual({});
-        expect(warn).toHaveBeenCalledWith('motor de lectura: no se pudo contar una llamada de la demo; la nube espera un minuto', unavailable);
+        expect(warn).toHaveBeenCalledWith('reading engine: could not count a demo call; the cloud waits one minute', unavailable);
         h.store.countFails = null;
         await h.clock.run(1);
         expect(h.calls).toHaveLength(2);
@@ -760,7 +761,7 @@ describe('startEngine', () => {
       }
     });
 
-    it('una cuenta que falla por otra cosa que la red: ningún intento, ninguna llamada, y se vuelve a probar al minuto, no antes', async () => {
+    it('a count that fails for something other than the network: no attempt, no call, and it is tried again after a minute, not before', async () => {
       const denied = Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       try {
@@ -770,7 +771,7 @@ describe('startEngine', () => {
         expect(h.calls).toHaveLength(0);
         expect(h.store.saves.at(-1)!.log).toEqual({});
         expect(h.conn.online()).toBe(true);
-        expect(warn).toHaveBeenCalledWith('motor de lectura: no se pudo contar una llamada de la demo; la nube espera un minuto', denied);
+        expect(warn).toHaveBeenCalledWith('reading engine: could not count a demo call; the cloud waits one minute', denied);
 
         h.store.countFails = null;
         await h.clock.run(1);
@@ -785,25 +786,25 @@ describe('startEngine', () => {
     });
   });
 
-  describe('una falla de red no es una falla del modelo (I1)', () => {
+  describe('a network failure is not a model failure (I1)', () => {
     const reversedAt = (h: ReturnType<typeof setup>) => h.calls.filter((c) => c.role === 'cloud:boxes_view_reversed').map((c) => c.at - T0);
     const FETCH_FAILED = 'AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/models/m:generateContent: Failed to fetch (AI/fetch-error)';
 
     it.each([
-      ['la sonda llega al servidor', (_h: ReturnType<typeof setup>, net: { cut: boolean }) => (net.cut = false), 45_000],
-      ['otra llamada de la sesión llega a la nube', (h: ReturnType<typeof setup>) => h.conn.reached(), 20_000],
-    ] as const)('Failed to fetch con navigator.onLine en true: ningún intento, nada agotado, sin conexión hasta que %s; entonces la tira se lee', async (_what, recover, at) => {
+      ['the probe reaches the server', (_h: ReturnType<typeof setup>, net: { cut: boolean }) => (net.cut = false), 45_000],
+      ['another call of the session reaches the cloud', (h: ReturnType<typeof setup>) => h.conn.reached(), 20_000],
+    ] as const)('Failed to fetch with navigator.onLine true: no attempt, nothing exhausted, offline until %s; then the slip is read', async (_what, recover, at) => {
       const net = { cut: true };
       const h = setup({ reply: () => (net.cut ? new Error(FETCH_FAILED) : VALUES), probe: () => !net.cut });
       await h.clock.run(10_000);
-      // Un solo pedido: después el motor no planea más llamadas de nube, ni reclama.
+      // A single request: afterwards the engine plans no more cloud calls, nor does it claim.
       expect(roles(h.calls)).toEqual([['cloud:boxes_view', M31]]);
       expect(h.store.claims).toHaveLength(1);
       expect(h.store.saves.at(-1)).toMatchObject({ log: {}, exhaustedBoxes: [] });
       expect(statuses(h.states())).toEqual(TYPES.map(() => ['pending', null]));
       expect(h.conn.online()).toBe(false);
 
-      // La sonda de los 15 s todavía no llega.
+      // The 15 s probe has not reached yet.
       await h.clock.run(10_000);
       expect(h.calls).toHaveLength(1);
       expect(h.conn.online()).toBe(false);
@@ -821,7 +822,7 @@ describe('startEngine', () => {
       expect(h.store.saves.at(-1)!.log['cloud:boxes_view']).toMatchObject({ count: 1, failures: 0 });
     });
 
-    it('la misma falla con la sonda llegando al servidor (un endpoint bloqueado, CORS): un intento model_error, la sesión sigue con conexión y las fallas seguidas la agotan', async () => {
+    it('the same failure with the probe reaching the server (a blocked endpoint, CORS): one model_error attempt, the session keeps its connection and the consecutive failures exhaust it', async () => {
       let probes = 0;
       const h = setup({
         reply: (c) => (c.role === 'cloud:boxes_view_reversed' ? new TypeError('Failed to fetch') : VALUES),
@@ -843,7 +844,7 @@ describe('startEngine', () => {
       expect(probes).toBe(4);
     });
 
-    it('una falla de red en la lectura 2 no anota nada de ella: la lectura 1 queda como estaba', async () => {
+    it('a network failure in reading 2 notes nothing of it: reading 1 stays as it was', async () => {
       const net = { cut: false };
       const h = setup({
         reply: (c) => {
@@ -861,7 +862,7 @@ describe('startEngine', () => {
     });
   });
 
-  it('imágenes que no cargan: ninguna llamada y un solo reclamo hasta que la tira cambia', async () => {
+  it('images that do not load: no call and a single claim until the slip changes', async () => {
     const h = setup({ images: [null] });
     await h.clock.run(1_000_000);
     expect(h.store.claims).toHaveLength(1);
@@ -871,7 +872,7 @@ describe('startEngine', () => {
     expect(h.calls.map((c) => c.captureId)).toEqual(['cap-1b', 'cap-1b']);
   });
 
-  it('imágenes que no cargan: un poke vuelve a intentar', async () => {
+  it('images that do not load: a poke tries again', async () => {
     const h = setup({ images: [null] });
     await h.clock.run();
     expect(h.calls).toHaveLength(0);
@@ -881,7 +882,7 @@ describe('startEngine', () => {
     expect(h.calls).toHaveLength(2);
   });
 
-  it('reclamo stale: se saltea la tira hasta que cambia, y la misma vuelta sigue con la siguiente', async () => {
+  it('stale claim: the slip is skipped until it changes, and the same round goes on with the next one', async () => {
     const h = setup({ slips: [slipDoc(1), slipDoc(2)], prepare: (s) => (s.forcedClaim = (id) => (id === 'TCKT0001-1' ? 'stale' : undefined)) });
     await h.clock.run(10_000);
     expect(h.store.claims.map((c) => [c.slipId, c.result])).toEqual([
@@ -895,8 +896,8 @@ describe('startEngine', () => {
     expect(h.calls.filter((c) => c.seat === 1).map((c) => c.captureId)).toEqual(['cap-1b', 'cap-1b']);
   });
 
-  it('renueva el reclamo cada 30 s mientras dura la tira y lo suelta al final', async () => {
-    // La primera llamada tarda 70 s: el motor renueva a los 30 s y a los 60 s.
+  it('renews the claim every 30 s while the slip lasts and releases it at the end', async () => {
+    // The first call takes 70 s: the engine renews at 30 s and at 60 s.
     const h = setup({ reply: async (c, ctx) => (c.role === 'cloud:boxes_view' ? ctx.clock.sleep(70_000).then(() => VALUES) : VALUES) });
     await h.clock.run(70_000);
     expect(h.events.filter((e) => /^(claim|renew|save|release)/.test(e))).toEqual([
@@ -911,14 +912,14 @@ describe('startEngine', () => {
     expect([RENEW_MS, LEASE_MS]).toEqual([30_000, 120_000]);
   });
 
-  it('stop: no hace más llamadas', async () => {
+  it('stop: makes no more calls', async () => {
     const h = setup({ slips: [slipDoc(1), slipDoc(2)] });
     h.engine.stop();
     await h.clock.run(10_000);
     expect(h.calls).toHaveLength(0);
   });
 
-  /** Lo que pasó desde que se llamó a stop(). */
+  /** What happened since stop() was called. */
   async function stopAt(h: ReturnType<typeof setup>, ms: number): Promise<string[]> {
     await h.clock.run(ms);
     const mark = h.events.length;
@@ -928,10 +929,10 @@ describe('startEngine', () => {
   }
 
   it.each([
-    ['de nube', CLOUD_ROUTING, 'cloud:boxes_view'],
+    ['cloud', CLOUD_ROUTING, 'cloud:boxes_view'],
     ['local', LOCAL_ROUTING, 'nano:per_box'],
-  ] as const)('stop durante una llamada %s en curso: ni lote ni saveAttempts después, y el reclamo se suelta', async (_what, routing, role) => {
-    // La primera llamada tarda 10 s; el motor se para a los 5 s.
+  ] as const)('stop during an ongoing %s call: no batch or saveAttempts afterwards, and the claim is released', async (_what, routing, role) => {
+    // The first call takes 10 s; the engine stops at 5 s.
     const h = setup({ routing, reply: async (c, ctx) => (c.role === role && ctx.calls.length === 1 ? ctx.clock.sleep(10_000).then(() => VALUES) : VALUES) });
     const after = await stopAt(h, 5_000);
     expect(h.calls).toHaveLength(1);
@@ -941,8 +942,8 @@ describe('startEngine', () => {
     expect(h.store.saves).toHaveLength(0);
   });
 
-  it('stop durante la espera del pacer: ni llamada ni saveAttempts, y el reclamo se suelta', async () => {
-    // La tira 2 espera 4 s para su primera llamada (el mismo modelo que la tira 1); el motor se para a los 2 s.
+  it('stop during the pacer wait: no call or saveAttempts, and the claim is released', async () => {
+    // Slip 2 waits 4 s for its first call (the same model as slip 1); the engine stops at 2 s.
     const h = setup({ slips: [slipDoc(1), slipDoc(2)] });
     const after = await stopAt(h, 2_000);
     expect(h.calls.every((c) => c.seat === 1)).toBe(true);
@@ -951,7 +952,7 @@ describe('startEngine', () => {
     expect(h.store.saves.map((s) => s.slipId)).toEqual(['TCKT0001-1']);
   });
 
-  it('las lecturas que resuelven la tira llegan entre el plan y el reclamo: ninguna llamada para esa tira', async () => {
+  it('the readings that resolve the slip arrive between the plan and the claim: no call for that slip', async () => {
     const other = (readerId: 'cloud:boxes_view' | 'cloud:boxes_view_reversed', model: string): ReadingBatchDoc => ({
       ticketId: TICKET,
       seat: 1,
@@ -961,7 +962,7 @@ describe('startEngine', () => {
     });
     const h = setup({
       prepare: (store) => {
-        // La cola todavía estaba cargando: los lotes de esta tira llegan mientras el reclamo va al servidor.
+        // The queue was still loading: the batches of this slip arrive while the claim goes to the server.
         store.onClaim = () => {
           store.onClaim = null;
           void store.append(other('cloud:boxes_view', M31));
@@ -978,8 +979,8 @@ describe('startEngine', () => {
   });
 });
 
-describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
-  /** Los lotes de una lectura local que resuelve la tira: las dos lecturas de Nano coinciden en cada casillero. */
+describe('a resolved slip does not go back to a model (task 18, F3)', () => {
+  /** The batches of a local reading that resolves the slip: the two Nano readings agree on each box. */
   function localBatches(seat: number, roles: readonly ('nano:per_box' | 'nano:boxes_view')[] = ['nano:per_box', 'nano:boxes_view']): ReadingBatchDoc[] {
     return roles.map((readerId) => ({
       ticketId: TICKET,
@@ -1003,13 +1004,13 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
     ['cloud:boxes_view_reversed', M35],
   ];
 
-  /** Lo que el motor hizo con las tiras: llamadas, reclamos, lotes y registros guardados. */
+  /** What the engine did with the slips: calls, claims, batches and saved logs. */
   const work = (h: ReturnType<typeof setup>) => [h.calls.length, h.store.claims.length, h.store.batches.length, h.store.saves.length];
 
   it.each([
-    ['local → nube', LOCAL_ROUTING, CLOUD_ROUTING, NANO_ROLES],
-    ['nube → local', CLOUD_ROUTING, LOCAL_ROUTING, CLOUD_ROLES],
-  ] as const)('cambia la receta (%s) con la tira resuelta: ninguna llamada, ningún reclamo', async (_what, first, then, firstRoles) => {
+    ['local → cloud', LOCAL_ROUTING, CLOUD_ROUTING, NANO_ROLES],
+    ['cloud → local', CLOUD_ROUTING, LOCAL_ROUTING, CLOUD_ROLES],
+  ] as const)('changes the recipe (%s) with the slip resolved: no call, no claim', async (_what, first, then, firstRoles) => {
     const h = setup({ routing: first });
     await h.clock.run();
     expect(roles(h.calls)).toEqual(firstRoles);
@@ -1024,7 +1025,7 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
     expect(h.progress.at(-1)).toMatchObject({ done: 1, total: 1 });
   });
 
-  it('"leer ahora en la nube" con la tira resuelta en el equipo: ninguna llamada, ningún reclamo', async () => {
+  it('"Read now in the cloud" with the slip resolved on the device: no call, no claim', async () => {
     const h = setup({ routing: LOCAL_ROUTING });
     await h.clock.run();
     expect(roles(h.calls)).toEqual(NANO_ROLES);
@@ -1037,7 +1038,7 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
     expect(statuses(h.states())).toEqual(accepted);
   });
 
-  it('"leer ahora en la nube" con la tira abierta (una sola lectura local): se lee en la nube, como hasta ahora', async () => {
+  it('"Read now in the cloud" with the slip open (a single local reading): it is read in the cloud, as until now', async () => {
     const h = setup({ routing: LOCAL_ROUTING, forced: true, prepare: (store) => store.batches.push(...localBatches(1, ['nano:per_box'])) });
     expect(statuses(h.states())).toEqual(TYPES.map(() => ['pending', null]));
     await h.clock.run();
@@ -1045,7 +1046,7 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
     expect(h.progress[0]).toMatchObject({ slipId: h.id, recipe: 'cloud' });
   });
 
-  it('una captura nueva de una tira resuelta es otra tira: se lee con la receta del momento', async () => {
+  it('a new capture of a resolved slip is another slip: it is read with the recipe of the moment', async () => {
     const h = setup({ routing: LOCAL_ROUTING });
     await h.clock.run();
     h.state.forced = true;
@@ -1055,17 +1056,17 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
     expect(statuses(h.states())).toEqual(accepted);
   });
 
-  // Enmienda del controlador: un casillero a revisión que otra lectura puede resolver (retries_exhausted, same_model)
-  // deja la tira abierta; uno que otra lectura no cambia (arbiter_unconfirmed, crop_flagged…), no.
-  /** Nano lee cada casillero, pero su vista falla sin reintento: los cinco quedan a revisión con retries_exhausted. */
+  // Controller's amendment: a box to review that another reading can resolve (retries_exhausted, same_model)
+  // leaves the slip open; one that another reading does not change (arbiter_unconfirmed, crop_flagged…) does not.
+  /** Nano reads each box, but its view fails without a retry: all five end up in review with retries_exhausted. */
   const viewFails: ReplyFn = (c) => (c.role === 'nano:boxes_view' ? { text: '{"answers":[]}', source: 'IN_CLOUD' } : VALUES);
   const exhausted = TYPES.map(() => ['needs_review', 'retries_exhausted']);
   const NANO_BOXES = [1, 2, 3, 4, 5].map(() => ['nano:per_box', ON_DEVICE_MODEL]);
 
   it.each([
-    ['"leer ahora en la nube"', (h: ReturnType<typeof setup>) => (h.state.forced = true)],
-    ['un cambio de receta (local → nube)', (h: ReturnType<typeof setup>) => (h.state.routing = CLOUD_ROUTING)],
-  ])('una tira con casilleros agotados en el equipo (retries_exhausted) se lee en la nube con %s', async (_what, change) => {
+    ['"Read now in the cloud"', (h: ReturnType<typeof setup>) => (h.state.forced = true)],
+    ['a recipe change (local → cloud)', (h: ReturnType<typeof setup>) => (h.state.routing = CLOUD_ROUTING)],
+  ])('a slip with boxes exhausted on the device (retries_exhausted) is read in the cloud with %s', async (_what, change) => {
     const h = setup({ routing: LOCAL_ROUTING, reply: viewFails });
     await h.clock.run();
     expect(roles(h.calls)).toEqual([...NANO_BOXES, ['nano:boxes_view', ON_DEVICE_MODEL]]);
@@ -1088,7 +1089,7 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
     ],
     ['crop_flagged', { slips: [slipDoc(1, { cropFlags: [false, true, false, false, false] })] }, CLOUD_ROLES],
   ];
-  it.each(closedCases)('una tira cuyo único casillero a revisión es %s no vuelve a un modelo, ni forzada ni con otra receta', async (reason, o, firstRoles) => {
+  it.each(closedCases)('a slip whose only box in review is %s does not go back to a model, neither forced nor with another recipe', async (reason, o, firstRoles) => {
     const h = setup(o);
     await h.clock.run();
     expect(roles(h.calls)).toEqual(firstRoles);
@@ -1105,7 +1106,7 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
     expect(work(h)).toEqual(before);
   });
 
-  it('demo: una tira de ejemplo resuelta en el equipo no cuenta ninguna llamada de nube, con la receta de nube o forzada', async () => {
+  it('demo: a sample slip resolved on the device counts no cloud call, with the cloud recipe or forced', async () => {
     const recorded: RecordedReadings = {
       ticketId: TICKET,
       slips: { '1': VALUES.map((raw, i): BoxReading => ({ box: i + 1, readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: M31, raw, at: 50 })) },
@@ -1126,19 +1127,19 @@ describe('una tira resuelta no vuelve a un modelo (tarea 18, F3)', () => {
   });
 });
 
-describe('"leer ahora en la nube" vuelve a armar las lecturas de nube agotadas, una vez por pedido (M3)', () => {
+describe('"Read now in the cloud" re-arms the exhausted cloud readings, once per request (M3)', () => {
   const exhaustedStates = TYPES.map(() => ['needs_review', 'retries_exhausted']);
-  /** Lo que hace la página al pedirlo: la marca de las claves de nube agotadas de la captura vigente. */
+  /** What the page does when asked: the mark of the exhausted cloud keys of the current capture. */
   const press = (h: ReturnType<typeof setup>) => h.store.update(h.id, { cloudRearm: cloudRearmFor(h.store.slips.get(h.id)!) });
   const reversed = (h: ReturnType<typeof setup>) => h.calls.filter((c) => c.role === 'cloud:boxes_view_reversed').map((c) => c.at - T0);
 
-  it('una tira con la lectura 2 agotada recibe una ronda nueva por cada pedido, y solo una; las fallas anteriores siguen contadas', async () => {
+  it('a slip with reading 2 exhausted receives a new round for each request, and only one; the earlier failures stay counted', async () => {
     let fixed = false;
     const h = setup({ reply: (c) => (c.role === 'cloud:boxes_view_reversed' && !fixed ? new Error('internal') : VALUES) });
     await h.clock.run(1_200_000);
     expect(reversed(h)).toEqual([0, 60_000, 300_000, 1_200_000]);
     expect(statuses(h.states())).toEqual(exhaustedStates);
-    // Sin pedido, nada la reabre.
+    // Without a request, nothing reopens it.
     await h.clock.run(1_000_000);
     expect(reversed(h)).toHaveLength(4);
 
@@ -1157,7 +1158,7 @@ describe('"leer ahora en la nube" vuelve a armar las lecturas de nube agotadas, 
     expect(statuses(h.states())).toEqual(accepted);
   });
 
-  /** La tira de la captura `cap-1` con la lectura 1 hecha y la lectura 2 agotada (cuatro fallas, la última en T0 − 1 s). */
+  /** The slip of capture `cap-1` with reading 1 done and reading 2 exhausted (four failures, the last at T0 − 1 s). */
   function exhaustedSlip(rearm: SlipDoc['cloudRearm']): Setup & { slips: [SlipDoc] } {
     const at = T0 - 1000;
     const log: AttemptLog = {
@@ -1175,7 +1176,7 @@ describe('"leer ahora en la nube" vuelve a armar las lecturas de nube agotadas, 
     return { slips: [slip], prepare: (store) => store.batches.push(batch) };
   }
 
-  it('la marca queda guardada en la tira: otra carga de la página (un motor nuevo) la aplica', async () => {
+  it('the mark stays saved in the slip: another page load (a new engine) applies it', async () => {
     const h = setup(exhaustedSlip({ captureId: 'cap-1', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: T0 - 1000 } } }));
     expect(statuses(h.states())).toEqual(exhaustedStates);
     await h.clock.run();
@@ -1184,34 +1185,34 @@ describe('"leer ahora en la nube" vuelve a armar las lecturas de nube agotadas, 
   });
 
   it.each([
-    ['una marca ya usada (la clave se agotó otra vez después)', { captureId: 'cap-1', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: T0 - 9000 } } }],
-    ['la marca de otra captura', { captureId: 'cap-0', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: T0 - 1000 } } }],
-    ['ninguna marca', null],
-  ] as const)('%s no rearma nada', async (_what, rearm) => {
+    ['a mark already used (the key was exhausted again afterwards)', { captureId: 'cap-1', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: T0 - 9000 } } }],
+    ['the mark of another capture', { captureId: 'cap-0', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: T0 - 1000 } } }],
+    ['no mark', null],
+  ] as const)('%s re-arms nothing', async (_what, rearm) => {
     const h = setup(exhaustedSlip(rearm));
     await h.clock.run(2_000_000);
     expect(h.calls).toHaveLength(0);
     expect(statuses(h.states())).toEqual(exhaustedStates);
   });
 
-  it('cloudRearmFor: las claves de nube agotadas de la captura vigente, con su cuenta y su hora; sin ninguna, null', () => {
+  it('cloudRearmFor: the exhausted cloud keys of the current capture, with their count and their time; with none, null', () => {
     const [slip] = exhaustedSlip(null).slips;
     expect(cloudRearmFor(slip)).toEqual({ captureId: 'cap-1', keys: { 'cloud:boxes_view_reversed': { count: 4, nextAt: T0 - 1000 } } });
     expect(cloudRearmFor(slipDoc(1))).toBeNull();
-    // Un registro de otra captura no cuenta.
+    // A record of another capture does not count.
     expect(cloudRearmFor({ ...slip, captureId: 'cap-2' })).toBeNull();
-    // Las claves locales agotadas no son de la nube.
+    // The exhausted local keys are not cloud ones.
     const local: AttemptLog = { 'nano:per_box#1': { count: 1, failures: 1, nextAt: T0, exhausted: true, lastFailure: 'route_violation', models: [ON_DEVICE_MODEL] } };
     expect(cloudRearmFor(slipDoc(1, { attempts: { captureId: 'cap-1', log: local, exhaustedBoxes: [] } }))).toBeNull();
   });
 });
 
-describe('el reclamo tiene un plazo (M5)', () => {
+describe('the claim has a deadline (M5)', () => {
   const leaseEvents = (h: ReturnType<typeof setup>) => h.events.filter((e) => /^(claim|renew|release)/.test(e));
-  /** Las seis llamadas de la receta local con la lectura 2 de Nano (5 nano:per_box y nano:boxes_view), a la hora `at`. */
+  /** The six calls of the local recipe with reading 2 of Nano (5 nano:per_box and nano:boxes_view), at time `at`. */
   const nanoPlanAt = (at: number) => Array.from({ length: 6 }, () => at);
 
-  it('una transacción de reclamo que nunca termina: a los 20 s el motor lee sin reclamo una tira de solo Nano, como sin conexión, y sigue con la tira siguiente', async () => {
+  it('a claim transaction that never finishes: at 20 s the engine reads a Nano-only slip without a claim, as if offline, and goes on with the next slip', async () => {
     const h = setup({ routing: LOCAL_ROUTING, slips: [slipDoc(1), slipDoc(2)], prepare: (s) => (s.claimHold = new Promise(() => {})) });
     await h.clock.run(CLAIM_TIMEOUT_MS - 1);
     expect(h.calls).toHaveLength(0);
@@ -1219,14 +1220,14 @@ describe('el reclamo tiene un plazo (M5)', () => {
     expect(h.calls.filter((c) => c.seat === 1).map((c) => c.at - T0)).toEqual(nanoPlanAt(20_000));
     await h.clock.run(CLAIM_TIMEOUT_MS + 10_000);
     expect(h.calls.filter((c) => c.seat === 2).map((c) => c.at - T0)).toEqual(nanoPlanAt(40_000));
-    // Sin reclamo tomado no hay nada que renovar ni soltar.
+    // With no claim taken there is nothing to renew or release.
     expect(leaseEvents(h)).toEqual([`claim ${h.ids[0]}`, `claim ${h.ids[1]}`]);
     expect(statuses(h.states(h.ids[0]))).toEqual(accepted);
     expect(statuses(h.states(h.ids[1]))).toEqual(accepted);
     expect(CLAIM_TIMEOUT_MS).toBe(20_000);
   });
 
-  it('una transacción de reclamo que nunca termina, con llamadas de nube: a los 20 s el motor no lee, sondea, y la reclama de nuevo a los UNCLAIMED_RETRY_MS', async () => {
+  it('a claim transaction that never finishes, with cloud calls: at 20 s the engine does not read, probes, and claims it again at UNCLAIMED_RETRY_MS', async () => {
     let probes = 0;
     const h = setup({
       prepare: (s) => (s.claimHold = new Promise(() => {})),
@@ -1244,7 +1245,7 @@ describe('el reclamo tiene un plazo (M5)', () => {
     expect(h.conn.online()).toBe(true);
   });
 
-  it('un reclamo que se toma tarde queda a su plazo: vence a LEASE_MS del pedido, el motor no lo renueva ni lo suelta, y este equipo lo vuelve a tomar', async () => {
+  it('a claim that is taken late stays at its deadline: it expires at LEASE_MS from the request, the engine neither renews nor releases it, and this device takes it again', async () => {
     let settle = () => {};
     const h = setup({ routing: LOCAL_ROUTING, prepare: (s) => (s.claimHold = new Promise<void>((resolve) => (settle = resolve))) });
     void h.clock.sleep(25_000).then(() => settle());
@@ -1255,7 +1256,7 @@ describe('el reclamo tiene un plazo (M5)', () => {
     await h.clock.run(200_000);
     expect(leaseEvents(h)).toEqual([`claim ${h.id}`]);
 
-    // Una captura nueva de la tira: este equipo la reclama aunque el reclamo tardío siguiera vigente.
+    // A new capture of the slip: this device claims it even if the late claim were still valid.
     h.store.claimHold = null;
     h.store.update(h.id, { claim: { deviceId: DEVICE, until: h.clock.now() + LEASE_MS } });
     h.store.recapture(h.id, 'cap-1b');
@@ -1264,8 +1265,8 @@ describe('el reclamo tiene un plazo (M5)', () => {
   });
 });
 
-describe('con conexión y sin reclamo, una tira con llamadas de nube no se lee (D2)', () => {
-  it('en línea, el reclamo da offline y la tira tiene llamadas de nube; la sonda llega: no lee, y la reclama de nuevo a los UNCLAIMED_RETRY_MS', async () => {
+describe('with a connection and no claim, a slip with cloud calls is not read (D2)', () => {
+  it('online, the claim gives offline and the slip has cloud calls; the probe reaches: it does not read, and claims it again at UNCLAIMED_RETRY_MS', async () => {
     let probes = 0;
     const h = setup({
       prepare: (s) => (s.forcedClaim = () => 'offline'),
@@ -1286,7 +1287,7 @@ describe('con conexión y sin reclamo, una tira con llamadas de nube no se lee (
     ]);
     expect(h.calls).toHaveLength(0);
 
-    // Cuando el reclamo se toma, la tira se lee con él.
+    // When the claim is taken, the slip is read with it.
     h.store.forcedClaim = null;
     await h.clock.run(UNCLAIMED_RETRY_MS);
     expect(h.store.claims.at(-1)!.result).toBe('claimed');
@@ -1297,7 +1298,7 @@ describe('con conexión y sin reclamo, una tira con llamadas de nube no se lee (
     expect(UNCLAIMED_RETRY_MS).toBe(5_000);
   });
 
-  it('en línea, el reclamo da offline y la sonda no llega: no lee, y la sesión queda sin conexión', async () => {
+  it('online, the claim gives offline and the probe does not reach: it does not read, and the session goes offline', async () => {
     const h = setup({ prepare: (s) => (s.forcedClaim = () => 'offline'), probe: () => false });
     await h.clock.run(60_000);
     expect(h.calls).toHaveLength(0);
@@ -1305,7 +1306,7 @@ describe('con conexión y sin reclamo, una tira con llamadas de nube no se lee (
     expect(h.store.claims.map((c) => c.result)).toEqual(['offline']);
   });
 
-  it('en línea, el reclamo da offline y el plan es solo de Nano: lee sin reclamo, como hoy', async () => {
+  it('online, the claim gives offline and the plan is Nano-only: it reads without a claim, as today', async () => {
     let probes = 0;
     const h = setup({
       routing: LOCAL_ROUTING,
@@ -1319,27 +1320,28 @@ describe('con conexión y sin reclamo, una tira con llamadas de nube no se lee (
     expect(h.calls.map((c) => [c.role, c.box ?? null])).toEqual([...[1, 2, 3, 4, 5].map((n) => ['nano:per_box', n]), ['nano:boxes_view', null]]);
     expect(h.store.claims.map((c) => c.result)).toEqual(['offline']);
     expect(probes).toBe(0);
-    // Sin reclamo tomado no hay nada que renovar ni soltar.
+    // With no claim taken there is nothing to renew or release.
     expect(h.events.filter((e) => /^(renew|release)/.test(e))).toEqual([]);
     expect(statuses(h.states())).toEqual(accepted);
   });
 });
 
-describe('dos lectores de una captura no se pisan los intentos (D3)', () => {
-  it('saveAttempts recibe solo las claves que anotó esta lectura', async () => {
-    // Otro equipo ya anotó una clave de nube de esta captura, y llegó con la cola antes de que este equipo la leyera.
+describe('two readers of a capture do not overwrite the attempts of each other (D3)', () => {
+  it('saveAttempts receives only the keys that this reading noted', async () => {
+    // Another device already noted a cloud key of this capture, and it arrived with the queue before this device read
+    // it.
     const other: AttemptLog = { 'cloud:boxes_view': { count: 1, failures: 0, nextAt: T0 + 60_000, exhausted: false, lastFailure: null, models: [M31] } };
     const h = setup({ routing: LOCAL_ROUTING, slips: [slipDoc(1, { attempts: { captureId: 'cap-1', log: other, exhaustedBoxes: [] } })] });
     await h.clock.run();
     expect(h.store.saves).toHaveLength(1);
     const [saved] = h.store.saves;
     expect(saved.touched).toEqual([...[1, 2, 3, 4, 5].map((n) => `nano:per_box#${n}`), 'nano:boxes_view']);
-    // El registro va entero, con la clave del otro equipo: lo que cambia es qué claves se escriben.
+    // The record goes whole, with the key of the other device: what changes is which keys are written.
     expect(saved.log['cloud:boxes_view']).toEqual(other['cloud:boxes_view']);
   });
 });
 
-describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)', () => {
+describe('the demo under outages: recorded reading and a failing count (D4, D5)', () => {
   const recorded: RecordedReadings = {
     ticketId: TICKET,
     slips: {
@@ -1364,10 +1366,10 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
   });
   afterEach(() => warn.mockRestore());
 
-  it('demo, tira de ejemplo: la segunda falla model_error de una clave de nube trae la lectura grabada y ninguna llamada de nube más a esa tira', async () => {
+  it('demo, sample slip: the second model_error failure of a cloud key brings the recorded reading and no more cloud calls to that slip', async () => {
     const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, reply: cloudFails });
     await h.clock.run();
-    // Una falla de cada lectura: todavía no.
+    // One failure of each reading: not yet.
     expect(h.store.batches).toHaveLength(0);
     await h.clock.run(60_000);
     expect(h.calls.map((c) => [c.role, c.at - T0])).toEqual([
@@ -1375,13 +1377,13 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
       ['cloud:boxes_view_reversed', 0],
       ['cloud:boxes_view', 60_000],
     ]);
-    // El lote grabado llega después del segundo intento fallido, y la lectura 2 ya no sale.
+    // The recorded batch arrives after the second failed attempt, and reading 2 no longer goes out.
     const second = h.events.lastIndexOf(h.events.filter((e) => e.startsWith('call cloud:boxes_view ')).at(-1)!);
     expect(h.events.slice(second + 1).filter((e) => /^(call|append)/.test(e))).toEqual(['append 1 cloud:boxes_view,cloud:boxes_view_reversed']);
     expect(recordedSeats(h)).toEqual([1]);
     expect(h.store.batches).toHaveLength(1);
     expect(statuses(h.states())).toEqual(accepted);
-    // La lectura grabada no es un intento: el registro solo tiene lo que salió al modelo.
+    // The recorded reading is not an attempt: the log only has what went out to the model.
     const last = h.store.saves.at(-1)!;
     expect(last.touched).toEqual(['cloud:boxes_view']);
     expect(last.log['cloud:boxes_view']).toMatchObject({ count: 2, failures: 2, lastFailure: 'model_error' });
@@ -1392,13 +1394,13 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
   });
 
   it.each([
-    ['la lectura 2 agotada y la lectura 1 sin intentos', { 'cloud:boxes_view_reversed': attempts({ count: 4, failures: 4, exhausted: true, models: [M35, M31, M35, M31] }) }],
-    ['las dos agotadas (ningún llamado de nube en el plan)', {
+    ['reading 2 exhausted and reading 1 without attempts', { 'cloud:boxes_view_reversed': attempts({ count: 4, failures: 4, exhausted: true, models: [M35, M31, M35, M31] }) }],
+    ['both exhausted (no cloud call in the plan)', {
       'cloud:boxes_view': attempts({ count: 4, failures: 4, exhausted: true, models: [M31, M31, M31, M35] }),
       'cloud:boxes_view_reversed': attempts({ count: 1, failures: 1, exhausted: true, lastFailure: 'bad_shape', models: [M35] }),
     }],
-    ['la lectura 1 con dos fallas model_error (de una sesión anterior)', { 'cloud:boxes_view': attempts({ count: 2, failures: 2, nextAt: T0 + 200_000, models: [M31, M35] }) }],
-  ] as const)('demo, tira de ejemplo con una clave agotada en el registro guardado: recibe la grabada sin llamar (%s)', async (_what, log) => {
+    ['reading 1 with two model_error failures (from an earlier session)', { 'cloud:boxes_view': attempts({ count: 2, failures: 2, nextAt: T0 + 200_000, models: [M31, M35] }) }],
+  ] as const)('demo, sample slip with an exhausted key in the stored log: it receives the recorded one without calling (%s)', async (_what, log) => {
     const h = setup({ slips: [slipDoc(1, { sample: true, ...withLog(log) })], isDemo: true, recorded });
     await h.clock.run(2_000_000);
     expect(h.calls).toHaveLength(0);
@@ -1409,7 +1411,7 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     expect(h.store.saves.at(-1)!.touched).toEqual([]);
   });
 
-  it('demo, foto propia: dos fallas no traen lectura grabada; sigue con los reintentos y, al agotarse, va a revisión (retries_exhausted)', async () => {
+  it('demo, own photo: two failures bring no recorded reading; it goes on with the retries and, when exhausted, goes to review (retries_exhausted)', async () => {
     const h = setup({ isDemo: true, recorded, reply: reversedFails });
     await h.clock.run(1_200_000);
     expect(h.calls.filter((c) => c.role === 'cloud:boxes_view_reversed').map((c) => c.at - T0)).toEqual([0, 60_000, 300_000, 1_200_000]);
@@ -1418,7 +1420,7 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     expect(statuses(h.states())).toEqual(exhaustedStates);
   });
 
-  it('fuera de la demo, una tira con sample: true: nunca recibe lectura grabada', async () => {
+  it('outside the demo, a slip with sample: true: never receives a recorded reading', async () => {
     const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: false, recorded, reply: reversedFails });
     await h.clock.run(1_200_000);
     expect(h.calls.filter((c) => c.role === 'cloud:boxes_view_reversed').map((c) => c.at - T0)).toEqual([0, 60_000, 300_000, 1_200_000]);
@@ -1428,10 +1430,10 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     expect(allReadings(h.store).some((r) => r.source === 'RECORDED')).toBe(false);
   });
 
-  it('una falla de red confirmada por la sonda no cuenta para la caída', async () => {
+  it('a network failure confirmed by the probe does not count for the outage', async () => {
     const FETCH_FAILED = 'AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/models/m:generateContent: Failed to fetch (AI/fetch-error)';
     const net = { cut: true };
-    // La lectura 1 ya falló una vez con model_error: una falla más anotada traería la lectura grabada.
+    // Reading 1 already failed once with model_error: one more noted failure would bring the recorded reading.
     const before = attempts({});
     const h = setup({
       slips: [slipDoc(1, { sample: true, ...withLog({ 'cloud:boxes_view': before }) })],
@@ -1446,7 +1448,7 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     expect(h.store.saves.at(-1)!.log['cloud:boxes_view']).toEqual(before);
     expect(h.store.batches).toHaveLength(0);
 
-    // Con la red de vuelta, la tira sigue como cualquier otra (su par del mismo modelo se relee al minuto).
+    // With the network back, the slip goes on like any other (its pair of the same model is re-read after a minute).
     net.cut = false;
     await h.clock.run(200_000);
     expect(h.conn.online()).toBe(true);
@@ -1454,7 +1456,7 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     expect(statuses(h.states())).toEqual(accepted);
   });
 
-  it('demo: tres cuentas seguidas que fallan sin ser la red dejan la nube en pausa uncountable 10 minutos; las tiras de ejemplo reciben la grabada y las propias esperan; progress.demoUncountable es true', async () => {
+  it('demo: three consecutive counts that fail without being the network leave the cloud paused as uncountable for 10 minutes; sample slips receive the recorded one and own ones wait; progress.demoUncountable is true', async () => {
     expect([UNCOUNTABLE_AFTER, UNCOUNTABLE_PAUSE_MS]).toEqual([3, 600_000]);
     const own = slipDoc(3);
     const h = setup({
@@ -1463,7 +1465,7 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
       recorded: { ...recorded, slips: { ...recorded.slips, '2': recorded.slips['1'] } },
       prepare: (s) => (s.countFails = denied),
     });
-    // Las dos primeras fallas pausan la nube un minuto cada una, como hoy.
+    // The first two failures pause the cloud a minute each, as today.
     await h.clock.run(119_999);
     expect(h.store.countTries).toBe(2);
     expect(h.progress.at(-1)).toMatchObject({ demoLimit: false, demoUncountable: false });
@@ -1472,9 +1474,9 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     await h.clock.run(1);
     expect(h.store.countTries).toBe(3);
     expect(recordedSeats(h)).toEqual([1]);
-    expect(warn).toHaveBeenCalledWith('motor de lectura: la cuenta de la demo falló 3 veces seguidas; la nube espera 10 minutos', denied);
-    // En la pausa, cada tira de ejemplo recibe la lectura grabada sin volver a contar (la segunda, tras el turno del
-    // modelo en el pacer); la propia espera sin llamadas.
+    expect(warn).toHaveBeenCalledWith('reading engine: the demo count failed 3 times in a row; the cloud waits 10 minutes', denied);
+    // During the pause, each sample slip receives the recorded reading without counting again (the second, after the
+    // turn of the model in the pacer); the own one waits without calls.
     await h.clock.run(10_000);
     expect(h.store.countTries).toBe(3);
     expect(h.calls).toHaveLength(0);
@@ -1485,7 +1487,7 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     expect(h.progress.at(-1)).toMatchObject({ slipId: null, demoLimit: false, demoUncountable: true });
     expect(transparencyCounts([], h.store.batches, h.ids.map((id) => h.store.slip(id).slip.attempts.log)).calls.failed).toBe(0);
 
-    // Diez minutos sin contar; al vencer la pausa, la cuenta se vuelve a intentar.
+    // Ten minutes without counting; when the pause expires, the count is tried again.
     await h.clock.run(T0 + 120_000 + UNCOUNTABLE_PAUSE_MS - 1 - h.clock.now());
     expect(h.store.countTries).toBe(3);
     expect(h.calls).toHaveLength(0);
@@ -1499,7 +1501,7 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     expect(h.progress.at(-1)).toMatchObject({ demoUncountable: false });
   });
 
-  it('demo: una cuenta que sale bien vuelve a cero las fallas seguidas', async () => {
+  it('demo: a count that goes well resets the consecutive failures to zero', async () => {
     const ref: { store?: MemoryStore } = {};
     const h = setup({
       slips: [slipDoc(1), slipDoc(2)],
@@ -1508,7 +1510,7 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
         ref.store = s;
         s.countFails = denied;
       },
-      // Mientras se lee la tira 1, la cuenta vuelve a fallar: la tira 2 la encuentra fallando.
+      // While slip 1 is read, the count fails again: slip 2 finds it failing.
       reply: (c) => {
         if (c.seat === 1 && c.role === 'cloud:boxes_view_reversed') ref.store!.countFails = denied;
         return VALUES;
@@ -1516,20 +1518,20 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     });
     await h.clock.run(60_000);
     expect(h.store.countTries).toBe(2);
-    // Una cuenta que sale bien (la tira 1 se lee), y después dos fallas más.
+    // A count that goes well (slip 1 is read), and then two more failures.
     h.store.countFails = null;
     await h.clock.run(60_000 + 4_000 + 60_000);
     expect(h.calls.filter((c) => c.seat === 1)).toHaveLength(2);
     expect(statuses(h.states(h.ids[0]))).toEqual(accepted);
     expect(h.store.countTries).toBe(2 + 2 + 2);
-    // Son dos seguidas, no cuatro: la nube espera un minuto, no diez.
+    // They are two in a row, not four: the cloud waits a minute, not ten.
     expect(h.progress.at(-1)).toMatchObject({ demoUncountable: false });
     await h.clock.run(60_000);
     expect(h.store.countTries).toBe(7);
     expect(h.progress.at(-1)).toMatchObject({ demoUncountable: true });
   });
 
-  it('demo: un UsageTimeoutError cuenta como una falla de la cuenta que no es de red', async () => {
+  it('demo: a UsageTimeoutError counts as a failure of the count that is not a network one', async () => {
     let probes = 0;
     const timeout = new UsageTimeoutError(10_000);
     const h = setup({
@@ -1542,20 +1544,20 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     });
     await h.clock.run(59_999);
     expect(h.store.countTries).toBe(1);
-    expect(warn).toHaveBeenCalledWith('motor de lectura: no se pudo contar una llamada de la demo; la nube espera un minuto', timeout);
+    expect(warn).toHaveBeenCalledWith('reading engine: could not count a demo call; the cloud waits one minute', timeout);
     await h.clock.run(60_001);
     expect(h.store.countTries).toBe(3);
     expect(h.progress.at(-1)).toMatchObject({ demoUncountable: true });
-    // Ni una sonda: no es un corte de la red, y la sesión sigue con conexión.
+    // Not even a probe: it is not a network outage, and the session keeps its connection.
     expect(probes).toBe(0);
     expect(h.conn.online()).toBe(true);
     expect(h.calls).toHaveLength(0);
   });
 
-  // Tarea 2b: la cuenta anónima de la demo vive solo en este navegador y el motor corre en una pestaña a la vez (el lock
-  // `tiza-reading-engine`), así que la razón del reclamo (D2: dos equipos que leen la misma captura y gastan la cuota de
-  // nube dos veces) no aplica. Con Firestore caído y Hosting arriba, el reclamo daba `offline`, el motor salteaba la
-  // tira antes de admit() y la cuenta que falla (D5) nunca llegaba.
+  // Task 2b: the anonymous account of the demo lives only in this browser and the engine runs in one tab at a time (the
+  // lock `tiza-reading-engine`), so the reason for the claim (D2: two devices that read the same capture and spend the
+  // cloud quota twice) does not apply. With Firestore down and Hosting up, the claim gave `offline`, the engine skipped
+  // the slip before admit() and the failing count (D5) never arrived.
   it('demo: the engine never calls store.claim, and reads the slip', async () => {
     let claim: ReturnType<typeof vi.spyOn> | undefined;
     const h = setup({ slips: [slipDoc(1, { sample: true })], isDemo: true, recorded, prepare: (s) => (claim = vi.spyOn(s, 'claim')) });
@@ -1579,12 +1581,13 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
       isDemo: true,
       recorded: { ...recorded, slips: { ...recorded.slips, '2': recorded.slips['1'] } },
       prepare: (s) => {
-        // Firestore caído: el reclamo da offline y la cuenta de la demo falla sin ser la red (D7: el plazo de 10 s).
+        // Firestore down: the claim gives offline and the demo count fails without being the network (D7: the 10 s
+        // deadline).
         s.forcedClaim = () => 'offline';
         s.countFails = timeout;
         claim = vi.spyOn(s, 'claim');
       },
-      // Hosting sigue arriba: la sonda llega al origen.
+      // Hosting is still up: the probe reaches the origin.
       probe: () => {
         probes++;
         return true;
@@ -1596,7 +1599,7 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     expect(h.calls).toHaveLength(0);
     expect(probes).toBe(0);
     expect(h.progress.at(-1)).toMatchObject({ demoLimit: false, demoUncountable: true });
-    // Un lote grabado por cada tira de ejemplo; la foto propia, sin él, espera.
+    // A recorded batch for each sample slip; the own photo, without it, waits.
     expect(recordedSeats(h).sort()).toEqual([1, 2]);
     expect(statuses(h.states(h.ids[0]))).toEqual(accepted);
     expect(statuses(h.states(h.ids[2]))).toEqual(accepted);
@@ -1605,8 +1608,8 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
   });
 
   it('outside the demo, the claim rules of Task 1 are unchanged', async () => {
-    // Lo mismo fuera de la demo: con conexión y sin reclamo, la tira con llamadas de nube no se lee (D2). Se sondea, se
-    // reclama de nuevo cada UNCLAIMED_RETRY_MS, y la cuenta de la demo no llega a pedirse.
+    // The same outside the demo: with a connection and no claim, the slip with cloud calls is not read (D2). It is
+    // probed, claimed again every UNCLAIMED_RETRY_MS, and the demo count is never requested.
     let probes = 0;
     const h = setup({
       slips: [slipDoc(1, { sample: true })],
@@ -1632,7 +1635,7 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
     expect(h.calls).toHaveLength(0);
     expect(h.store.batches).toHaveLength(0);
 
-    // Con el reclamo tomado, se lee con él: se renueva mientras dura y se suelta al final.
+    // With the claim taken, it is read with it: it is renewed while it lasts and released at the end.
     h.store.forcedClaim = null;
     h.store.countFails = null;
     await h.clock.run(UNCLAIMED_RETRY_MS);
@@ -1646,8 +1649,8 @@ describe('la demo ante caídas: lectura grabada y una cuenta que falla (D4, D5)'
   });
 });
 
-describe('el reclamo se suelta en segundo plano (tarea 18, enmienda F4)', () => {
-  it('la tira siguiente empieza aunque el reclamo de la anterior todavía se esté soltando', async () => {
+describe('the claim is released in the background (task 18, amendment F4)', () => {
+  it('the next slip starts even though the claim of the previous one is still being released', async () => {
     const h = setup({ slips: [slipDoc(1), slipDoc(2)], prepare: (s) => (s.releaseHold = new Promise(() => {})) });
     await h.clock.run(10_000);
     expect(h.calls.map((c) => [c.seat, c.role])).toEqual([
@@ -1659,7 +1662,7 @@ describe('el reclamo se suelta en segundo plano (tarea 18, enmienda F4)', () => 
     expect(h.events.filter((e) => e.startsWith('release'))).toEqual(['release TCKT0001-1', 'release TCKT0001-2']);
   });
 
-  it('mientras su reclamo se suelta, la misma tira no se vuelve a reclamar; al soltarse, sigue con el resto de su plan', async () => {
+  it('while its claim is being released, the same slip is not claimed again; once released, it goes on with the rest of its plan', async () => {
     let free = () => {};
     const h = setup({
       routing: LOCAL_ROUTING,
@@ -1667,7 +1670,8 @@ describe('el reclamo se suelta en segundo plano (tarea 18, enmienda F4)', () => 
       prepare: (s) => (s.releaseHold = new Promise<void>((resolve) => (free = resolve))),
     });
     await h.clock.run(10_000);
-    // Una falla local devuelve la tira a la cola con el resto de su plan listo: espera a que se suelte el reclamo.
+    // A local failure returns the slip to the queue with the rest of its plan ready: it waits for the claim to be
+    // released.
     expect(h.calls.map((c) => [c.role, c.box])).toEqual([['nano:per_box', 1]]);
     expect(h.store.claims).toHaveLength(1);
 
@@ -1681,13 +1685,13 @@ describe('el reclamo se suelta en segundo plano (tarea 18, enmienda F4)', () => 
     ]);
   });
 
-  it('una falla al soltar el reclamo va a la consola y el motor sigue con la tira siguiente', async () => {
+  it('a failure when releasing the claim goes to the console and the engine goes on with the next slip', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const h = setup({ slips: [slipDoc(1), slipDoc(2)], prepare: (s) => (s.releaseError = new Error('permission-denied')) });
       await h.clock.run(10_000);
       expect(h.calls.filter((c) => c.seat === 2)).toHaveLength(2);
-      expect(consoleError).toHaveBeenCalledWith('motor de lectura: no se pudo soltar TCKT0001-1', h.store.releaseError);
+      expect(consoleError).toHaveBeenCalledWith('reading engine: could not release TCKT0001-1', h.store.releaseError);
     } finally {
       consoleError.mockRestore();
     }
@@ -1695,7 +1699,7 @@ describe('el reclamo se suelta en segundo plano (tarea 18, enmienda F4)', () => 
 });
 
 describe('queueSlip', () => {
-  it('lleva solo las lecturas de la captura vigente, con su casillero, y los tipos en el orden de las preguntas', () => {
+  it('carries only the readings of the current capture, with their box, and the types in the order of the questions', () => {
     const slip = slipDoc(1);
     const reading = (box: number, raw: string): BoxReading => ({ box, readerId: 'nano:per_box', kind: 'per_box', source: 'ON_DEVICE', model: ON_DEVICE_MODEL, raw, at: 1 });
     const batches: ReadingBatchDoc[] = [
@@ -1728,14 +1732,14 @@ describe('recordedBatch', () => {
   });
   const rec: RecordedReadings = { ticketId: TICKET, slips: { '1': [r(1, 900, 'cloud:boxes_view_reversed', M35), r(1, 100, 'cloud:boxes_view', M31), r(2, 100, 'cloud:boxes_view', M31)] } };
 
-  it('null con otro ticket, con una tira que no es de ejemplo o sin lecturas para ese número de lista', () => {
+  it('null with another ticket, with a slip that is not a sample or without readings for that seat number', () => {
     expect(recordedBatch(rec, slipDoc(1, { sample: true, ticketId: 'OTRO0001' }), DEVICE, T0)).toBeNull();
     expect(recordedBatch(rec, slipDoc(1, { sample: false }), DEVICE, T0)).toBeNull();
     expect(recordedBatch(rec, slipDoc(2, { sample: true }), DEVICE, T0)).toBeNull();
     expect(recordedBatch({ ...rec, slips: { '1': [] } }, slipDoc(1, { sample: true }), DEVICE, T0)).toBeNull();
   });
 
-  it('las lecturas grabadas como RECORDED, con la captura vigente, `at` desde now en el mismo orden, y el mismo rol, modelo y raw', () => {
+  it('the recorded readings as RECORDED, with the current capture, `at` from now in the same order, and the same role, model and raw', () => {
     const batch = recordedBatch(rec, slipDoc(1, { sample: true, captureId: 'cap-9' }), DEVICE, T0);
     expect(batch).toEqual({
       ticketId: TICKET,
@@ -1754,7 +1758,7 @@ describe('recordedBatch', () => {
 describe('outageSeen', () => {
   const entry = (over: Partial<RoleAttempts>): RoleAttempts => ({ count: 1, failures: 1, nextAt: T0, exhausted: false, lastFailure: 'model_error', models: [M31], ...over });
 
-  it('una clave agotada, o con OUTAGE_FAILED_ATTEMPTS fallas y la última model_error', () => {
+  it('an exhausted key, or with OUTAGE_FAILED_ATTEMPTS failures and the last one model_error', () => {
     expect(OUTAGE_FAILED_ATTEMPTS).toBe(2);
     expect(outageSeen(undefined)).toBe(false);
     expect(outageSeen(entry({}))).toBe(false);
@@ -1765,7 +1769,7 @@ describe('outageSeen', () => {
 });
 
 describe('isDailyQuotaError', () => {
-  it('reconoce la cuota diaria: contiene "429" y "PerDay"', () => {
+  it('recognizes the daily quota: contains "429" and "PerDay"', () => {
     expect(isDailyQuotaError(QUOTA_429)).toBe(true);
     expect(isDailyQuotaError('[429 Too Many Requests] GenerateRequestsPerMinutePerProjectPerModel')).toBe(false);
     expect(isDailyQuotaError('[500] PerDay')).toBe(false);

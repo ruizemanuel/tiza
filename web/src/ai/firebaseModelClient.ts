@@ -24,7 +24,7 @@ function onDeviceParams(call: ModelCall): OnDeviceParams {
 /** The cloud configuration. In hybrid mode the SDK ignores the top-level generationConfig and systemInstruction. */
 function inCloudParams(call: ModelCall): ModelParams {
   // Without a model there is no default value: runTask already requires one, and here none is chosen either.
-  if (!call.cloudModel) throw new Error('llamada de nube sin modelo');
+  if (!call.cloudModel) throw new Error('cloud call without a model');
   return {
     model: call.cloudModel,
     systemInstruction: call.system,

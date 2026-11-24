@@ -9,31 +9,31 @@ import { isChunkLoadError } from '../src/app/chunkLoadError';
 import { PageBoundary } from '../src/app/PageBoundary';
 
 /*
- * El aviso que ocupa el lugar de una página perezosa que no llegó o que falló al dibujarse. Con el marco simulado por
- * un hermano de la barrera, para ver que nada más se desmonta.
+ * The notice that takes the place of a lazy page that did not arrive or that failed to render. With the shell simulated
+ * by a sibling of the boundary, to see that nothing else unmounts.
  */
 
-/** Una página que falla al dibujarse con el error dado. */
+/** A page that fails to render with the given error. */
 function Broken({ error }: { error: unknown }): never {
   throw error;
 }
 
-/** Un campo del marco con su propio estado: si se desmontara, perdería lo escrito. */
+/** A shell field with its own state: if it were unmounted, it would lose what was typed. */
 function Draft() {
   const [text, setText] = useState('');
-  return <input aria-label="borrador" value={text} onChange={(e) => setText(e.target.value)} />;
+  return <input aria-label="draft" value={text} onChange={(e) => setText(e.target.value)} />;
 }
 
 function Harness({ error, lang = 'en' }: { error: unknown; lang?: Lang }) {
   const [key, setKey] = useState('/a');
   return (
     <I18nProvider lang={lang} onLangChange={() => {}}>
-      <header>marco</header>
+      <header>shell</header>
       <Draft />
       <button type="button" onClick={() => setKey('/b')}>
-        ir a /b
+        go to /b
       </button>
-      <PageBoundary key={key}>{key === '/a' ? <Broken error={error} /> : <p>página buena</p>}</PageBoundary>
+      <PageBoundary key={key}>{key === '/a' ? <Broken error={error} /> : <p>good page</p>}</PageBoundary>
     </I18nProvider>
   );
 }
@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 describe('isChunkLoadError', () => {
-  it('reconoce el texto de cada navegador y el de Vite, y nada más', () => {
+  it('recognizes the text of each browser and the one from Vite, and nothing else', () => {
     for (const message of [
       'Failed to fetch dynamically imported module: https://tiza.web.app/assets/Read-abc.js',
       'error loading dynamically imported module: https://tiza.web.app/assets/Read-abc.js',
@@ -69,53 +69,53 @@ describe('isChunkLoadError', () => {
 });
 
 describe('PageBoundary', () => {
-  it('una carga de código fallida: "Tiza se actualizó en otra pestaña", con Recargar a mano, y el marco sigue', () => {
+  it('a failed code load: "Tiza was updated in another tab", with Reload by hand, and the shell stays', () => {
     render(<Harness error={new TypeError('Failed to fetch dynamically imported module: /assets/Read-old.js')} />);
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toContain('Tiza was updated in another tab. Reload to continue.');
-    expect(screen.getByText('marco')).toBeTruthy();
-    // Nada se recarga solo.
+    expect(screen.getByText('shell')).toBeTruthy();
+    // Nothing reloads by itself.
     expect(reload).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
     expect(reload).toHaveBeenCalledTimes(1);
-    // El detalle va a la consola.
-    expect(consoleError.mock.calls.some((call) => String(call[0]).includes('No se pudo mostrar la página'))).toBe(true);
+    // The detail goes to the console.
+    expect(consoleError.mock.calls.some((call) => String(call[0]).includes('could not show the page'))).toBe(true);
   });
 
-  it('en español', () => {
+  it('in Spanish', () => {
     render(<Harness lang="es" error={new TypeError('error loading dynamically imported module')} />);
     expect(screen.getByRole('alert').textContent).toContain('Tiza se actualizó en otra pestaña. Recargá para seguir.');
     fireEvent.click(screen.getByRole('button', { name: 'Recargar' }));
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('cualquier otro error: "No se pudo mostrar esta página" con el mismo botón, y el detalle en la consola', () => {
+  it('any other error: "This page could not be shown." with the same button, and the detail in the console', () => {
     const error = new Error('Cannot read properties of undefined');
     render(<Harness error={error} />);
     expect(screen.getByRole('alert').textContent).toContain('This page could not be shown.');
     expect(screen.queryByText(/another tab/)).toBeNull();
-    expect(screen.getByText('marco')).toBeTruthy();
+    expect(screen.getByText('shell')).toBeTruthy();
     expect(reload).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
     expect(reload).toHaveBeenCalledTimes(1);
     expect(consoleError.mock.calls.some((call) => call.includes(error))).toBe(true);
   });
 
-  it('lo que está fuera de la barrera no se desmonta: lo escrito en un campo del marco sigue', () => {
+  it('what is outside the boundary does not unmount: what was typed in a shell field stays', () => {
     render(<Harness error={new Error('boom')} />);
-    fireEvent.change(screen.getByLabelText('borrador'), { target: { value: 'una captura a medias' } });
-    expect((screen.getByLabelText('borrador') as HTMLInputElement).value).toBe('una captura a medias');
+    fireEvent.change(screen.getByLabelText('draft'), { target: { value: 'a half-done capture' } });
+    expect((screen.getByLabelText('draft') as HTMLInputElement).value).toBe('a half-done capture');
     expect(screen.getByRole('alert')).toBeTruthy();
-    expect((screen.getByLabelText('borrador') as HTMLInputElement).value).toBe('una captura a medias');
+    expect((screen.getByLabelText('draft') as HTMLInputElement).value).toBe('a half-done capture');
   });
 
-  it('al navegar a otra ruta, el aviso se va y la página nueva se dibuja', () => {
+  it('when navigating to another route, the notice goes away and the new page renders', () => {
     render(<Harness error={new Error('boom')} />);
     expect(screen.getByRole('alert')).toBeTruthy();
     act(() => {
-      fireEvent.click(screen.getByText('ir a /b'));
+      fireEvent.click(screen.getByText('go to /b'));
     });
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByText('página buena')).toBeTruthy();
+    expect(screen.getByText('good page')).toBeTruthy();
   });
 });

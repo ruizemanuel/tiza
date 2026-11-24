@@ -108,7 +108,7 @@ function forbiddenField(input: unknown, forbidden: readonly string[]): string | 
   return textField(input, 'input', forbiddenMatcher(forbidden));
 }
 
-const PRIVACY_DETAIL = 'texto prohibido en ';
+const PRIVACY_DETAIL = 'forbidden text in ';
 
 /** The input field named by the `detail` of a `privacy_violation` failure (like `input.topic`), or null. */
 export function privacyViolationField(detail: string): string | null {

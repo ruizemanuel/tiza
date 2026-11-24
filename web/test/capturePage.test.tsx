@@ -347,7 +347,7 @@ describe('página de captura', () => {
       [rejected('too_small'), 'Move closer'],
       [rejected('other_ticket', 'R2X5K7QA'), 'This slip is from ticket R2X5K7QA'],
       [rejected('seat_out_of_range', '15'), 'No. 15 is not in this class'],
-      [rejected('decode_failed', 'el navegador no puede decodificar la imagen'), 'This file could not be opened as a photo'],
+      [rejected('decode_failed', 'the browser cannot decode the image'), 'This file could not be opened as a photo'],
       [rejected('images_too_large', '7000000'), 'The images of this slip are too heavy to save, even at a lower quality: take it again with more light'],
       [rejected('photo_too_large', '8160x6120'), "The photo is too large: use the camera's 12 MP mode"],
     ];

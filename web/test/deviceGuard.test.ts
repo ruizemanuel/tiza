@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 import { assertOnDeviceAdapter } from '../src/ai/deviceGuard';
 
-it('lanza si el modelo no tiene el campo del adaptador', () => {
-  expect(() => assertOnDeviceAdapter({})).toThrow(/adaptador/);
+it('throws if the model does not have the adapter field', () => {
+  expect(() => assertOnDeviceAdapter({})).toThrow(/device adapter/);
 });
-it('lanza si el adaptador del dispositivo está vacío', () => {
-  expect(() => assertOnDeviceAdapter({ chromeAdapter: undefined })).toThrow(/adaptador/);
+it('throws if the device adapter is empty', () => {
+  expect(() => assertOnDeviceAdapter({ chromeAdapter: undefined })).toThrow(/device adapter/);
 });
-it('no lanza si hay adaptador del dispositivo', () => {
+it('does not throw if there is a device adapter', () => {
   expect(() => assertOnDeviceAdapter({ chromeAdapter: {} })).not.toThrow();
 });

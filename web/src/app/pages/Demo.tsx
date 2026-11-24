@@ -61,7 +61,7 @@ export function Demo() {
       const { ticketId } = await ensureDemoSeeded(uid, keys);
       navigate(`/ticket/${ticketId}/capture`);
     } catch (error) {
-      console.error('No se pudo preparar el curso de la demo', error);
+      console.error('could not prepare the demo class', error);
       setState({ kind: 'failed', failure: 'seed' });
     }
   }

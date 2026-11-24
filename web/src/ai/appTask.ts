@@ -33,7 +33,7 @@ export function demoBudget(user: TizaUser | null | undefined, config: Pick<TizaC
 }
 
 /** The start of the `detail` of a call that did not go out because it could not be counted (needs a connection). */
-const UNCOUNTED_DETAIL = 'tiza demo: no se pudo contar la llamada';
+const UNCOUNTED_DETAIL = 'tiza demo: could not count the call';
 
 /** Why the demo did not let a call go out: it passed its daily cap, or it could not be counted. */
 export type DemoFailure = 'demo_limit' | 'demo_offline';

@@ -13,9 +13,9 @@ import type { ClassDoc, NoteDoc, PlanDoc, ReadingBatchDoc, SlipDoc, TicketDoc } 
 import { I18nProvider } from '../src/i18n/i18n';
 
 /*
- * La página "Actuar" con la capa de datos simulada: los tickets, el curso, las tiras y las lecturas los pone la prueba,
- * y el plan y las notas guardados vuelven por su suscripción. Las tareas de modelo las contesta la prueba. Los
- * estados y el diagnóstico salen con las reglas de verdad.
+ * The "Act" page with the data layer mocked: the tickets, the class, the slips and the readings are set by the test,
+ * and the saved plan and notes come back through their subscription. The model tasks are answered by the test. The
+ * states and the diagnosis come out of the real rules.
  */
 const h = vi.hoisted(() => ({
   online: true,
@@ -138,7 +138,7 @@ function ticket(over: Partial<TicketDoc> = {}): TicketDoc {
   };
 }
 
-/** Un ticket anterior del curso, con un error del mismo nombre (en minúsculas) que el m1 de hoy. */
+/** An earlier ticket of the class, with a misconception of the same name (in lowercase) as today's m1. */
 function earlier(): TicketDoc {
   return ticket({
     topic: 'Fracciones I',
@@ -172,7 +172,7 @@ function slipEntry(ticketId: string, seat: number) {
   return { id: `${ticketId}-${seat}`, doc, hasPendingWrites: false };
 }
 
-/** Las dos lecturas de la nube de cada casillero, que coinciden: cada casillero queda aceptado. */
+/** The two cloud readings of each box, which agree: each box ends up accepted. */
 function cloudBatches(ticketId: string, seat: number, raws: string[]): ReadingBatchDoc[] {
   const reading = (box: number, readerId: 'cloud:boxes_view' | 'cloud:boxes_view_reversed', model: string, raw: string, at: number): Reading & { box: number } => ({
     box,
@@ -205,7 +205,7 @@ function readingSession(capability: ReadingSession['capability']): ReadingSessio
   };
 }
 
-/** El almacén de claves de este equipo, con la del curso. */
+/** The key store of this device, with the class key. */
 function withKey() {
   const store = memoryKeyStore();
   void store.save(CLASS_ID, KEY);
@@ -214,7 +214,7 @@ function withKey() {
 
 function start({ withKey: keyed = true, capability = 'unavailable' as ReadingSession['capability'], keyNeverLoads = false } = {}) {
   const store = keyed ? withKey() : memoryKeyStore();
-  // Una clave que nunca termina de leerse deja la lista del curso en 'loading'.
+  // A key that never finishes loading leaves the class list in 'loading'.
   if (keyNeverLoads) store.load = () => new Promise(() => {});
   return render(
     <I18nProvider lang="en" onLangChange={() => {}}>
@@ -233,14 +233,14 @@ function start({ withKey: keyed = true, capability = 'unavailable' as ReadingSes
   );
 }
 
-/** El botón, cuando ya se puede usar: mientras se abren los nombres del curso, los que llaman a un modelo esperan. */
+/** The button, once it can be used: while the names of the class are opening, the ones that call a model wait. */
 async function enabled(container: HTMLElement, name: string): Promise<HTMLButtonElement> {
   const button = await within(container).findByRole<HTMLButtonElement>('button', { name });
   await waitFor(() => expect(button.disabled).toBe(false));
   return button;
 }
 
-/** El texto abierto de una nota guardada, con la clave del curso y su `noteAad`. */
+/** The opened text of a saved note, with the class key and its `noteAad`. */
 function openNote(note: NoteDoc): Promise<string> {
   return open(KEY, note.sealed, noteAad(note.classId, note.ticketId, note.seat));
 }
@@ -254,7 +254,8 @@ beforeEach(async () => {
     [EARLIER_ID, earlier()],
   ]);
   h.classes = [{ id: CLASS_ID, doc: await classDoc() }];
-  // Hoy: el N.º 1 muestra m1 en P1; el N.º 2 tiene todo bien; el N.º 3 no entregó. Antes: el N.º 1 mostró "adds tops…".
+  // Today: seat 1 shows m1 in Q1; seat 2 has everything right; seat 3 did not hand in. Before: seat 1 showed "adds
+  // tops…".
   h.slips = new Map([
     [TICKET_ID, [slipEntry(TICKET_ID, 1), slipEntry(TICKET_ID, 2)]],
     [EARLIER_ID, [slipEntry(EARLIER_ID, 1)]],
@@ -301,7 +302,7 @@ const PLAN = {
   },
 };
 
-it('mientras se abren los nombres del curso, ningún botón que llama a un modelo se puede usar', async () => {
+it('while the names of the class are opening, no button that calls a model can be used', async () => {
   start({ keyNeverLoads: true, capability: 'ready' });
   const plan = await screen.findByRole('region', { name: 'Reteach plan' });
   const message = screen.getByRole('region', { name: 'Message for the families' });
@@ -315,8 +316,8 @@ it('mientras se abren los nombres del curso, ningún botón que llama a un model
   expect(h.runTextTask).not.toHaveBeenCalled();
 });
 
-describe('plan de refuerzo', () => {
-  it('manda a la nube los grupos con su tamaño y su error, sin nombres, y muestra el plan guardado con su fuente', async () => {
+describe('reteach plan', () => {
+  it('sends the groups to the cloud with their size and their misconception, without names, and shows the saved plan with its source', async () => {
     h.runTextTask.mockResolvedValue({ ok: true, json: PLAN, source: 'IN_CLOUD', model: 'model-b', ms: 5, tried: ['model-a', 'model-b'] });
     start();
     const plan = await screen.findByRole('region', { name: 'Reteach plan' });
@@ -350,7 +351,7 @@ describe('plan de refuerzo', () => {
     expect(within(plan).getByRole('button', { name: /In the cloud/ })).toBeTruthy();
   });
 
-  it('sin el borrador del ticket siguiente, lo pide así', async () => {
+  it('without the next ticket draft, it asks for it like that', async () => {
     h.runTextTask.mockResolvedValue({ ok: true, json: { ...PLAN, nextTicket: null }, source: 'IN_CLOUD', model: 'model-a', ms: 5, tried: ['model-a'] });
     start();
     const plan = await screen.findByRole('region', { name: 'Reteach plan' });
@@ -361,8 +362,8 @@ describe('plan de refuerzo', () => {
     expect(within(plan).queryByRole('button', { name: 'Open the next ticket in the editor' })).toBeNull();
   });
 
-  it('una falla del modelo se muestra y no guarda nada', async () => {
-    h.runTextTask.mockResolvedValue({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.topic', ms: 0, tried: ['model-a'] });
+  it('a model failure is shown and saves nothing', async () => {
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'privacy_violation', detail: 'forbidden text in input.topic', ms: 0, tried: ['model-a'] });
     start();
     const plan = await screen.findByRole('region', { name: 'Reteach plan' });
     fireEvent.click(await enabled(plan, 'Write the reteach plan'));
@@ -370,7 +371,7 @@ describe('plan de refuerzo', () => {
     expect(h.savePlan).not.toHaveBeenCalled();
   });
 
-  it('"Abrir el próximo ticket en el editor" crea un borrador del curso con la fuente del plan y abre el editor', async () => {
+  it('"Open the next ticket in the editor" creates a draft for the class with the source of the plan and opens the editor', async () => {
     h.plan = { ticketId: TICKET_ID, plan: PLAN, source: 'IN_CLOUD', model: 'model-b', createdAt: 30 };
     start();
     fireEvent.click(await screen.findByRole('button', { name: 'Open the next ticket in the editor' }));
@@ -390,7 +391,7 @@ describe('plan de refuerzo', () => {
     });
   });
 
-  it('un borrador del ticket siguiente dañado muestra un aviso y no crea nada', async () => {
+  it('a damaged draft of the next ticket shows a notice and creates nothing', async () => {
     h.plan = { ticketId: TICKET_ID, plan: { ...PLAN, nextTicket: { questions: 'x' } }, source: 'IN_CLOUD', model: 'model-b', createdAt: 30 };
     start();
     await screen.findByText('Fold paper strips.');
@@ -400,8 +401,8 @@ describe('plan de refuerzo', () => {
   });
 });
 
-describe('notas por alumno', () => {
-  it('sin la clave del curso en este equipo, pide vincularlo y no ofrece escribir notas', async () => {
+describe('notes for each student', () => {
+  it('without the class key on this device, it asks to link it and does not offer to write notes', async () => {
     start({ withKey: false, capability: 'ready' });
     const notes = await screen.findByRole('region', { name: 'Notes for each student' });
     await within(notes).findByText(/Link this device on the class page/);
@@ -409,7 +410,7 @@ describe('notas por alumno', () => {
     expect(within(notes).queryByRole('button', { name: /Write/ })).toBeNull();
   });
 
-  it('con la lectura local lista, escribe cada nota en el equipo con su historial, la sella y la guarda', async () => {
+  it('with local reading ready, it writes each note on the device with its history, seals it and saves it', async () => {
     h.runTask.mockImplementation(async (_client: unknown, _taskId: string, input: { studentName: string }) => ({
       ok: true,
       json: { text: `Note for ${input.studentName}.` },
@@ -421,12 +422,12 @@ describe('notas por alumno', () => {
     const notes = await screen.findByRole('region', { name: 'Notes for each student' });
     expect(within(notes).queryByRole('button', { name: /templates/ })).toBeNull();
     fireEvent.click(await within(notes).findByRole('button', { name: 'Write the notes on this device' }));
-    // Las notas selladas se guardan en Firestore: la página no dice que nada sale del equipo.
+    // The sealed notes are saved in Firestore: the page does not say that nothing leaves the device.
     expect(within(notes).getByText(/No cloud model sees the names or the notes; each note is saved encrypted\./)).toBeTruthy();
     expect(within(notes).queryByText(/Nothing leaves this device/)).toBeNull();
 
     await waitFor(() => expect(h.saveNote).toHaveBeenCalledTimes(2));
-    // Los anteriores del curso se leen recién al pedir las notas.
+    // The earlier tickets of the class are read only when the notes are requested.
     expect(h.subscribeTickets).toHaveBeenCalledWith('u1', CLASS_ID, expect.any(Function), expect.any(Function));
     expect(h.runTask.mock.calls.map(([, taskId, input, opts]) => [taskId, input, opts])).toEqual([
       [
@@ -448,10 +449,10 @@ describe('notas por alumno', () => {
     expect(within(notes).getAllByRole('button', { name: /On a device/ })).toHaveLength(2);
   });
 
-  it('una nota mala del dispositivo (bad_json, como una con un marcador copiado) no se guarda y se cuenta como falla', async () => {
+  it('a bad note from the device (bad_json, like one with a copied placeholder) is not saved and counts as a failure', async () => {
     h.runTask.mockImplementation(async (_client: unknown, _taskId: string, input: { studentName: string }) =>
       input.studentName === 'Ava M.'
-        ? { ok: false, failure: 'bad_json', detail: 'la forma no es la del esquema de student_note: (respuesta omitida: tarea individual)', ms: 3 }
+        ? { ok: false, failure: 'bad_json', detail: 'the shape does not match the schema of student_note: (response omitted: individual task)', ms: 3 }
         : { ok: true, json: { text: 'Bruno avanzó.' }, source: 'ON_DEVICE', model: 'gemini-nano', ms: 3 },
     );
     start({ capability: 'ready' });
@@ -461,10 +462,10 @@ describe('notas por alumno', () => {
     expect(savedNotes().map((n) => n.seat)).toEqual([2]);
   });
 
-  describe('Gemini Nano que deja de responder (I2)', () => {
+  describe('Gemini Nano that stops responding (I2)', () => {
     const TIMED_OUT = { ok: false, failure: 'model_error', detail: 'on-device call timed out after 120 s', ms: 120_000 };
     const note = (input: { studentName: string }) => ({ ok: true, json: { text: `Note for ${input.studentName}.` }, source: 'ON_DEVICE', model: 'gemini-nano', ms: 3 });
-    /** Cinco alumnos con resultado, del N.º 1 al N.º 5. */
+    /** Five students with a result, from seat 1 to seat 5. */
     async function fiveStudents() {
       h.classes = [{ id: CLASS_ID, doc: { ...(await classDoc()), seatCount: 5 } }];
       const seats = [1, 2, 3, 4, 5];
@@ -473,7 +474,7 @@ describe('notas por alumno', () => {
     }
     const studentNotes = () => h.runTask.mock.calls.filter(([, taskId]) => taskId === 'student_note').map(([, , input]) => (input as { studentName: string }).studentName);
 
-    it('un plazo vencido en la nota 2 de 5: las notas 3 a 5 no se piden, el aviso lo dice, la sesión cuenta una falla local y la sección ofrece plantillas', async () => {
+    it('an expired deadline on note 2 of 5: notes 3 to 5 are not requested, the notice says so, the session counts a local failure and the section offers templates', async () => {
       await fiveStudents();
       h.runTask.mockImplementation(async (_client: unknown, _taskId: string, input: { studentName: string }) => (input.studentName === 'Bruno T.' ? TIMED_OUT : note(input)));
       start({ capability: 'ready' });
@@ -488,15 +489,15 @@ describe('notas por alumno', () => {
       expect(savedNotes().map((n) => n.seat)).toEqual([1]);
       expect(h.reportLocalFailure).toHaveBeenCalledTimes(1);
       expect(within(notes).getAllByRole('alert')).toHaveLength(1);
-      // La nota ya escrita queda.
+      // The note already written stays.
       expect(await within(notes).findByText('Note for Ava M..')).toBeTruthy();
       expect(within(notes).queryByRole('button', { name: 'Write the notes on this device' })).toBeNull();
       expect(within(notes).getByRole('button', { name: 'Write templates by group (in the cloud, without names)' })).toBeTruthy();
     });
 
-    it('dos fallas seguidas también lo paran; una sola, no', async () => {
+    it('two failures in a row also stop it; a single one does not', async () => {
       await fiveStudents();
-      const bad = { ok: false, failure: 'bad_json', detail: 'no es JSON: (respuesta omitida: tarea individual)', ms: 3 };
+      const bad = { ok: false, failure: 'bad_json', detail: 'not JSON: (response omitted: individual task)', ms: 3 };
       h.runTask.mockImplementation(async (_client: unknown, _taskId: string, input: { studentName: string }) =>
         input.studentName === 'Ava M.' || input.studentName === 'N.º 3' || input.studentName === 'N.º 4' ? bad : note(input),
       );
@@ -504,15 +505,15 @@ describe('notas por alumno', () => {
       const notes = await screen.findByRole('region', { name: 'Notes for each student' });
       fireEvent.click(await within(notes).findByRole('button', { name: 'Write the notes on this device' }));
       const alert = await within(notes).findByRole('alert');
-      // Los N.º 1, 3 y 4 fallaron; el N.º 5 no se pidió.
+      // Seats 1, 3 and 4 failed; seat 5 was not requested.
       expect(alert.textContent).toContain('Gemini Nano stopped writing notes on this device, and 4 notes were not written.');
-      // Los nombres van en el idioma del curso.
+      // The names are in the class language.
       expect(studentNotes()).toEqual(['Ava M.', 'Bruno T.', 'N.º 3', 'N.º 4']);
       expect(savedNotes().map((n) => n.seat)).toEqual([2]);
       expect(h.reportLocalFailure).toHaveBeenCalledTimes(1);
     });
 
-    it('en español', async () => {
+    it('in Spanish', async () => {
       await fiveStudents();
       h.runTask.mockImplementation(async () => TIMED_OUT);
       render(
@@ -536,7 +537,7 @@ describe('notas por alumno', () => {
     });
   });
 
-  it('pasado el tope de la demo: un solo aviso, sin "Try again", con las notas que faltaron, y el botón espera hasta cerrarlo', async () => {
+  it('past the demo cap: a single notice, without "Try again", with the notes that were missing, and the button waits until it is dismissed', async () => {
     h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: DEMO_LIMIT_DETAIL, ms: 0, tried: ['model-a'] });
     start({ capability: 'unavailable' });
     const notes = await screen.findByRole('region', { name: 'Notes for each student' });
@@ -556,7 +557,7 @@ describe('notas por alumno', () => {
     expect(write().disabled).toBe(false);
   });
 
-  it('sin la lectura local, escribe una plantilla por grupo en la nube sin nombres y completa cada nombre en el equipo', async () => {
+  it('without local reading, it writes one template per group in the cloud without names and fills in each name on the device', async () => {
     h.runTextTask.mockImplementation(async (_client: unknown, _taskId: string, input: { groupKind: string }) => ({
       ok: true,
       json: { text: `{name}: ${input.groupKind}.` },
@@ -591,8 +592,8 @@ describe('notas por alumno', () => {
   });
 });
 
-describe('mensaje del curso', () => {
-  it('va por prefer_on_device con un resumen sin nombres y la etiqueta muestra la fuente real', async () => {
+describe('class message', () => {
+  it('goes through prefer_on_device with a summary without names and the label shows the real source', async () => {
     h.runTextTask.mockResolvedValue({ ok: true, json: { text: 'Queridas familias: la clase avanzó.' }, source: 'ON_DEVICE', model: 'gemini-nano', ms: 2, tried: ['model-a'] });
     start();
     const message = await screen.findByRole('region', { name: 'Message for the families' });
@@ -618,7 +619,7 @@ describe('mensaje del curso', () => {
   it.each([
     ['ready', true],
     ['unavailable', false],
-  ] as const)('con la capacidad local %s, el tope de la demo sabe si el modelo local está listo: %s (tarea 18, F7)', async (capability, deviceReady) => {
+  ] as const)('with local capability %s, the demo cap knows whether the local model is ready: %s (task 18, F7)', async (capability, deviceReady) => {
     h.runTextTask.mockResolvedValue({ ok: true, json: { text: 'Familias.' }, source: 'ON_DEVICE', model: 'gemini-nano', ms: 2, tried: ['model-a'] });
     start({ capability });
     const message = await screen.findByRole('region', { name: 'Message for the families' });
@@ -626,11 +627,12 @@ describe('mensaje del curso', () => {
     h.demoBudgetArgs.length = 0;
     fireEvent.click(button);
     await within(message).findByText('Familias.');
-    // Las notas también piden su presupuesto (al dibujarse), sin el tercer argumento: el del mensaje es el único con él.
+    // The notes also ask for their budget (when rendered), without the third argument: the message one is the only one
+    // with it.
     expect(h.demoBudgetArgs.filter((args) => args.length === 3).map((args) => args[2])).toEqual([deviceReady]);
   });
 
-  it('pasado el tope de la demo: el aviso de la demo, y el botón espera hasta cerrarlo', async () => {
+  it('past the demo cap: the demo notice, and the button waits until it is dismissed', async () => {
     h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: DEMO_LIMIT_DETAIL, ms: 0, tried: ['model-a'] });
     start();
     const message = await screen.findByRole('region', { name: 'Message for the families' });
@@ -642,7 +644,7 @@ describe('mensaje del curso', () => {
     expect(within(message).getByRole<HTMLButtonElement>('button', { name: 'Write the message' }).disabled).toBe(false);
   });
 
-  it('un plazo vencido del dispositivo cuenta como una falla local de la sesión; otra falla, no (I2)', async () => {
+  it('an expired device deadline counts as a local failure of the session; another failure does not (I2)', async () => {
     h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: 'on-device call timed out after 120 s', ms: 120_000, tried: ['model-a', 'model-b'] });
     start({ capability: 'ready' });
     const message = await screen.findByRole('region', { name: 'Message for the families' });
@@ -657,7 +659,7 @@ describe('mensaje del curso', () => {
     expect(h.reportLocalFailure).toHaveBeenCalledTimes(1);
   });
 
-  it('si respondió la nube, la etiqueta dice "In the cloud"', async () => {
+  it('if the cloud responded, the label says "In the cloud"', async () => {
     h.runTextTask.mockResolvedValue({ ok: true, json: { text: 'Familias.' }, source: 'IN_CLOUD', model: 'model-a', ms: 2, tried: ['model-a'] });
     start();
     const message = await screen.findByRole('region', { name: 'Message for the families' });
@@ -666,7 +668,7 @@ describe('mensaje del curso', () => {
     expect(within(message).getByRole('button', { name: /In the cloud/ })).toBeTruthy();
   });
 
-  it('copiar y compartir usan el texto del mensaje', async () => {
+  it('copy and share use the text of the message', async () => {
     const writeText = vi.fn(async () => {});
     const share = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });

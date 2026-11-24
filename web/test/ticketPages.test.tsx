@@ -12,8 +12,8 @@ import type { ClassDoc, TicketDoc } from '../src/data/schema';
 import { I18nProvider } from '../src/i18n/i18n';
 
 /*
- * "Nuevo ticket" y el editor con la capa de datos, la sesión y la tarea de texto simuladas. La nube real y Firestore
- * se comprueban en el navegador (paso 6 de la tarea, a cargo del controlador).
+ * "New ticket" and the editor with the data layer, the session and the text task mocked. The real cloud and Firestore
+ * are checked in the browser (step 6 of the task, in the controller's charge).
  */
 const h = vi.hoisted(() => ({
   online: true,
@@ -42,7 +42,7 @@ vi.mock('../src/data/repo', () => ({
     };
   },
   saveTicket: (...args: unknown[]) => h.saveTicket(...args),
-  // El uso de la demo: esta cuenta ya hizo 80 llamadas hoy.
+  // The demo usage: this account already made 80 calls today.
   incrementUsage: async (uid: string, day: string) => {
     h.usage.push([uid, day]);
     return 81;
@@ -116,7 +116,7 @@ beforeEach(() => {
   h.classes = [];
   h.ticket = null;
   h.ticketCb = null;
-  // Como el repositorio: la escritura queda en la caché local y la escucha la ve enseguida.
+  // Like the repository: the write stays in the local cache and the listener sees it right away.
   h.saveTicket.mockReset().mockImplementation(async (_uid: string, _id: string, doc: unknown) => {
     h.ticket = doc;
     h.ticketCb?.(doc);
@@ -125,14 +125,14 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('nuevo ticket', () => {
-  it('sin cursos lo explica y lleva a crear uno', () => {
+describe('new ticket', () => {
+  it('without classes it explains it and leads to creating one', () => {
     start('/ticket/new');
     expect(screen.getByText('A ticket belongs to a class, and there are no classes yet.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Create a class' }).getAttribute('href')).toBe('/class/new');
   });
 
-  it('preselecciona el curso del enlace, con su grado y su idioma, y 5 preguntas', async () => {
+  it('preselects the class from the link, with its grade and its language, and 5 questions', async () => {
     h.classes = [
       { id: 'C1', doc: await classDoc('C1', { grade: '4', language: 'en' }) },
       { id: 'C2', doc: await classDoc('C2', { grade: '6', language: 'es' }) },
@@ -148,7 +148,7 @@ describe('nuevo ticket', () => {
     expect((screen.getByLabelText('English') as HTMLInputElement).checked).toBe(true);
   });
 
-  it('"Generar" pasa los nombres de la lista abierta como forbiddenTexts, guarda el borrador con su modelo y abre el editor', async () => {
+  it('"Generate" passes the names of the open list as forbiddenTexts, saves the draft with its model and opens the editor', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
     h.runTextTask.mockResolvedValue({ ok: true, json: OUTPUT, source: 'IN_CLOUD', model: 'model-b', ms: 900, tried: ['model-a', 'model-b'] });
     start('/ticket/new?classId=C1', await storeWithKey('C1'));
@@ -183,7 +183,7 @@ describe('nuevo ticket', () => {
     expect(screen.getByTestId('where').textContent).toBe(`/ticket/${ticketId}/edit`);
   });
 
-  it('sin la clave del curso en este equipo no hay nombres que pasar', async () => {
+  it('without the class key on this device there are no names to pass', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
     h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: 'x', ms: 1, tried: ['model-a'] });
     start('/ticket/new');
@@ -193,7 +193,7 @@ describe('nuevo ticket', () => {
     expect(h.runTextTask.mock.calls[0][4]).toEqual([]);
   });
 
-  it('"Generar" queda deshabilitado mientras se abre la lista', async () => {
+  it('"Generate" stays disabled while the list opens', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
     const stuck: KeyStore = { ...memoryKeyStore(), load: () => new Promise(() => {}) };
     start('/ticket/new', stuck);
@@ -202,7 +202,7 @@ describe('nuevo ticket', () => {
     expect(screen.getByText('Opening the names of the class on this device…')).toBeTruthy();
   });
 
-  it('sin conexión "Generar" se deshabilita con una nota, y "Empezar en blanco" guarda un borrador sin generatedBy', async () => {
+  it('offline "Generate" is disabled with a note, and "Start blank" saves a draft without generatedBy', async () => {
     h.online = false;
     h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
     start('/ticket/new');
@@ -217,9 +217,9 @@ describe('nuevo ticket', () => {
     expect(screen.getByTestId('where').textContent).toMatch(/^\/ticket\/[0-9A-Z]{8}\/edit$/);
   });
 
-  it('una falla muestra su texto, con "Probar de nuevo" y "Empezar en blanco"', async () => {
+  it('a failure shows its text, with "Try again" and "Start blank"', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
-    h.runTextTask.mockResolvedValue({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.topic', ms: 0, tried: ['model-a'] });
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'privacy_violation', detail: 'forbidden text in input.topic', ms: 0, tried: ['model-a'] });
     start('/ticket/new', await storeWithKey('C1'));
     type('Topic', 'Ava M. y las fracciones');
     await waitFor(() => expect(button('Generate').disabled).toBe(false));
@@ -230,17 +230,17 @@ describe('nuevo ticket', () => {
     expect(h.saveTicket).not.toHaveBeenCalled();
   });
 
-  it('en la demo, pasado el tope diario, la llamada no sale y la página lo dice', async () => {
+  it('in the demo, past the daily cap, the call does not go out and the page says so', async () => {
     h.user = { uid: 'anon', isAnonymous: true, displayName: null };
     h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
-    // Como runTextTask: una llamada de nube al cliente que recibe; si lanza, model_error con el mensaje.
+    // Like runTextTask: a cloud call to the client it receives; if it throws, model_error with the message.
     h.runTextTask.mockImplementation(async (client: ModelClient) => {
       try {
         await client.generate({ route: 'cloud', cloudModel: 'model-a', system: 's', userText: 'u', schema: {}, inputLanguages: ['en'] });
       } catch (error) {
         return { ok: false, failure: 'model_error', detail: (error as Error).message, ms: 0, tried: ['model-a'] };
       }
-      throw new Error('la llamada no tenía que salir');
+      throw new Error('the call was not supposed to go out');
     });
     start('/ticket/new', await storeWithKey('C1'));
     type('Topic', 'fracciones');
@@ -249,15 +249,16 @@ describe('nuevo ticket', () => {
     expect(screen.getByRole('alert').textContent).toBe("You reached the demo's daily limit of cloud calls.");
     expect(h.usage).toEqual([['anon', '2026-11-21']]);
     expect(h.saveTicket).not.toHaveBeenCalled();
-    // Sin "Try again": hasta mañana no saldría, y cada intento contaría una llamada más. "Start blank" sigue.
+    // Without "Try again": it would not go out until tomorrow, and each attempt would count one more call. "Start
+    // blank" stays.
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(button('Generate').disabled).toBe(true);
     expect(button('Start blank').disabled).toBe(false);
   });
 
-  it('en la demo, si no se pudo contar la llamada, dice que hace falta conexión y deja volver a generar, sin "Try again"', async () => {
+  it('in the demo, if the call could not be counted, it says that a connection is needed and lets generate again, without "Try again"', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
-    h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: 'tiza demo: no se pudo contar la llamada: offline', ms: 0, tried: ['model-a'] });
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: 'tiza demo: could not count the call: offline', ms: 0, tried: ['model-a'] });
     start('/ticket/new', await storeWithKey('C1'));
     type('Topic', 'fracciones');
     await waitFor(() => expect(button('Generate').disabled).toBe(false));
@@ -267,9 +268,9 @@ describe('nuevo ticket', () => {
     expect(button('Generate').disabled).toBe(false);
   });
 
-  it('una privacy_violation en un campo que el docente no escribió no culpa al tema ni al grado', async () => {
+  it('a privacy_violation in a field that the teacher did not write does not blame the topic or the grade', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
-    h.runTextTask.mockResolvedValue({ ok: false, failure: 'privacy_violation', detail: 'texto prohibido en input.language', ms: 0, tried: ['model-a'] });
+    h.runTextTask.mockResolvedValue({ ok: false, failure: 'privacy_violation', detail: 'forbidden text in input.language', ms: 0, tried: ['model-a'] });
     start('/ticket/new', await storeWithKey('C1'));
     type('Topic', 'fracciones');
     await waitFor(() => expect(button('Generate').disabled).toBe(false));
@@ -279,7 +280,7 @@ describe('nuevo ticket', () => {
     expect(alert).not.toMatch(/topic|grade/i);
   });
 
-  it('sin tema no genera ni guarda', async () => {
+  it('without a topic it neither generates nor saves', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
     start('/ticket/new');
     await waitFor(() => expect(button('Generate').disabled).toBe(false));
@@ -312,7 +313,7 @@ function ticketDoc(over: Partial<TicketDoc> = {}): TicketDoc {
 }
 
 describe('editor', () => {
-  it('muestra la etiqueta de la fuente con el modelo solo si el borrador fue generado', () => {
+  it('shows the source label with the model only if the draft was generated', () => {
     h.ticket = ticketDoc();
     start('/ticket/TICKET01/edit');
     expect(screen.getByText('In the cloud')).toBeTruthy();
@@ -322,7 +323,7 @@ describe('editor', () => {
     expect(screen.queryByText('In the cloud')).toBeNull();
   });
 
-  it('un problema se muestra junto a su campo y deshabilita "Aprobar"', () => {
+  it('a problem is shown next to its field and disables "Approve"', () => {
     const doc = ticketDoc();
     doc.questions[1] = { ...doc.questions[1], key: 'doce' };
     h.ticket = doc;
@@ -335,7 +336,7 @@ describe('editor', () => {
     expect(screen.getByText('Fix the marked fields to approve the ticket.')).toBeTruthy();
   });
 
-  it('guarda solo, un segundo después del último cambio', async () => {
+  it('saves by itself, one second after the last change', async () => {
     h.ticket = ticketDoc();
     start('/ticket/TICKET01/edit');
     fireEvent.change(screen.getAllByLabelText('Question')[0], { target: { value: '1/2 + 1/4 = ¿?' } });
@@ -349,7 +350,7 @@ describe('editor', () => {
     await screen.findByText('Saved');
   });
 
-  it('al salir de la página guarda enseguida lo pendiente', () => {
+  it('on leaving the page it saves what is pending right away', () => {
     h.ticket = ticketDoc();
     const { unmount } = start('/ticket/TICKET01/edit');
     fireEvent.change(screen.getAllByLabelText('Short name')[0], { target: { value: 'Suma partes' } });
@@ -359,7 +360,7 @@ describe('editor', () => {
     expect((h.saveTicket.mock.calls[0][2] as TicketDoc).misconceptions[0].name).toBe('Suma partes');
   });
 
-  it('"Aprobar" guarda lo canónico, aprobado y con fecha, y el ticket queda de solo lectura con enlace a imprimir', async () => {
+  it('"Approve" saves the canonical form, approved and with a date, and the ticket becomes read-only with a link to print', async () => {
     const doc = ticketDoc();
     doc.questions[2] = { ...doc.questions[2], key: ' 50 % ' };
     doc.misconceptions = [{ ...doc.misconceptions[0], name: '  Suma todo  ' }, doc.misconceptions[1]];
@@ -379,7 +380,7 @@ describe('editor', () => {
     expect(screen.getByRole('link', { name: 'Go to print' }).getAttribute('href')).toBe('/ticket/TICKET01/print');
   });
 
-  it('un ticket aprobado no tiene campos y nada se guarda como borrador', () => {
+  it('an approved ticket has no fields and nothing is saved as a draft', () => {
     h.ticket = ticketDoc({ status: 'approved', approvedAt: 9 });
     const { unmount } = start('/ticket/TICKET01/edit');
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);
@@ -389,7 +390,7 @@ describe('editor', () => {
     expect(h.saveTicket).not.toHaveBeenCalled();
   });
 
-  it('mover una pregunta lleva sus respuestas incorrectas y quitar un error quita las suyas', () => {
+  it('moving a question takes its wrong answers along and removing a misconception removes its own', () => {
     h.ticket = ticketDoc();
     start('/ticket/TICKET01/edit');
     const moveDown = screen.getAllByRole('group', { name: 'Question 1' })[0].querySelectorAll('button')[1];

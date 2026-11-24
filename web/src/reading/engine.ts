@@ -391,7 +391,7 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       pending = Promise.reject(error);
     }
     void pending
-      .catch((error: unknown) => console.error(`motor de lectura: no se pudo soltar ${id}`, error))
+      .catch((error: unknown) => console.error(`reading engine: could not release ${id}`, error))
       .finally(() => {
         releasing.delete(id);
         wake();
@@ -457,11 +457,11 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       uncountedInARow++;
       if (uncountedInARow >= UNCOUNTABLE_AFTER) {
         const minutes = UNCOUNTABLE_PAUSE_MS / 60_000;
-        console.warn(`motor de lectura: la cuenta de la demo falló ${uncountedInARow} veces seguidas; la nube espera ${minutes} minutos`, error);
+        console.warn(`reading engine: the demo count failed ${uncountedInARow} times in a row; the cloud waits ${minutes} minutes`, error);
         pause = { why: 'uncountable', until: clock.now() + UNCOUNTABLE_PAUSE_MS };
         return 'uncountable';
       }
-      console.warn('motor de lectura: no se pudo contar una llamada de la demo; la nube espera un minuto', error);
+      console.warn('reading engine: could not count a demo call; the cloud waits one minute', error);
       pause = { why: 'uncounted', until: clock.now() + UNCOUNTED_PAUSE_MS };
       return 'stop';
     }

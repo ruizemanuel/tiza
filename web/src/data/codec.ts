@@ -84,7 +84,7 @@ export function slipImagesByteSize(images: CaptureImages): number {
  */
 export function captureDocs(slip: CaptureSlip, images: CaptureImages): { id: string; slip: SlipDoc; images: SlipImagesDoc } {
   if (images.boxes.length !== slip.boxCount) {
-    throw new Error(`La captura trae ${images.boxes.length} imágenes de casilleros y la tira tiene ${slip.boxCount} casilleros`);
+    throw new Error(`The capture has ${images.boxes.length} box images and the slip has ${slip.boxCount} boxes`);
   }
   const size = slipImagesByteSize(images);
   if (size > SLIP_IMAGES_MAX_BYTES) {

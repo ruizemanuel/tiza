@@ -70,7 +70,7 @@ export async function fileToPixelBuffer(file: Blob): Promise<PixelBuffer> {
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch (cause) {
-    throw new Error(`el navegador no puede decodificar la imagen (tipo: ${file.type || 'desconocido'})`, { cause });
+    throw new Error(`the browser cannot decode the image (type: ${file.type || 'unknown'})`, { cause });
   }
   try {
     if (bitmap.width * bitmap.height > MAX_DECODED_PIXELS) throw new PhotoTooLargeError(bitmap.width, bitmap.height);

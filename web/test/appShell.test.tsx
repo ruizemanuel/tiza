@@ -8,8 +8,8 @@ import { CONFIG_DEFAULTS } from '../src/data/remoteConfig';
 import type { SettingsDoc } from '../src/data/schema';
 
 /*
- * La app entera (sesión, rutas y marco) con la capa de datos simulada: Auth, Remote Config, los ajustes y el ticket
- * los entrega la prueba cuando quiere. La conexión real se comprueba en el navegador.
+ * The whole app (session, routes and shell) with the data layer mocked: Auth, Remote Config, the settings and the
+ * ticket are delivered by the test when it wants. The real connection is checked in the browser.
  */
 const h = vi.hoisted(() => ({
   firstUser: null as TizaUser | null,
@@ -54,28 +54,28 @@ vi.mock('../src/data/auth', () => ({
     h.userCb?.(null);
   },
 }));
-// Sembrar la demo lo prueba seedDemo.test.ts: acá solo se anota para qué cuenta se sembró.
+// Seeding the demo is tested by seedDemo.test.ts: here it only notes for which account it was seeded.
 vi.mock('../src/demo/seedDemo', () => ({
   ensureDemoSeeded: async (uid: string) => {
-    if (h.seedFails) throw new Error('sin red');
+    if (h.seedFails) throw new Error('no network');
     h.seeded.push(uid);
     return { classId: 'demo', ticketId: 'DEM00001' };
   },
 }));
-// El motor de la demo busca la lectura grabada: acá no hay servidor que la sirva.
+// The demo engine looks for the recorded reading: here there is no server to serve it.
 vi.mock('../src/demo/demoAssets', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/demo/demoAssets')>()),
   loadRecordedReadings: async () => null,
 }));
-// La retención la prueba retention.test.ts: acá, cuándo la pide el marco.
+// Retention is tested by retention.test.ts: here, when the shell asks for it.
 vi.mock('../src/data/retention', () => ({
   runRetention: async (...args: unknown[]) => {
     h.retention.push(args);
     return 0;
   },
 }));
-// El service worker lo registra el complemento PWA (en desarrollo y en las pruebas no hace nada): acá la prueba dice
-// cuándo hay una versión nueva esperando, y se anota cada pedido de activarla.
+// The service worker is registered by the PWA plugin (in development and in the tests it does nothing): here the test
+// says when a new version is waiting, and each request to activate it is noted.
 vi.mock('virtual:pwa-register/react', async () => {
   const { useState } = await import('react');
   return {
@@ -93,8 +93,8 @@ vi.mock('virtual:pwa-register/react', async () => {
     },
   };
 });
-// Resultados se carga al abrirla (import dinámico): acá la prueba hace que su código no llegue, como en una pestaña
-// vieja cuando otra activó la versión nueva y el service worker borró los chunks viejos.
+// Results loads when opened (dynamic import): here the test makes its code not arrive, as in an old tab
+// when another one activated the new version and the service worker deleted the old chunks.
 vi.mock('../src/app/pages/Results', async (importOriginal) => {
   const real = await importOriginal<typeof import('../src/app/pages/Results')>();
   return {
@@ -125,7 +125,7 @@ vi.mock('../src/data/repo', () => ({
     if (onError) h.settingsErrs.set(uid, onError);
     return () => h.settingsCbs.delete(uid);
   },
-  // Como Firestore con merge: la caché local junta lo que ya tenía con lo escrito y avisa enseguida.
+  // Like Firestore with merge: the local cache joins what it already had with what was written and notifies right away.
   saveSettings: async (uid: string, patch: Partial<SettingsDoc>) => {
     h.writes.push([uid, patch]);
     const merged = { ...h.stored.get(uid), ...patch };
@@ -136,12 +136,12 @@ vi.mock('../src/data/repo', () => ({
     h.writeErrCb = cb;
     return () => {};
   },
-  // El inicio lista los cursos (y la cola del motor de lectura parte de ellos): acá, ninguno.
+  // The home lists the classes (and the reading engine queue starts from them): here, none.
   subscribeClasses: (_uid: string, cb: (classes: unknown[]) => void) => {
     cb([]);
     return () => {};
   },
-  // Las tiras y las lecturas de un ticket: ninguna.
+  // The slips and the readings of a ticket: none.
   subscribeSlips: (_uid: string, _ticketId: string, cb: (slips: unknown[]) => void) => {
     cb([]);
     return () => {};
@@ -150,12 +150,12 @@ vi.mock('../src/data/repo', () => ({
     cb([], 0);
     return () => {};
   },
-  // Los equipos del docente, para el enrutador: ninguno todavía.
+  // The teacher's devices, for the router: none yet.
   subscribeDevices: (_uid: string, cb: (devices: unknown[]) => void) => {
     cb([]);
     return () => {};
   },
-  // Como Firestore: cada escucha recibe lo último que hay (si hay algo) y después cada lectura nueva.
+  // Like Firestore: each listener receives the latest value there is (if there is any) and then each new snapshot.
   subscribeTicket: (_uid: string, ticketId: string, cb: (t: unknown) => void) => {
     h.ticketIds.push(ticketId);
     h.ticketCbs.add(cb);
@@ -171,7 +171,7 @@ function Where() {
   return <output data-testid="where">{useLocation().pathname}</output>;
 }
 
-/** Monta la app como main.tsx: /lab aparte y todo lo demás en App. */
+/** Mounts the app like main.tsx: /lab apart and everything else in App. */
 function start(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -186,7 +186,7 @@ function start(path: string) {
 
 const where = () => screen.getByTestId('where').textContent;
 
-/** Llega una lectura nueva del ticket, a todas las escuchas. */
+/** A new snapshot of the ticket arrives, at all the listeners. */
 function deliverTicket(ticket: unknown) {
   h.ticket = ticket;
   act(() => {
@@ -194,7 +194,7 @@ function deliverTicket(ticket: unknown) {
   });
 }
 
-/** Llega la primera lectura (o una nueva) de los ajustes guardados del usuario: del servidor, o de la caché local. */
+/** The first snapshot (or a new one) of the user's saved settings arrives: from the server, or from the local cache. */
 function deliverSettings(uid: string, doc: Partial<SettingsDoc> | null, fromCache = false) {
   if (doc) h.stored.set(uid, doc);
   else h.stored.delete(uid);
@@ -235,7 +235,7 @@ afterEach(() => {
   markReachable();
 });
 
-describe('sesión: settingsLoaded (M1)', () => {
+describe('session: settingsLoaded (M1)', () => {
   function Loaded() {
     const { settingsLoaded, settings, saveSettings } = useSession();
     return (
@@ -247,7 +247,7 @@ describe('sesión: settingsLoaded (M1)', () => {
   }
   const loaded = () => screen.getByTestId('loaded').textContent;
 
-  it('false hasta que llegan los ajustes del usuario (también si no guardó ninguno); false otra vez si su oyente falla', () => {
+  it('false until the settings of the user arrive (also if none was saved); false again if its listener fails', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     render(
       <SessionProvider>
@@ -263,7 +263,7 @@ describe('sesión: settingsLoaded (M1)', () => {
     expect(loaded()).toBe('false devices_only');
   });
 
-  it('con otra cuenta, los ajustes de la anterior no cuentan como cargados', () => {
+  it('with another account, the settings of the previous one do not count as loaded', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     render(
       <SessionProvider>
@@ -278,7 +278,7 @@ describe('sesión: settingsLoaded (M1)', () => {
     expect(loaded()).toBe('true auto');
   });
 
-  /** La sesión de `u1`, sin ajustes leídos todavía. */
+  /** The session of `u1`, with no settings read yet. */
   function startSession() {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     render(
@@ -288,39 +288,40 @@ describe('sesión: settingsLoaded (M1)', () => {
     );
   }
 
-  // Al arrancar sin conexión, la caché puede decir que no hay ajustes aunque el docente guardó "Solo mis equipos" en
-  // otro equipo: solo el servidor sabe que no hay.
-  it('un "no existe" que viene de la caché no da los ajustes por cargados', () => {
+  // When starting offline, the cache may say there are no settings even though the teacher saved "Only my devices" on
+  // another device: only the server knows there are none.
+  it('a "does not exist" that comes from the cache does not count the settings as loaded', () => {
     startSession();
     deliverSettings('u1', null, true);
     expect(loaded()).toBe('false auto');
   });
 
-  it('un "no existe" del servidor sí', () => {
+  it('a "does not exist" from the server does', () => {
     startSession();
     deliverSettings('u1', null, true);
     deliverSettings('u1', null, false);
     expect(loaded()).toBe('true auto');
   });
 
-  it('ajustes guardados que vienen de la caché sí', () => {
+  it('saved settings that come from the cache do', () => {
     startSession();
     deliverSettings('u1', { imagePreference: 'devices_only' }, true);
     expect(loaded()).toBe('true devices_only');
   });
 
-  // Al cortarse la conexión, el oyente (que escucha los cambios de metadatos) avisa otra vez el "no existe", ahora de
-  // la caché: lo que dijo el servidor sigue valiendo.
-  it('un "no existe" del servidor sigue valiendo cuando después la caché avisa lo mismo', () => {
+  // When the connection drops, the listener (which listens to metadata changes) reports the "does not exist" again, now
+  // from the cache: what the server said still holds.
+  it('a "does not exist" from the server still holds when the cache later reports the same', () => {
     startSession();
     deliverSettings('u1', null, false);
     deliverSettings('u1', null, true);
     expect(loaded()).toBe('true auto');
   });
 
-  // Sin conexión, el docente cambia el idioma: la caché muestra lo que este equipo escribió, `{ uiLanguage }`, sin la
-  // preferencia de imágenes que pudo guardar en otro equipo. Hasta que conteste el servidor, no cuenta como cargados.
-  it('una escritura local que no trae la preferencia de imágenes no da los ajustes por cargados', async () => {
+  // Offline, the teacher changes the language: the cache shows what this device wrote, `{ uiLanguage }`, without the
+  // images preference that may have been saved on another device. Until the server answers, it does not count as
+  // loaded.
+  it('a local write that does not carry the images preference does not count the settings as loaded', async () => {
     startSession();
     deliverSettings('u1', null, true);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'es' })));
@@ -330,10 +331,10 @@ describe('sesión: settingsLoaded (M1)', () => {
     expect(loaded()).toBe('true devices_only');
   });
 
-  // Tarea 2b: la cuenta anónima de la demo vive solo en este navegador, así que nadie pudo guardarle una preferencia en
-  // otro equipo: lo que muestra la caché es todo lo que tiene. Con Firestore caído, recargar la demo ya no la deja en
-  // "Solo mis dispositivos" (ni con "Ningún equipo puede leer").
-  /** La sesión de la demo (la cuenta anónima), sin ajustes leídos todavía. */
+  // Task 2b: the anonymous account of the demo lives only in this browser, so nobody could have saved a preference for
+  // it on another device: what the cache shows is all it has. With Firestore down, reloading the demo no longer leaves
+  // it in "Only my devices" (nor with "No device can read").
+  /** The demo session (the anonymous account), with no settings read yet. */
   function startDemoSession() {
     h.firstUser = { uid: 'anon', isAnonymous: true, displayName: null };
     render(
@@ -366,8 +367,8 @@ describe('sesión: settingsLoaded (M1)', () => {
   });
 });
 
-describe('sesión: ajustes', () => {
-  it('sin ajustes guardados: "Automático" y el idioma del navegador, sin escribir nada', () => {
+describe('session: settings', () => {
+  it('without saved settings: "Automatic" and the browser language, without writing anything', () => {
     setNavigator('language', 'es-AR');
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/settings');
@@ -378,7 +379,7 @@ describe('sesión: ajustes', () => {
     expect(h.writes).toEqual([]);
   });
 
-  it('la preferencia de imágenes de una cuenta no pasa a la siguiente en la misma pestaña', async () => {
+  it('the images preference of one account does not pass to the next one in the same tab', async () => {
     start('/demo');
     await act(async () => fireEvent.click(screen.getByText('Try Tiza without an account')));
     await waitFor(() => expect(where()).toBe('/ticket/DEM00001/capture'));
@@ -401,14 +402,14 @@ describe('sesión: ajustes', () => {
     expect(h.writes.filter(([uid]) => uid === 'google-2')).toEqual([['google-2', { uiLanguage: 'es' }]]);
   });
 
-  it('un cambio antes de la primera lectura de los ajustes escribe solo ese campo', async () => {
+  it('a change before the first read of the settings writes only that field', async () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/settings');
     await act(async () => fireEvent.click(radio('Español')));
     expect(h.writes).toEqual([['u1', { uiLanguage: 'es' }]]);
   });
 
-  it('con ajustes guardados, cada cambio escribe solo el campo que cambió', async () => {
+  it('with saved settings, each change writes only the field that changed', async () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: 'Ema Ruiz' };
     start('/settings');
     deliverSettings('u1', { imagePreference: 'devices_only', uiLanguage: 'en' });
@@ -424,7 +425,7 @@ describe('sesión: ajustes', () => {
     expect(radio(/^Nube/).checked).toBe(true);
   });
 
-  it('un documento con un campo que falta o no corresponde toma el valor por defecto de ese campo', () => {
+  it('a document with a field that is missing or does not match takes the default value of that field', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/settings');
     deliverSettings('u1', { imagePreference: 'everywhere' as SettingsDoc['imagePreference'] });
@@ -432,7 +433,7 @@ describe('sesión: ajustes', () => {
     expect(radio('English').checked).toBe(true);
   });
 
-  it('en la pantalla de ingreso, cambiar el idioma no escribe nada', () => {
+  it('on the sign-in screen, changing the language writes nothing', () => {
     setNavigator('language', 'es-AR');
     start('/');
     expect(screen.getByText('Ingresar con Google')).toBeTruthy();
@@ -442,8 +443,8 @@ describe('sesión: ajustes', () => {
   });
 });
 
-describe('marco: retención', () => {
-  it('corre una vez por usuario y carga de la página, con los días y la política de la configuración', async () => {
+describe('shell: retention', () => {
+  it('runs once per user and page load, with the days and the policy of the configuration', async () => {
     h.firstUser = { uid: 'ret-1', isAnonymous: false, displayName: null };
     start('/');
     await waitFor(() => expect(h.retention).toHaveLength(1));
@@ -453,12 +454,12 @@ describe('marco: retención', () => {
     start('/settings');
     await act(async () => {});
     expect(h.retention).toHaveLength(1);
-    // Otra cuenta en la misma carga: también.
+    // Another account in the same load: also.
     act(() => h.userCb?.({ uid: 'ret-2', isAnonymous: true, displayName: null }));
     await waitFor(() => expect(h.retention.map(([u]) => u)).toEqual(['ret-1', 'ret-2']));
   });
 
-  it('sin usuario no corre; sin conexión espera a que vuelva', async () => {
+  it('without a user it does not run; offline it waits for the connection to return', async () => {
     start('/signin');
     await act(async () => {});
     expect(h.retention).toEqual([]);
@@ -476,8 +477,8 @@ describe('marco: retención', () => {
   });
 });
 
-describe('rutas', () => {
-  it('sin usuario, una ruta del producto va a /signin; /lab y /demo no piden ingreso', () => {
+describe('routes', () => {
+  it('without a user, a product route goes to /signin; /lab and /demo do not ask for sign-in', () => {
     start('/settings');
     expect(where()).toBe('/signin');
     cleanup();
@@ -489,7 +490,7 @@ describe('rutas', () => {
     expect(screen.getByRole('heading', { name: 'Demo' })).toBeTruthy();
   });
 
-  it('"Probar la demo" solo lleva a /demo; ahí un botón entra con la cuenta anónima, siembra y abre la captura del ticket de la demo', async () => {
+  it('"Try the demo" only leads to /demo; there a button signs in with the anonymous account, seeds and opens the capture of the demo ticket', async () => {
     start('/signin');
     fireEvent.click(screen.getByText('Try the demo'));
     expect(where()).toBe('/demo');
@@ -499,12 +500,12 @@ describe('rutas', () => {
     await waitFor(() => expect(where()).toBe('/ticket/DEM00001/capture'));
     expect(h.demoSignIns).toBe(1);
     expect(h.seeded).toEqual(['anon']);
-    // Sin la marca de lectura local, la capacidad se conoce enseguida: no disponible.
+    // Without the local reading mark, the capability is known right away: unavailable.
     await waitFor(() => expect(h.heartbeats).toContain('anon:false'));
     expect(h.heartbeats).not.toContain('anon:true');
   });
 
-  it('/demo con la cuenta anónima ya abierta sigue con ella, sin otro ingreso', async () => {
+  it('/demo with the anonymous account already open continues with it, without another sign-in', async () => {
     h.firstUser = { uid: 'anon-2', isAnonymous: true, displayName: null };
     start('/demo');
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Continue the demo' })));
@@ -513,7 +514,7 @@ describe('rutas', () => {
     expect(h.seeded).toEqual(['anon-2']);
   });
 
-  it('/demo con Google: lo dice, sale de la cuenta y siembra solo en la de invitado', async () => {
+  it('/demo with Google: it says so, signs out of the account and seeds only in the guest one', async () => {
     h.firstUser = { uid: 'g1', isAnonymous: false, displayName: 'Ema Ruiz' };
     start('/demo');
     expect(screen.getByText(/The demo runs in a separate guest session/)).toBeTruthy();
@@ -523,7 +524,7 @@ describe('rutas', () => {
     expect(h.seeded).toEqual(['anon']);
   });
 
-  it('/demo sin conexión o si falla la siembra: un aviso en llano y el detalle en la consola', async () => {
+  it('/demo offline or if the seeding fails: a notice in plain words and the detail in the console', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     setNavigator('onLine', false);
     start('/demo');
@@ -538,11 +539,11 @@ describe('rutas', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try Tiza without an account' })));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('The sample class could not be prepared. Try again.'));
     expect(where()).toBe('/demo');
-    expect(String(consoleError.mock.calls.at(-1)?.[0])).toContain('No se pudo preparar el curso de la demo');
+    expect(String(consoleError.mock.calls.at(-1)?.[0])).toContain('could not prepare the demo class');
     consoleError.mockRestore();
   });
 
-  it('pestañas del ticket: un borrador muestra solo edit, uno aprobado todas; revisar se carga al abrirla', async () => {
+  it('ticket tabs: a draft shows only edit, an approved one all of them; review loads when opened', async () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/ticket/ABCD1234');
     deliverTicket({ topic: 'Fractions', grade: '5', status: 'draft' });
@@ -557,7 +558,7 @@ describe('rutas', () => {
     expect(await screen.findByText('Nothing left to review.')).toBeTruthy();
   });
 
-  it('/ticket/new no es un ticket, y una ruta desconocida vuelve al inicio', () => {
+  it('/ticket/new is not a ticket, and an unknown route goes back to home', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/ticket/new');
     expect(h.ticketIds).toEqual([]);
@@ -568,8 +569,8 @@ describe('rutas', () => {
   });
 });
 
-describe('marco: avisos', () => {
-  it('el aviso de la demo, en toda la app, solo con la cuenta anónima', () => {
+describe('shell: notices', () => {
+  it('the demo notice, in the whole app, only with the anonymous account', () => {
     h.firstUser = { uid: 'anon-3', isAnonymous: true, displayName: null };
     start('/');
     const banner = screen.getByText(/^Demo: a sample class with fictional names/);
@@ -581,7 +582,7 @@ describe('marco: avisos', () => {
     expect(screen.queryByText(/^Demo: a sample class/)).toBeNull();
   });
 
-  it('imágenes en la nube apagadas para todo el proyecto', () => {
+  it('cloud images off for the whole project', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
     expect(screen.queryByText(/Cloud images are off/)).toBeNull();
@@ -589,7 +590,7 @@ describe('marco: avisos', () => {
     expect(screen.getByText(/Cloud images are off for the whole project/)).toBeTruthy();
   });
 
-  it('un rechazo del servidor: aviso sin códigos que se puede cerrar, y el detalle en la consola', () => {
+  it('a server rejection: a notice without codes that can be dismissed, and the detail in the console', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -602,7 +603,7 @@ describe('marco: avisos', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('sin conexión, y de vuelta', () => {
+  it('offline, and back', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
     setNavigator('onLine', false);
@@ -617,7 +618,7 @@ describe('marco: avisos', () => {
     expect(screen.queryByText(/No connection: changes stay/)).toBeNull();
   });
 
-  it('un corte que navigator.onLine no ve (una llamada falló por la red) muestra el mismo aviso, hasta que algo llega al servidor', () => {
+  it('an outage that navigator.onLine does not see (a call failed because of the network) shows the same notice, until something reaches the server', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
     act(() => markUnreachable());
@@ -626,7 +627,7 @@ describe('marco: avisos', () => {
     expect(screen.queryByText(/No connection: changes stay/)).toBeNull();
   });
 
-  it('en español, el aviso sin conexión', () => {
+  it('in Spanish, the offline notice', () => {
     setNavigator('language', 'es-AR');
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
@@ -636,21 +637,21 @@ describe('marco: avisos', () => {
   });
 });
 
-describe('marco: una versión nueva de la app', () => {
+describe('shell: a new version of the app', () => {
   const NOTICE = 'A new version of Tiza is ready.';
 
-  it('sin versión esperando no hay aviso; con una, el aviso ofrece Recargar y no recarga solo', () => {
+  it('without a waiting version there is no notice; with one, the notice offers Reload and does not reload by itself', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
     expect(screen.queryByText(NOTICE)).toBeNull();
-    // El registro se hace al terminar de cargar la página, sin competir con ella.
+    // The registration is done when the page finishes loading, without competing with it.
     expect(h.swOptions?.immediate).toBe(false);
     act(() => h.swWaiting?.(true));
     expect(screen.getByText(NOTICE)).toBeTruthy();
     expect(h.swUpdates).toEqual([]);
   });
 
-  it('Recargar pide activar la versión nueva (con recarga de la página)', () => {
+  it('Reload asks to activate the new version (with a reload of the page)', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
     act(() => h.swWaiting?.(true));
@@ -658,7 +659,7 @@ describe('marco: una versión nueva de la app', () => {
     expect(h.swUpdates).toEqual([true]);
   });
 
-  it('Cerrar oculta el aviso y no activa nada', () => {
+  it('Dismiss hides the notice and activates nothing', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
     act(() => h.swWaiting?.(true));
@@ -668,7 +669,7 @@ describe('marco: una versión nueva de la app', () => {
     expect(h.swUpdates).toEqual([]);
   });
 
-  it('en español', () => {
+  it('in Spanish', () => {
     setNavigator('language', 'es-AR');
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
@@ -678,7 +679,7 @@ describe('marco: una versión nueva de la app', () => {
     expect(h.swUpdates).toEqual([true]);
   });
 
-  it('si el registro falla, solo va a la consola', () => {
+  it('if the registration fails, it only goes to the console', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -688,12 +689,12 @@ describe('marco: una versión nueva de la app', () => {
     consoleError.mockRestore();
   });
 
-  it('varias pestañas: onNeedReload recarga solo la pestaña donde se pulsó Recargar', () => {
+  it('several tabs: onNeedReload reloads only the tab where Reload was pressed', () => {
     const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
     act(() => h.swWaiting?.(true));
-    // El complemento llama a onNeedReload cuando la versión nueva toma el control, sin que nadie lo pida en esta pestaña.
+    // The plugin calls onNeedReload when the new version takes control, without anyone asking for it in this tab.
     expect(h.swOptions?.onNeedReload).toBeTypeOf('function');
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
     expect(h.swUpdates).toEqual([true]);
@@ -703,21 +704,22 @@ describe('marco: una versión nueva de la app', () => {
     reload.mockRestore();
   });
 
-  it('varias pestañas: sin haber pulsado Recargar acá, no se recarga y el aviso vuelve aunque se haya cerrado', () => {
+  it('several tabs: without having pressed Reload here, it does not reload and the notice comes back even if it was dismissed', () => {
     const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
     act(() => h.swWaiting?.(true));
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByText(NOTICE)).toBeNull();
-    // Otra pestaña activó la versión nueva.
+    // Another tab activated the new version.
     act(() => h.swOptions?.onNeedReload?.());
     expect(reload).not.toHaveBeenCalled();
     expect(screen.getByText(NOTICE)).toBeTruthy();
-    // Cerrarlo vale hasta que otra pestaña vuelva a cambiar algo.
+    // Dismissing it holds until another tab changes something again.
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByText(NOTICE)).toBeNull();
-    // Y si el aviso reaparece, Recargar recarga sin pedir nada al service worker (ya no hay uno esperando).
+    // And if the notice reappears, Reload reloads without asking the service worker for anything (there is no waiting
+    // one any more).
     act(() => h.swOptions?.onNeedReload?.());
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
     expect(reload).toHaveBeenCalledTimes(1);
@@ -725,14 +727,14 @@ describe('marco: una versión nueva de la app', () => {
     reload.mockRestore();
   });
 
-  it('varias pestañas: una pestaña que nunca vio la versión esperando también muestra el aviso', () => {
+  it('several tabs: a tab that never saw the waiting version also shows the notice', () => {
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
     start('/');
     act(() => h.swOptions?.onNeedReload?.());
     expect(screen.getByText(NOTICE)).toBeTruthy();
   });
 
-  it('una pestaña vieja que abre una página cuyo código ya no está: el aviso de la otra pestaña en lugar de la página, y el marco sigue', async () => {
+  it('an old tab that opens a page whose code is no longer there: the other-tab notice instead of the page, and the shell stays', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     h.firstUser = { uid: 'u1', isAnonymous: false, displayName: null };
@@ -744,15 +746,15 @@ describe('marco: una versión nueva de la app', () => {
     expect(where()).toBe('/ticket/ABCD1234/results');
     const notice = await screen.findByText('Tiza was updated in another tab. Reload to continue.');
     expect(notice.closest('[role="alert"]')).toBeTruthy();
-    // El marco, el título del ticket y las pestañas siguen montados.
+    // The shell, the ticket title and the tabs are still mounted.
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Fractions');
     expect(tabs()).toHaveLength(7);
     expect(screen.getByText('Settings')).toBeTruthy();
-    // Nada se recarga solo; Recargar lo hace a mano.
+    // Nothing reloads by itself; Reload does it by hand.
     expect(reload).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
     expect(reload).toHaveBeenCalledTimes(1);
-    // Otra pestaña del ticket carga: la falla de una página no sigue en la siguiente.
+    // Another ticket tab loads: the failure of one page does not carry over to the next.
     h.resultsChunkFails = false;
     fireEvent.click(tabs()[4]);
     expect(await screen.findByText('Nothing left to review.')).toBeTruthy();

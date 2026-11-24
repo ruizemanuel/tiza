@@ -27,13 +27,13 @@ const LABELS: Record<Lang, Record<Source, string>> = {
 describe('SourceBadge', () => {
   for (const lang of ['en', 'es'] as const) {
     for (const source of ['ON_DEVICE', 'IN_CLOUD', 'RECORDED'] as const) {
-      it(`${lang}, ${source}: muestra "${LABELS[lang][source]}"`, () => {
+      it(`${lang}, ${source}: shows "${LABELS[lang][source]}"`, () => {
         expect(renderBadge(lang, source).textContent).toContain(LABELS[lang][source]);
       });
     }
   }
 
-  it('la explicación aparece recién al tocarla, y dice qué se envió en una lectura', () => {
+  it('the explanation appears only when tapped, and says what was sent in a reading', () => {
     const badge = renderBadge('en', 'IN_CLOUD', 'gemini-3.5-flash-lite');
     expect(screen.queryByText(/without questions/)).toBeNull();
     expect(badge.getAttribute('aria-expanded')).toBe('false');
@@ -45,12 +45,12 @@ describe('SourceBadge', () => {
     expect(screen.getByText('gemini-3.5-flash-lite')).toBeTruthy();
   });
 
-  it('en español, al tocarla dice "sin enunciados"', () => {
+  it('in Spanish, when tapped it says "sin enunciados"', () => {
     fireEvent.click(renderBadge('es', 'IN_CLOUD'));
     expect(screen.getByText(/sin enunciados/)).toBeTruthy();
   });
 
-  it('una lectura en la nube dice que no se enviaron números de lista ni nombres', () => {
+  it('a cloud reading says that no seat numbers or names were sent', () => {
     fireEvent.click(renderBadge('en', 'IN_CLOUD', undefined, 'read'));
     expect(screen.getByText('only the answer boxes, without questions, QR codes, seat numbers or names')).toBeTruthy();
     cleanup();
@@ -58,7 +58,7 @@ describe('SourceBadge', () => {
     expect(screen.getByText('solo los casilleros, sin enunciados, QR, números de lista ni nombres')).toBeTruthy();
   });
 
-  it('una lectura en el dispositivo: verdadera en cualquier equipo que la muestre, y nada fue a un modelo en la nube (M2)', () => {
+  it('a reading on the device: true on any device that shows it, and nothing went to a cloud model (M2)', () => {
     const badge = renderBadge('en', 'ON_DEVICE', undefined, 'read');
     expect(badge.textContent).toBe('On a device');
     fireEvent.click(badge);
@@ -76,9 +76,9 @@ describe('SourceBadge', () => {
     expect(screen.queryByText(/este dispositivo/)).toBeNull();
   });
 
-  // Una nota guardada se ve en todos los equipos del docente: la escrita en el iPhone se ve en la compu, así que ni la
-  // etiqueta ni el detalle dicen "este dispositivo" (decisión de Emanuel, 23 nov).
-  it('una nota escrita en el dispositivo dice "En un dispositivo" y "en uno de tus dispositivos", verdadero en cualquier equipo que la muestre', () => {
+  // A saved note shows on all the teacher's devices: the one written on the iPhone shows on the computer, so neither
+  // the label nor the detail says "this device" (Emanuel's decision, 23 Nov).
+  it('a note written on the device says "On a device" and "on one of your devices", true on any device that shows it', () => {
     const badge = renderBadge('en', 'ON_DEVICE', undefined, 'note');
     expect(badge.textContent).toBe('On a device');
     fireEvent.click(badge);
@@ -94,18 +94,18 @@ describe('SourceBadge', () => {
     expect(screen.queryByText(/este dispositivo/)).toBeNull();
   });
 
-  it('una lectura grabada no dice que se enviaron casilleros', () => {
+  it('a recorded reading does not say that boxes were sent', () => {
     fireEvent.click(renderBadge('en', 'RECORDED'));
     expect(screen.queryByText(/without questions/)).toBeNull();
     expect(screen.getByText(/nothing was sent/)).toBeTruthy();
   });
 
-  it('en el dispositivo no muestra modelo', () => {
+  it('on the device it shows no model', () => {
     fireEvent.click(renderBadge('en', 'ON_DEVICE', 'gemini-3.5-flash-lite'));
     expect(screen.queryByText('gemini-3.5-flash-lite')).toBeNull();
   });
 
-  it('un ticket generado da como motivo que escribir un ticket siempre usa la nube, con lo que se envió y el modelo', () => {
+  it('a generated ticket gives as its reason that writing a ticket always uses the cloud, with what was sent and the model', () => {
     fireEvent.click(renderBadge('en', 'IN_CLOUD', 'gemini-3.5-flash-lite', 'generate'));
     expect(screen.getByText('Writing a ticket always uses a cloud model')).toBeTruthy();
     expect(screen.queryByText(/There is no local model/)).toBeNull();
@@ -117,7 +117,7 @@ describe('SourceBadge', () => {
     expect(screen.queryByText(/No hay modelo local/)).toBeNull();
   });
 
-  it('una clasificación da como motivo que clasificar siempre usa la nube, con lo que se envió y el modelo', () => {
+  it('a classification gives as its reason that classifying always uses the cloud, with what was sent and the model', () => {
     fireEvent.click(renderBadge('en', 'IN_CLOUD', 'gemini-3.1-flash-lite', 'classify'));
     expect(screen.getByText('Classifying answers always uses a cloud model')).toBeTruthy();
     expect(screen.queryByText(/There is no local model/)).toBeNull();
@@ -130,7 +130,7 @@ describe('SourceBadge', () => {
     expect(screen.getByText('las preguntas con su respuesta correcta, los errores del ticket y las respuestas imprevistas como texto, sin números de lista ni nombres')).toBeTruthy();
   });
 
-  it('una lectura en la nube conserva su motivo', () => {
+  it('a cloud reading keeps its reason', () => {
     fireEvent.click(renderBadge('en', 'IN_CLOUD', 'gemini-3.5-flash-lite', 'read'));
     expect(screen.getByText('There is no local model, or you chose the cloud')).toBeTruthy();
     cleanup();
@@ -138,7 +138,7 @@ describe('SourceBadge', () => {
     expect(screen.getByText('No hay modelo local, o elegiste la nube')).toBeTruthy();
   });
 
-  // Ninguna de estas tareas puede decir "no hay modelo local, o elegiste la nube": ese motivo es de las lecturas.
+  // None of these tasks can say "There is no local model, or you chose the cloud": that reason belongs to the readings.
   it.each([
     ['plan', 'IN_CLOUD', 'Writing a reteach plan always uses a cloud model', 'Escribir un plan de refuerzo siempre usa un modelo en la nube'],
     [
@@ -160,7 +160,7 @@ describe('SourceBadge', () => {
       'Gemini Nano was not available in this browser, so the message was written in the cloud',
       'Gemini Nano no estaba disponible en este navegador, así que el mensaje se escribió en la nube',
     ],
-  ] as const)('%s por %s da un motivo verdadero para su tarea', (task, source, en, es) => {
+  ] as const)('%s by %s gives a true reason for its task', (task, source, en, es) => {
     fireEvent.click(renderBadge('en', source, 'gemini-3.5-flash-lite', task));
     expect(screen.getByText(en)).toBeTruthy();
     expect(screen.queryByText(/There is no local model/)).toBeNull();
@@ -170,7 +170,7 @@ describe('SourceBadge', () => {
     expect(screen.queryByText(/No hay modelo local/)).toBeNull();
   });
 
-  it('el mensaje del curso en la nube muestra su modelo; escrito en el dispositivo, no', () => {
+  it('the class message in the cloud shows its model; written on the device, it does not', () => {
     fireEvent.click(renderBadge('en', 'IN_CLOUD', 'gemini-3.1-flash-lite', 'message'));
     expect(screen.getByText('gemini-3.1-flash-lite')).toBeTruthy();
     cleanup();
@@ -178,7 +178,7 @@ describe('SourceBadge', () => {
     expect(screen.queryByText('gemini-3.1-flash-lite')).toBeNull();
   });
 
-  it('el mensaje del curso escrito en el dispositivo dice que no salió nada; en la nube, que salió un resumen sin nombres', () => {
+  it('the class message written on the device says that nothing left; in the cloud, that a summary without names left', () => {
     fireEvent.click(renderBadge('en', 'ON_DEVICE', undefined, 'message'));
     expect(screen.getByText('nothing left this device: it was written here')).toBeTruthy();
     expect(screen.queryByText('a summary of the class, without names')).toBeNull();
@@ -194,12 +194,12 @@ describe('SourceBadge', () => {
     expect(screen.getByText('un resumen del curso, sin nombres')).toBeTruthy();
   });
 
-  it('una plantilla dice qué se envió: el tipo de grupo, su error y la cantidad de preguntas, sin nombres', () => {
+  it('a template says what was sent: the kind of group, its error and the number of questions, without names', () => {
     fireEvent.click(renderBadge('en', 'IN_CLOUD', undefined, 'template'));
     expect(screen.getByText('the kind of group, its error if it has one, and the number of questions, without names')).toBeTruthy();
   });
 
-  it('al tocarla de nuevo se cierra', () => {
+  it('tapping it again closes it', () => {
     const badge = renderBadge('es', 'IN_CLOUD');
     fireEvent.click(badge);
     fireEvent.click(badge);

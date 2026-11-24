@@ -22,8 +22,8 @@ import {
 } from '../src/data/repo';
 import { markReachable, markUnreachable } from '../src/data/connectivity';
 
-// Cómo el repositorio usa el SDK, con Firestore simulado: qué lee de la caché antes de una transacción, cómo traduce
-// lo que ve, y adónde van los rechazos del servidor. La conexión real se comprueba en el navegador (tarea 6).
+// How the repository uses the SDK, with Firestore mocked: what it reads from the cache before a transaction, how it
+// translates what it sees, and where the server rejections go. The real connection is checked in the browser (task 6).
 const sdk = vi.hoisted(() => ({
   doc: vi.fn(),
   getDocFromCache: vi.fn(),
@@ -41,7 +41,7 @@ vi.mock('../src/firebase', () => ({ getTizaDb: () => ({ fake: 'db' }) }));
 
 type Data = Record<string, unknown>;
 
-/** Una foto de documento como las que devuelve el SDK: null es "no existe". */
+/** A document snapshot like the ones the SDK returns: null is "does not exist". */
 function snap(data: Data | null, hasPendingWrites = false) {
   return {
     exists: () => data !== null,
@@ -51,13 +51,13 @@ function snap(data: Data | null, hasPendingWrites = false) {
   };
 }
 
-/** La caché local tiene este documento (o, con `missing`, no lo tiene). */
+/** The local cache has this document (or, with `missing`, does not have it). */
 function cacheHas(data: Data | 'missing', hasPendingWrites = false) {
   if (data === 'missing') sdk.getDocFromCache.mockRejectedValue(firestoreError('unavailable'));
   else sdk.getDocFromCache.mockResolvedValue(snap(data, hasPendingWrites));
 }
 
-/** El servidor tiene este documento; la transacción simulada corre la función de verdad sobre él. */
+/** The server has this document; the mocked transaction runs the real function on it. */
 function serverHas(data: Data | null) {
   const tx = { get: vi.fn(async () => snap(data)), update: vi.fn(), set: vi.fn(), delete: vi.fn() };
   sdk.runTransaction.mockImplementation(async (_db: unknown, update: (t: typeof tx) => Promise<unknown>) => update(tx));
@@ -75,9 +75,11 @@ async function flush(): Promise<void> {
 
 const NOW = 1_000_000;
 const LEASE = 120_000;
-/** Cuánto espera claimSlip la captura propia: lo que pasa firestoreStore (CLAIM_TIMEOUT_MS − LEASE_RETRY_RESERVE_MS). */
+/**
+ * How long claimSlip waits for the own capture: what firestoreStore passes (CLAIM_TIMEOUT_MS − LEASE_RETRY_RESERVE_MS).
+ */
 const OWN_WAIT = 17_000;
-/** Sin plazo para esperarla (como renewClaim): con la caché adelantada, offline enseguida. */
+/** No deadline to wait for it (like renewClaim): with the cache ahead, offline right away. */
 const NO_WAIT = 0;
 const slip = (captureId: string, claim: { deviceId: string; until: number } | null = null): Data => ({
   ticketId: 'TICKET01',
@@ -100,15 +102,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('claimSlip: la caché antes de la transacción', () => {
-  it('sin conexión: offline, sin tocar Firestore', async () => {
+describe('claimSlip: the cache before the transaction', () => {
+  it('with no connection: offline, without touching Firestore', async () => {
     vi.stubGlobal('navigator', { onLine: false });
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('offline');
     expect(sdk.getDocFromCache).not.toHaveBeenCalled();
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('con navigator.onLine en true pero la sesión sin conexión (una llamada falló por la red): offline, sin tocar Firestore', async () => {
+  it('with navigator.onLine true but the session offline (a call failed because of the network): offline, without touching Firestore', async () => {
     markUnreachable();
     try {
       expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('offline');
@@ -119,7 +121,7 @@ describe('claimSlip: la caché antes de la transacción', () => {
     }
   });
 
-  it('con escrituras pendientes (un saveAttempts sin confirmar) y la misma captura en el servidor: claimed', async () => {
+  it('with pending writes (an unconfirmed saveAttempts) and the same capture on the server: claimed', async () => {
     cacheHas(slip('c2'), true);
     const tx = serverHas(slip('c2'));
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('claimed');
@@ -130,46 +132,46 @@ describe('claimSlip: la caché antes de la transacción', () => {
     });
   });
 
-  it('con escrituras pendientes y la captura nueva que el servidor todavía no tiene: offline', async () => {
+  it('with pending writes and the new capture that the server does not have yet: offline', async () => {
     cacheHas(slip('c2'), true);
     const tx = serverHas(slip('c1'));
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, NO_WAIT)).toBe('offline');
     expect(tx.update).not.toHaveBeenCalled();
   });
 
-  it('la caché ya muestra la captura y el servidor no tiene la tira: offline, no stale', async () => {
+  it('the cache already shows the capture and the server does not have the slip: offline, not stale', async () => {
     cacheHas(slip('c2'));
     const tx = serverHas(null);
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, NO_WAIT)).toBe('offline');
     expect(tx.update).not.toHaveBeenCalled();
   });
 
-  it('la caché ya muestra la captura y el servidor tiene la anterior: offline, no stale', async () => {
+  it('the cache already shows the capture and the server has the previous one: offline, not stale', async () => {
     cacheHas(slip('c2'));
     const tx = serverHas(slip('c1'));
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, NO_WAIT)).toBe('offline');
     expect(tx.update).not.toHaveBeenCalled();
   });
 
-  it('sin la tira en la caché y el servidor con otra captura: stale', async () => {
+  it('without the slip in the cache and the server with another capture: stale', async () => {
     cacheHas('missing');
     serverHas(slip('c3'));
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('stale');
   });
 
-  it('sin la tira en la caché ni en el servidor: stale', async () => {
+  it('without the slip in the cache or on the server: stale', async () => {
     cacheHas('missing');
     serverHas(null);
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('stale');
   });
 
-  it('la caché y el servidor con otra captura, sin pendientes: stale', async () => {
+  it('the cache and the server with another capture, without pending writes: stale', async () => {
     cacheHas(slip('c3'));
     serverHas(slip('c3'));
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('stale');
   });
 
-  it('la caché y el servidor con la captura, sin reclamo: claimed, con el plazo escrito', async () => {
+  it('the cache and the server with the capture, without a claim: claimed, with the deadline written', async () => {
     cacheHas(slip('c2'));
     const tx = serverHas(slip('c2'));
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('claimed');
@@ -178,26 +180,26 @@ describe('claimSlip: la caché antes de la transacción', () => {
     });
   });
 
-  it('el servidor con un reclamo vigente de otro equipo: taken', async () => {
+  it('the server with a live claim of another device: taken', async () => {
     cacheHas(slip('c2'));
     const tx = serverHas(slip('c2', { deviceId: 'other', until: NOW + 1 }));
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('taken');
     expect(tx.update).not.toHaveBeenCalled();
   });
 
-  it('la transacción falla por unavailable: offline', async () => {
+  it('the transaction fails with unavailable: offline', async () => {
     cacheHas(slip('c2'));
     sdk.runTransaction.mockRejectedValue(firestoreError('unavailable'));
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('offline');
   });
 
-  it('otro error de la transacción se propaga', async () => {
+  it('another transaction error propagates', async () => {
     cacheHas(slip('c2'));
     sdk.runTransaction.mockRejectedValue(firestoreError('permission-denied'));
     await expect(claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).rejects.toMatchObject({ code: 'permission-denied' });
   });
 
-  it('renewClaim sigue las mismas reglas', async () => {
+  it('renewClaim follows the same rules', async () => {
     cacheHas(slip('c2'));
     serverHas(slip('c1'));
     expect(await renewClaim('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
@@ -206,7 +208,7 @@ describe('claimSlip: la caché antes de la transacción', () => {
     expect(await renewClaim('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('claimed');
   });
 
-  it('renewClaim con un saveAttempts sin confirmar renueva igual el plazo propio', async () => {
+  it('renewClaim with an unconfirmed saveAttempts still renews the own deadline', async () => {
     cacheHas(slip('c2', { deviceId: 'me', until: NOW + 10 }), true);
     const tx = serverHas(slip('c2', { deviceId: 'me', until: NOW + 10 }));
     expect(await renewClaim('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('claimed');
@@ -216,14 +218,14 @@ describe('claimSlip: la caché antes de la transacción', () => {
   });
 });
 
-describe('claimSlip: espera la captura propia que el servidor todavía no tiene (D2)', () => {
+describe('claimSlip: waits for the own capture that the server does not have yet (D2)', () => {
   type Next = (s: ReturnType<typeof snap>) => void;
 
   /**
-   * La captura c2 de este equipo, en camino al servidor. La caché la muestra con escrituras pendientes hasta que
-   * llegan; el oyente de la tira avisa una foto con pendientes y, con `arrives`, después una sin ellas, como el SDK con
-   * includeMetadataChanges cuando el servidor confirma el lote. Cada transacción ve el documento siguiente de `server`
-   * (el último se repite).
+   * The capture c2 of this device, on its way to the server. The cache shows it with pending writes until they arrive;
+   * the slip listener reports a snapshot with pending writes and, with `arrives`, then one without them, like the SDK
+   * with includeMetadataChanges when the server confirms the batch. Each transaction sees the next document of `server`
+   * (the last one repeats).
    */
   function ownCaptureInFlight(server: Data[], arrives: boolean) {
     let pending = true;
@@ -249,7 +251,7 @@ describe('claimSlip: espera la captura propia que el servidor todavía no tiene 
     return { tx, stop };
   }
 
-  it('claimSlip: la captura propia todavía no llegó; espera sus escrituras y reintenta una vez: claimed', async () => {
+  it('claimSlip: the own capture has not arrived yet; it waits for its writes and retries once: claimed', async () => {
     const { tx, stop } = ownCaptureInFlight([slip('c1'), slip('c2')], true);
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('claimed');
     expect(sdk.runTransaction).toHaveBeenCalledTimes(2);
@@ -261,7 +263,7 @@ describe('claimSlip: espera la captura propia que el servidor todavía no tiene 
     });
   });
 
-  it('claimSlip: la captura propia no llega dentro de ownCaptureWaitMs: offline, sin segunda transacción, con el oyente cerrado', async () => {
+  it('claimSlip: the own capture does not arrive within ownCaptureWaitMs: offline, no second transaction, with the listener closed', async () => {
     vi.useFakeTimers();
     const { tx, stop } = ownCaptureInFlight([slip('c1'), slip('c2')], false);
     const result = claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT);
@@ -276,7 +278,7 @@ describe('claimSlip: espera la captura propia que el servidor todavía no tiene 
     expect(tx.update).not.toHaveBeenCalled();
   });
 
-  it('el plazo cuenta desde que empezó el reclamo: si la primera transacción tardó 5 s, espera la captura 12 s', async () => {
+  it('the deadline counts from when the claim started: if the first transaction took 5 s, it waits 12 s for the capture', async () => {
     vi.useFakeTimers();
     const { stop } = ownCaptureInFlight([slip('c1'), slip('c2')], false);
     const run = sdk.runTransaction.getMockImplementation()!;
@@ -295,14 +297,14 @@ describe('claimSlip: espera la captura propia que el servidor todavía no tiene 
     expect(stop).toHaveBeenCalledTimes(1);
   });
 
-  it('claimSlip: llegó, pero el servidor sigue con otra captura: offline después de la segunda transacción', async () => {
+  it('claimSlip: it arrived, but the server still has another capture: offline after the second transaction', async () => {
     const { tx } = ownCaptureInFlight([slip('c1')], true);
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('offline');
     expect(sdk.runTransaction).toHaveBeenCalledTimes(2);
     expect(tx.update).not.toHaveBeenCalled();
   });
 
-  it('la caché muestra la captura sin escrituras pendientes y el servidor otra: offline enseguida, sin escuchar ni reintentar', async () => {
+  it('the cache shows the capture without pending writes and the server another: offline right away, without listening or retrying', async () => {
     cacheHas(slip('c2'));
     serverHas(slip('c1'));
     expect(await claimSlip('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE, OWN_WAIT)).toBe('offline');
@@ -310,7 +312,7 @@ describe('claimSlip: espera la captura propia que el servidor todavía no tiene 
     expect(sdk.onSnapshot).not.toHaveBeenCalled();
   });
 
-  it('renewClaim con la caché adelantada: offline enseguida, sin esperar', async () => {
+  it('renewClaim with the cache ahead: offline right away, without waiting', async () => {
     ownCaptureInFlight([slip('c1')], true);
     expect(await renewClaim('u1', 'TICKET01-3', 'c2', 'me', NOW, LEASE)).toBe('offline');
     expect(sdk.runTransaction).toHaveBeenCalledTimes(1);
@@ -318,13 +320,13 @@ describe('claimSlip: espera la captura propia que el servidor todavía no tiene 
   });
 });
 
-describe('releaseClaim: espera solo las escrituras pendientes de la tira antes de la transacción (tarea 18, F4)', () => {
+describe('releaseClaim: waits only for the pending writes of the slip before the transaction (task 18, F4)', () => {
   const mine = { deviceId: 'me', until: NOW + 10 };
   type Next = (s: ReturnType<typeof snap>) => void;
 
   /**
-   * El orden del oyente de la tira y la transacción, con la transacción sobre `server`. El oyente avisa, como el SDK
-   * con includeMetadataChanges, las fotos de `pendings` (true: con escrituras sin confirmar) de a una por tarea.
+   * The order of the slip listener and the transaction, with the transaction on `server`. The listener reports, like
+   * the SDK with includeMetadataChanges, the snapshots of `pendings` (true: with unconfirmed writes), one per task.
    */
   function track(server: Data | null, pendings: boolean[]) {
     const order: string[] = [];
@@ -347,18 +349,18 @@ describe('releaseClaim: espera solo las escrituras pendientes de la tira antes d
     return { order, tx, stop };
   }
 
-  it('con un saveAttempts sin confirmar: escucha la tira hasta que llega, y después suelta el reclamo propio', async () => {
+  it('with an unconfirmed saveAttempts: it listens to the slip until it arrives, and then releases the own claim', async () => {
     cacheHas(slip('c2', mine), true);
     const { order, tx } = track(slip('c2', mine), [true, false]);
     await releaseClaim('u1', 'TICKET01-3', 'me');
     expect(order).toEqual(['listen', 'stop', 'transaction']);
     expect(sdk.onSnapshot).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), { includeMetadataChanges: true }, expect.any(Function), expect.any(Function));
-    // Solo las de la tira: nunca espera todas las escrituras pendientes del equipo.
+    // Only those of the slip: it never waits for all the pending writes of the device.
     expect(sdk.waitForPendingWrites).not.toHaveBeenCalled();
     expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), { claim: null });
   });
 
-  it('sin escrituras pendientes no escucha, y suelta el reclamo propio', async () => {
+  it('without pending writes it does not listen, and releases the own claim', async () => {
     cacheHas(slip('c2', mine));
     const { order, tx } = track(slip('c2', mine), []);
     await releaseClaim('u1', 'TICKET01-3', 'me');
@@ -366,7 +368,7 @@ describe('releaseClaim: espera solo las escrituras pendientes de la tira antes d
     expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), { claim: null });
   });
 
-  it('el reclamo es de otro equipo, o no hay: no lo toca', async () => {
+  it('the claim is of another device, or there is none: it does not touch it', async () => {
     cacheHas(slip('c2', { deviceId: 'other', until: NOW + 10 }), true);
     const other = track(slip('c2', { deviceId: 'other', until: NOW + 10 }), [false]);
     await releaseClaim('u1', 'TICKET01-3', 'me');
@@ -377,7 +379,7 @@ describe('releaseClaim: espera solo las escrituras pendientes de la tira antes d
     expect(none.tx.update).not.toHaveBeenCalled();
   });
 
-  it('si las escrituras de la tira no llegan en el tope: sin transacción, el oyente se cierra y el reclamo vence solo', async () => {
+  it('if the writes of the slip do not arrive within the cap: no transaction, the listener closes and the claim expires by itself', async () => {
     vi.useFakeTimers();
     cacheHas(slip('c2', mine), true);
     const { stop } = track(slip('c2', mine), [true]);
@@ -392,7 +394,7 @@ describe('releaseClaim: espera solo las escrituras pendientes de la tira antes d
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('si el oyente falla: sin transacción', async () => {
+  it('if the listener fails: no transaction', async () => {
     cacheHas(slip('c2', mine), true);
     const stop = vi.fn();
     sdk.onSnapshot.mockImplementation((_ref: unknown, _opts: unknown, _next: Next, error: (e: unknown) => void) => {
@@ -404,14 +406,14 @@ describe('releaseClaim: espera solo las escrituras pendientes de la tira antes d
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('sin conexión no hace nada', async () => {
+  it('with no connection it does nothing', async () => {
     vi.stubGlobal('navigator', { onLine: false });
     await releaseClaim('u1', 'TICKET01-3', 'me');
     expect(sdk.getDocFromCache).not.toHaveBeenCalled();
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('la transacción falla por unavailable: no lanza; otro error se propaga', async () => {
+  it('the transaction fails with unavailable: it does not throw; another error propagates', async () => {
     cacheHas(slip('c2', mine));
     sdk.runTransaction.mockRejectedValue(firestoreError('unavailable'));
     await expect(releaseClaim('u1', 'TICKET01-3', 'me')).resolves.toBeUndefined();
@@ -420,16 +422,17 @@ describe('releaseClaim: espera solo las escrituras pendientes de la tira antes d
   });
 });
 
-describe('saveAttempts: por clave cuando la caché tiene el registro de la misma captura o ninguno (D3)', () => {
+describe('saveAttempts: by key when the cache has the record of the same capture or none (D3)', () => {
   const entry = (model: string) => ({ count: 1, failures: 0, nextAt: NOW + 60_000, exhausted: false, lastFailure: null, models: [model] });
-  // El registro de esta lectura: la clave de nube la anotó otro equipo y llegó con la cola; la de Nano, esta lectura.
+  // The record of this reading: the cloud key was noted by another device and arrived with the queue; the Nano one,
+  // this reading.
   const log: AttemptLog = { 'cloud:boxes_view': entry('gemini-3.1-flash-lite'), 'nano:boxes_view': entry('gemini-nano') };
   const withAttempts = (captureId: string): Data => ({
     ...slip('c2'),
     attempts: { captureId, log: { 'cloud:boxes_view': entry('gemini-3.1-flash-lite') }, exhaustedBoxes: [] },
   });
 
-  /** Los pares campo → valor de la única llamada a updateDoc, que tiene que ser por campos, en la tira. */
+  /** The field → value pairs of the single call to updateDoc, which has to be by fields, on the slip. */
   function fieldWrites(): [FieldPath, unknown][] {
     expect(sdk.updateDoc).toHaveBeenCalledTimes(1);
     const [ref, ...rest] = sdk.updateDoc.mock.calls[0] as unknown[];
@@ -452,7 +455,7 @@ describe('saveAttempts: por clave cuando la caché tiene el registro de la misma
     sdk.updateDoc.mockResolvedValue(undefined);
   });
 
-  it('saveAttempts: con el registro de la misma captura en la caché, escribe solo las claves tocadas', async () => {
+  it('saveAttempts: with the record of the same capture in the cache, it writes only the touched keys', async () => {
     cacheHas(withAttempts('c2'));
     await saveAttempts('u1', 'TICKET01-3', 'c2', log, [2], ['nano:boxes_view']);
     const writes = fieldWrites();
@@ -460,13 +463,13 @@ describe('saveAttempts: por clave cuando la caché tiene el registro de la misma
     expect(writes.some(([field]) => field.isEqual(new FieldPath('attempts', 'log', 'cloud:boxes_view')))).toBe(false);
   });
 
-  it('saveAttempts: sin attempts en la caché, también por clave', async () => {
+  it('saveAttempts: without attempts in the cache, also by key', async () => {
     cacheHas(slip('c2'));
     await saveAttempts('u1', 'TICKET01-3', 'c2', log, [2], ['nano:boxes_view']);
     expect(fieldWrites()).toEqual(perKey);
   });
 
-  it('saveAttempts: con el registro de otra captura en la caché, reemplaza el campo entero', async () => {
+  it('saveAttempts: with the record of another capture in the cache, it replaces the whole field', async () => {
     cacheHas(withAttempts('c1'));
     await saveAttempts('u1', 'TICKET01-3', 'c2', log, [2], ['nano:boxes_view']);
     expect(sdk.updateDoc).toHaveBeenCalledTimes(1);
@@ -475,7 +478,7 @@ describe('saveAttempts: por clave cuando la caché tiene el registro de la misma
     });
   });
 
-  it('saveAttempts: sin la tira en la caché, reemplaza el campo entero, como hoy', async () => {
+  it('saveAttempts: without the slip in the cache, it replaces the whole field, as today', async () => {
     cacheHas('missing');
     await saveAttempts('u1', 'TICKET01-3', 'c2', log, [2], ['nano:boxes_view']);
     expect(sdk.updateDoc).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slips/TICKET01-3' }), {
@@ -483,7 +486,7 @@ describe('saveAttempts: por clave cuando la caché tiene el registro de la misma
     });
   });
 
-  it('saveAttempts sin conexión escribe igual, en la caché local', async () => {
+  it('saveAttempts with no connection still writes, in the local cache', async () => {
     vi.stubGlobal('navigator', { onLine: false });
     cacheHas(withAttempts('c2'));
     await saveAttempts('u1', 'TICKET01-3', 'c2', log, [2], ['nano:boxes_view']);
@@ -491,16 +494,16 @@ describe('saveAttempts: por clave cuando la caché tiene el registro de la misma
   });
 });
 
-describe('setImagesDeleteAfter: espera las escrituras pendientes, sin colgarse', () => {
+describe('setImagesDeleteAfter: waits for the pending writes, without hanging', () => {
   const images = (captureId: string): Data => ({ ticketId: 'TICKET01', seat: 3, captureId, deleteAfter: null });
 
-  it('sin conexión: false enseguida, sin transacción', async () => {
+  it('with no connection: false right away, no transaction', async () => {
     vi.stubGlobal('navigator', { onLine: false });
     expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(false);
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('con la captura pendiente en la caché: espera que llegue y después fija la fecha', async () => {
+  it('with the capture pending in the cache: waits for it to arrive and then sets the date', async () => {
     cacheHas(images('c2'), true);
     const order: string[] = [];
     sdk.waitForPendingWrites.mockImplementation(async () => {
@@ -516,21 +519,21 @@ describe('setImagesDeleteAfter: espera las escrituras pendientes, sin colgarse',
     expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slipImages/TICKET01-3' }), { deleteAfter: 5000 });
   });
 
-  it('sin escrituras pendientes no espera', async () => {
+  it('without pending writes it does not wait', async () => {
     cacheHas(images('c2'));
     serverHas(images('c2'));
     expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(true);
     expect(sdk.waitForPendingWrites).not.toHaveBeenCalled();
   });
 
-  it('si la espera falla: false, sin transacción', async () => {
+  it('if the wait fails: false, no transaction', async () => {
     cacheHas(images('c2'), true);
-    sdk.waitForPendingWrites.mockRejectedValue(new Error('cambió el usuario'));
+    sdk.waitForPendingWrites.mockRejectedValue(new Error('the user changed'));
     expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(false);
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('si las escrituras no llegan en el tope: false, sin transacción', async () => {
+  it('if the writes do not arrive within the cap: false, no transaction', async () => {
     vi.useFakeTimers();
     cacheHas(images('c2'), true);
     sdk.waitForPendingWrites.mockReturnValue(new Promise(() => {}));
@@ -542,38 +545,38 @@ describe('setImagesDeleteAfter: espera las escrituras pendientes, sin colgarse',
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('las imágenes son de otra captura: false', async () => {
+  it('the images are of another capture: false', async () => {
     cacheHas(images('c3'));
     const tx = serverHas(images('c3'));
     expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(false);
     expect(tx.update).not.toHaveBeenCalled();
   });
 
-  it('la transacción falla por unavailable: false', async () => {
+  it('the transaction fails with unavailable: false', async () => {
     cacheHas(images('c2'));
     sdk.runTransaction.mockRejectedValue(firestoreError('unavailable'));
     expect(await setImagesDeleteAfter('u1', 'TICKET01-3', 'c2', 5000)).toBe(false);
   });
 });
 
-describe('scheduleImagesDeletion: fija la fecha solo si falta, como setImagesDeleteAfter', () => {
+describe('scheduleImagesDeletion: sets the date only if it is missing, like setImagesDeleteAfter', () => {
   const images = (captureId: string, deleteAfter: number | null = null): Data => ({ ticketId: 'TICKET01', seat: 3, captureId, deleteAfter });
 
-  it('sin fecha y de la captura pedida: la fija', async () => {
+  it('without a date and of the requested capture: it sets it', async () => {
     cacheHas(images('c2'));
     const tx = serverHas(images('c2'));
     expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('scheduled');
     expect(tx.update).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/slipImages/TICKET01-3' }), { deleteAfter: 5000 });
   });
 
-  it('con una fecha ya fijada (otro equipo): no la corre', async () => {
+  it('with a date already set (another device): it does not move it', async () => {
     cacheHas(images('c2', 9000));
     const tx = serverHas(images('c2', 9000));
     expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('already_scheduled');
     expect(tx.update).not.toHaveBeenCalled();
   });
 
-  it('sin imágenes, o de otra captura: no escribe', async () => {
+  it('without images, or of another capture: it does not write', async () => {
     cacheHas('missing');
     const none = serverHas(null);
     expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('missing');
@@ -584,13 +587,13 @@ describe('scheduleImagesDeletion: fija la fecha solo si falta, como setImagesDel
     expect(other.update).not.toHaveBeenCalled();
   });
 
-  it('sin conexión, con la captura pendiente que no llega, o con unavailable: not_now', async () => {
+  it('with no connection, with the capture pending that does not arrive, or with unavailable: not_now', async () => {
     vi.stubGlobal('navigator', { onLine: false });
     expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('not_now');
     expect(sdk.runTransaction).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
     cacheHas(images('c2'), true);
-    sdk.waitForPendingWrites.mockRejectedValue(new Error('cambió el usuario'));
+    sdk.waitForPendingWrites.mockRejectedValue(new Error('the user changed'));
     expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('not_now');
     expect(sdk.runTransaction).not.toHaveBeenCalled();
     cacheHas(images('c2'));
@@ -598,7 +601,7 @@ describe('scheduleImagesDeletion: fija la fecha solo si falta, como setImagesDel
     expect(await scheduleImagesDeletion('u1', 'TICKET01-3', 'c2', 5000)).toBe('not_now');
   });
 
-  it('con la captura pendiente en la caché: espera que llegue y después fija la fecha', async () => {
+  it('with the capture pending in the cache: waits for it to arrive and then sets the date', async () => {
     cacheHas(images('c2'), true);
     sdk.waitForPendingWrites.mockResolvedValue(undefined);
     serverHas(images('c2'));
@@ -607,22 +610,22 @@ describe('scheduleImagesDeletion: fija la fecha solo si falta, como setImagesDel
   });
 });
 
-describe('addMisconception: espera el ticket recién guardado, y sin conexión lo dice', () => {
+describe('addMisconception: waits for the ticket just saved, and says so when there is no connection', () => {
   const fresh = { name: 'Suma los denominadores', explanation: 'Suma arriba y abajo.', hint: 'Mirá el denominador.' };
   const ticket = (n: number): Data => ({
     classId: 'class-1',
     misconceptions: Array.from({ length: n }, (_, i) => ({ id: `m${i + 1}`, name: 'n', explanation: 'e', hint: 'h' })),
   });
 
-  it('sin conexión: NeedsConnectionError, sin transacción', async () => {
+  it('with no connection: NeedsConnectionError, no transaction', async () => {
     vi.stubGlobal('navigator', { onLine: false });
     const error = await addMisconception('u1', 'TICKET01', fresh).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(NeedsConnectionError);
-    expect((error as Error).message).toMatch(/conexión/);
+    expect((error as Error).message).toMatch(/needs a connection/);
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('con el ticket pendiente en la caché: espera y agrega m1 al ticket que ya está en el servidor', async () => {
+  it('with the ticket pending in the cache: waits and adds m1 to the ticket already on the server', async () => {
     cacheHas(ticket(0), true);
     sdk.waitForPendingWrites.mockResolvedValue(undefined);
     const tx = serverHas(ticket(0));
@@ -633,20 +636,20 @@ describe('addMisconception: espera el ticket recién guardado, y sin conexión l
     });
   });
 
-  it('si las escrituras pendientes no llegan: NeedsConnectionError', async () => {
+  it('if the pending writes do not arrive: NeedsConnectionError', async () => {
     cacheHas(ticket(0), true);
-    sdk.waitForPendingWrites.mockRejectedValue(new Error('cambió el usuario'));
+    sdk.waitForPendingWrites.mockRejectedValue(new Error('the user changed'));
     await expect(addMisconception('u1', 'TICKET01', fresh)).rejects.toBeInstanceOf(NeedsConnectionError);
     expect(sdk.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('la transacción falla por unavailable: NeedsConnectionError', async () => {
+  it('the transaction fails with unavailable: NeedsConnectionError', async () => {
     cacheHas(ticket(0));
     sdk.runTransaction.mockRejectedValue(firestoreError('unavailable'));
     await expect(addMisconception('u1', 'TICKET01', fresh)).rejects.toBeInstanceOf(NeedsConnectionError);
   });
 
-  it('con 8 errores lanza el tope y no escribe', async () => {
+  it('with 8 misconceptions it throws the cap and does not write', async () => {
     cacheHas(ticket(8));
     const tx = serverHas(ticket(8));
     await expect(addMisconception('u1', 'TICKET01', fresh)).rejects.toThrow(/8/);
@@ -654,8 +657,8 @@ describe('addMisconception: espera el ticket recién guardado, y sin conexión l
   });
 });
 
-describe('incrementUsage: la cuenta de la demo tiene un plazo (D7)', () => {
-  it('incrementUsage: si la transacción no termina en 10 s, rechaza con UsageTimeoutError', async () => {
+describe('incrementUsage: the demo count has a deadline (D7)', () => {
+  it('incrementUsage: if the transaction does not finish in 10 s, it rejects with UsageTimeoutError', async () => {
     expect(USAGE_TIMEOUT_MS).toBe(10_000);
     vi.useFakeTimers();
     sdk.runTransaction.mockReturnValue(new Promise(() => {}));
@@ -671,7 +674,7 @@ describe('incrementUsage: la cuenta de la demo tiene un plazo (D7)', () => {
     expect(sdk.runTransaction).toHaveBeenCalledTimes(1);
   });
 
-  it('una transacción que termina a tiempo devuelve las llamadas del día', async () => {
+  it('a transaction that finishes in time returns the calls of the day', async () => {
     const tx = serverHas({ day: '2026-11-23', calls: 4 });
     expect(await incrementUsage('u1', '2026-11-23')).toBe(5);
     expect(tx.set).toHaveBeenCalledWith(expect.objectContaining({ path: 'users/u1/meta/usage' }), { day: '2026-11-23', calls: 5 });
@@ -679,7 +682,7 @@ describe('incrementUsage: la cuenta de la demo tiene un plazo (D7)', () => {
 });
 
 describe('createClass', () => {
-  it('con el id dado (el de newClassId, al que va atado el sobre): escribe en ese documento, con la lista como bytes', async () => {
+  it('with the given id (that of newClassId, to which the envelope is tied): writes in that document, with the list as bytes', async () => {
     sdk.setDoc.mockResolvedValue(undefined);
     cacheHas('missing');
     const roster = new Uint8Array([1, 2, 3]);
@@ -692,7 +695,7 @@ describe('createClass', () => {
 });
 
 describe('saveSettings', () => {
-  it('escribe solo los campos dados, con merge: no pisa el otro campo guardado', async () => {
+  it('writes only the given fields, with merge: does not overwrite the other saved field', async () => {
     sdk.setDoc.mockResolvedValue(undefined);
     cacheHas({ imagePreference: 'devices_only', uiLanguage: 'es' });
     await saveSettings('u1', { uiLanguage: 'en' });
@@ -700,10 +703,10 @@ describe('saveSettings', () => {
   });
 });
 
-describe('subscribeSettings: dice si la foto viene de la caché', () => {
-  // Sin includeMetadataChanges, el SDK no avisa la foto del servidor que solo confirma el "no existe" que la caché ya
-  // mostró (cambia fromCache y nada más), y los ajustes no se darían nunca por cargados.
-  it('escucha también los cambios de metadatos, y avisa cada foto con fromCache', () => {
+describe('subscribeSettings: says whether the snapshot comes from the cache', () => {
+  // Without includeMetadataChanges, the SDK does not report the server snapshot that only confirms the "does not exist"
+  // that the cache already showed (only fromCache changes), and the settings would never count as loaded.
+  it('also listens to metadata changes, and reports each snapshot with fromCache', () => {
     let next: (s: ReturnType<typeof snap>) => void = () => {};
     sdk.onSnapshot.mockImplementation((_ref: unknown, _opts: unknown, n: typeof next) => {
       next = n;
@@ -724,10 +727,10 @@ describe('subscribeSettings: dice si la foto viene de la caché', () => {
   });
 });
 
-describe('subscribeWriteErrors: los rechazos del servidor', () => {
+describe('subscribeWriteErrors: the server rejections', () => {
   const settings = { imagePreference: 'auto', uiLanguage: 'es' } as const;
 
-  /** setDoc devuelve una promesa que la prueba rechaza cuando quiere, como el acuse del servidor. */
+  /** setDoc returns a promise that the test rejects when it wants, like the server acknowledgment. */
   function serverAck() {
     let reject: (error: unknown) => void = () => {};
     sdk.setDoc.mockReturnValue(
@@ -739,7 +742,7 @@ describe('subscribeWriteErrors: los rechazos del servidor', () => {
     return { reject: (error: unknown) => reject(error) };
   }
 
-  it('un rechazo después de cumplirse la promesa llega a quien escucha, y no a la consola', async () => {
+  it('a rejection after the promise is fulfilled reaches whoever listens, and not the console', async () => {
     const ack = serverAck();
     const received: WriteError[] = [];
     const stop = subscribeWriteErrors((e) => received.push(e));
@@ -753,7 +756,7 @@ describe('subscribeWriteErrors: los rechazos del servidor', () => {
     expect(consoleError).not.toHaveBeenCalled();
   });
 
-  it('sin nadie escuchando, va a console.error una vez', async () => {
+  it('with nobody listening, it goes to console.error once', async () => {
     const ack = serverAck();
     await saveSettings('u1', settings);
     ack.reject(firestoreError('not-found'));
@@ -762,7 +765,7 @@ describe('subscribeWriteErrors: los rechazos del servidor', () => {
     expect(String(consoleError.mock.calls[0][0])).toContain('saveSettings');
   });
 
-  it('después de cancelar, vuelve a la consola', async () => {
+  it('after cancelling, it goes back to the console', async () => {
     const ack = serverAck();
     const listener = vi.fn();
     subscribeWriteErrors(listener)();
@@ -773,7 +776,7 @@ describe('subscribeWriteErrors: los rechazos del servidor', () => {
     expect(consoleError).toHaveBeenCalledTimes(1);
   });
 
-  it('un error que no es de Firestore llega con code unknown', async () => {
+  it('an error that is not from Firestore arrives with code unknown', async () => {
     const ack = serverAck();
     const received: WriteError[] = [];
     const stop = subscribeWriteErrors((e) => received.push(e));
@@ -784,7 +787,7 @@ describe('subscribeWriteErrors: los rechazos del servidor', () => {
     expect(received).toEqual([{ op: 'saveSettings', path: 'users/u1/meta/settings', code: 'unknown', message: 'raro' }]);
   });
 
-  it('una falla en el equipo se lanza, sin aviso al canal ni a la consola', async () => {
+  it('a failure on the device is thrown, without notice to the channel or the console', async () => {
     const local = firestoreError('resource-exhausted');
     sdk.setDoc.mockReturnValue(Promise.reject(local));
     cacheHas(settings);

@@ -92,8 +92,8 @@ function numberingProblem(answers: ReadBoxesViewOutput['answers'], n: number): s
   const raw = JSON.stringify(answers);
   const seen = new Set<number>();
   for (const { box } of answers) {
-    if (box < 1 || box > n) return `casillero ${box} fuera de 1..${n}: ${raw}`;
-    if (seen.has(box)) return `casillero ${box} repetido: ${raw}`;
+    if (box < 1 || box > n) return `box ${box} outside 1..${n}: ${raw}`;
+    if (seen.has(box)) return `box ${box} repeated: ${raw}`;
     seen.add(box);
   }
   return null;
