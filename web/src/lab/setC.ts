@@ -1,28 +1,28 @@
 import type { ExpectedFile } from './photoBatch';
 
 /**
- * Conjunto C (plan 4, opcional): fotos sintéticas de tiras impresas con cifras sueltas de EMNIST, de miles de escritores
- * de NIST SD19. Las fotos se generan en memoria en /lab/set-c (setCPhoto.ts) y nunca se guardan; los archivos de EMNIST
- * están fuera de git, en `eval/private/C/`, y solo el servidor de desarrollo los sirve, bajo `/__private/`.
+ * Set C (plan 4, optional): synthetic photos of printed slips with single EMNIST digits, from thousands of NIST SD19
+ * writers. The photos are generated in memory at /lab/set-c (setCPhoto.ts) and never saved; the EMNIST files are
+ * outside git, in `eval/private/C/`, and only the development server serves them, under `/__private/`.
  */
 export const SET_C_TICKET_ID = 'SETC0001';
 export const SET_C_SLIPS = 40;
 export const SET_C_BOX_COUNT = 5;
-/** Casilleros en blanco del conjunto: el 10 % de los 200. */
+/** Blank boxes of the set: 10 % of the 200. */
 export const SET_C_BLANKS = 20;
-/** Lado de una muestra de EMNIST, en píxeles. */
+/** Side of an EMNIST sample, in pixels. */
 export const EMNIST_SIDE = 28;
-/** Los dos archivos de `emnist-digits-test` (idx comprimido con gzip), en `eval/private/C/`. */
+/** The two files of `emnist-digits-test` (idx compressed with gzip), in `eval/private/C/`. */
 export const EMNIST_FILES = {
   images: 'emnist-digits-test-images-idx3-ubyte.gz',
   labels: 'emnist-digits-test-labels-idx1-ubyte.gz',
 } as const;
 
-/** Un casillero: un entero de 1 a 3 cifras, o en blanco (`expected` vacío). `samples`: la muestra de EMNIST de cada cifra, en orden. */
+/** A box: an integer of 1 to 3 digits, or blank (`expected` empty). `samples`: the EMNIST sample of each digit, in order. */
 export interface SetCBox { id: string; n: number; type: 'integer'; expected: string; samples: number[] }
 export interface SetCSlip { ticketId: string; seat: number; boxes: SetCBox[] }
 
-/** mulberry32: números pseudoaleatorios en [0, 1) a partir de una semilla de 32 bits (el mismo de scripts/make-set-b.mjs). */
+/** mulberry32: pseudorandom numbers in [0, 1) from a 32-bit seed (the same one as scripts/make-set-b.mjs). */
 export function seededRandom(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -35,11 +35,11 @@ export function seededRandom(seed: number): () => number {
 }
 
 /**
- * Las 40 tiras del conjunto C para una semilla y las etiquetas de EMNIST (la de cada muestra, de 0 a 9). Misma semilla y
- * mismas etiquetas, mismas tiras. SET_C_BLANKS casilleros en blanco, elegidos al azar; los demás, en partes iguales de 1,
- * 2 y 3 cifras, sin un 0 adelante si tienen más de una. Cada cifra lleva una muestra al azar entre las de su etiqueta,
- * sin repetir ninguna en el conjunto: lo esperado es el número que forman las etiquetas de sus muestras. Lanza
- * RangeError si una etiqueta no es una cifra o si las muestras de alguna cifra no alcanzan.
+ * The 40 slips of set C for a seed and the EMNIST labels (that of each sample, from 0 to 9). Same seed and same
+ * labels, same slips. SET_C_BLANKS boxes are blank, chosen at random; the others, in equal parts of 1, 2 and 3 digits,
+ * without a leading 0 if they have more than one. Each digit gets a random sample among those of its label, without
+ * repeating any in the set: what is expected is the number that the labels of its samples form. Throws RangeError if a
+ * label is not a digit or if the samples of some digit are not enough.
  */
 export function planSetC(seed: number, labels: ArrayLike<number>): SetCSlip[] {
   const rng = seededRandom(seed);
@@ -56,13 +56,13 @@ export function planSetC(seed: number, labels: ArrayLike<number>): SetCSlip[] {
   const pools: number[][] = Array.from({ length: 10 }, () => []);
   for (let i = 0; i < labels.length; i++) {
     const label = labels[i];
-    if (!Number.isInteger(label) || label < 0 || label > 9) throw new RangeError(`la muestra ${i} tiene la etiqueta ${label}, que no es una cifra`);
+    if (!Number.isInteger(label) || label < 0 || label > 9) throw new RangeError(`sample ${i} has label ${label}, which is not a digit`);
     pools[label].push(i);
   }
-  /** Una muestra de la cifra, sacada de su lista para no repetirla. */
+  /** A sample of the digit, taken out of its list so it is not repeated. */
   const sample = (digit: number): number => {
     const pool = pools[digit];
-    if (pool.length === 0) throw new RangeError(`no alcanzan las muestras de EMNIST de la cifra ${digit}`);
+    if (pool.length === 0) throw new RangeError(`there are not enough EMNIST samples of digit ${digit}`);
     const k = int(0, pool.length - 1);
     const chosen = pool[k];
     pool[k] = pool[pool.length - 1];
@@ -87,7 +87,7 @@ export function planSetC(seed: number, labels: ArrayLike<number>): SetCSlip[] {
   }));
 }
 
-/** Las tiras como archivo de lo esperado de planRun: cada casillero con el N.º de su tira. */
+/** The slips as the file of what is expected for planRun: each box with the seat of its slip. */
 export function expectedFromSetC(slips: SetCSlip[]): ExpectedFile {
   return {
     ticketId: SET_C_TICKET_ID,
@@ -95,57 +95,57 @@ export function expectedFromSetC(slips: SetCSlip[]): ExpectedFile {
   };
 }
 
-/** El nombre de la foto de una tira: termina en su N.º, como las del conjunto B, así el lote lo compara con el del QR. */
+/** The name of a slip's photo: it ends in its seat, like those of set B, so the batch compares it with the one in the QR. */
 export function setCPhotoName(seat: number): string {
   return `setc-${seat}.jpg`;
 }
 
-/** Un archivo idx de bytes sin signo: sus dimensiones y sus datos, fila por fila. */
+/** An idx file of unsigned bytes: its dimensions and its data, row by row. */
 export interface Idx { dims: number[]; data: Uint8Array }
 
 /**
- * Lee un archivo idx (el formato de MNIST y EMNIST): dos bytes en cero, el tipo de dato (solo 0x08, byte sin signo), la
- * cantidad de dimensiones, cada dimensión en 32 bits big-endian, y los datos. Lanza si no es un idx, si el tipo es otro
- * o si los bytes no son exactamente los que dicen las dimensiones.
+ * Reads an idx file (the MNIST and EMNIST format): two zero bytes, the data type (only 0x08, unsigned byte), the
+ * number of dimensions, each dimension as 32-bit big-endian, and the data. Throws if it is not an idx, if the type is
+ * another one or if the bytes are not exactly what the dimensions say.
  */
 export function parseIdx(bytes: Uint8Array): Idx {
-  if (bytes.length < 4 || bytes[0] !== 0 || bytes[1] !== 0) throw new Error('no es un archivo idx: no empieza con dos ceros');
-  if (bytes[2] !== 0x08) throw new Error(`el tipo de dato 0x${bytes[2].toString(16)} no es 0x08 (byte sin signo)`);
+  if (bytes.length < 4 || bytes[0] !== 0 || bytes[1] !== 0) throw new Error('not an idx file: it does not start with two zeros');
+  if (bytes[2] !== 0x08) throw new Error(`the data type 0x${bytes[2].toString(16)} is not 0x08 (unsigned byte)`);
   const ndim = bytes[3];
   const header = 4 + 4 * ndim;
-  if (ndim === 0 || bytes.length < header) throw new Error(`el encabezado idx de ${ndim} dimensiones está incompleto`);
+  if (ndim === 0 || bytes.length < header) throw new Error(`the idx header of ${ndim} dimensions is incomplete`);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const dims = Array.from({ length: ndim }, (_, k) => view.getUint32(4 + 4 * k));
   const count = dims.reduce((a, b) => a * b, 1);
-  if (bytes.length - header !== count) throw new Error(`las dimensiones ${dims.join(' x ')} piden ${count} bytes y hay ${bytes.length - header}`);
+  if (bytes.length - header !== count) throw new Error(`the dimensions ${dims.join(' x ')} need ${count} bytes and there are ${bytes.length - header}`);
   return { dims, data: bytes.subarray(header) };
 }
 
-/** Las muestras de EMNIST. `labels`: la cifra de cada una. */
+/** The EMNIST samples. `labels`: the digit of each one. */
 export interface DigitSource {
   labels: Uint8Array;
-  /** La muestra `i`, derecha: EMNIST_SIDE x EMNIST_SIDE bytes fila por fila desde arriba, 0 = papel y 255 = tinta plena. */
+  /** Sample `i`, upright: EMNIST_SIDE x EMNIST_SIDE bytes row by row from the top, 0 = paper and 255 = full ink. */
   image(i: number): Uint8Array;
 }
 
 /**
- * Las muestras de un par de archivos idx: imágenes de n x 28 x 28 y n etiquetas de 0 a 9. EMNIST guarda cada imagen
- * traspuesta respecto de MNIST: `image` la traspone para que quede derecha. La tinta queda en valores altos, como viene.
- * Lanza si las dimensiones no son esas o si una etiqueta no es una cifra.
+ * The samples of a pair of idx files: images of n x 28 x 28 and n labels from 0 to 9. EMNIST stores each image
+ * transposed relative to MNIST: `image` transposes it so that it ends up upright. The ink stays at high values, as it
+ * comes. Throws if the dimensions are not those or if a label is not a digit.
  */
 export function digitSource(images: Idx, labels: Idx): DigitSource {
   const side = EMNIST_SIDE;
   const [n, rows, cols] = images.dims;
   if (images.dims.length !== 3 || rows !== side || cols !== side) {
-    throw new Error(`las imágenes tienen dimensiones ${images.dims.join(' x ')}, no n x ${side} x ${side}`);
+    throw new Error(`the images have dimensions ${images.dims.join(' x ')}, not n x ${side} x ${side}`);
   }
-  if (labels.dims.length !== 1 || labels.dims[0] !== n) throw new Error(`hay ${n} imágenes y ${labels.dims.join(' x ')} etiquetas`);
+  if (labels.dims.length !== 1 || labels.dims[0] !== n) throw new Error(`there are ${n} images and ${labels.dims.join(' x ')} labels`);
   const bad = labels.data.findIndex((l) => l > 9);
-  if (bad >= 0) throw new Error(`la etiqueta ${labels.data[bad]} de la muestra ${bad} no es una cifra`);
+  if (bad >= 0) throw new Error(`label ${labels.data[bad]} of sample ${bad} is not a digit`);
   return {
     labels: labels.data,
     image(i) {
-      if (!Number.isInteger(i) || i < 0 || i >= n) throw new RangeError(`no hay muestra ${i}: hay ${n}`);
+      if (!Number.isInteger(i) || i < 0 || i >= n) throw new RangeError(`there is no sample ${i}: there are ${n}`);
       const out = new Uint8Array(side * side);
       const base = i * side * side;
       for (let r = 0; r < side; r++) for (let c = 0; c < side; c++) out[r * side + c] = images.data[base + c * side + r];
@@ -154,7 +154,7 @@ export function digitSource(images: Idx, labels: Idx): DigitSource {
   };
 }
 
-/** Descomprime un archivo .gz con DecompressionStream (navegador; también Node). */
+/** Decompresses a .gz file with DecompressionStream (browser; also Node). */
 export async function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
   const stream = new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Uint8Array(await new Response(stream).arrayBuffer());

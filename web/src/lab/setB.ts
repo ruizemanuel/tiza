@@ -1,9 +1,9 @@
 import type { ExpectedFile } from './photoBatch';
 
 /**
- * `eval/sets/B/protocol.json`, con lo que usa el laboratorio: 40 tiras de 5 casilleros. `split` es de la tira:
- * `ajuste` (las instrucciones se podrían ajustar con ella) o `medir` (la que se mide). `note: 'no_letter'`: una opción
- * con algo que no es una letra de la A a la D.
+ * `eval/sets/B/protocol.json`, with what the lab uses: 40 slips of 5 boxes. `split` belongs to the slip:
+ * `ajuste` (the instructions could be tuned with it) or `medir` (the one that is measured). `note: 'no_letter'`: a choice
+ * with something that is not a letter from A to D.
  */
 export interface SetBProtocol {
   ticketId: string;
@@ -16,7 +16,7 @@ export interface SetBProtocol {
   }[];
 }
 
-/** El protocolo como archivo de lo esperado: cada casillero con el N.º y la parte de su tira, y su nota si tiene. */
+/** The protocol as a file of what is expected: each box with the seat and the part of its slip, and its note if it has one. */
 export function expectedFromProtocol(p: SetBProtocol): ExpectedFile {
   return {
     ticketId: p.ticketId,
@@ -40,7 +40,7 @@ export interface PhotoMeta { phone: Phone; light: Light; seat: number }
 
 const PHOTO_NAME = /^(iphone16|motog32)-(buena|mala)-([1-9][0-9]?)\.jpg$/;
 
-/** Teléfono, luz y N.º de una foto del conjunto B (`<teléfono>-<luz>-<N.º>.jpg`), o null con otro nombre. */
+/** Phone, light and seat of a set B photo (`<phone>-<light>-<seat>.jpg`), or null with any other name. */
 export function photoMeta(file: string): PhotoMeta | null {
   const m = PHOTO_NAME.exec(file);
   return m ? { phone: m[1] as Phone, light: m[2] as Light, seat: Number(m[3]) } : null;

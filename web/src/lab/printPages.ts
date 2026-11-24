@@ -1,47 +1,47 @@
 import { LAYOUT_T1, renderPageSvg, type QrMatrixFn, type SlipContent } from '@tiza/shared';
 import { DEMO_CLASS, DEMO_TICKET, DEMO_TICKET_ID } from '../demo/demoTicket';
 
-/** Lo que /lab/print usa de `eval/sets/B/protocol.json` (lo escribe `scripts/make-set-b.mjs`). */
+/** What /lab/print uses from `eval/sets/B/protocol.json` (written by `scripts/make-set-b.mjs`). */
 export interface SetBProtocol {
   ticketId: string;
   slips: { seat: number; instrument: string; style: string; boxes: { type: string; expected: string }[] }[];
 }
 
-/** Lo que /lab/print usa de `eval/sets/D/protocol.json`, el de la clase demo. */
+/** What /lab/print uses from `eval/sets/D/protocol.json`, the one of the demo class. */
 export interface DemoProtocol {
   slips: { seat: number; instrument: string; expectedGroup: string; boxes: { expected: string }[] }[];
 }
 
-/** Una fila de la hoja de llenado de la clase demo, con los textos en español. */
+/** A row of the demo class fill sheet. */
 export interface DemoFillRow { seat: number; name: string; cells: string[]; instrument: string; group: string }
 
-const INSTRUMENTS: Record<string, string> = { lapiz: 'lápiz', lapicera: 'lapicera', marcador: 'marcador' };
-const STYLES: Record<string, string> = { imprenta: 'imprenta', cursiva: 'cursiva', apurada: 'apurada', mano_no_dominante: 'mano no dominante' };
+const INSTRUMENTS: Record<string, string> = { lapiz: 'pencil', lapicera: 'pen', marcador: 'marker' };
+const STYLES: Record<string, string> = { imprenta: 'print', cursiva: 'cursive', apurada: 'hurried', mano_no_dominante: 'non-dominant hand' };
 const TYPES: Record<string, string> =
-  { integer: 'entero', fraction: 'fracción', decimal: 'decimal', percent: 'porcentaje', choice: 'opción', word: 'palabra' };
+  { integer: 'integer', fraction: 'fraction', decimal: 'decimal', percent: 'percent', choice: 'choice', word: 'word' };
 const GROUPS: Record<string, string> =
-  { ready: 'listo', close_look: 'mirar de cerca', to_review: 'a revisar', not_submitted: 'no entrega' };
+  { ready: 'ready', close_look: 'close look', to_review: 'to review', not_submitted: 'not submitted' };
 
 /**
- * Las tiras del conjunto B. El encabezado lleva, en la línea chica del curso, el instrumento y el estilo; cada línea
- * de enunciados dice el tipo y qué escribir en ese casillero. Los enunciados no entran en ninguna imagen que lee un
- * modelo: la vista de casilleros y los recortes los dejan afuera.
+ * The set B slips. The header carries, in the small class line, the instrument and the style; each line of prompts
+ * says the type and what to write in that box. The prompts do not enter any image a model reads: the boxes view and
+ * the crops leave them out.
  */
 export function setBSlips(protocol: SetBProtocol): SlipContent[] {
   return protocol.slips.map((s) => ({
     ticketId: protocol.ticketId,
     seat: s.seat,
-    title: 'Conjunto B',
-    className: `Instrumento: ${INSTRUMENTS[s.instrument] ?? s.instrument} · Estilo: ${STYLES[s.style] ?? s.style}`,
+    title: 'Set B',
+    className: `Instrument: ${INSTRUMENTS[s.instrument] ?? s.instrument} · Style: ${STYLES[s.style] ?? s.style}`,
     studentLabel: null,
-    questions: s.boxes.map((b) => `${TYPES[b.type] ?? b.type}: ${b.expected === '' ? '(dejar en blanco)' : b.expected}`),
+    questions: s.boxes.map((b) => `${TYPES[b.type] ?? b.type}: ${b.expected === '' ? '(leave blank)' : b.expected}`),
     language: 'es',
   }));
 }
 
 /**
- * Las tiras de la clase demo, una por alumno del protocolo: como las imprimiría el producto, con el tema del ticket,
- * el curso, el nombre y los enunciados, en inglés. Qué escribir en cada una lo dice la hoja de llenado.
+ * The demo class slips, one per student of the protocol: as the product would print them, with the ticket topic,
+ * the class, the name and the prompts, in English. What to write in each one is said by the fill sheet.
  */
 export function demoSlips(protocol: DemoProtocol): SlipContent[] {
   return protocol.slips.map((s) => ({
@@ -55,18 +55,18 @@ export function demoSlips(protocol: DemoProtocol): SlipContent[] {
   }));
 }
 
-/** La hoja de llenado: qué escribir en cada casillero de cada tira, con qué, y en qué grupo tiene que quedar. */
+/** The fill sheet: what to write in each box of each slip, with what, and in which group it has to end up. */
 export function demoFillRows(protocol: DemoProtocol): DemoFillRow[] {
   return protocol.slips.map((s) => ({
     seat: s.seat,
     name: DEMO_CLASS.names[s.seat] ?? '',
-    cells: s.boxes.map((b) => (b.expected === '' ? '(en blanco)' : b.expected)),
+    cells: s.boxes.map((b) => (b.expected === '' ? '(blank)' : b.expected)),
     instrument: INSTRUMENTS[s.instrument] ?? s.instrument,
     group: GROUPS[s.expectedGroup] ?? s.expectedGroup.replace(/^m:/, ''),
   }));
 }
 
-/** Una hoja por cada `slipsPerPage` tiras, en orden; lanza si una carga de QR sale fuera de formato. */
+/** One sheet per `slipsPerPage` slips, in order; throws if a QR payload comes out malformed. */
 export function slipPages(slips: SlipContent[], qr: QrMatrixFn): string[] {
   const pages: string[] = [];
   for (let i = 0; i < slips.length; i += LAYOUT_T1.slipsPerPage) {

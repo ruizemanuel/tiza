@@ -18,22 +18,22 @@ import {
   type RunInfo,
 } from './setBReport';
 
-/** Los desgloses del conjunto C: por cantidad de cifras del casillero (o en blanco) y por ajuste del recorte. */
+/** The set C breakdowns: by number of digits of the box (or blank) and by crop fit. */
 export const SET_C_BREAKDOWNS = ['byDigits', 'byFit'] as const;
 export type SetCBreakdownKey = (typeof SET_C_BREAKDOWNS)[number];
 const BREAKDOWN_TITLES: Record<SetCBreakdownKey, string> = {
-  byDigits: 'cifras del casillero',
-  byFit: 'ajuste del recorte (box: por sus bordes; slip: por la tira)',
+  byDigits: 'digits of the box',
+  byFit: 'crop fit (box: by its edges; slip: by the slip)',
 };
-const BLANK_KEY = 'blanco';
+const BLANK_KEY = 'blank';
 
-/** Una composición sobre todo el conjunto C: las cuentas de setBReport y sus dos desgloses. */
+/** A composition over the whole of set C: the counts of setBReport and its two breakdowns. */
 export type SetCPartReport = PartCounts & Record<SetCBreakdownKey, Record<string, Breakdown>>;
 
 /**
- * Una corrida de /lab/set-c, con lo que el informe necesita: la semilla de las fotos, la versión de los recortes que se
- * leyó, los casilleros de cada tira y, por foto, las marcas de revisión (`cropFlags`) y de dónde salió cada recorte
- * (`boxFit`), de la versión refinada del lote.
+ * A /lab/set-c run, with what the report needs: the seed of the photos, the version of the crops that was read, the
+ * boxes of each slip and, per photo, the review flags (`cropFlags`) and where each crop came from (`boxFit`), of the
+ * refined version of the batch.
  */
 export interface SetCRunRecord extends BenchRunRecord {
   seed: number;
@@ -43,14 +43,14 @@ export interface SetCRunRecord extends BenchRunRecord {
   boxFit: Record<string, BoxFit[]>;
 }
 
-/** Una corrida en el informe: lo de RunInfo y lo que leyó de verdad, las tiras (fotos) y los casilleros (filas). */
+/** A run in the report: that of RunInfo and what it actually read, the slips (photos) and the boxes (rows). */
 export interface SetCRunInfo extends RunInfo { photos: number; boxes: number }
 
 /**
- * El informe del conjunto C: los campos del informe del conjunto B, salvo el refinado (no hay fotos de teléfono que
- * comparar con iOS) y los desgloses que el conjunto C no tiene: teléfono y luz (es sintético), instrumento y estilo, y
- * tipo (todo es entero). Suma, en cambio, el desglose por cifras del casillero. Sin partes: nada se ajustó con el
- * conjunto C, todo se mide. Sin opciones sin letra: no tiene opciones.
+ * The set C report: the fields of the set B report, except the refinement (there are no phone photos to compare with
+ * iOS) and the breakdowns set C does not have: phone and light (it is synthetic), instrument and style, and type
+ * (everything is an integer). It adds, instead, the breakdown by digits of the box. Without parts: nothing was tuned
+ * with set C, everything is measured. Without choices without a letter: it has no choices.
  */
 export interface SetCReport {
   seed: number;
@@ -59,27 +59,27 @@ export interface SetCReport {
 }
 
 /**
- * Que la corrida sea del conjunto C con su receta, leída con los recortes `refined` de tiras de SET_C_BOX_COUNT
- * casilleros, y que guarde las marcas y el ajuste de los recortes de cada foto que leyó. Si no, lanza.
+ * That the run is a set C run with its recipe, read with the `refined` crops of slips of SET_C_BOX_COUNT boxes, and
+ * that it saved the flags and the fit of the crops of each photo it read. Otherwise, it throws.
  */
 function checkRun(run: SetCRunRecord, recipe: RecipeId): void {
   const name = runFileName(run);
-  if (run.set !== 'C' || run.recipe !== recipe) throw new Error(`${name}: no es una corrida del conjunto C con la receta ${recipe}`);
+  if (run.set !== 'C' || run.recipe !== recipe) throw new Error(`${name}: it is not a set C run with recipe ${recipe}`);
   if (run.rectification !== 'refined' || run.boxCount !== SET_C_BOX_COUNT) {
     throw new Error(
-      `${name}: se leyó con ${run.rectification} y tiras de ${run.boxCount} casilleros; el informe pide refined y ${SET_C_BOX_COUNT}`,
+      `${name}: it was read with ${run.rectification} and slips of ${run.boxCount} boxes; the report requires refined and ${SET_C_BOX_COUNT}`,
     );
   }
-  for (const [field, what] of [['cropFlags', 'las marcas de revisión'], ['boxFit', 'el ajuste de los recortes']] as const) {
+  for (const [field, what] of [['cropFlags', 'the review flags'], ['boxFit', 'the fit of the crops']] as const) {
     const byPhoto = run[field] as Record<string, unknown> | null;
-    if (typeof byPhoto !== 'object' || byPhoto === null) throw new Error(`${name}: no guardó ${what} (${field})`);
+    if (typeof byPhoto !== 'object' || byPhoto === null) throw new Error(`${name}: it did not save ${what} (${field})`);
     for (const sheet of new Set(run.rows.map((r) => r.sheet))) {
-      if (!Object.hasOwn(byPhoto, sheet)) throw new Error(`${name}: no guardó ${what} (${field}) de ${sheet}`);
+      if (!Object.hasOwn(byPhoto, sheet)) throw new Error(`${name}: it did not save ${what} (${field}) of ${sheet}`);
     }
   }
 }
 
-/** RunInfo, con las tiras y los casilleros que la corrida leyó. */
+/** RunInfo, with the slips and the boxes the run read. */
 function setCRunInfo(run: SetCRunRecord): SetCRunInfo {
   return { ...runInfo(run), photos: new Set(run.rows.map((r) => r.sheet)).size, boxes: run.rows.length };
 }
@@ -89,20 +89,20 @@ function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
 }
 
 /**
- * El informe del conjunto C, derivado sin redondeos de las dos corridas, la local y la de nube, que tienen que ser de la
- * misma semilla (las mismas fotos) y, en las fotos que leyeron las dos, de los mismos recortes (las mismas marcas y el
- * mismo ajuste). Las filas se componen como en el conjunto B (composeRows) con esas marcas; lo esperado sale de cada
- * fila. Lanza si una corrida no pasa checkRun o si las dos no leyeron lo mismo.
+ * The set C report, derived without rounding from the two runs, the local one and the cloud one, which have to be of the
+ * same seed (the same photos) and, in the photos both read, of the same crops (the same flags and the same fit). The
+ * rows are composed as in set B (composeRows) with those flags; what is expected comes from each row. Throws if a run
+ * does not pass checkRun or if the two did not read the same thing.
  */
 export function setCReport(input: { local: SetCRunRecord; cloud: SetCRunRecord }): SetCReport {
   const { local, cloud } = input;
   checkRun(local, 'local');
   checkRun(cloud, 'cloud');
-  if (local.seed !== cloud.seed) throw new Error(`las corridas son de las semillas ${local.seed} (local) y ${cloud.seed} (nube)`);
+  if (local.seed !== cloud.seed) throw new Error(`the runs are of seeds ${local.seed} (local) and ${cloud.seed} (cloud)`);
   for (const photo of Object.keys(local.cropFlags).filter((p) => Object.hasOwn(cloud.cropFlags, p))) {
     const same = sameList(local.cropFlags[photo], cloud.cropFlags[photo]) &&
       sameList(local.boxFit[photo] ?? [], cloud.boxFit[photo] ?? []);
-    if (!same) throw new Error(`${photo}: las corridas no leyeron los mismos recortes (marcas o ajuste distintos)`);
+    if (!same) throw new Error(`${photo}: the runs did not read the same crops (different flags or fit)`);
   }
   const cropFlags = new Map([...Object.entries(cloud.cropFlags), ...Object.entries(local.cropFlags)]);
   const boxFit = new Map([...Object.entries(cloud.boxFit), ...Object.entries(local.boxFit)]);
@@ -114,7 +114,7 @@ export function setCReport(input: { local: SetCRunRecord; cloud: SetCRunRecord }
     return {
       row,
       blank,
-      // Sin la versión refinada, el recorte salió de la homografía de los QR: de la tira.
+      // Without the refined version, the crop came from the QR homography: from the slip.
       keys: { byDigits: blank ? BLANK_KEY : String(row.expected.trim().length), byFit: boxFit.get(row.sheet)?.[n - 1] ?? 'slip' },
     };
   };
@@ -128,33 +128,33 @@ function plural(n: number, one: string, many: string): string {
 }
 
 /**
- * El informe en Markdown, para leer: las cifras con formato, sacadas del informe tal cual. Cuántas tiras y casilleros
- * leyó cada corrida sale de la corrida; del plan, solo lo que el plan fija (SET_C_SLIPS tiras de SET_C_BOX_COUNT).
+ * The report as Markdown, to read: the figures formatted, taken from the report as they are. How many slips and boxes
+ * each run read comes from the run; from the plan, only what the plan fixes (SET_C_SLIPS slips of SET_C_BOX_COUNT).
  */
 export function setCMarkdown(report: SetCReport): string {
   const { seed, runs, compositions } = report;
   const run = (r: SetCRunInfo) =>
-    `\`${r.file}\` (${plural(r.photos, 'tira', 'tiras')} y ${plural(r.boxes, 'casillero', 'casilleros')} leídos, inicio ` +
-    `${r.startedAt}, ${r.calls} llamadas, ${r.failures} fallas)`;
+    `\`${r.file}\` (${plural(r.photos, 'slip', 'slips')} and ${plural(r.boxes, 'box', 'boxes')} read, started ` +
+    `${r.startedAt}, ${r.calls} calls, ${r.failures} failures)`;
   const lines = [
-    '# Conjunto C: informe',
+    '# Set C: report',
     '',
-    `Sintético: el plan de la semilla ${seed} tiene ${SET_C_SLIPS} tiras de ${SET_C_BOX_COUNT} casilleros enteros, y`,
-    '/lab/set-c genera sus fotos con cifras sueltas de EMNIST (NIST SD19) compuestas por código sobre la tira impresa.',
-    'No es letra de chicos y no tiene fracciones, decimales ni palabras.',
-    'Todo el conjunto es la parte que se mide: con él no se ajustó ninguna instrucción ni ningún umbral.',
-    `Corridas: local ${run(runs.local)}; nube ${run(runs.cloud)}.`,
+    `Synthetic: the plan for seed ${seed} has ${SET_C_SLIPS} slips of ${SET_C_BOX_COUNT} integer boxes, and`,
+    '/lab/set-c generates their photos with single EMNIST digits (NIST SD19) composed by code on the printed slip.',
+    'It is not children\'s handwriting and it has no fractions, decimals or words.',
+    'The whole set is the measured part: no instruction or threshold was tuned with it.',
+    `Runs: local ${run(runs.local)}; cloud ${run(runs.cloud)}.`,
     '',
-    'Las tres composiciones usan las mismas lecturas, con las reglas del producto: un recorte con borde impreso va a',
-    'revisión, un par del mismo modelo no se acepta, y no hay desempate.',
+    'The three compositions use the same readings, with the product rules: a crop with a printed edge goes to',
+    'review, a pair from the same model is not accepted, and there is no tiebreak.',
     '',
     ...COMPOSITIONS.map((c) => `- \`${c}\`: ${COMPOSITION_TEXT[c]}.`),
     '',
-    'Fila: un casillero en su foto (una foto por tira). Cota: regla de tres (3/n) sobre los casilleros escritos',
-    'aceptados, solo con 0 errores silenciosos.',
+    'Row: one box in its photo (one photo per slip). Upper bound: rule of three (3/n) over the accepted written boxes,',
+    'only with 0 silent errors.',
     '',
-    '| Composición | Filas | Casilleros escritos | Filas aceptadas | Escritos aceptados | Errores silenciosos | Cota (3/n) | ' +
-      'En blanco (aceptados en blanco) | Par igual e incorrecto |',
+    '| Composition | Rows | Written boxes | Accepted rows | Accepted written | Silent errors | Upper bound (3/n) | ' +
+      'Blank (accepted blank) | Equal wrong pair |',
     '|---|---|---|---|---|---|---|---|---|',
     ...COMPOSITIONS.map((c) => {
       const p = compositions[c];
@@ -165,13 +165,13 @@ export function setCMarkdown(report: SetCReport): string {
   ];
   const silent = COMPOSITIONS.flatMap((c) =>
     compositions[c].silentErrors.map(
-      (e) => `- \`${c}\` · ${e.photo} ${e.boxId}: esperado «${e.expected}», aceptado ${e.got === null ? '(en blanco)' : `«${e.got}»`}`,
+      (e) => `- \`${c}\` · ${e.photo} ${e.boxId}: expected "${e.expected}", accepted ${e.got === null ? '(blank)' : `"${e.got}"`}`,
     ),
   );
-  lines.push('', '## Errores silenciosos', '', ...(silent.length > 0 ? silent : ['Ninguno.']));
-  lines.push('', '## Desgloses', '', 'En cada celda: filas aceptadas / filas · errores silenciosos.');
+  lines.push('', '## Silent errors', '', ...(silent.length > 0 ? silent : ['None.']));
+  lines.push('', '## Breakdowns', '', 'In each cell: accepted rows / rows · silent errors.');
   for (const key of SET_C_BREAKDOWNS) {
-    lines.push('', `### Por ${BREAKDOWN_TITLES[key]}`, '', `| | ${COMPOSITIONS.join(' | ')} |`, `|---|${COMPOSITIONS.map(() => '---|').join('')}`);
+    lines.push('', `### By ${BREAKDOWN_TITLES[key]}`, '', `| | ${COMPOSITIONS.join(' | ')} |`, `|---|${COMPOSITIONS.map(() => '---|').join('')}`);
     for (const value of Object.keys(compositions[COMPOSITIONS[0]][key])) {
       lines.push(`| ${value} | ${COMPOSITIONS.map((c) => breakdownCell(compositions[c][key][value])).join(' | ')} |`);
     }

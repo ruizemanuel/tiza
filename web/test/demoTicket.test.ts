@@ -123,10 +123,10 @@ it('la clase demo se imprime en 4 hojas: 12 tiras en inglés con nombre y enunci
 it('la hoja de llenado tiene una fila por tira, con el blanco y el grupo en español', () => {
   const rows = demoFillRows(protocol);
   expect(rows).toHaveLength(12);
-  expect(rows[0]).toEqual({ seat: 1, name: 'Ava M.', cells: ['5/6', 'A', '1/2', '15', '1/2'], instrument: 'lápiz', group: 'listo' });
-  expect(rows[4]).toEqual({ seat: 5, name: 'Emma L.', cells: ['2/5', 'A', '1/2', '15', '4/3'], instrument: 'lápiz', group: 'm1' });
+  expect(rows[0]).toEqual({ seat: 1, name: 'Ava M.', cells: ['5/6', 'A', '1/2', '15', '1/2'], instrument: 'pencil', group: 'ready' });
+  expect(rows[4]).toEqual({ seat: 5, name: 'Emma L.', cells: ['2/5', 'A', '1/2', '15', '4/3'], instrument: 'pencil', group: 'm1' });
   expect(rows[11]).toEqual({
-    seat: 12, name: 'Lily C.', cells: ['3/5', 'A', '(en blanco)', '12', '(en blanco)'], instrument: 'lapicera', group: 'mirar de cerca',
+    seat: 12, name: 'Lily C.', cells: ['3/5', 'A', '(blank)', '12', '(blank)'], instrument: 'pen', group: 'close look',
   });
-  expect(rows.map((r) => r.instrument)).toContain('marcador');
+  expect(rows.map((r) => r.instrument)).toContain('marker');
 });

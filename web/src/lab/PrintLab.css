@@ -1,9 +1,9 @@
 /*
- * Este archivo queda vigente en toda la aplicación una vez importado: cada regla se limita a /lab/print
- * con una página con nombre y clases con el prefijo print-.
+ * This file stays in effect across the whole application once imported: each rule is limited to /lab/print
+ * with a named page and classes with the print- prefix.
  */
 
-/* Hoja A4 exacta: el SVG mide lo mismo que el papel, sin escalar. */
+/* Exact A4 sheet: the SVG measures the same as the paper, without scaling. */
 @page print-a4 {
   size: A4 portrait;
   margin: 0;
@@ -27,12 +27,12 @@
   break-after: auto;
 }
 
-/* Sin el hueco de línea que deja un SVG en línea. Solo el SVG de la hoja: los recortes anidados de la tira, no. */
+/* Without the line gap an inline SVG leaves. Only the sheet's own SVG, not the nested crops of the slip. */
 .print-sheet > svg {
   display: block;
 }
 
-/* Hoja de llenado de la clase demo: HTML en una hoja A4 más, después de las tiras. */
+/* Fill sheet of the demo class: HTML on one more A4 sheet, after the slips. */
 .print-fill {
   box-sizing: border-box;
   padding: 15mm;
@@ -96,7 +96,7 @@
 }
 
 @media print {
-  /* Solo mientras /lab/print está montada. */
+  /* Only while /lab/print is mounted. */
   body:has(.print-sheets) {
     margin: 0;
   }

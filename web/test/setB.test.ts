@@ -12,12 +12,12 @@ const boxes = protocol.slips.flatMap((s) => s.boxes.map((b) => ({ ...b, seat: s.
 const count = (pred: (b: (typeof boxes)[number]) => boolean) => boxes.filter(pred).length;
 const isNoLetter = (b: object) => 'note' in b && b.note === 'no_letter';
 
-/** El generador es un script de Node sin tipos: se importa por URL. */
+/** The generator is an untyped Node script: it is imported by URL. */
 async function generator(): Promise<{ makeSetB: (seed: number) => unknown }> {
   return import(/* @vite-ignore */ new URL('../../scripts/make-set-b.mjs', import.meta.url).href);
 }
 
-it('40 tiras de 5 casilleros, numeradas', () => {
+it('40 slips of 5 boxes, numbered', () => {
   expect(protocol.ticketId).toBe('SETB0001');
   expect(protocol.seed).toBe(SEED);
   expect(protocol.slips.map((s) => s.seat)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
@@ -28,7 +28,7 @@ it('40 tiras de 5 casilleros, numeradas', () => {
   expect(boxes).toHaveLength(200);
 });
 
-it('instrumento y estilo en rotación; ajuste si el N.º es múltiplo de 3', () => {
+it('instrument and style in rotation; ajuste if the seat is a multiple of 3', () => {
   const instruments = ['lapiz', 'lapicera', 'marcador'];
   const styles = ['imprenta', 'cursiva', 'apurada', 'mano_no_dominante'];
   for (const s of protocol.slips) {
@@ -38,42 +38,42 @@ it('instrumento y estilo en rotación; ajuste si el N.º es múltiplo de 3', () 
   }
 });
 
-it('reparte los tipos: 60 enteros, 40 fracciones, 40 decimales, 20 porcentajes, 20 opciones y 20 palabras', () => {
+it('spreads the types: 60 integers, 40 fractions, 40 decimals, 20 percents, 20 choices and 20 words', () => {
   const byType: Record<string, number> = {};
   for (const b of boxes) byType[b.type] = (byType[b.type] ?? 0) + 1;
   expect(byType).toEqual({ integer: 60, fraction: 40, decimal: 40, percent: 20, choice: 20, word: 20 });
 });
 
-it('al menos 8 fracciones con parte entera, 6 casilleros en blanco y 4 opciones sin letra', () => {
+it('at least 8 fractions with a whole part, 6 blank boxes and 4 choices without a letter', () => {
   expect(count((b) => b.type === 'fraction' && /^\d+ \d+\/\d+$/.test(b.expected))).toBeGreaterThanOrEqual(8);
   expect(count((b) => b.expected === '')).toBeGreaterThanOrEqual(6);
   expect(count((b) => b.type === 'choice' && isNoLetter(b))).toBeGreaterThanOrEqual(4);
-  // La nota es solo de las opciones sin letra.
+  // The note belongs only to the choices without a letter.
   expect(count((b) => 'note' in b)).toBe(count((b) => b.type === 'choice' && isNoLetter(b)));
 });
 
-it('los casilleros especiales caen sobre todo en la parte de medir: 6 opciones sin letra (4 o más en medir), 8 o más blancos (5 o más en medir)', () => {
+it('the special boxes fall mostly in the medir part: 6 choices without a letter (4 or more in medir), 8 or more blanks (5 or more in medir)', () => {
   const noLetter = boxes.filter((b) => b.type === 'choice' && isNoLetter(b));
   const blanks = boxes.filter((b) => b.expected === '');
   expect(noLetter).toHaveLength(6);
   expect(noLetter.filter((b) => b.split === 'medir').length).toBeGreaterThanOrEqual(4);
   expect(blanks.length).toBeGreaterThanOrEqual(8);
   expect(blanks.filter((b) => b.split === 'medir').length).toBeGreaterThanOrEqual(5);
-  // Las opciones sin letra salen de las 20 opciones: los totales por tipo no cambian.
+  // The choices without a letter come out of the 20 choices: the totals per type do not change.
   expect(count((b) => b.type === 'choice')).toBe(20);
 });
 
-it('cada respuesta esperada normaliza: valor de su tipo, blanco, o inválida si es una opción sin letra', () => {
+it('every expected answer normalizes: a value of its type, blank, or invalid if it is a choice without a letter', () => {
   for (const b of boxes) {
     const kind = normalizeAnswer(b.type as AnswerType, b.expected).kind;
     const want = b.expected === '' ? 'blank' : isNoLetter(b) ? 'invalid' : 'value';
-    expect(kind, `${b.id} «${b.expected}» (${b.type})`).toBe(want);
+    expect(kind, `${b.id} "${b.expected}" (${b.type})`).toBe(want);
   }
-  // Una opción sin letra lleva algo escrito: un número, una palabra o una marca, nunca A a D.
+  // A choice without a letter has something written: a number, a word or a mark, never A to D.
   for (const b of boxes.filter(isNoLetter)) expect(b.expected.trim()).not.toBe('');
 });
 
-it('summarizeRun cuenta como error silencioso cualquier valor aceptado en una opción sin letra, incluido el blanco', () => {
+it('summarizeRun counts as a silent error any value accepted in a choice without a letter, blank included', () => {
   const readA = (raw: string): Reading =>
     ({ readerId: 'cloud:boxes_view', kind: 'boxes_view', source: 'IN_CLOUD', model: 'gemini-3.5-flash-lite', raw, ms: 1, at: 1 });
   const readB = (raw: string): Reading =>
@@ -86,9 +86,9 @@ it('summarizeRun cuenta como error silencioso cualquier valor aceptado en una op
       state: resolveBox('choice', readings, { arbiterAutoAccept: true }),
     });
     return [
-      row('-letra', [readA('A'), readB('A')]),
-      row('-blanco', [readA(''), readB(' ')]),
-      row('-desempate', [readA('A'), readB('B'), arbiter('B')]),
+      row('-letter', [readA('A'), readB('A')]),
+      row('-blank', [readA(''), readB(' ')]),
+      row('-tiebreak', [readA('A'), readB('B'), arbiter('B')]),
     ];
   });
   const s = summarizeRun(rows, { acceptEquivalentFractions: false });
@@ -97,41 +97,41 @@ it('summarizeRun cuenta como error silencioso cualquier valor aceptado en una op
   expect(s.silentErrors.map((e) => e.boxId)).toEqual(rows.map((r) => r.boxId));
 });
 
-it('el archivo es el que sale del generador con la semilla 20261116, y el generador es determinista', async () => {
+it('the file is what the generator produces with seed 20261116, and the generator is deterministic', async () => {
   const { makeSetB } = await generator();
   expect(makeSetB(SEED)).toEqual(protocol);
   expect(JSON.stringify(makeSetB(SEED))).toBe(JSON.stringify(makeSetB(SEED)));
   expect(makeSetB(SEED + 1)).not.toEqual(protocol);
 });
 
-it('expectedFromProtocol da 200 casilleros con split y note', () => {
+it('expectedFromProtocol gives 200 boxes with split and note', () => {
   const file = expectedFromProtocol(protocol);
   expect(file.ticketId).toBe('SETB0001');
   expect(file.boxes).toHaveLength(200);
   expect(file.boxes.find((b) => b.id === 'N17-C1')).toEqual(
     { id: 'N17-C1', seat: 17, n: 1, expected: '3', type: 'choice', split: 'medir', note: 'no_letter' });
-  // Sin nota, sin la clave.
+  // Without a note, without the key.
   expect(file.boxes.find((b) => b.id === 'N3-C1')).toEqual({ id: 'N3-C1', seat: 3, n: 1, expected: '64,3', type: 'decimal', split: 'ajuste' });
   expect(file.boxes.filter((b) => b.split === 'medir')).toHaveLength(135);
   expect(file.boxes.filter((b) => b.split === 'ajuste')).toHaveLength(65);
   expect(file.boxes.filter((b) => b.note === 'no_letter')).toHaveLength(6);
-  // Los casilleros que se esperan en blanco en la parte medir: no cuentan como escritos en el informe.
+  // The boxes expected blank in the medir part: they do not count as written in the report.
   expect(file.boxes.filter((b) => b.split === 'medir' && b.expected === '').map((b) => b.id)).toEqual(
     ['N2-C3', 'N4-C1', 'N16-C4', 'N20-C3', 'N20-C4']);
-  // Una opción sin letra no normaliza a propósito: no es un problema del archivo.
+  // A choice without a letter does not normalize on purpose: it is not a problem of the file.
   expect(expectedProblems(file)).toEqual([]);
   const seat17 = expectedBoxes(file, 'SETB0001', 17, 5);
   expect(seat17.ok && seat17.boxes[0]).toEqual({ id: 'N17-C1', expected: '3', type: 'choice', split: 'medir', note: 'no_letter' });
   expect(seat17.ok && seat17.boxes[1]).toEqual({ id: 'N17-C2', expected: '34', type: 'integer', split: 'medir' });
 });
 
-it('photoMeta lee teléfono, luz y número, y da null con otro nombre', () => {
+it('photoMeta reads phone, light and seat, and gives null with any other name', () => {
   expect(photoMeta('iphone16-buena-1.jpg')).toEqual({ phone: 'iphone16', light: 'buena', seat: 1 });
   expect(photoMeta('motog32-mala-40.jpg')).toEqual({ phone: 'motog32', light: 'mala', seat: 40 });
   for (const name of ['iphone16-4.jpg', 'motog32-12.jpg', 'pixel-buena-1.jpg', 'iphone16-media-1.jpg', 'iphone16-buena-0.jpg', 'iphone16-buena-1.png', 'IMG_1622.JPG']) {
     expect(photoMeta(name), name).toBeNull();
   }
-  // Las 160 fotos del conjunto: 40 por teléfono y luz, una por N.º.
+  // The 160 photos of the set: 40 per phone and light, one per seat.
   const metas = readdirSync(new URL('../../eval/sets/B/photos', import.meta.url)).map((f) => photoMeta(f));
   expect(metas).toHaveLength(160);
   for (const phone of ['iphone16', 'motog32']) {
@@ -142,7 +142,7 @@ it('photoMeta lee teléfono, luz y número, y da null con otro nombre', () => {
   }
 });
 
-it('resumeRecord no repite una hoja', () => {
+it('resumeRecord does not repeat a sheet', () => {
   const equivalence = { acceptEquivalentFractions: false };
   const evalRow = (sheet: string, boxId: string): EvalRow => ({
     sheet, boxId, type: 'integer', expected: '7', readings: [], state: resolveBox('integer', [], { arbiterAutoAccept: false }),
@@ -159,7 +159,7 @@ it('resumeRecord no repite una hoja', () => {
     pauseS: 0, calls: 3, rows, summary: summarizeRun(rows, equivalence), failures: [failure('iphone16-buena-1.jpg')],
     photos: ['iphone16-buena-1.jpg', 'motog32-buena-1.jpg'],
   };
-  // La continuación volvió a leer la hoja guardada (no debería) y leyó la siguiente.
+  // The continuation read the saved sheet again (it should not) and read the next one.
   const progress: BenchProgress = {
     rows: [evalRow('iphone16-buena-1.jpg', 'N1-C1'), evalRow('motog32-buena-1.jpg', 'N1-C1'), evalRow('motog32-buena-1.jpg', 'N1-C2')],
     failures: [failure('iphone16-buena-1.jpg'), failure('motog32-buena-1.jpg')],
@@ -171,15 +171,15 @@ it('resumeRecord no repite una hoja', () => {
     'iphone16-buena-1.jpg N1-C1', 'iphone16-buena-1.jpg N1-C2', 'motog32-buena-1.jpg N1-C1', 'motog32-buena-1.jpg N1-C2',
   ]);
   expect(merged.failures.map((f) => f.sheet)).toEqual(['iphone16-buena-1.jpg', 'motog32-buena-1.jpg']);
-  // Las llamadas se hicieron todas: se suman.
+  // All the calls were made: they are added.
   expect(merged.calls).toBe(9);
   expect(merged.summary).toEqual(summarizeRun(merged.rows, equivalence));
-  // Lo demás es de la corrida guardada, también lo propio de cada página.
+  // The rest is the saved run's, including what each page adds.
   expect(merged).toMatchObject({ set: 'B', recipe: 'local', startedAt: '2026-11-24T12:00:00.000Z', photos: saved.photos });
   expect(saved.rows).toHaveLength(2);
 });
 
-it('antes de que una corrida nueva pise un avance guardado con filas, se baja; una corrida continuada o cortada por Nano se baja al terminar', () => {
+it('before a new run overwrites saved progress with rows, it is downloaded; a continued run, or one cut short by Nano, is downloaded at the end', () => {
   const key = 'tiza.lab.bench.B.local';
   const row: EvalRow = {
     sheet: 'iphone16-buena-1.jpg', boxId: 'N1-C1', type: 'integer', expected: '7', readings: [],
@@ -189,11 +189,11 @@ it('antes de que una corrida nueva pise un avance guardado con filas, se baja; u
     set: 'B', recipe: 'local', arbiter: false, startedAt: '2026-11-24T12:00:00.000Z', device: 'pc', rows: [row], stopped: 'device_timeouts',
   };
   expect(downloadBeforeOverwrite(saved, key)).toEqual({ fileName: 'B-local-2026-11-24-pc.json', data: saved });
-  // Sin filas, o sin nada guardado, no hay nada que perder.
+  // Without rows, or with nothing saved, there is nothing to lose.
   expect(downloadBeforeOverwrite({ ...saved, rows: [] }, key)).toBeNull();
   expect(downloadBeforeOverwrite(null, key)).toBeNull();
-  expect(downloadBeforeOverwrite('no es un registro', key)).toBeNull();
-  // Con filas pero sin los datos del nombre de siempre, se baja igual, con el nombre de la clave.
+  expect(downloadBeforeOverwrite('not a record', key)).toBeNull();
+  // With rows but without the data for the usual name, it is downloaded anyway, with the key name.
   expect(downloadBeforeOverwrite({ rows: [row] }, key)).toEqual({ fileName: 'tiza.lab.bench.B.local.json', data: { rows: [row] } });
 
   expect(downloadsAtEnd(false, { stopped: null })).toBe(false);

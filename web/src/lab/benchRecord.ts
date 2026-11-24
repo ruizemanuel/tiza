@@ -3,18 +3,18 @@ import type { CloudModels, RecipeId } from '../ai/readSlip';
 import type { BenchFailure, BenchProgress } from './runBench';
 
 /**
- * Modelos de nube elegibles para cada lector en los bancos de /lab (/lab/set-a y el modo lote de /lab/slip).
- * `gemini-3.1-flash-lite` se suma el 17 nov: respondió por AI Logic cuando `gemini-3.8-flash` y `gemini-4-hydrogen` no.
- * El par del producto (20 nov; vistas intercambiadas el 21 nov) está en CLOUD_MODELS: `gemini-3.1-flash-lite` lee la vista de los casilleros y `gemini-3.5-flash-lite` la vista invertida.
- * `gemini-3.8-flash` y `gemini-4-hydrogen` quedan como extras opcionales.
+ * Cloud models selectable for each reader in the /lab benches (/lab/set-a and the batch mode of /lab/slip).
+ * `gemini-3.1-flash-lite` was added on 17 Nov: it answered through AI Logic when `gemini-3.8-flash` and `gemini-4-hydrogen` did not.
+ * The product's pair (20 Nov; views swapped on 21 Nov) is in CLOUD_MODELS: `gemini-3.1-flash-lite` reads the boxes view and `gemini-3.5-flash-lite` the reversed view.
+ * `gemini-3.8-flash` and `gemini-4-hydrogen` stay as optional extras.
  */
 export const MODEL_CHOICES = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
-/** Pausa por defecto entre tiras, en segundos, según la receta. */
+/** Default pause between slips, in seconds, by recipe. */
 export const DEFAULT_PAUSE_S: Record<RecipeId, number> = { local: 0, cloud: 13 };
-/** Se mide la transcripción: una fracción equivalente a la esperada no cuenta como acierto (modo lote de /lab/slip). */
+/** The transcription is what is measured: a fraction equivalent to the expected one does not count as a hit (batch mode of /lab/slip). */
 export const LAB_EQUIVALENCE: EquivalenceOptions = { acceptEquivalentFractions: false };
 
-/** Los controles de una corrida de banco. */
+/** The controls of a bench run. */
 export interface RunSettingsValue {
   recipe: RecipeId;
   arbiter: boolean;
@@ -23,7 +23,7 @@ export interface RunSettingsValue {
   device: string;
 }
 
-/** El JSON de una corrida de banco. Cada página le agrega lo suyo. */
+/** The JSON of a bench run. Each page adds its own fields. */
 export interface BenchRunRecord {
   set: string;
   recipe: RecipeId;
@@ -33,7 +33,7 @@ export interface BenchRunRecord {
   device: string;
   startedAt: string;
   finishedAt: string | null;
-  error: string | null; // el mensaje si la corrida se cortó por una excepción
+  error: string | null; // the message if the run was cut short by an exception
   pauseS: number;
   calls: number;
   rows: EvalRow[];
@@ -49,27 +49,27 @@ function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-/** AAAA-MM-DD en la hora local. */
+/** YYYY-MM-DD in local time. */
 export function localDate(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** AAAA-MM-DD-HHMM en la hora local. */
+/** YYYY-MM-DD-HHMM in local time. */
 export function localStamp(d: Date): string {
   return `${localDate(d)}-${pad(d.getHours())}${pad(d.getMinutes())}`;
 }
 
-/** `<conjunto>-<receta>[-arbiter]-<fecha local>-<equipo>.json`. */
+/** `<set>-<recipe>[-arbiter]-<local date>-<device>.json`. */
 export function runFileName(r: Pick<BenchRunRecord, 'set' | 'recipe' | 'arbiter' | 'startedAt' | 'device'>): string {
-  const device = r.device.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'sin-equipo';
+  const device = r.device.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'no-device';
   return `${r.set}-${r.recipe}${r.arbiter ? '-arbiter' : ''}-${localDate(new Date(r.startedAt))}-${device}.json`;
 }
 
 /**
- * Una corrida guardada, continuada: suma las filas, las fallas y las llamadas de lo que se leyó después, y vuelve a
- * resumir con su equivalencia. Una hoja que ya estaba en la guardada no se repite: sus filas y fallas nuevas quedan
- * afuera (sus llamadas se suman, porque se hicieron). Lo demás (receta, inicio, equipo y lo que agrega cada página) es
- * de la guardada.
+ * A saved run, continued: adds the rows, failures and calls of what was read afterwards, and summarizes again with its
+ * equivalence. A sheet that was already in the saved run is not repeated: its new rows and failures are left out (its
+ * calls are added, because they were made). The rest (recipe, start, device and what each page adds) is the saved
+ * run's.
  */
 export function resumeRecord<T extends BenchRunRecord>(saved: T, progress: BenchProgress): T {
   const sheets = new Set(saved.rows.map((r) => r.sheet));
@@ -84,9 +84,8 @@ export function resumeRecord<T extends BenchRunRecord>(saved: T, progress: Bench
 }
 
 /**
- * Lo que hay que bajar antes de que una corrida nueva pise el avance guardado en `key`: el registro guardado, si tiene
- * alguna fila, con el nombre de siempre (runFileName; si no se puede armar, `<key>.json`). null si no hay nada que
- * perder.
+ * What has to be downloaded before a new run overwrites the progress saved at `key`: the saved record, if it has any
+ * row, under the usual name (runFileName; if that cannot be built, `<key>.json`). null if there is nothing to lose.
  */
 export function downloadBeforeOverwrite(saved: unknown, key: string): { fileName: string; data: unknown } | null {
   const r = saved as Partial<BenchRunRecord> | null;
@@ -99,14 +98,14 @@ export function downloadBeforeOverwrite(saved: unknown, key: string): { fileName
 }
 
 /**
- * Si una corrida se baja sola al terminar: la que continuó una guardada, y la que se cortó porque Gemini Nano dejó de
- * responder (su avance no queda solo en el navegador).
+ * Whether a run downloads itself when it ends: the one that continued a saved run, and the one cut short because
+ * Gemini Nano stopped responding (its progress does not stay only in the browser).
  */
 export function downloadsAtEnd(resumed: boolean, progress: Pick<BenchProgress, 'stopped'>): boolean {
   return resumed || progress.stopped === 'device_timeouts';
 }
 
-/** Descarga `text` como un archivo del tipo `type`. Solo navegador. */
+/** Downloads `text` as a file of type `type`. Browser only. */
 export function downloadText(fileName: string, text: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
@@ -116,14 +115,14 @@ export function downloadText(fileName: string, text: string, type: string): void
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Descarga `data` como JSON con sangría de 2. Solo navegador. */
+/** Downloads `data` as JSON indented by 2. Browser only. */
 export function downloadJson(fileName: string, data: unknown): void {
   downloadText(fileName, JSON.stringify(data, null, 2), 'application/json');
 }
 
 export function canonical(type: AnswerType, raw: string): string {
   const n = normalizeAnswer(type, raw);
-  return n.kind === 'value' ? n.canonical : n.kind === 'blank' ? '(en blanco)' : '(inválido)';
+  return n.kind === 'value' ? n.canonical : n.kind === 'blank' ? '(blank)' : '(invalid)';
 }
 
 export function percent(part: number, whole: number): string {

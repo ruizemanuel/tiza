@@ -3,8 +3,8 @@ import type { ReadingBatchDoc, SlipDoc } from '../data/schema';
 import type { RecordedReadings } from '../reading/recorded';
 
 /*
- * "Exportar lectura grabada" de /lab (tarea 16): de las tiras de la demo leídas por la nube, el `recorded.json` que
- * la demo usa cuando se agota la cuota (demoAssets.loadRecordedReadings lo vuelve a validar al cargarlo).
+ * "Export recorded reading" of /lab (task 16): from the demo slips read through the cloud, the `recorded.json` that
+ * the demo uses when the quota runs out (demoAssets.loadRecordedReadings validates it again when it loads it).
  */
 
 type BoxReading = Reading & { box: number };
@@ -12,9 +12,9 @@ type BoxReading = Reading & { box: number };
 const VIEWS: readonly Reading['readerId'][] = ['cloud:boxes_view', 'cloud:boxes_view_reversed'];
 
 /**
- * La lectura grabada del ticket: por número de lista (en texto), las lecturas de nube (`IN_CLOUD`) de las dos vistas
- * de la captura vigente de cada tira, en el orden de los lotes. El árbitro, el docente, las lecturas locales, las ya
- * grabadas y las de otras capturas no entran. Una tira sin ninguna no aparece.
+ * The recorded reading of the ticket: by seat number (as text), the cloud readings (`IN_CLOUD`) of the two views of
+ * the current capture of each slip, in the order of the batches. The arbiter, the teacher, the local readings, the
+ * already recorded ones and those of other captures are left out. A slip with none does not appear.
  */
 export function recordedFromBatches(ticketId: string, slips: readonly SlipDoc[], batches: readonly ReadingBatchDoc[]): RecordedReadings {
   const out: RecordedReadings['slips'] = {};
@@ -31,14 +31,14 @@ export function recordedFromBatches(ticketId: string, slips: readonly SlipDoc[],
 export interface RecordedRow {
   seat: number;
   boxCount: number;
-  complete: number; // casilleros con las dos vistas
-  models: string[]; // en el orden de las lecturas
+  complete: number; // boxes with both views
+  models: string[]; // in the order of the readings
 }
 
 /**
- * Para revisar la exportación: por tira grabada, cuántos de sus casilleros tienen las dos vistas y con qué modelos;
- * `missing`, los números de `seats` sin lecturas grabadas (o sin tira), e `incomplete`, los que tienen alguna pero no
- * las dos vistas de cada casillero.
+ * To check the export: per recorded slip, how many of its boxes have both views and with which models;
+ * `missing`, the numbers in `seats` without recorded readings (or without a slip), and `incomplete`, those that have
+ * some but not both views of every box.
  */
 export function recordedSummary(rec: RecordedReadings, slips: readonly SlipDoc[], seats: readonly number[]): { rows: RecordedRow[]; missing: number[]; incomplete: number[] } {
   const rows: RecordedRow[] = [];

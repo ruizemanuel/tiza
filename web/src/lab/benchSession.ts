@@ -11,15 +11,15 @@ import {
 } from './benchRecord';
 import { runBench, type BenchProgress, type BenchSlip } from './runBench';
 
-/** Una corrida que se guarda tira a tira. `stopped`: device_timeouts si se cortó porque Gemini Nano dejó de responder. */
+/** A run that is saved slip by slip. `stopped`: device_timeouts if it was cut short because Gemini Nano stopped responding. */
 export interface SavedRunRecord extends BenchRunRecord { stopped: BenchProgress['stopped'] }
 
-/** Dónde se guarda el avance de una corrida en este navegador. */
+/** Where the progress of a run is saved in this browser. */
 export function progressKey(set: string, recipe: string): string {
   return `tiza.lab.bench.${set}.${recipe}`;
 }
 
-/** Guarda el avance de la corrida; false si el navegador no deja (sin espacio, o el almacenamiento bloqueado). */
+/** Saves the progress of the run; false if the browser does not allow it (no space, or storage blocked). */
 export function saveProgress(record: SavedRunRecord): boolean {
   try {
     localStorage.setItem(progressKey(record.set, record.recipe), JSON.stringify(record));
@@ -29,7 +29,7 @@ export function saveProgress(record: SavedRunRecord): boolean {
   }
 }
 
-/** El avance guardado de una corrida, o null si no hay o no se puede leer. */
+/** The saved progress of a run, or null if there is none or it cannot be read. */
 export function loadProgress(set: string, recipe: RecipeId): unknown {
   try {
     const text = localStorage.getItem(progressKey(set, recipe));
@@ -40,13 +40,13 @@ export function loadProgress(set: string, recipe: RecipeId): unknown {
 }
 
 /**
- * Corre `slips` con la receta, el desempate, los modelos y la pausa de `start`, salteando las hojas que `start` ya
- * tiene, y devuelve el registro final. `start` es la corrida guardada que se continúa (`resumed`) o una nueva sin filas.
- * Al empezar, después de cada tira y al terminar, el registro (start más lo leído, con resumeRecord) se guarda en
- * localStorage (progressKey) y se avisa con `onRecord`, junto con si se pudo guardar. Una corrida nueva baja antes el
- * avance guardado que va a pisar, si tiene filas. Una excepción queda en el registro (`error`), con las tiras
- * completas. Al terminar se baja sola la corrida continuada y la cortada porque Gemini Nano dejó de responder
- * (downloadsAtEnd). Lo usan el modo lote de /lab/slip y /lab/set-c.
+ * Runs `slips` with the recipe, tiebreak, models and pause of `start`, skipping the sheets `start` already has, and
+ * returns the final record. `start` is the saved run being continued (`resumed`) or a new one without rows.
+ * At the start, after each slip and at the end, the record (start plus what was read, with resumeRecord) is saved in
+ * localStorage (progressKey) and reported through `onRecord`, together with whether it could be saved. A new run first
+ * downloads the saved progress it is about to overwrite, if it has rows. An exception stays in the record (`error`),
+ * with the slips completed. At the end, a continued run and one cut short because Gemini Nano stopped responding
+ * download themselves (downloadsAtEnd). Used by the batch mode of /lab/slip and /lab/set-c.
  */
 export async function runSaved<T extends SavedRunRecord>(input: {
   start: T;
@@ -57,7 +57,7 @@ export async function runSaved<T extends SavedRunRecord>(input: {
   onProgress: (text: string) => void;
 }): Promise<T> {
   const { start, resumed } = input;
-  // Lo último que terminó: si la corrida se corta, el registro guarda las tiras completas y el error.
+  // The latest that finished: if the run is cut short, the record keeps the completed slips and the error.
   let latest: BenchProgress = { rows: [], failures: [], calls: 0, stopped: null };
   const publish = (finishedAt: string | null, error: string | null): T => {
     const current = { ...resumeRecord(start, latest), finishedAt, error, stopped: latest.stopped };

@@ -42,10 +42,10 @@ import {
   type VersionRecord,
 } from './photoBatch';
 
-// Los mismos valores que /lab/print: de 3 a maxBoxes casilleros.
+// The same values as /lab/print: from 3 to maxBoxes boxes.
 const MIN_BOXES = 3;
 const COUNTS = Array.from({ length: LAYOUT_T1.maxBoxes - MIN_BOXES + 1 }, (_, i) => MIN_BOXES + i);
-/** Contra qué se lee: R2, o el conjunto B con su protocolo como archivo de lo esperado. */
+/** What it is read against: R2, or set B with its protocol as the file of what is expected. */
 type SetId = 'R2' | 'B';
 const SET_B_EXPECTED = expectedFromProtocol(setBProtocol);
 const EXPECTED: Record<SetId, { file: ExpectedFile; source: string }> = {
@@ -53,23 +53,23 @@ const EXPECTED: Record<SetId, { file: ExpectedFile; source: string }> = {
   B: { file: SET_B_EXPECTED, source: 'eval/sets/B/protocol.json' },
 };
 const PROBLEMS: Record<SetId, string[]> = { R2: expectedProblems(r2Expected), B: expectedProblems(SET_B_EXPECTED) };
-// El lote y la paridad con iOS del informe del conjunto B (los mismos archivos que las importaciones de arriba).
+// The batch and the iOS parity of the set B report (the same files as the imports above).
 const LOTE_FILE = 'DB-crops-web-lote-2026-11-21.json';
 const PARITY_FILE = 'DB-crops-ios-parity-2026-11-22.json';
-const SAVE_FAILED_TEXT = 'No se pudo guardar el avance: bajá lo hecho';
-const STOPPED_TEXT = 'Gemini Nano dejó de responder: recargá la pestaña y continuá la corrida guardada';
+const SAVE_FAILED_TEXT = 'Could not save the progress: download what is done';
+const STOPPED_TEXT = 'Gemini Nano stopped responding: reload the tab and continue the saved run';
 const EDGES = ['left', 'right', 'top', 'bottom'] as const;
-const SIDE_NAMES: Record<keyof CropIntrusion, string> = { left: 'izq.', right: 'der.', top: 'sup.', bottom: 'inf.' };
+const SIDE_NAMES: Record<keyof CropIntrusion, string> = { left: 'left', right: 'right', top: 'top', bottom: 'bottom' };
 const RED: CSSProperties = { color: '#c62828', fontWeight: 'bold' };
 
 interface RunRecord extends SavedRunRecord {
   set: SetId;
   boxCount: number;
   images: typeof READER_IMAGES;
-  rectification: Rectification; // la versión de los recortes y la vista que se leyeron
-  cropFlags: Record<string, boolean[]>; // por foto, las marcas de revisión con que se resolvió cada casillero
+  rectification: Rectification; // the version of the crops and the view that were read
+  cropFlags: Record<string, boolean[]>; // per photo, the review flags with which each box was resolved
   photos: string[];
-  readWithQrHomography: string[]; // fotos cuyos recortes salieron de la homografía de los QR: todas con raw; con refined, las que no se refinaron
+  readWithQrHomography: string[]; // photos whose crops came from the QR homography: all of them with raw; with refined, those that were not refined
   skipped: { photo: string; reason: string }[];
 }
 
@@ -79,7 +79,7 @@ type Prep =
   | { state: 'done'; ms: number }
   | { state: 'error'; message: string };
 
-// La hora y los cronómetros viven fuera del componente: solo los usan los manejadores de eventos.
+// The clock and the timers live outside the component: only the event handlers use them.
 function nowIso(): string {
   return new Date().toISOString();
 }
@@ -95,16 +95,16 @@ function downloadBatch(records: BatchPhoto[], boxCount: number): void {
   downloadJson(`lote-${localStamp(now)}.json`, batchFile(records, boxCount, now.toISOString()));
 }
 
-/** Por qué un registro no se puede continuar con lo que la página tiene elegido, o null si se puede. */
+/** Why a record cannot be continued with what the page has chosen, or null if it can. */
 function resumeProblem(saved: unknown, set: SetId, version: Rectification, boxCount: number): string | null {
   const r = saved as Partial<RunRecord> | null;
   const isRun = typeof r === 'object' && r !== null && (r.recipe === 'local' || r.recipe === 'cloud') &&
     [r.rows, r.failures, r.photos, r.readWithQrHomography].every(Array.isArray) && typeof r.calls === 'number' &&
     typeof r.cropFlags === 'object' && r.cropFlags !== null;
-  if (!isRun) return 'no es el JSON de una corrida del modo lote';
-  if (r.set !== set) return `es del conjunto ${r.set} y la página lee contra ${set}`;
-  if (r.rectification !== version) return `se leyó con ${r.rectification} y la página lee con ${version}`;
-  if (r.boxCount !== boxCount) return `es de tiras de ${r.boxCount} casilleros y la página tiene ${boxCount}`;
+  if (!isRun) return 'it is not the JSON of a batch mode run';
+  if (r.set !== set) return `it is of set ${r.set} and the page reads against ${set}`;
+  if (r.rectification !== version) return `it was read with ${r.rectification} and the page reads with ${version}`;
+  if (r.boxCount !== boxCount) return `it is of slips of ${r.boxCount} boxes and the page has ${boxCount}`;
   return null;
 }
 
@@ -118,19 +118,19 @@ async function fetchJson(url: string): Promise<unknown> {
   return res.json();
 }
 
-/** Con `digits` decimales; sin el «-0,00» de un valor que redondea a cero. */
+/** With `digits` decimals; without the "-0.00" of a value that rounds to zero. */
 function mm(v: number | null, digits = 2): string {
   if (v === null) return '–';
   const text = v.toFixed(digits);
   return Number(text) === 0 ? (0).toFixed(digits) : text;
 }
 
-/** En rojo lo que no cumple R2: más de R2_MAX_EDGE_OFFSET_MM, o sin medir. */
+/** In red what does not meet R2: more than R2_MAX_EDGE_OFFSET_MM, or not measured. */
 function edgeStyle(v: number | null): CSSProperties | undefined {
   return v === null || Math.abs(v) > R2_MAX_EDGE_OFFSET_MM ? RED : undefined;
 }
 
-/** En rojo un recorte con borde impreso adentro, o sin el control. */
+/** In red a crop with a printed border inside, or without the check. */
 function intrusionStyle(n: number | null): CSSProperties | undefined {
   return n === null || n > 0 ? RED : undefined;
 }
@@ -145,23 +145,23 @@ function sidesText(c: CropIntrusion): string {
 
 function refinementText(r: Refinement): string {
   return r.refined
-    ? `sí · ${r.vertices} vértices (${r.rejected} rechazados) en los casilleros ${r.boxesUsed.join(', ')} · RMS ${mm(r.residualMm, 3)} mm`
-    : `no (pasada ${r.pass}): ${REFINE_REASONS[r.reason]} · ${r.vertices} vértices en los casilleros ${r.boxesUsed.join(', ') || '–'}`;
+    ? `yes · ${r.vertices} vertices (${r.rejected} rejected) in boxes ${r.boxesUsed.join(', ')} · RMS ${mm(r.residualMm, 3)} mm`
+    : `no (pass ${r.pass}): ${REFINE_REASONS[r.reason]} · ${r.vertices} vertices in boxes ${r.boxesUsed.join(', ') || '–'}`;
 }
 
 function SeatCheck({ r }: { r: BatchPhoto }) {
-  if (r.seatMatchesName === null) return <>{r.nameSeat === null ? ' (el nombre no trae N.º)' : ''}</>;
-  return r.seatMatchesName ? <> (= nombre)</> : <strong style={{ color: '#c62828' }}> (el nombre dice {r.nameSeat})</strong>;
+  if (r.seatMatchesName === null) return <>{r.nameSeat === null ? ' (the name has no seat)' : ''}</>;
+  return r.seatMatchesName ? <> (= name)</> : <strong style={{ color: '#c62828' }}> (the name says {r.nameSeat})</strong>;
 }
 
-/** Las tres celdas de una versión en la tabla: el peor borde, los bordes sin trazo y los recortes con borde adentro. */
+/** The three cells of a version in the table: the worst edge, the edges without a stroke and the crops with a border inside. */
 function VersionCells({ v }: { v: VersionRecord | null }) {
   if (v === null) return <><td>–</td><td>–</td><td>–</td></>;
   return (
     <>
       <td style={edgeStyle(v.maxEdgeOffsetMm)}>
         {mm(v.maxEdgeOffsetMm)}
-        {v.maxEdgeOffsetMm === null && v.maxMeasuredEdgeOffsetMm !== null && <> (medidos: {mm(v.maxMeasuredEdgeOffsetMm)})</>}
+        {v.maxEdgeOffsetMm === null && v.maxMeasuredEdgeOffsetMm !== null && <> (measured: {mm(v.maxMeasuredEdgeOffsetMm)})</>}
       </td>
       <td>{v.missingEdges ?? '–'}</td>
       <td style={intrusionStyle(v.cropsWithIntrusion)}>{v.cropsWithIntrusion ?? '–'}</td>
@@ -169,7 +169,7 @@ function VersionCells({ v }: { v: VersionRecord | null }) {
   );
 }
 
-/** La tabla del lote: por foto, el enderezado y lo medido en cada versión. */
+/** The batch table: per photo, the straightening and what was measured in each version. */
 export function BatchTable({ items }: { items: BatchItem[] }) {
   return (
     <table>
@@ -177,13 +177,13 @@ export function BatchTable({ items }: { items: BatchItem[] }) {
         <tr>
           <th colSpan={5} />
           <th colSpan={3}>raw (QR)</th>
-          <th colSpan={6}>refined (bordes impresos)</th>
+          <th colSpan={6}>refined (printed edges)</th>
         </tr>
         <tr>
-          <th>Foto</th><th>Resultado</th><th>N.º</th><th>px/mm</th><th>Residuo QR (mm)</th>
-          <th>Máx. borde (mm)</th><th>Sin trazo</th><th>Recortes con borde</th>
-          <th>Refinada</th><th>Máx. borde (mm)</th><th>Sin trazo</th><th>Recortes con borde</th>
-          <th>Por sus bordes</th><th>A revisión</th>
+          <th>Photo</th><th>Result</th><th>No.</th><th>px/mm</th><th>QR residual (mm)</th>
+          <th>Max edge (mm)</th><th>No stroke</th><th>Crops with border</th>
+          <th>Refined</th><th>Max edge (mm)</th><th>No stroke</th><th>Crops with border</th>
+          <th>By its edges</th><th>To review</th>
         </tr>
       </thead>
       <tbody>
@@ -191,7 +191,7 @@ export function BatchTable({ items }: { items: BatchItem[] }) {
           <tr key={r.photo}>
             <td>{r.photo}</td>
             <td>
-              {r.ok ? 'enderezada' : r.reason !== null ? `${r.reason}: ${RECTIFY_REASONS[r.reason]}` : ''}
+              {r.ok ? 'straightened' : r.reason !== null ? `${r.reason}: ${RECTIFY_REASONS[r.reason]}` : ''}
               {failureText(r) && <span style={{ color: '#c62828' }}>{r.ok ? '; ' : ''}{failureText(r)}</span>}
             </td>
             <td>{r.seat ?? '–'}<SeatCheck r={r} /></td>
@@ -202,7 +202,7 @@ export function BatchTable({ items }: { items: BatchItem[] }) {
               {r.refined === null
                 ? '–'
                 : r.refined.refinement.refined
-                  ? `sí (${r.refined.refinement.vertices} v., ${r.refined.refinement.rejected} rech., RMS ${mm(r.refined.refinement.residualMm, 3)})`
+                  ? `yes (${r.refined.refinement.vertices} v., ${r.refined.refinement.rejected} rej., RMS ${mm(r.refined.refinement.residualMm, 3)})`
                   : `no: ${r.refined.refinement.reason}`}
             </td>
             <VersionCells v={r.refined} />
@@ -220,7 +220,7 @@ export function BatchTable({ items }: { items: BatchItem[] }) {
 function EdgesTable({ boxes }: { boxes: BoxEdgeOffsets[] }) {
   return (
     <table>
-      <thead><tr><th>Casillero</th><th>izq.</th><th>der.</th><th>sup.</th><th>inf.</th></tr></thead>
+      <thead><tr><th>Box</th><th>left</th><th>right</th><th>top</th><th>bottom</th></tr></thead>
       <tbody>
         {boxes.map((b, i) => (
           <tr key={i}>
@@ -234,8 +234,8 @@ function EdgesTable({ boxes }: { boxes: BoxEdgeOffsets[] }) {
 }
 
 /**
- * Una versión de la foto: lo medido, los bordes por casillero, los recortes con sus lados con borde (y en la refinada,
- * de dónde salió cada uno y si va a revisión) y la vista.
+ * A version of the photo: what was measured, the edges per box, the crops with their sides with a border (and in the
+ * refined one, where each came from and whether it goes to review) and the view.
  */
 function VersionSection(
   { title, photo, v, refined, images }:
@@ -245,12 +245,12 @@ function VersionSection(
   return (
     <div style={{ marginTop: '0.5rem' }}>
       <h4 style={{ margin: '0.5rem 0 0.25rem' }}>{title}</h4>
-      {refinement && <p style={{ margin: 0 }}>Refinado: <span style={refinement.refined ? undefined : RED}>{refinementText(refinement)}</span></p>}
+      {refinement && <p style={{ margin: 0 }}>Refined: <span style={refinement.refined ? undefined : RED}>{refinementText(refinement)}</span></p>}
       <p style={{ margin: 0 }}>
-        Bordes impresos: máx. <span style={edgeStyle(v.maxEdgeOffsetMm)}>{mm(v.maxEdgeOffsetMm)} mm</span> (tope{' '}
+        Printed edges: max <span style={edgeStyle(v.maxEdgeOffsetMm)}>{mm(v.maxEdgeOffsetMm)} mm</span> (limit{' '}
         {R2_MAX_EDGE_OFFSET_MM} mm)
-        {v.missingEdges !== null && v.missingEdges > 0 && <> · {v.missingEdges} borde(s) sin trazo, peor medido {mm(v.maxMeasuredEdgeOffsetMm)} mm</>}
-        {' '}· recortes con borde adentro: <span style={intrusionStyle(v.cropsWithIntrusion)}>{v.cropsWithIntrusion ?? 'sin control'}</span>
+        {v.missingEdges !== null && v.missingEdges > 0 && <> · {v.missingEdges} edge(s) without a stroke, worst measured {mm(v.maxMeasuredEdgeOffsetMm)} mm</>}
+        {' '}· crops with a border inside: <span style={intrusionStyle(v.cropsWithIntrusion)}>{v.cropsWithIntrusion ?? 'no check'}</span>
       </p>
       {v.boxEdges && <EdgesTable boxes={v.boxEdges.boxes} />}
       {images && (
@@ -260,25 +260,25 @@ function VersionSection(
               const sides = v.cropIntrusion ? sidesText(v.cropIntrusion[i]) : '';
               return (
                 <figure key={i} style={{ margin: 0 }}>
-                  <BlobImage blob={b} alt={`${photo} ${title} casillero ${i + 1}`} />
+                  <BlobImage blob={b} alt={`${photo} ${title} box ${i + 1}`} />
                   <figcaption>
                     {i + 1}
-                    {refined && <> · {refined.boxFit[i] === 'box' ? 'por sus bordes' : 'por la tira'}</>}
-                    {refined?.cropFlags[i] && <strong style={{ color: '#c62828' }}> · a revisión</strong>}
-                    {sides && <strong style={{ color: '#c62828' }}> · borde {sides}</strong>}
+                    {refined && <> · {refined.boxFit[i] === 'box' ? 'by its edges' : 'by the slip'}</>}
+                    {refined?.cropFlags[i] && <strong style={{ color: '#c62828' }}> · to review</strong>}
+                    {sides && <strong style={{ color: '#c62828' }}> · border {sides}</strong>}
                   </figcaption>
                 </figure>
               );
             })}
           </div>
-          <p><BlobImage blob={images.view} alt={`${photo} ${title} vista`} maxHeight={120} /></p>
+          <p><BlobImage blob={images.view} alt={`${photo} ${title} view`} maxHeight={120} /></p>
         </>
       )}
     </div>
   );
 }
 
-/** Una foto del lote: lo medido en cada versión, con sus recortes y su vista. */
+/** A photo of the batch: what was measured in each version, with its crops and its view. */
 export function BatchCard({ item }: { item: BatchItem }) {
   const { record: r, images } = item;
   return (
@@ -286,18 +286,18 @@ export function BatchCard({ item }: { item: BatchItem }) {
       <h3>{r.photo}</h3>
       {failureText(r) && <p role="alert">Error: {failureText(r)}</p>}
       {!r.ok && r.reason !== null && (
-        <p role="alert">Motivo: <code>{r.reason}</code>, {RECTIFY_REASONS[r.reason]}. {r.qr.length} QR detectado(s).</p>
+        <p role="alert">Reason: <code>{r.reason}</code>, {RECTIFY_REASONS[r.reason]}. {r.qr.length} QR detected.</p>
       )}
       {r.ok && (
         <p>
-          Ticket <code>{r.ticketId}</code>, N.º {r.seat}<SeatCheck r={r} /> · foto {r.width} x {r.height} px · escala{' '}
-          {mm(r.scalePxPerMm)} px/mm · residuo QR {mm(r.residualPx)} px
+          Ticket <code>{r.ticketId}</code>, No. {r.seat}<SeatCheck r={r} /> · photo {r.width} x {r.height} px · scale{' '}
+          {mm(r.scalePxPerMm)} px/mm · QR residual {mm(r.residualPx)} px
         </p>
       )}
-      {r.raw && <VersionSection title="raw (homografía de los QR)" photo={r.photo} v={r.raw} images={images?.raw ?? null} />}
+      {r.raw && <VersionSection title="raw (QR homography)" photo={r.photo} v={r.raw} images={images?.raw ?? null} />}
       {r.refined && (
         <VersionSection
-          title="refined (homografía refinada con los bordes impresos)"
+          title="refined (homography refined with the printed edges)"
           photo={r.photo}
           v={r.refined}
           refined={r.refined}
@@ -309,10 +309,9 @@ export function BatchCard({ item }: { item: BatchItem }) {
 }
 
 /**
- * Modo lote de /lab/slip: varias fotos, un JSON con lo que pide R2 por foto en las dos versiones (homografía de los QR
- * y refinada), y una corrida de lectura sobre la versión elegida contra lo esperado de R2 o del conjunto B, con los
- * mismos controles que /lab/set-a, que se guarda tira a tira y se puede continuar. Con las dos corridas del conjunto B,
- * su informe (setBReport).
+ * Batch mode of /lab/slip: several photos, a JSON with what R2 asks per photo in the two versions (QR homography and
+ * refined), and a reading run over the chosen version against what R2 or set B expects, with the same controls as
+ * /lab/set-a, which is saved slip by slip and can be continued. With the two runs of set B, its report (setBReport).
  */
 export function SlipBatch() {
   const [boxCount, setBoxCount] = useState<number>(LAYOUT_T1.maxBoxes);
@@ -331,14 +330,14 @@ export function SlipBatch() {
   const [resumeNotice, setResumeNotice] = useState('');
   const [reportRuns, setReportRuns] = useState<{ local: File | null; cloud: File | null }>({ local: null, cloud: null });
   const [reportNotice, setReportNotice] = useState('');
-  // Un solo cliente para la página, como en /lab/set-a: "Preparar modelo local" y las corridas lo comparten.
+  // A single client for the page, as in /lab/set-a: "Prepare local model" and the runs share it.
   const clientRef = useRef<ModelClient | null>(null);
 
   const records = items.map((i) => i.record);
   const expected = EXPECTED[setId];
   const problems = PROBLEMS[setId];
   const plan = planRun(records, expected.file, boxCount, version);
-  // Las imágenes de la versión elegida: planRun deja afuera las fotos sin esa versión.
+  // The images of the chosen version: planRun leaves out the photos without that version.
   const imagesByPhoto = new Map(items.flatMap((i) => {
     const chosen = i.images && (version === 'raw' ? i.images.raw : i.images.refined);
     return chosen ? [[i.record.photo, chosen] as const] : [];
@@ -347,7 +346,7 @@ export function SlipBatch() {
   for (const s of plan.slips) s.boxes.forEach((b, k) => images.set(`${s.photo}/${b.id}`, imagesByPhoto.get(s.photo)!.boxes[k]));
 
   async function onFiles(files: File[]) {
-    // El nombre identifica la foto en el JSON y en la corrida: no se repite.
+    // The name identifies the photo in the JSON and in the run: it is not repeated.
     const known = new Set(items.map((i) => i.record.photo));
     const fresh: File[] = [];
     const repeated: string[] = [];
@@ -358,10 +357,10 @@ export function SlipBatch() {
         fresh.push(f);
       }
     }
-    setNotice(repeated.length > 0 ? `Ya estaban en el lote: ${repeated.join(', ')}.` : '');
-    // Una foto por vez: cada una ocupa hasta 48 MiB en memoria mientras se procesa.
+    setNotice(repeated.length > 0 ? `Already in the batch: ${repeated.join(', ')}.` : '');
+    // One photo at a time: each one takes up to 48 MiB in memory while it is processed.
     for (const [i, file] of fresh.entries()) {
-      setProcessing(`Procesando ${i + 1}/${fresh.length}: ${file.name}…`);
+      setProcessing(`Processing ${i + 1}/${fresh.length}: ${file.name}…`);
       const item = await processPhoto(file, file.name, boxCount);
       setItems((xs) => [...xs, item]);
     }
@@ -388,10 +387,11 @@ export function SlipBatch() {
   }
 
   /**
-   * Corre la lectura de las tiras del plan con runSaved. Con `saved`, continúa esa corrida con su receta, desempate,
-   * modelos, pausa y equipo: saltea sus hojas, y al terminar baja el registro unido. Después de cada tira, y al
-   * terminar, el registro se guarda en localStorage (progressKey). Una corrida nueva baja antes el avance guardado que
-   * va a pisar, si tiene filas; una cortada porque Gemini Nano dejó de responder se baja sola (downloadsAtEnd).
+   * Runs the reading of the plan's slips with runSaved. With `saved`, it continues that run with its recipe, tiebreak,
+   * models, pause and device: it skips its sheets, and at the end downloads the merged record. After each slip, and at
+   * the end, the record is saved in localStorage (progressKey). A new run first downloads the saved progress it is
+   * about to overwrite, if it has rows; one cut short because Gemini Nano stopped responding downloads itself
+   * (downloadsAtEnd).
    */
   async function startRun(saved: RunRecord | null) {
     const { recipe, arbiter, models, pauseS, device } = saved ?? settings;
@@ -402,7 +402,7 @@ export function SlipBatch() {
     const start: RunRecord = saved
       ? {
         ...saved,
-        // Las fotos ya leídas conservan las marcas con que se leyeron; las demás, las de este plan.
+        // The photos already read keep the flags they were read with; the others, those of this plan.
         cropFlags: { ...cropFlags, ...Object.fromEntries(saved.rows.map((r) => [r.sheet, saved.cropFlags[r.sheet]])) },
         photos: union(saved.photos, photos),
         readWithQrHomography: union(saved.readWithQrHomography, readWithQrHomography),
@@ -455,12 +455,12 @@ export function SlipBatch() {
   function resumeFrom(saved: unknown) {
     const problem = resumeProblem(saved, setId, version, boxCount);
     if (problem === null) void startRun(saved as RunRecord);
-    else setResumeNotice(`No se puede continuar esa corrida: ${problem}.`);
+    else setResumeNotice(`Cannot continue that run: ${problem}.`);
   }
 
   function onResume() {
     const saved = loadProgress(setId, settings.recipe);
-    if (saved === null) setResumeNotice(`No hay una corrida guardada de ${setId} con la receta ${settings.recipe} en este navegador: elegí su JSON.`);
+    if (saved === null) setResumeNotice(`There is no saved run of ${setId} with recipe ${settings.recipe} in this browser: choose its JSON.`);
     else resumeFrom(saved);
   }
 
@@ -472,7 +472,7 @@ export function SlipBatch() {
     }
   }
 
-  /** El informe del conjunto B con las dos corridas elegidas, el lote y la paridad con iOS: un JSON y su Markdown. */
+  /** The set B report with the two chosen runs, the batch and the iOS parity: a JSON and its Markdown. */
   async function onReport() {
     const { local, cloud } = reportRuns;
     if (!local || !cloud) return;
@@ -487,9 +487,9 @@ export function SlipBatch() {
       const name = `B-report-${localDate(new Date())}`;
       downloadJson(`${name}.json`, report);
       downloadText(`${name}.md`, setBMarkdown(report), 'text/markdown');
-      setReportNotice(`Bajados ${name}.json y ${name}.md.`);
+      setReportNotice(`Downloaded ${name}.json and ${name}.md.`);
     } catch (e) {
-      setReportNotice(`No se pudo armar el informe: ${describe(e)}`);
+      setReportNotice(`Could not build the report: ${describe(e)}`);
     }
   }
 
@@ -500,22 +500,22 @@ export function SlipBatch() {
   return (
     <>
       <p>
-        Por foto: QR, enderezado, N.º (contra el del nombre <code>&lt;telefono&gt;-&lt;luz&gt;-&lt;numero&gt;.jpg</code>) y
-        escala; y en las dos versiones, <code>raw</code> (homografía de los QR) y <code>refined</code> (refinada con los
-        vértices de los casilleros impresos), dónde caen los bordes impresos (tope de R2: {R2_MAX_EDGE_OFFSET_MM} mm) y qué
-        recortes tienen un borde impreso adentro. En <code>refined</code>, además, qué casilleros se recortaron por sus
-        bordes medidos y cuáles van a revisión (<code>cropFlags</code>). Las fotos no se guardan: solo los recortes y la
-        vista en JPEG.
+        Per photo: QR, straightening, seat (against the one in the name <code>&lt;phone&gt;-&lt;light&gt;-&lt;seat&gt;.jpg</code>)
+        and scale; and in the two versions, <code>raw</code> (QR homography) and <code>refined</code> (refined with the
+        vertices of the printed boxes), where the printed edges fall (R2 limit: {R2_MAX_EDGE_OFFSET_MM} mm) and which
+        crops have a printed edge inside. In <code>refined</code>, also, which boxes were cropped by their measured
+        edges and which go to review (<code>cropFlags</code>). The photos are not saved: only the crops and the view as
+        JPEG.
       </p>
       <p>
         <label>
-          Casilleros de la tira{' '}
+          Slip boxes{' '}
           <select value={boxCount} onChange={(e) => setBoxCount(Number(e.target.value))} disabled={items.length > 0 || busy}>
             {COUNTS.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>{' '}
         <label>
-          Fotos{' '}
+          Photos{' '}
           <input
             type="file"
             accept="image/*"
@@ -533,7 +533,7 @@ export function SlipBatch() {
           onClick={() => downloadBatch(records, boxCount)}
           disabled={items.length === 0 || processing !== ''}
         >
-          Descargar JSON del lote
+          Download batch JSON
         </button>{' '}
         <button
           type="button"
@@ -544,66 +544,67 @@ export function SlipBatch() {
           }}
           disabled={items.length === 0 || busy}
         >
-          Quitar todas
+          Remove all
         </button>{' '}
         {processing}
       </p>
       {notice && <p role="alert">{notice}</p>}
       {items.length > 0 && <BatchTable items={items} />}
 
-      <h2>Lectura contra lo esperado</h2>
+      <h2>Reading against what is expected</h2>
       <p>
-        <code>{expected.source}</code>: ticket <code>{expected.file.ticketId}</code>, {expected.file.boxes.length} casilleros.{' '}
-        {plan.slips.length} tira(s) para leer con <code>{version}</code>.
-        {version === 'refined' && unrefined.length > 0 && <> Sin refinar (se leen con la homografía de los QR): {unrefined.join(' · ')}.</>}
-        {plan.skipped.length > 0 && <> Quedan afuera: {plan.skipped.map((s) => `${s.photo} (${s.reason})`).join(' · ')}.</>}
+        <code>{expected.source}</code>: ticket <code>{expected.file.ticketId}</code>, {expected.file.boxes.length} boxes.{' '}
+        {plan.slips.length} slip(s) to read with <code>{version}</code>.
+        {version === 'refined' && unrefined.length > 0 && <> Not refined (read with the QR homography): {unrefined.join(' · ')}.</>}
+        {plan.skipped.length > 0 && <> Left out: {plan.skipped.map((s) => `${s.photo} (${s.reason})`).join(' · ')}.</>}
       </p>
       <p>
-        Cada casillero se resuelve con las reglas del producto: un recorte marcado (<code>cropFlags</code> de{' '}
-        <code>refined</code>; con <code>raw</code>, todos) va a revisión, un <code>word</code> con Nano o un par del mismo
-        modelo no se aceptan solos, y una fracción impropia sin parte entera (como 81/2) va a revisión. Después de cada
-        tira, el avance se guarda en este navegador
-        (<code>localStorage</code>, <code>{progressKey('<conjunto>', '<receta>')}</code>). «Continuar la corrida guardada»
-        lo lee (o lee el JSON elegido), saltea sus fotos con las mismas receta, modelos y pausa, y al terminar baja el
-        registro unido. «Correr» empieza de cero: si hay un avance guardado con filas para ese conjunto y esa receta, lo
-        baja antes de pisarlo. Una corrida que se corta porque Gemini Nano dejó de responder se baja sola.
+        Each box is resolved with the product rules: a flagged crop (<code>cropFlags</code> of{' '}
+        <code>refined</code>; with <code>raw</code>, all of them) goes to review, a <code>word</code> with Nano or a pair
+        from the same model are not accepted on their own, and an improper fraction without a whole part (like 81/2) goes
+        to review. After each slip, the progress is saved in this browser
+        (<code>localStorage</code>, <code>{progressKey('<set>', '<recipe>')}</code>). "Continue the saved run"
+        reads it (or reads the chosen JSON), skips its photos with the same recipe, models and pause, and at the end
+        downloads the merged record. "Run" starts from scratch: if there is saved progress with rows for that set and
+        that recipe, it downloads it before overwriting it. A run that is cut short because Gemini Nano stopped
+        responding downloads itself.
       </p>
       {problems.length > 0 && <p role="alert">{expected.source}: {problems.join(' · ')}</p>}
       <fieldset disabled={running}>
-        <legend>Corrida</legend>
+        <legend>Run</legend>
         <p>
           <label>
-            Lo esperado{' '}
+            Expected{' '}
             <select value={setId} onChange={(e) => setSetId(e.target.value as SetId)}>
               <option value="R2">R2 (eval/sets/R2/expected.json)</option>
               <option value="B">B (eval/sets/B/protocol.json)</option>
             </select>
           </label>{' '}
           <label>
-            Recortes y vista que se leen{' '}
+            Crops and view that are read{' '}
             <select value={version} onChange={(e) => setVersion(e.target.value as Rectification)}>
-              <option value="refined">refined (homografía refinada con los bordes impresos)</option>
-              <option value="raw">raw (homografía de los QR)</option>
+              <option value="refined">refined (homography refined with the printed edges)</option>
+              <option value="raw">raw (QR homography)</option>
             </select>
           </label>
         </p>
         <RunSettings value={settings} onChange={setSettings} />
       </fieldset>
       <p>
-        <button type="button" onClick={() => void onPrepare()} disabled={busy}>Preparar modelo local</button>{' '}
-        {prep.state === 'running' && `Preparando… ${Math.round(prep.fraction * 100)}%`}
-        {prep.state === 'done' && `Modelo local listo (${Math.round(prep.ms)} ms).`}
+        <button type="button" onClick={() => void onPrepare()} disabled={busy}>Prepare local model</button>{' '}
+        {prep.state === 'running' && `Preparing… ${Math.round(prep.fraction * 100)}%`}
+        {prep.state === 'done' && `Local model ready (${Math.round(prep.ms)} ms).`}
         {prep.state === 'error' && <span role="alert">Error: {prep.message}</span>}
       </p>
       <p>
         <button type="button" onClick={() => void startRun(null)} disabled={cannotRun}>
-          Correr
+          Run
         </button>{' '}
         <button type="button" onClick={onResume} disabled={cannotRun}>
-          Continuar la corrida guardada
+          Continue the saved run
         </button>{' '}
         <label>
-          o la de un JSON{' '}
+          or the one from a JSON{' '}
           <input
             type="file"
             accept=".json,application/json"
@@ -616,7 +617,7 @@ export function SlipBatch() {
           />
         </label>{' '}
         <button type="button" onClick={() => record && downloadJson(runFileName(record), record)} disabled={running || !record}>
-          Descargar JSON de la corrida
+          Download run JSON
         </button>{' '}
         {progress}
       </p>
@@ -625,24 +626,24 @@ export function SlipBatch() {
       {saveFailed && record && (
         <p role="alert">
           {SAVE_FAILED_TEXT}{' '}
-          <button type="button" onClick={() => downloadJson(runFileName(record), record)}>Bajar lo hecho</button>
+          <button type="button" onClick={() => downloadJson(runFileName(record), record)}>Download what is done</button>
         </p>
       )}
-      {record && <p>Corrida de <code>{record.set}</code> con los recortes <code>{record.rectification}</code>.</p>}
+      {record && <p>Run of <code>{record.set}</code> with the <code>{record.rectification}</code> crops.</p>}
       {record && <RunSummary record={record} />}
       {record && <RunRows record={record} images={images} />}
 
-      <h2>Informe del conjunto B</h2>
+      <h2>Set B report</h2>
       <p>
-        Con las dos corridas del conjunto B, la local y la de nube: las tres composiciones (local con Nano y Nano, local
-        con la lectura 2 en la nube, y nube), contadas por fila y por casillero, separadas en <code>medir</code> y{' '}
-        <code>ajuste</code>. El lote y la paridad con iOS salen de <code>eval/results/</code> ({LOTE_FILE},{' '}
-        {PARITY_FILE}). Baja <code>B-report-&lt;fecha&gt;.json</code> y <code>.md</code>.
+        With the two runs of set B, the local one and the cloud one: the three compositions (local with Nano and Nano,
+        local with reading 2 in the cloud, and cloud), counted per row and per box, split into <code>medir</code> and{' '}
+        <code>ajuste</code>. The batch and the iOS parity come from <code>eval/results/</code> ({LOTE_FILE},{' '}
+        {PARITY_FILE}). Downloads <code>B-report-&lt;date&gt;.json</code> and <code>.md</code>.
       </p>
       <p>
         {(['local', 'cloud'] as const).map((recipe) => (
           <label key={recipe} style={{ marginRight: '1rem' }}>
-            Corrida {recipe === 'local' ? 'local' : 'de nube'}{' '}
+            {recipe === 'local' ? 'Local' : 'Cloud'} run{' '}
             <input
               type="file"
               accept=".json,application/json"
@@ -654,12 +655,12 @@ export function SlipBatch() {
           </label>
         ))}
         <button type="button" onClick={() => void onReport()} disabled={!reportRuns.local || !reportRuns.cloud}>
-          Informe del conjunto B
+          Set B report
         </button>{' '}
         {reportNotice}
       </p>
 
-      <h2>Fotos</h2>
+      <h2>Photos</h2>
       {items.map((item) => <BatchCard key={item.record.photo} item={item} />)}
     </>
   );

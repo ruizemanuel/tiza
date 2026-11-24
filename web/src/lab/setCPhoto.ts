@@ -4,22 +4,22 @@ import { qrMatrix } from '../imaging/qrMatrix';
 import { warpRegion } from '../imaging/warp';
 import { EMNIST_SIDE, seededRandom, type DigitSource, type SetCSlip } from './setC';
 
-/** Píxeles por mm de la tira dibujada y, en su centro, de la foto: más o menos los de las fotos del Moto G32 del conjunto B. */
+/** Pixels per mm of the drawn slip and, at its center, of the photo: roughly those of the set B Moto G32 photos. */
 export const SET_C_PX_PER_MM = 12;
-/** Giro máximo de la tira en la foto, en grados: en el plano de la foto y fuera de él (la perspectiva), en cada eje. */
+/** Maximum rotation of the slip in the photo, in degrees: in the plane of the photo and out of it (the perspective), on each axis. */
 export const MAX_TILT_DEG = 2;
-/** Giro máximo de cada cifra en su casillero, en grados. */
+/** Maximum rotation of each digit in its box, in degrees. */
 const MAX_DIGIT_DEG = 7;
-/** La tinta queda dentro del recorte que lee el modelo, a 1,5 mm o más de su borde: lejos del borde impreso. */
+/** The ink stays inside the crop the model reads, 1.5 mm or more from its edge: away from the printed border. */
 const DIGIT_CLEARANCE_MM = LAYOUT_T1.cropInset + 1.5;
-const SOURCE_MARGIN_MM = 12; // mesa alrededor de la tira dibujada: la foto nunca muestrea fuera de ella
-const PHOTO_MARGIN_MM = 6; // mesa alrededor de la tira en la foto
-const CAMERA_MM = 300; // distancia de la cámara a la tira
-const INK_GAIN = 1.2; // la tinta de EMNIST llega a 255 en el centro del trazo; así el trazo queda opaco un poco antes
+const SOURCE_MARGIN_MM = 12; // table around the drawn slip: the photo never samples outside it
+const PHOTO_MARGIN_MM = 6; // table around the slip in the photo
+const CAMERA_MM = 300; // distance from the camera to the slip
+const INK_GAIN = 1.2; // EMNIST ink reaches 255 at the center of the stroke; this way the stroke becomes opaque a little earlier
 const JPEG_QUALITY = 0.85;
 
 type RGB = readonly [number, number, number];
-const INKS: readonly RGB[] = [[28, 28, 34], [30, 44, 120], [72, 72, 80]]; // lapicera negra, lapicera azul, lápiz
+const INKS: readonly RGB[] = [[28, 28, 34], [30, 44, 120], [72, 72, 80]]; // black pen, blue pen, pencil
 const TABLES: readonly RGB[] = [[112, 96, 80], [92, 98, 104], [150, 140, 125]];
 const SLIP_CORNERS: readonly Point[] = [
   { x: 0, y: 0 },
@@ -28,10 +28,10 @@ const SLIP_CORNERS: readonly Point[] = [
   { x: 0, y: LAYOUT_T1.slip.h },
 ];
 
-/** El rectángulo con tinta de una muestra, en sus píxeles: [x0, x1) x [y0, y1). */
+/** The rectangle with ink of a sample, in its pixels: [x0, x1) x [y0, y1). */
 export interface InkBounds { x0: number; y0: number; x1: number; y1: number }
 
-/** El rectángulo de los píxeles con algo de tinta de una muestra de EMNIST derecha, o null si no tiene ninguno. */
+/** The rectangle of the pixels with some ink of an upright EMNIST sample, or null if it has none. */
 export function inkBounds(image: Uint8Array): InkBounds | null {
   let [x0, y0, x1, y1] = [EMNIST_SIDE, EMNIST_SIDE, 0, 0];
   for (let y = 0; y < EMNIST_SIDE; y++) {
@@ -43,7 +43,7 @@ export function inkBounds(image: Uint8Array): InkBounds | null {
   return x1 === 0 ? null : { x0, y0, x1, y1 };
 }
 
-/** Una cifra en la tira: el centro de su rectángulo con tinta (en mm), los mm por píxel de la muestra y el giro (en radianes). */
+/** A digit on the slip: the center of its rectangle with ink (in mm), the mm per pixel of the sample and the rotation (in radians). */
 export interface Glyph { cx: number; cy: number; mmPerPx: number; angle: number }
 
 function inset(r: Rect, mm: number): Rect {
@@ -51,10 +51,10 @@ function inset(r: Rect, mm: number): Rect {
 }
 
 /**
- * Dónde va cada cifra de un casillero, de izquierda a derecha, como las escribiría una persona: todas de un mismo alto
- * (de 9 a 12,5 mm de tinta) con un poco de escala propia, giradas hasta MAX_DIGIT_DEG, con un espacio parejo entre una y
- * otra y el número corrido dentro del casillero. Si no entran, se achican juntas: el rectángulo con tinta de cada una,
- * girado, queda a DIGIT_CLEARANCE_MM o más del borde impreso.
+ * Where each digit of a box goes, from left to right, as a person would write them: all of one height (9 to 12.5 mm of
+ * ink) with a little scale of their own, rotated up to MAX_DIGIT_DEG, with an even gap between one and the next and the
+ * number shifted within the box. If they do not fit, they shrink together: the rectangle with ink of each one, rotated,
+ * stays DIGIT_CLEARANCE_MM or more from the printed border.
  */
 export function placeDigits(box: Rect, bounds: InkBounds[], rng: () => number): Glyph[] {
   const safe = inset(box, DIGIT_CLEARANCE_MM);
@@ -66,7 +66,7 @@ export function placeDigits(box: Rect, bounds: InkBounds[], rng: () => number): 
     const mmPerPx = (height * between(0.9, 1.1)) / h;
     const angle = (between(-MAX_DIGIT_DEG, MAX_DIGIT_DEG) * Math.PI) / 180;
     const [cos, sin] = [Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))];
-    // El rectángulo que ocupa la tinta girada, en mm.
+    // The rectangle the rotated ink occupies, in mm.
     return { mmPerPx, angle, w: mmPerPx * (w * cos + h * sin), h: mmPerPx * (w * sin + h * cos) };
   });
   const width = glyphs.reduce((sum, g) => sum + g.w, 0) + gap * (glyphs.length - 1);
@@ -84,9 +84,9 @@ export function placeDigits(box: Rect, bounds: InkBounds[], rng: () => number): 
 }
 
 /**
- * La foto: la tira con PHOTO_MARGIN_MM de mesa alrededor, vista por una cámara a CAMERA_MM, girada hasta MAX_TILT_DEG
- * en el plano (`roll`) y en cada eje fuera de él (`pitch`, `yaw`), a SET_C_PX_PER_MM en el centro de la tira.
- * `corners`: las esquinas de la tira en la foto (TL, TR, BR, BL); `slipToPhoto`: mm de la tira → píxeles de la foto.
+ * The photo: the slip with PHOTO_MARGIN_MM of table around it, seen by a camera at CAMERA_MM, rotated up to MAX_TILT_DEG
+ * in the plane (`roll`) and on each axis out of it (`pitch`, `yaw`), at SET_C_PX_PER_MM at the center of the slip.
+ * `corners`: the corners of the slip in the photo (TL, TR, BR, BL); `slipToPhoto`: slip mm → photo pixels.
  */
 export function photoGeometry(rng: () => number) {
   const s = SET_C_PX_PER_MM;
@@ -111,7 +111,7 @@ export function photoGeometry(rng: () => number) {
 
 function context(canvas: OffscreenCanvas): OffscreenCanvasRenderingContext2D {
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('el navegador no da un contexto 2D');
+  if (!ctx) throw new Error('the browser does not give a 2D context');
   return ctx;
 }
 
@@ -119,18 +119,18 @@ function css([r, g, b]: RGB): string {
   return `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`;
 }
 
-/** La tira impresa, con el SVG de la impresión (QR, encabezado y casilleros), dibujada en `at`, `at` a `widthPx` x `heightPx`. */
+/** The printed slip, with the print SVG (QR, header and boxes), drawn at `at`, `at` at `widthPx` x `heightPx`. */
 async function drawSlip(ctx: OffscreenCanvasRenderingContext2D, slip: SetCSlip, at: number, widthPx: number, heightPx: number) {
   const svg = renderSlipSvg(LAYOUT_T1, {
     ticketId: slip.ticketId,
     seat: slip.seat,
-    title: 'Conjunto C',
-    className: 'Sintético: cifras sueltas de EMNIST',
+    title: 'Set C',
+    className: 'Synthetic: single EMNIST digits',
     studentLabel: null,
     questions: slip.boxes.map(() => ''),
     language: 'es',
   }, qrMatrix);
-  // A su tamaño en píxeles, para que el navegador lo dibuje a esa resolución y no lo agrande.
+  // At its size in pixels, so that the browser draws it at that resolution and does not enlarge it.
   const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
   doc.documentElement.setAttribute('width', String(widthPx));
   doc.documentElement.setAttribute('height', String(heightPx));
@@ -145,7 +145,7 @@ async function drawSlip(ctx: OffscreenCanvasRenderingContext2D, slip: SetCSlip, 
   }
 }
 
-/** Una cifra en tinta `ink`: la muestra como opacidad, agrandada y girada sobre el centro de su tinta. */
+/** A digit in ink `ink`: the sample as opacity, enlarged and rotated about the center of its ink. */
 function drawGlyph(ctx: OffscreenCanvasRenderingContext2D, image: Uint8Array, b: InkBounds, g: Glyph, ink: RGB): void {
   const glyph = new OffscreenCanvas(EMNIST_SIDE, EMNIST_SIDE);
   const pixels = new ImageData(EMNIST_SIDE, EMNIST_SIDE);
@@ -162,7 +162,7 @@ function drawGlyph(ctx: OffscreenCanvasRenderingContext2D, image: Uint8Array, b:
   ctx.restore();
 }
 
-/** Desenfoque gaussiano de `sigmaPx` (el filtro `blur` del canvas), sobre la mesa en los bordes. */
+/** Gaussian blur of `sigmaPx` (the canvas `blur` filter), over the table at the edges. */
 function blur(buf: PixelBuffer, sigmaPx: number, table: RGB): PixelBuffer {
   const sharp = new OffscreenCanvas(buf.width, buf.height);
   context(sharp).putImageData(toImageData(buf), 0, 0);
@@ -175,7 +175,7 @@ function blur(buf: PixelBuffer, sigmaPx: number, table: RGB): PixelBuffer {
   return { width: buf.width, height: buf.height, data: ctx.getImageData(0, 0, out.width, out.height).data };
 }
 
-/** Ruido de sensor (de 2 a 6 niveles de desvío) y después un degradé de luz: el lado más oscuro pierde del 8 al 30 %. */
+/** Sensor noise (2 to 6 levels of deviation) and then a light gradient: the darkest side loses 8 to 30 %. */
 function noiseAndLight(buf: PixelBuffer, rng: () => number): void {
   const sigma = 2 + 4 * rng();
   const direction = 2 * Math.PI * rng();
@@ -188,7 +188,7 @@ function noiseAndLight(buf: PixelBuffer, rng: () => number): void {
   for (let y = 0; y < buf.height; y++) {
     for (let x = 0; x < buf.width; x++) {
       const light = exposure * (1 - (darkest * (x * dx + y * dy - lo)) / span);
-      // Casi normal, de desvío 1: la suma de tres uniformes, centrada y escalada.
+      // Almost normal, deviation 1: the sum of three uniforms, centered and scaled.
       const noise = 2 * sigma * (rng() + rng() + rng() - 1.5);
       const o = (y * buf.width + x) * 4;
       for (let c = 0; c < 3; c++) d[o + c] = (d[o + c] + noise) * light;
@@ -197,11 +197,11 @@ function noiseAndLight(buf: PixelBuffer, rng: () => number): void {
 }
 
 /**
- * La foto de una tira del conjunto C, en memoria. La tira con el SVG de la impresión (los QR de su ticket y su N.º, el
- * encabezado y los casilleros con su borde gris) sobre papel, en una mesa, a SET_C_PX_PER_MM; cada cifra de cada
- * casillero, la muestra de EMNIST en tinta oscura (placeDigits); después la perspectiva (photoGeometry), un desenfoque
- * de 0,5 a 1,3 px, ruido, un degradé de luz y JPEG al 85 %. Misma tira, mismas muestras y misma semilla, misma foto en
- * el mismo navegador. Solo navegador (canvas y DOMParser).
+ * The photo of a set C slip, in memory. The slip with the print SVG (the QR codes of its ticket and seat, the header
+ * and the boxes with their gray border) on paper, on a table, at SET_C_PX_PER_MM; each digit of each box, the EMNIST
+ * sample in dark ink (placeDigits); then the perspective (photoGeometry), a blur of 0.5 to 1.3 px, noise, a light
+ * gradient and JPEG at 85 %. Same slip, same samples and same seed, same photo in the same browser. Browser only
+ * (canvas and DOMParser).
  */
 export async function renderSetCPhoto(slip: SetCSlip, digits: DigitSource, seed: number): Promise<Blob> {
   const rng = seededRandom((seed ^ Math.imul(slip.seat, 0x9e3779b1)) >>> 0);
@@ -226,7 +226,7 @@ export async function renderSetCPhoto(slip: SetCSlip, digits: DigitSource, seed:
     const images = box.samples.map((i) => digits.image(i));
     const bounds = images.map((image, j) => {
       const b = inkBounds(image);
-      if (!b) throw new Error(`la muestra ${box.samples[j]} de EMNIST no tiene tinta`);
+      if (!b) throw new Error(`EMNIST sample ${box.samples[j]} has no ink`);
       return b;
     });
     placeDigits(rects[k], bounds, rng).forEach((g, j) => drawGlyph(ctx, images[j], bounds[j], g, ink));

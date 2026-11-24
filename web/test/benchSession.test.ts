@@ -15,7 +15,7 @@ const slip = (sheet: string): BenchSlip => ({
   cropFlags: [false],
   toRead: { language: 'es', boxesView: blob, boxesViewReversed: blob, boxes: [{ n: 1, type: 'integer', image: blob }] },
 });
-// Receta de nube: las dos vistas leen «7».
+// Cloud recipe: both views read "7".
 const client: ModelClient = { initDeviceModel: async () => {}, generate: async () => ({ text: '{"answers":[{"box":1,"text":"7"}]}', source: 'IN_CLOUD' }) };
 const fresh = (): SavedRunRecord => ({
   set: 'X',
@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-it('runSaved guarda el avance tira a tira y al terminar, y devuelve el registro', async () => {
+it('runSaved saves the progress slip by slip and at the end, and returns the record', async () => {
   const published: [number, boolean, boolean][] = [];
   const last = await runSaved({
     start: fresh(),
@@ -64,7 +64,7 @@ it('runSaved guarda el avance tira a tira y al terminar, y devuelve el registro'
   expect(downloads).toEqual([]);
 });
 
-it('runSaved continúa una corrida guardada: saltea sus hojas y al terminar baja el registro unido', async () => {
+it('runSaved continues a saved run: it skips its sheets and at the end downloads the merged record', async () => {
   const hooks = { getClient: async () => client, onRecord: () => {}, onProgress: () => {} };
   const first = await runSaved({ start: fresh(), resumed: false, slips: [slip('a.jpg')], ...hooks });
   const last = await runSaved({ start: first, resumed: true, slips: [slip('a.jpg'), slip('b.jpg')], ...hooks });
@@ -73,18 +73,18 @@ it('runSaved continúa una corrida guardada: saltea sus hojas y al terminar baja
   expect(downloads).toEqual(['X-cloud-2026-11-23-pc.json']);
 });
 
-it('una corrida nueva baja antes el avance guardado con filas que va a pisar; una excepción queda en el registro', async () => {
+it('a new run first downloads the saved progress with rows that it is about to overwrite; an exception stays in the record', async () => {
   const hooks = { onRecord: () => {}, onProgress: () => {} };
   await runSaved({ start: fresh(), resumed: false, slips: [slip('a.jpg')], getClient: async () => client, ...hooks });
   const last = await runSaved({
     start: { ...fresh(), startedAt: '2026-11-24T10:00:00.000Z' },
     resumed: false,
     slips: [slip('a.jpg')],
-    getClient: async () => { throw new Error('sin cliente'); },
+    getClient: async () => { throw new Error('no client'); },
     ...hooks,
   });
   expect(downloads).toEqual(['X-cloud-2026-11-23-pc.json']);
-  expect(last).toMatchObject({ error: 'sin cliente', rows: [], startedAt: '2026-11-24T10:00:00.000Z' });
+  expect(last).toMatchObject({ error: 'no client', rows: [], startedAt: '2026-11-24T10:00:00.000Z' });
   expect(last.finishedAt).not.toBeNull();
-  expect(loadProgress('X', 'cloud')).toMatchObject({ error: 'sin cliente' });
+  expect(loadProgress('X', 'cloud')).toMatchObject({ error: 'no client' });
 });

@@ -3,18 +3,18 @@ import { isDeviceTimeout, type ModelClient } from '../ai/modelClient';
 import { arbitrateBox, readSlip, type CloudModels, type ReaderFailure, type RecipeId, type SlipToRead } from '../ai/readSlip';
 
 /**
- * Una tira virtual del banco: sus casilleros con lo esperado, y lo que se manda a leer. `cropFlags`: por casillero, en
- * el mismo orden, si su recorte muestra un borde impreso; resolveBox lo manda a revisión, como en el producto.
+ * A virtual slip of the bench: its boxes with what is expected, and what is sent to be read. `cropFlags`: per box, in
+ * the same order, whether its crop shows a printed edge; resolveBox sends it to review, as in the product.
  */
 export interface BenchSlip {
   sheet: string;
-  index: number; // desde 1, dentro de la hoja
-  boxes: { id: string; expected: string; type: AnswerType }[]; // en el orden de toRead.boxes
+  index: number; // from 1, within the sheet
+  boxes: { id: string; expected: string; type: AnswerType }[]; // in the order of toRead.boxes
   cropFlags: boolean[];
   toRead: SlipToRead;
 }
 
-/** Una falla de lector con su hoja, su tira y, si es de un solo casillero, su identificador. */
+/** A reader failure with its sheet, its slip and, if it is of a single box, its identifier. */
 export interface BenchFailure extends ReaderFailure {
   sheet: string;
   slip: number;
@@ -22,7 +22,7 @@ export interface BenchFailure extends ReaderFailure {
   boxId?: string;
 }
 
-/** `stopped`: `device_timeouts` si la corrida se cortó porque Gemini Nano dejó de responder; si no, null. */
+/** `stopped`: `device_timeouts` if the run was cut short because Gemini Nano stopped responding; otherwise, null. */
 export interface BenchProgress {
   rows: EvalRow[];
   failures: BenchFailure[];
@@ -31,8 +31,8 @@ export interface BenchProgress {
 }
 
 /**
- * `skip`: hojas que no se leen (las de una corrida guardada que se continúa). `stopAfterDeviceTimeouts`: cuántos plazos
- * vencidos seguidos de Gemini Nano cortan la corrida (por defecto DEVICE_TIMEOUTS_TO_STOP).
+ * `skip`: sheets that are not read (those of a saved run that is being continued). `stopAfterDeviceTimeouts`: how many
+ * consecutive Gemini Nano timeouts cut the run short (DEVICE_TIMEOUTS_TO_STOP by default).
  */
 export interface BenchOptions {
   recipe: RecipeId;
@@ -47,8 +47,8 @@ export interface BenchOptions {
 }
 
 /**
- * Plazos vencidos seguidos de Gemini Nano que cortan una corrida. Una sesión de Chrome colgada no vuelve a responder
- * hasta recargar la pestaña, y cada llamada espera ON_DEVICE_TIMEOUT_MS (120 s) antes de fallar.
+ * Consecutive Gemini Nano timeouts that cut a run short. A hung Chrome session does not respond again until the tab is
+ * reloaded, and each call waits ON_DEVICE_TIMEOUT_MS (120 s) before failing.
  */
 export const DEVICE_TIMEOUTS_TO_STOP = 3;
 
@@ -57,9 +57,9 @@ function wait(ms: number): Promise<void> {
 }
 
 /**
- * Reparte los elementos, en su orden, en `ceil(n / maxSize)` grupos de tamaños lo más parejos posible,
- * los más grandes primero: 21 con 5 da 5-4-4-4-4. Así ninguna tira queda de un solo casillero, cuya vista
- * sería idéntica a su recorte.
+ * Splits the items, in their order, into `ceil(n / maxSize)` groups of sizes as even as possible,
+ * the largest first: 21 with 5 gives 5-4-4-4-4. This way no slip ends up with a single box, whose view
+ * would be identical to its crop.
  */
 export function balancedGroups<T>(items: readonly T[], maxSize: number): T[][] {
   const count = Math.ceil(items.length / maxSize);
@@ -74,17 +74,17 @@ export function balancedGroups<T>(items: readonly T[], maxSize: number): T[][] {
 }
 
 /**
- * Corre una receta sobre las tiras, salvo las hojas de `skip`, en serie, con un solo cliente. Espera `pauseS` segundos
- * entre una tira y la siguiente, y antes de cada llamada al árbitro; la espera no entra en ningún `ms`. Cada casillero
- * se resuelve con la marca de borde impreso de su recorte (`cropFlags`). Con `arbiter`, desempata con `arbitrateBox`
- * solo los casilleros que quedan `disputed` y vuelve a resolver con `arbiterAutoAccept: true`; sin `arbiter` no hay
- * llamadas al árbitro y la política es `arbiterAutoAccept: false`.
+ * Runs a recipe over the slips, except the sheets in `skip`, in series, with a single client. Waits `pauseS` seconds
+ * between one slip and the next, and before each arbiter call; the wait does not count in any `ms`. Each box
+ * is resolved with the printed-edge flag of its crop (`cropFlags`). With `arbiter`, it breaks ties with `arbitrateBox`
+ * only for the boxes that stay `disputed` and resolves again with `arbiterAutoAccept: true`; without `arbiter` there are no
+ * arbiter calls and the policy is `arbiterAutoAccept: false`.
  *
- * Gemini Nano colgado: cuenta los plazos vencidos seguidos de las llamadas a Nano (una respuesta, o cualquier otra
- * falla, vuelve a cero). Al llegar a `stopAfterDeviceTimeouts`, las llamadas a Nano que quedan de esa tira fallan sin
- * mandarse y la corrida termina con `stopped: 'device_timeouts'`, sin las tiras que tuvieron algún plazo vencido de esa
- * racha (aunque ya se hayan avisado con `onSlipDone`): les faltan lecturas por el cuelgue, y al continuar se leen de
- * nuevo.
+ * Hung Gemini Nano: it counts the consecutive timeouts of the Nano calls (an answer, or any other
+ * failure, resets it to zero). On reaching `stopAfterDeviceTimeouts`, the Nano calls left in that slip fail without
+ * being sent and the run ends with `stopped: 'device_timeouts'`, without the slips that had some timeout of that
+ * streak (even if they were already reported with `onSlipDone`): they lack readings because of the hang, and when
+ * continued they are read again.
  */
 export async function runBench(client: ModelClient, slips: BenchSlip[], opts: BenchOptions): Promise<BenchProgress> {
   const sleep = opts.sleep ?? wait;
@@ -93,12 +93,12 @@ export async function runBench(client: ModelClient, slips: BenchSlip[], opts: Be
   const toRead = slips.filter((s) => !opts.skip?.has(s.sheet));
   const done: BenchProgress = { rows: [], failures: [], calls: 0, stopped: null };
 
-  let timeouts = 0; // plazos vencidos seguidos de Nano
+  let timeouts = 0; // consecutive Nano timeouts
   const watched: ModelClient = {
     initDeviceModel: (onProgress) => client.initDeviceModel(onProgress),
     async generate(call) {
       if (call.route !== 'on_device') return client.generate(call);
-      if (timeouts >= limit) throw new Error(`no se mandó: ${timeouts} plazos vencidos seguidos de Gemini Nano`);
+      if (timeouts >= limit) throw new Error(`not sent: ${timeouts} consecutive Gemini Nano timeouts`);
       try {
         const response = await client.generate(call);
         timeouts = 0;
@@ -109,13 +109,13 @@ export async function runBench(client: ModelClient, slips: BenchSlip[], opts: Be
       }
     },
   };
-  // Lo hecho antes de la tira en que empezó la racha de plazos vencidos que va: a eso vuelve un corte.
+  // What was done before the slip where the current streak of timeouts began: a cut goes back to that.
   let beforeStreak = { rows: 0, failures: 0, calls: 0 };
 
   for (const [i, slip] of toRead.entries()) {
-    const where = `tira ${i + 1}/${toRead.length} (${slip.sheet}, tira ${slip.index})`;
+    const where = `slip ${i + 1}/${toRead.length} (${slip.sheet}, slip ${slip.index})`;
     if (i > 0 && opts.pauseS > 0) {
-      opts.onProgress?.(`Pausa de ${opts.pauseS} s antes de la ${where}…`);
+      opts.onProgress?.(`Pause of ${opts.pauseS} s before ${where}…`);
       await sleep(opts.pauseS * 1000);
     }
     if (timeouts === 0) beforeStreak = { rows: done.rows.length, failures: done.failures.length, calls: done.calls };
@@ -127,7 +127,7 @@ export async function runBench(client: ModelClient, slips: BenchSlip[], opts: Be
       ...f,
     });
 
-    opts.onProgress?.(`Leyendo la ${where}…`);
+    opts.onProgress?.(`Reading ${where}…`);
     const read = await readSlip(watched, opts.recipe, slip.toRead, opts.models);
     if (timeouts >= limit) {
       return {
@@ -146,10 +146,10 @@ export async function runBench(client: ModelClient, slips: BenchSlip[], opts: Be
       let state = resolveBox(box.type, readings, policy, ctx);
       if (opts.arbiter && state.status === 'disputed') {
         if (opts.pauseS > 0) {
-          opts.onProgress?.(`Pausa de ${opts.pauseS} s antes del desempate de ${slip.sheet} ${box.id}…`);
+          opts.onProgress?.(`Pause of ${opts.pauseS} s before the tiebreak of ${slip.sheet} ${box.id}…`);
           await sleep(opts.pauseS * 1000);
         }
-        opts.onProgress?.(`Desempate de ${slip.sheet} ${box.id}…`);
+        opts.onProgress?.(`Tiebreak of ${slip.sheet} ${box.id}…`);
         const verdict = await arbitrateBox(client, slip.toRead.boxes[k], slip.toRead.language, opts.models.arbiter);
         done.calls++;
         if (verdict.ok) {

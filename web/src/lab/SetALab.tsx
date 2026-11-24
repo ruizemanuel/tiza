@@ -11,14 +11,14 @@ import { balancedGroups, runBench, type BenchProgress, type BenchSlip } from './
 
 const LANGUAGE = 'es';
 const SLIP_SIZE = 5;
-/** Se mide la transcripción: una fracción equivalente a la esperada no cuenta como acierto. */
+/** The transcription is what is measured: a fraction equivalent to the expected one does not count as a hit. */
 const EQUIVALENCE: EquivalenceOptions = { acceptEquivalentFractions: false };
 const ANSWER_TYPES: AnswerType[] = ['integer', 'decimal', 'fraction', 'percent', 'choice', 'word'];
 const CROP_NAME = /(sheet\d+)_(B\d+)\.png$/;
-/** Índice de `eval/private/`. Solo lo sirve el servidor de desarrollo (web/vite.config.ts). */
+/** Index of `eval/private/`. Only the development server serves it (web/vite.config.ts). */
 const PRIVATE_INDEX = '/__private/';
 
-// La hoja pública entra al build; la privada nunca: la sirve solo el servidor de desarrollo.
+// The public sheet goes into the build; the private one never does: only the development server serves it.
 const PUBLIC_CROPS = import.meta.glob<string>('../../../eval/sets/A/crops/*.png', {
   eager: true,
   query: '?url',
@@ -26,7 +26,7 @@ const PUBLIC_CROPS = import.meta.glob<string>('../../../eval/sets/A/crops/*.png'
 });
 
 interface ExpectedBox { id: string; expected: string; type: AnswerType }
-interface SheetSource { sheet: string; access: 'pública' | 'privada'; crops: Map<string, string> }
+interface SheetSource { sheet: string; access: 'public' | 'private'; crops: Map<string, string> }
 type Sheet = SheetSource & (
   | { state: 'loading' }
   | { state: 'error'; message: string }
@@ -37,15 +37,15 @@ interface RunRecord extends BenchRunRecord {
   set: 'A';
 }
 
-/** Los casilleros en alcance, en orden de identificador, y los problemas de `expected.json` si los hay. */
+/** The boxes in scope, in identifier order, and the problems of `expected.json` if there are any. */
 function readExpected(): { inScope: ExpectedBox[]; outOfScope: string[]; problems: string[] } {
   const inScope: ExpectedBox[] = [];
   const outOfScope: string[] = [];
   const problems: string[] = [];
   for (const b of expectedJson.boxes) {
     if (!b.inScope) outOfScope.push(b.id);
-    else if (!ANSWER_TYPES.includes(b.type as AnswerType)) problems.push(`${b.id}: el tipo ${b.type} no es del lector`);
-    else if (normalizeAnswer(b.type as AnswerType, b.expected).kind === 'invalid') problems.push(`${b.id}: «${b.expected}» no normaliza`);
+    else if (!ANSWER_TYPES.includes(b.type as AnswerType)) problems.push(`${b.id}: the type ${b.type} is not one the reader handles`);
+    else if (normalizeAnswer(b.type as AnswerType, b.expected).kind === 'invalid') problems.push(`${b.id}: "${b.expected}" does not normalize`);
     else inScope.push({ id: b.id, expected: b.expected, type: b.type as AnswerType });
   }
   inScope.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -65,19 +65,19 @@ function addCrop(sources: Map<string, SheetSource>, access: SheetSource['access'
   source.crops.set(boxId, url);
 }
 
-/** Hojas disponibles: la pública siempre; la privada si el servidor de desarrollo da su índice en JSON. */
+/** Available sheets: the public one always; the private one if the development server gives its index as JSON. */
 async function findSheets(): Promise<SheetSource[]> {
   const sources = new Map<string, SheetSource>();
-  for (const [path, url] of Object.entries(PUBLIC_CROPS)) addCrop(sources, 'pública', path, url);
+  for (const [path, url] of Object.entries(PUBLIC_CROPS)) addCrop(sources, 'public', path, url);
   try {
     const index: unknown = await (await fetch(PRIVATE_INDEX)).json();
     if (Array.isArray(index)) {
       for (const path of index) {
-        if (typeof path === 'string' && path.startsWith('A/crops/')) addCrop(sources, 'privada', path, PRIVATE_INDEX + path);
+        if (typeof path === 'string' && path.startsWith('A/crops/')) addCrop(sources, 'private', path, PRIVATE_INDEX + path);
       }
     }
   } catch {
-    // No es JSON: sitio publicado, o no existe eval/private. Solo la hoja pública.
+    // Not JSON: published site, or eval/private does not exist. Only the public sheet.
   }
   return [...sources.values()].sort((a, b) => (a.sheet < b.sheet ? -1 : 1));
 }
@@ -89,12 +89,12 @@ async function fetchBlob(url: string): Promise<Blob> {
 }
 
 /**
- * Tiras virtuales equilibradas de hasta SLIP_SIZE casilleros en alcance, en orden de identificador. Cada recorte pasa a
- * PixelBuffer; las vistas salen de composeMontage, y vistas y casilleros se codifican con toJpegBlob.
+ * Balanced virtual slips of up to SLIP_SIZE boxes in scope, in identifier order. Each crop becomes a PixelBuffer; the
+ * views come from composeMontage, and views and boxes are encoded with toJpegBlob.
  */
 async function buildSlips(source: SheetSource): Promise<BenchSlip[]> {
   const missing = SET_A.inScope.filter((b) => !source.crops.has(b.id)).map((b) => b.id);
-  if (missing.length > 0) throw new Error(`faltan recortes: ${missing.join(', ')}`);
+  if (missing.length > 0) throw new Error(`missing crops: ${missing.join(', ')}`);
   const slips: BenchSlip[] = [];
   for (const boxes of balancedGroups(SET_A.inScope, SLIP_SIZE)) {
     const buffers = await Promise.all(boxes.map(async (b) => fileToPixelBuffer(await fetchBlob(source.crops.get(b.id)!))));
@@ -108,7 +108,7 @@ async function buildSlips(source: SheetSource): Promise<BenchSlip[]> {
       sheet: source.sheet,
       index: slips.length + 1,
       boxes,
-      // Recortes hechos a mano de la hoja, sin borde impreso medido: ninguno va a revisión por eso.
+      // Crops made by hand from the sheet, without a measured printed border: none goes to review because of that.
       cropFlags: boxes.map(() => false),
       toRead: {
         boxes: boxes.map((b, k) => ({ n: k + 1, type: b.type, image: images[k] })),
@@ -124,16 +124,16 @@ async function buildSlips(source: SheetSource): Promise<BenchSlip[]> {
 function SheetSlips({ sheet }: { sheet: Sheet }) {
   return (
     <section style={{ borderTop: '1px solid #999', marginTop: '1rem' }}>
-      <h3>{sheet.sheet} ({sheet.access}) · {sheet.crops.size} recortes</h3>
-      {sheet.state === 'loading' && <p>Armando las tiras…</p>}
+      <h3>{sheet.sheet} ({sheet.access}) · {sheet.crops.size} crops</h3>
+      {sheet.state === 'loading' && <p>Building the slips…</p>}
       {sheet.state === 'error' && <p role="alert">Error: {sheet.message}</p>}
       {sheet.state === 'ready' && sheet.slips.map((slip) => (
         <figure key={slip.index} style={{ margin: '0 0 1rem' }}>
           <figcaption>
-            Tira {slip.index}: {slip.boxes.map((b) => `${b.id} (${b.type})`).join(' · ')}
+            Slip {slip.index}: {slip.boxes.map((b) => `${b.id} (${b.type})`).join(' · ')}
           </figcaption>
-          <div><BlobImage blob={slip.toRead.boxesView} alt={`${sheet.sheet} tira ${slip.index}, vista`} maxHeight={120} /></div>
-          <div><BlobImage blob={slip.toRead.boxesViewReversed} alt={`${sheet.sheet} tira ${slip.index}, vista invertida`} maxHeight={120} /></div>
+          <div><BlobImage blob={slip.toRead.boxesView} alt={`${sheet.sheet} slip ${slip.index}, view`} maxHeight={120} /></div>
+          <div><BlobImage blob={slip.toRead.boxesViewReversed} alt={`${sheet.sheet} slip ${slip.index}, reversed view`} maxHeight={120} /></div>
         </figure>
       ))}
     </section>
@@ -146,7 +146,7 @@ type Prep =
   | { state: 'done'; ms: number }
   | { state: 'error'; message: string };
 
-/** Banco del conjunto A: arma tiras virtuales con los recortes, corre una receta y resume la corrida. */
+/** Set A bench: builds virtual slips with the crops, runs a recipe and summarizes the run. */
 export function SetALab() {
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
@@ -156,8 +156,8 @@ export function SetALab() {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState('');
   const [record, setRecord] = useState<RunRecord | null>(null);
-  // Un solo cliente para la página: "Preparar modelo local" y las corridas comparten su caché de modelos
-  // locales y su cola de llamadas. Firebase se carga recién al usarlo.
+  // A single client for the page: "Prepare local model" and the runs share its cache of local models
+  // and its call queue. Firebase is loaded only when it is used.
   const clientRef = useRef<ModelClient | null>(null);
 
   useEffect(() => {
@@ -192,7 +192,7 @@ export function SetALab() {
 
   const isSelected = (sheet: string) => selected[sheet] ?? true;
   const toRun = sheets.filter((s) => isSelected(s.sheet));
-  // Se corre solo si todas las hojas elegidas tienen sus tiras armadas: nunca se saltea una en silencio.
+  // It runs only if all the chosen sheets have their slips built: none is ever skipped silently.
   const canRun = toRun.length > 0 && toRun.every((s) => s.state === 'ready');
   const slipsToRun = toRun.flatMap((s) => (s.state === 'ready' ? s.slips : []));
   const images = new Map<string, Blob>();
@@ -224,7 +224,7 @@ export function SetALab() {
       device: device.trim(),
       startedAt: new Date().toISOString(),
     };
-    // Lo último que terminó: si la corrida se corta, el JSON guarda las tiras completas y el error.
+    // The latest that finished: if the run is cut short, the JSON keeps the completed slips and the error.
     let latest: BenchProgress = { rows: [], failures: [], calls: 0, stopped: null };
     const publish = (finishedAt: string | null, error: string | null) =>
       setRecord({
@@ -266,18 +266,18 @@ export function SetALab() {
 
   return (
     <main>
-      <h1>Conjunto A</h1>
+      <h1>Set A</h1>
       <p>
-        {SET_A.inScope.length} casilleros en alcance por hoja, en tiras virtuales equilibradas de hasta {SLIP_SIZE}, en orden de
-        identificador. Fuera de alcance: {SET_A.outOfScope.join(', ')}. Idioma <code>{LANGUAGE}</code>.
+        {SET_A.inScope.length} boxes in scope per sheet, in balanced virtual slips of up to {SLIP_SIZE}, in identifier order.
+        Out of scope: {SET_A.outOfScope.join(', ')}. Language <code>{LANGUAGE}</code>.
       </p>
       {SET_A.problems.length > 0 && <p role="alert">expected.json: {SET_A.problems.join(' · ')}</p>}
 
       <fieldset disabled={running}>
-        <legend>Corrida</legend>
+        <legend>Run</legend>
         <p>
-          Hojas:{' '}
-          {sheets.length === 0 && 'buscando…'}
+          Sheets:{' '}
+          {sheets.length === 0 && 'searching…'}
           {sheets.map((s) => (
             <label key={s.sheet} style={{ marginRight: '1rem' }}>
               <input
@@ -285,7 +285,7 @@ export function SetALab() {
                 checked={isSelected(s.sheet)}
                 onChange={(e) => setSelected((x) => ({ ...x, [s.sheet]: e.target.checked }))}
               />{' '}
-              {s.sheet} ({s.access}){s.state === 'ready' ? ` · ${s.slips.length} tiras` : s.state === 'loading' ? ' · armando…' : ' · error'}
+              {s.sheet} ({s.access}){s.state === 'ready' ? ` · ${s.slips.length} slips` : s.state === 'loading' ? ' · building…' : ' · error'}
             </label>
           ))}
         </p>
@@ -293,9 +293,9 @@ export function SetALab() {
       </fieldset>
 
       <p>
-        <button type="button" onClick={() => void onPrepare()} disabled={busy}>Preparar modelo local</button>{' '}
-        {prep.state === 'running' && `Preparando… ${Math.round(prep.fraction * 100)}%`}
-        {prep.state === 'done' && `Modelo local listo (${Math.round(prep.ms)} ms).`}
+        <button type="button" onClick={() => void onPrepare()} disabled={busy}>Prepare local model</button>{' '}
+        {prep.state === 'running' && `Preparing… ${Math.round(prep.fraction * 100)}%`}
+        {prep.state === 'done' && `Local model ready (${Math.round(prep.ms)} ms).`}
         {prep.state === 'error' && <span role="alert">Error: {prep.message}</span>}
       </p>
       <p>
@@ -304,10 +304,10 @@ export function SetALab() {
           onClick={() => void onRun()}
           disabled={busy || !canRun || SET_A.problems.length > 0}
         >
-          Correr
+          Run
         </button>{' '}
         <button type="button" onClick={() => record && downloadJson(runFileName(record), record)} disabled={running || !record}>
-          Descargar JSON
+          Download JSON
         </button>{' '}
         {progress}
       </p>
@@ -315,7 +315,7 @@ export function SetALab() {
       {record && <RunSummary record={record} />}
       {record && <RunRows record={record} images={images} />}
 
-      <h2>Tiras virtuales</h2>
+      <h2>Virtual slips</h2>
       {sheets.map((s) => <SheetSlips key={s.sheet} sheet={s} />)}
     </main>
   );

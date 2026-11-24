@@ -36,23 +36,23 @@ import { setCMarkdown, setCReport, type SetCRunRecord } from './setCReport';
 import { BatchCard, BatchTable } from './SlipBatch';
 
 const DEFAULT_SEED = 20261123;
-/** Donde el servidor de desarrollo sirve `eval/private/C/`. */
+/** Where the development server serves `eval/private/C/`. */
 const EMNIST_URL = '/__private/C/';
 const MISSING_TEXT =
-  `Faltan los archivos de EMNIST en eval/private/C/: ${EMNIST_FILES.images} y ${EMNIST_FILES.labels}. Se bajan de ` +
-  'https://biometrics.nist.gov/cs_links/EMNIST/gzip.zip (ver «Set C» en eval/README.md).';
-const SAVE_FAILED_TEXT = 'No se pudo guardar el avance: bajá lo hecho';
+  `The EMNIST files are missing in eval/private/C/: ${EMNIST_FILES.images} and ${EMNIST_FILES.labels}. They are downloaded from ` +
+  'https://biometrics.nist.gov/cs_links/EMNIST/gzip.zip (see "Set C" in eval/README.md).';
+const SAVE_FAILED_TEXT = 'Could not save the progress: download what is done';
 const STOPPED_TEXT =
-  'Gemini Nano dejó de responder: recargá la pestaña, generá las fotos con la misma semilla y continuá la corrida guardada';
+  'Gemini Nano stopped responding: reload the tab, generate the photos with the same seed and continue the saved run';
 
-/** Una foto generada con lo que dio el lote. La foto queda en memoria para verla; no se guarda en ningún lado. */
+/** A generated photo with what the batch gave. The photo stays in memory to view it; it is not saved anywhere. */
 interface Item extends BatchItem { photo: Blob }
 
 interface RunRecord extends SetCRunRecord, SavedRunRecord {
   set: 'C';
   images: typeof READER_IMAGES;
   photos: string[];
-  readWithQrHomography: string[]; // fotos que no se refinaron: sus recortes salieron de la homografía de los QR
+  readWithQrHomography: string[]; // photos that were not refined: their crops came from the QR homography
   skipped: { photo: string; reason: string }[];
 }
 
@@ -62,7 +62,7 @@ type Prep =
   | { state: 'done'; ms: number }
   | { state: 'error'; message: string };
 
-// La hora y los cronómetros viven fuera del componente: solo los usan los manejadores de eventos.
+// The clock and the timers live outside the component: only the event handlers use them.
 function nowIso(): string {
   return new Date().toISOString();
 }
@@ -78,7 +78,7 @@ function downloadBatch(records: BatchPhoto[], seed: number): void {
   downloadJson(`C-lote-${seed}-${localStamp(now)}.json`, batchFile(records, SET_C_BOX_COUNT, now.toISOString()));
 }
 
-/** Un archivo de EMNIST descomprimido, o null si el servidor no lo tiene. */
+/** An uncompressed EMNIST file, or null if the server does not have it. */
 async function fetchGz(name: string): Promise<Uint8Array | null> {
   const res = await fetch(`${EMNIST_URL}${name}`);
   if (res.status === 404) return null;
@@ -86,23 +86,23 @@ async function fetchGz(name: string): Promise<Uint8Array | null> {
   return gunzip(new Uint8Array(await res.arrayBuffer()));
 }
 
-/** Las muestras de EMNIST de `eval/private/C/`, o null si falta alguno de los dos archivos. */
+/** The EMNIST samples from `eval/private/C/`, or null if either of the two files is missing. */
 async function loadDigits(): Promise<DigitSource | null> {
   const [images, labels] = await Promise.all([fetchGz(EMNIST_FILES.images), fetchGz(EMNIST_FILES.labels)]);
   return images && labels ? digitSource(parseIdx(images), parseIdx(labels)) : null;
 }
 
-/** Por qué un registro no se puede continuar con las fotos de la página, o null si se puede. */
+/** Why a record cannot be continued with the photos of the page, or null if it can. */
 function resumeProblem(saved: unknown, seed: number): string | null {
   const r = saved as Partial<RunRecord> | null;
   const isRun = typeof r === 'object' && r !== null && (r.recipe === 'local' || r.recipe === 'cloud') &&
     [r.rows, r.failures, r.photos, r.readWithQrHomography].every(Array.isArray) && typeof r.calls === 'number' &&
     [r.cropFlags, r.boxFit].every((x) => typeof x === 'object' && x !== null);
-  if (!isRun) return 'no es el JSON de una corrida de /lab/set-c';
-  if (r.set !== 'C') return `es del conjunto ${r.set}`;
-  if (r.seed !== seed) return `es de la semilla ${r.seed} y las fotos se generaron con ${seed}`;
+  if (!isRun) return 'it is not the JSON of a /lab/set-c run';
+  if (r.set !== 'C') return `it is of set ${r.set}`;
+  if (r.seed !== seed) return `it is of seed ${r.seed} and the photos were generated with ${seed}`;
   if (r.rectification !== 'refined' || r.boxCount !== SET_C_BOX_COUNT) {
-    return `se leyó con ${r.rectification} y tiras de ${r.boxCount} casilleros; la página lee refined y ${SET_C_BOX_COUNT}`;
+    return `it was read with ${r.rectification} and slips of ${r.boxCount} boxes; the page reads refined and ${SET_C_BOX_COUNT}`;
   }
   return null;
 }
@@ -112,10 +112,10 @@ function union(a: string[], b: string[]): string[] {
 }
 
 /**
- * /lab/set-c: el conjunto C, sintético. Con una semilla, elige los números y las muestras de EMNIST (planSetC), genera
- * las 40 fotos en memoria (renderSetCPhoto), las pasa por el mismo lote que el modo lote de /lab/slip (processPhoto:
- * enderezar y refinar) y corre las recetas sobre los recortes refinados con runSaved, que guarda el avance tira a tira y
- * se puede continuar, como el conjunto B. Con las dos corridas, su informe (setCReport). Ninguna imagen se guarda.
+ * /lab/set-c: set C, synthetic. With a seed, it chooses the numbers and the EMNIST samples (planSetC), generates the 40
+ * photos in memory (renderSetCPhoto), passes them through the same batch as the batch mode of /lab/slip (processPhoto:
+ * straighten and refine) and runs the recipes over the refined crops with runSaved, which saves the progress slip by
+ * slip and can be continued, like set B. With the two runs, its report (setCReport). No image is saved.
  */
 export function SetCLab() {
   const [seed, setSeed] = useState(DEFAULT_SEED);
@@ -133,14 +133,14 @@ export function SetCLab() {
   const [resumeNotice, setResumeNotice] = useState('');
   const [reportRuns, setReportRuns] = useState<{ local: File | null; cloud: File | null }>({ local: null, cloud: null });
   const [reportNotice, setReportNotice] = useState('');
-  // Un solo cliente para la página, como en /lab/slip: "Preparar modelo local" y las corridas lo comparten.
+  // A single client for the page, as in /lab/slip: "Prepare local model" and the runs share it.
   const clientRef = useRef<ModelClient | null>(null);
-  // EMNIST se carga una vez, al generar las primeras fotos.
+  // EMNIST is loaded once, when the first photos are generated.
   const digitsRef = useRef<DigitSource | null>(null);
 
   const records = items.map((i) => i.record);
   const plan = planRun(records, expectedFromSetC(slips), SET_C_BOX_COUNT, 'refined');
-  // planRun deja afuera las fotos sin la versión refinada.
+  // planRun leaves out the photos without the refined version.
   const imagesByPhoto = new Map(items.flatMap((i) => (i.images?.refined ? [[i.record.photo, i.images.refined] as const] : [])));
   const fitByPhoto = new Map(items.map((i) => [i.record.photo, i.record.refined?.boxFit ?? []]));
   const images = new Map<string, Blob>();
@@ -150,7 +150,7 @@ export function SetCLab() {
     setNotice('');
     try {
       if (!digitsRef.current) {
-        setGenerating('Cargando EMNIST…');
+        setGenerating('Loading EMNIST…');
         digitsRef.current = await loadDigits();
       }
       const digits = digitsRef.current;
@@ -160,16 +160,16 @@ export function SetCLab() {
       }
       const planned = planSetC(seed, digits.labels);
       setSlips(planned);
-      // Una foto por vez: cada una ocupa unas decenas de MB en memoria mientras se genera y se procesa.
+      // One photo at a time: each one takes some tens of MB in memory while it is generated and processed.
       for (const [i, slip] of planned.entries()) {
         const name = setCPhotoName(slip.seat);
-        setGenerating(`Generando y procesando ${i + 1}/${planned.length}: ${name}…`);
+        setGenerating(`Generating and processing ${i + 1}/${planned.length}: ${name}…`);
         const photo = await renderSetCPhoto(slip, digits, seed);
         const item = await processPhoto(photo, name, SET_C_BOX_COUNT);
         setItems((xs) => [...xs, { ...item, photo }]);
       }
     } catch (e) {
-      setNotice(`No se pudieron generar las fotos: ${describe(e)}`);
+      setNotice(`Could not generate the photos: ${describe(e)}`);
     } finally {
       setGenerating('');
     }
@@ -195,10 +195,11 @@ export function SetCLab() {
   }
 
   /**
-   * Corre la lectura de las tiras del lote con runSaved, como el modo lote de /lab/slip. Con `saved`, continúa esa
-   * corrida (de la misma semilla) con su receta, desempate, modelos, pausa y equipo: saltea sus fotos, y al terminar baja
-   * el registro unido. El avance se guarda en localStorage (progressKey) después de cada tira; una corrida nueva baja
-   * antes el avance guardado que va a pisar, y una cortada porque Gemini Nano dejó de responder se baja sola.
+   * Runs the reading of the batch slips with runSaved, like the batch mode of /lab/slip. With `saved`, it continues
+   * that run (of the same seed) with its recipe, tiebreak, models, pause and device: it skips its photos, and at the
+   * end downloads the merged record. The progress is saved in localStorage (progressKey) after each slip; a new run
+   * first downloads the saved progress it is about to overwrite, and one cut short because Gemini Nano stopped
+   * responding downloads itself.
    */
   async function startRun(saved: RunRecord | null) {
     const { recipe, arbiter, models, pauseS, device } = saved ?? settings;
@@ -207,7 +208,7 @@ export function SetCLab() {
     const readWithQrHomography = plan.slips.filter((s) => !s.refined).map((s) => s.photo);
     const cropFlags = Object.fromEntries(plan.slips.map((s) => [s.photo, s.cropFlags]));
     const boxFit = Object.fromEntries(plan.slips.map((s) => [s.photo, fitByPhoto.get(s.photo) ?? []]));
-    // Las fotos ya leídas conservan las marcas y el ajuste con que se leyeron; las demás, los de este lote.
+    // The photos already read keep the flags and the fit they were read with; the others, those of this batch.
     const kept = <T,>(byPhoto: Record<string, T>) => Object.fromEntries(saved?.rows.map((r) => [r.sheet, byPhoto[r.sheet]]) ?? []);
     const start: RunRecord = saved
       ? {
@@ -267,12 +268,12 @@ export function SetCLab() {
   function resumeFrom(saved: unknown) {
     const problem = resumeProblem(saved, seed);
     if (problem === null) void startRun(saved as RunRecord);
-    else setResumeNotice(`No se puede continuar esa corrida: ${problem}.`);
+    else setResumeNotice(`Cannot continue that run: ${problem}.`);
   }
 
   function onResume() {
     const saved = loadProgress('C', settings.recipe);
-    if (saved === null) setResumeNotice(`No hay una corrida guardada de C con la receta ${settings.recipe} en este navegador: elegí su JSON.`);
+    if (saved === null) setResumeNotice(`There is no saved run of C with recipe ${settings.recipe} in this browser: choose its JSON.`);
     else resumeFrom(saved);
   }
 
@@ -284,7 +285,7 @@ export function SetCLab() {
     }
   }
 
-  /** El informe con las dos corridas elegidas: un JSON y su Markdown. */
+  /** The report with the two chosen runs: a JSON and its Markdown. */
   async function onReport() {
     const { local, cloud } = reportRuns;
     if (!local || !cloud) return;
@@ -294,9 +295,9 @@ export function SetCLab() {
       const name = `C-report-${localDate(new Date())}`;
       downloadJson(`${name}.json`, report);
       downloadText(`${name}.md`, setCMarkdown(report), 'text/markdown');
-      setReportNotice(`Bajados ${name}.json y ${name}.md.`);
+      setReportNotice(`Downloaded ${name}.json and ${name}.md.`);
     } catch (e) {
-      setReportNotice(`No se pudo armar el informe: ${describe(e)}`);
+      setReportNotice(`Could not build the report: ${describe(e)}`);
     }
   }
 
@@ -306,19 +307,20 @@ export function SetCLab() {
 
   return (
     <main>
-      <h1>Conjunto C (sintético)</h1>
+      <h1>Set C (synthetic)</h1>
       <p>
-        {SET_C_SLIPS} tiras de {SET_C_BOX_COUNT} casilleros enteros, ticket <code>{SET_C_TICKET_ID}</code>, con cifras sueltas
-        de EMNIST (de miles de escritores de NIST SD19) compuestas por código sobre la tira impresa: no es letra de chicos y
-        no hay fracciones, decimales ni palabras. Con la semilla, la página elige los números (de 1 a 3 cifras, cerca del
-        10 % de los casilleros en blanco) y una muestra de EMNIST para cada cifra; dibuja cada foto en memoria a{' '}
-        {SET_C_PX_PER_MM} px/mm, con perspectiva de hasta {MAX_TILT_DEG}°, desenfoque, ruido, un degradé de luz y JPEG al
-        85 %, y la pasa por el mismo lote que <code>/lab/slip</code>: QR, enderezado y refinado con los bordes impresos.
-        Ninguna foto se guarda. EMNIST se lee de <code>eval/private/C/</code>, que solo sirve el servidor de desarrollo.
+        {SET_C_SLIPS} slips of {SET_C_BOX_COUNT} integer boxes, ticket <code>{SET_C_TICKET_ID}</code>, with single digits
+        from EMNIST (from thousands of NIST SD19 writers) composed by code on the printed slip: it is not children's
+        handwriting and there are no fractions, decimals or words. With the seed, the page chooses the numbers (of 1 to 3
+        digits, about 10 % of the boxes blank) and an EMNIST sample for each digit; it draws each photo in memory at{' '}
+        {SET_C_PX_PER_MM} px/mm, with perspective of up to {MAX_TILT_DEG}°, blur, noise, a light gradient and JPEG at
+        85 %, and passes it through the same batch as <code>/lab/slip</code>: QR, straightening and refining with the
+        printed edges. No photo is saved. EMNIST is read from <code>eval/private/C/</code>, which only the development
+        server serves.
       </p>
       <p>
         <label>
-          Semilla{' '}
+          Seed{' '}
           <input
             type="number"
             value={seed}
@@ -328,10 +330,10 @@ export function SetCLab() {
           />
         </label>{' '}
         <button type="button" onClick={() => void onGenerate()} disabled={items.length > 0 || busy}>
-          Generar las {SET_C_SLIPS} fotos
+          Generate the {SET_C_SLIPS} photos
         </button>{' '}
         <button type="button" onClick={() => downloadBatch(records, seed)} disabled={items.length === 0 || generating !== ''}>
-          Descargar JSON del lote
+          Download batch JSON
         </button>{' '}
         <button
           type="button"
@@ -343,47 +345,47 @@ export function SetCLab() {
           }}
           disabled={items.length === 0 || busy}
         >
-          Quitar todas
+          Remove all
         </button>{' '}
         {generating}
       </p>
       {notice && <p role="alert">{notice}</p>}
       {items.length > 0 && <BatchTable items={items} />}
 
-      <h2>Lectura</h2>
+      <h2>Reading</h2>
       <p>
-        {plan.slips.length} tira(s) para leer con <code>refined</code>.
-        {unrefined.length > 0 && <> Sin refinar (se leen con la homografía de los QR): {unrefined.join(' · ')}.</>}
-        {plan.skipped.length > 0 && <> Quedan afuera: {plan.skipped.map((s) => `${s.photo} (${s.reason})`).join(' · ')}.</>}
+        {plan.slips.length} slip(s) to read with <code>refined</code>.
+        {unrefined.length > 0 && <> Not refined (read with the QR homography): {unrefined.join(' · ')}.</>}
+        {plan.skipped.length > 0 && <> Left out: {plan.skipped.map((s) => `${s.photo} (${s.reason})`).join(' · ')}.</>}
       </p>
       <p>
-        Cada casillero se resuelve con las reglas del producto: un recorte marcado (<code>cropFlags</code> de{' '}
-        <code>refined</code>) va a revisión, y un par del mismo modelo no se acepta solo. Después de cada tira, el avance se
-        guarda en este navegador (<code>localStorage</code>, <code>{progressKey('C', '<receta>')}</code>). «Continuar la
-        corrida guardada» lo lee (o lee el JSON elegido) si es de la misma semilla, saltea sus fotos con las mismas receta,
-        modelos y pausa, y al terminar baja el registro unido. «Correr» empieza de cero: si hay un avance guardado con
-        filas para esa receta, lo baja antes de pisarlo. Una corrida que se corta porque Gemini Nano dejó de responder se
-        baja sola.
+        Each box is resolved with the product rules: a flagged crop (<code>cropFlags</code> of{' '}
+        <code>refined</code>) goes to review, and a pair from the same model is not accepted on its own. After each slip,
+        the progress is saved in this browser (<code>localStorage</code>, <code>{progressKey('C', '<recipe>')}</code>).
+        "Continue the saved run" reads it (or reads the chosen JSON) if it is of the same seed, skips its photos with the
+        same recipe, models and pause, and at the end downloads the merged record. "Run" starts from scratch: if there is
+        saved progress with rows for that recipe, it downloads it before overwriting it. A run that is cut short because
+        Gemini Nano stopped responding downloads itself.
       </p>
       <fieldset disabled={running}>
-        <legend>Corrida</legend>
+        <legend>Run</legend>
         <RunSettings value={settings} onChange={setSettings} />
       </fieldset>
       <p>
-        <button type="button" onClick={() => void onPrepare()} disabled={busy}>Preparar modelo local</button>{' '}
-        {prep.state === 'running' && `Preparando… ${Math.round(prep.fraction * 100)}%`}
-        {prep.state === 'done' && `Modelo local listo (${Math.round(prep.ms)} ms).`}
+        <button type="button" onClick={() => void onPrepare()} disabled={busy}>Prepare local model</button>{' '}
+        {prep.state === 'running' && `Preparing… ${Math.round(prep.fraction * 100)}%`}
+        {prep.state === 'done' && `Local model ready (${Math.round(prep.ms)} ms).`}
         {prep.state === 'error' && <span role="alert">Error: {prep.message}</span>}
       </p>
       <p>
         <button type="button" onClick={() => void startRun(null)} disabled={cannotRun}>
-          Correr
+          Run
         </button>{' '}
         <button type="button" onClick={onResume} disabled={cannotRun}>
-          Continuar la corrida guardada
+          Continue the saved run
         </button>{' '}
         <label>
-          o la de un JSON{' '}
+          or the one from a JSON{' '}
           <input
             type="file"
             accept=".json,application/json"
@@ -396,7 +398,7 @@ export function SetCLab() {
           />
         </label>{' '}
         <button type="button" onClick={() => record && downloadJson(runFileName(record), record)} disabled={running || !record}>
-          Descargar JSON de la corrida
+          Download run JSON
         </button>{' '}
         {progress}
       </p>
@@ -405,23 +407,23 @@ export function SetCLab() {
       {saveFailed && record && (
         <p role="alert">
           {SAVE_FAILED_TEXT}{' '}
-          <button type="button" onClick={() => downloadJson(runFileName(record), record)}>Bajar lo hecho</button>
+          <button type="button" onClick={() => downloadJson(runFileName(record), record)}>Download what is done</button>
         </p>
       )}
-      {record && <p>Corrida del conjunto C con la semilla <code>{record.seed}</code>.</p>}
+      {record && <p>Run of set C with seed <code>{record.seed}</code>.</p>}
       {record && <RunSummary record={record} />}
       {record && <RunRows record={record} images={images} />}
 
-      <h2>Informe del conjunto C</h2>
+      <h2>Set C report</h2>
       <p>
-        Con las dos corridas de la misma semilla, la local y la de nube: las tres composiciones (local con Nano y Nano,
-        local con la lectura 2 en la nube, y nube), contadas por fila y por casillero, con desgloses por cifras y por ajuste
-        del recorte. Baja <code>C-report-&lt;fecha&gt;.json</code> y <code>.md</code>; no necesita EMNIST.
+        With the two runs of the same seed, the local one and the cloud one: the three compositions (local with Nano and
+        Nano, local with reading 2 in the cloud, and cloud), counted per row and per box, with breakdowns by digits and by
+        crop fit. Downloads <code>C-report-&lt;date&gt;.json</code> and <code>.md</code>; it does not need EMNIST.
       </p>
       <p>
         {(['local', 'cloud'] as const).map((recipe) => (
           <label key={recipe} style={{ marginRight: '1rem' }}>
-            Corrida {recipe === 'local' ? 'local' : 'de nube'}{' '}
+            {recipe === 'local' ? 'Local' : 'Cloud'} run{' '}
             <input
               type="file"
               accept=".json,application/json"
@@ -433,16 +435,16 @@ export function SetCLab() {
           </label>
         ))}
         <button type="button" onClick={() => void onReport()} disabled={!reportRuns.local || !reportRuns.cloud}>
-          Informe del conjunto C
+          Set C report
         </button>{' '}
         {reportNotice}
       </p>
 
-      <h2>Fotos</h2>
+      <h2>Photos</h2>
       {items.map((item) => (
         <div key={item.record.photo}>
           <BatchCard item={item} />
-          <p><BlobImage blob={item.photo} alt={`${item.record.photo} generada`} maxHeight={240} /></p>
+          <p><BlobImage blob={item.photo} alt={`${item.record.photo} generated`} maxHeight={240} /></p>
         </div>
       ))}
     </main>

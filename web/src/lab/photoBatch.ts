@@ -6,69 +6,69 @@ import type { RefineFailure, Refinement } from '../imaging/refine';
 import type { BenchSlip } from './runBench';
 
 /**
- * Tope de R2 para el corrimiento de los bordes impresos, en mm: con `cropInset` de 1,5 mm y medio trazo de 0,2 mm,
- * deja 0,3 mm para el desenfoque.
+ * R2 limit for the offset of the printed edges, in mm: with a `cropInset` of 1.5 mm and half a stroke of 0.2 mm, it
+ * leaves 0.3 mm for blur.
  */
 export const R2_MAX_EDGE_OFFSET_MM = 1.0;
 
-/** Por qué no se enderezó una tira, para mostrar. */
+/** Why a slip was not straightened, for display. */
 export const RECTIFY_REASONS: Record<RectifyFailure, string> = {
-  no_qr: 'no se detectó ningún QR',
-  bad_payload: 'ningún QR es de una tira de Tiza',
-  one_qr: 'se ve un solo QR de la tira',
-  multiple_slips: 'hay más de una tira, o una esquina repetida',
-  bad_geometry: 'las esquinas detectadas no encajan con el diseño de la tira',
-  out_of_frame: 'la zona de casilleros se sale de la foto',
-  too_small: 'la foto está tomada de muy lejos (menos de 5 px por mm)',
+  no_qr: 'no QR was detected',
+  bad_payload: 'no QR belongs to a Tiza slip',
+  one_qr: 'only one QR of the slip is visible',
+  multiple_slips: 'there is more than one slip, or a repeated corner',
+  bad_geometry: 'the detected corners do not fit the slip layout',
+  out_of_frame: 'the boxes area falls outside the photo',
+  too_small: 'the photo was taken from too far away (fewer than 5 px per mm)',
 };
 
-/** Por qué no se refinó una tira, para mostrar. */
+/** Why a slip was not refined, for display. */
 export const REFINE_REASONS: Record<RefineFailure, string> = {
-  too_few_vertices: 'menos de 8 vértices de casillero con sus dos bordes medidos',
-  too_few_boxes: 'vértices en menos de 3 casilleros',
-  no_first_boxes: 'ningún vértice en los dos primeros casilleros',
-  no_last_boxes: 'ningún vértice en los dos últimos casilleros',
-  degenerate: 'el ajuste no tiene solución',
+  too_few_vertices: 'fewer than 8 box vertices with both edges measured',
+  too_few_boxes: 'vertices in fewer than 3 boxes',
+  no_first_boxes: 'no vertex in the first two boxes',
+  no_last_boxes: 'no vertex in the last two boxes',
+  degenerate: 'the fit has no solution',
 };
 
 /**
- * Las dos versiones de cada tira enderezada: `raw`, con la homografía de los QR; `refined`, con la refinada con los
- * bordes impresos (si no se pudo refinar, la de los QR). La corrida de lectura usa una de las dos.
+ * The two versions of each straightened slip: `raw`, with the QR homography; `refined`, with the one refined with the
+ * printed edges (if it could not be refined, the QR one). The reading run uses one of the two.
  */
 export type Rectification = 'raw' | 'refined';
 
 /**
- * El paso en que falló una foto: decodificarla, detectar los QR, enderezarla, medir los bordes y los recortes con la
- * homografía de los QR, refinar y volver a medir, o armar las imágenes.
+ * The step at which a photo failed: decoding it, detecting the QR codes, straightening it, measuring the edges and
+ * the crops with the QR homography, refining and measuring again, or building the images.
  */
 export type BatchStep = 'decode' | 'detect' | 'rectify' | 'edges' | 'refine' | 'images';
 
 const STEP_LABELS: Record<BatchStep, string> = {
-  decode: 'decodificar la foto',
-  detect: 'detectar los QR',
-  rectify: 'enderezar la tira',
-  edges: 'medir los bordes',
-  refine: 'refinar con los bordes impresos',
-  images: 'armar las imágenes',
+  decode: 'decode the photo',
+  detect: 'detect the QR codes',
+  rectify: 'straighten the slip',
+  edges: 'measure the edges',
+  refine: 'refine with the printed edges',
+  images: 'build the images',
 };
 
-/** Cómo se arma la imagen que lee cada lector de la corrida, por el final de su identificador (`readerId`). */
+/** How the image each reader of the run reads is built, by the end of its identifier (`readerId`). */
 export const READER_IMAGES = {
-  boxes_view: 'vista real de la tira enderezada (boxesView): casilleros con sus rótulos y bordes impresos, en orden 1..n',
-  boxes_view_reversed: 'montaje sin rótulos de los recortes en orden n..1 (composeMontage), como en el conjunto A',
-  per_box: 'recorte de cada casillero, cropInset 1,5 mm hacia adentro del borde',
-  arbiter: 'recorte del casillero en disputa, cropInset 1,5 mm hacia adentro del borde',
+  boxes_view: 'actual view of the straightened slip (boxesView): boxes with their labels and printed borders, in order 1..n',
+  boxes_view_reversed: 'montage without labels of the crops in order n..1 (composeMontage), as in set A',
+  per_box: 'crop of each box, cropInset 1.5 mm inside the border',
+  arbiter: 'crop of the disputed box, cropInset 1.5 mm inside the border',
 } as const;
 
 const ANSWER_TYPES: AnswerType[] = ['integer', 'decimal', 'fraction', 'percent', 'choice', 'word'];
 const NAME_SEAT = /-([1-9][0-9]?)\.[A-Za-z0-9]+$/;
 
 /**
- * Lo medido sobre una versión de la tira: la matriz de la que salen sus recortes, los bordes impresos medidos con ella
- * (`measureBoxEdges`) y, por recorte, los lados con un borde impreso adentro (`cropBorderIntrusion`).
- * `maxEdgeOffsetMm`: `boxEdges.maxAbsMm`, la regla de R2 por foto (null si algún borde quedó sin trazo).
- * `maxMeasuredEdgeOffsetMm`: `boxEdges.maxMeasuredAbsMm`, el peor de los bordes medidos. `missingEdges`:
- * `boxEdges.missing`. `cropsWithIntrusion`: recortes con algún lado marcado. null: no se pudo medir.
+ * What is measured on a version of the slip: the matrix its crops come from, the printed edges measured with it
+ * (`measureBoxEdges`) and, per crop, the sides with a printed edge inside (`cropBorderIntrusion`).
+ * `maxEdgeOffsetMm`: `boxEdges.maxAbsMm`, the R2 rule per photo (null if some edge was left without a stroke).
+ * `maxMeasuredEdgeOffsetMm`: `boxEdges.maxMeasuredAbsMm`, the worst of the measured edges. `missingEdges`:
+ * `boxEdges.missing`. `cropsWithIntrusion`: crops with some side flagged. null: it could not be measured.
  */
 export interface VersionRecord {
   slipToImage: Mat3;
@@ -81,39 +81,39 @@ export interface VersionRecord {
 }
 
 /**
- * La versión refinada, con lo que dio `refineFromBoxEdges` y, por casillero, lo que da `rectifyFromDetections`: de dónde
- * salió el recorte (`boxFit`: por sus bordes o por la tira) y si va a revisión (`cropFlags`).
+ * The refined version, with what `refineFromBoxEdges` gave and, per box, what `rectifyFromDetections` gives: where the
+ * crop came from (`boxFit`: from its own edges or from the slip) and whether it goes to review (`cropFlags`).
  */
 export interface RefinedRecord extends VersionRecord { refinement: Refinement; boxFit: BoxFit[]; cropFlags: boolean[] }
 
-/** Lo que el modo lote guarda de cada foto, sin imágenes. */
+/** What the batch mode saves of each photo, without images. */
 export interface BatchPhoto {
-  photo: string; // nombre del archivo
-  width: number | null; // de la foto decodificada; null si no se pudo leer
+  photo: string; // file name
+  width: number | null; // of the decoded photo; null if it could not be read
   height: number | null;
   detectMs: number | null;
-  qr: QrDetection[]; // texto y esquinas (TL, TR, BR, BL del símbolo, en píxeles de la foto) de cada QR detectado
-  ok: boolean; // la tira se enderezó
-  reason: RectifyFailure | null; // por qué no se enderezó
-  error: string | null; // la excepción de un paso; con ok, la tira se enderezó y lo que falló vino después
+  qr: QrDetection[]; // text and corners (TL, TR, BR, BL of the symbol, in photo pixels) of each detected QR
+  ok: boolean; // the slip was straightened
+  reason: RectifyFailure | null; // why it was not straightened
+  error: string | null; // the exception of a step; with ok, the slip was straightened and what failed came afterwards
   errorStep: BatchStep | null;
   ticketId: string | null;
   seat: number | null;
-  nameSeat: number | null; // N.º al final del nombre: <telefono>-<luz>-<numero>.jpg
-  seatMatchesName: boolean | null; // null si no se enderezó o el nombre no trae N.º
+  nameSeat: number | null; // seat at the end of the name: <phone>-<light>-<seat>.jpg
+  seatMatchesName: boolean | null; // null if it was not straightened or the name has no seat
   scalePxPerMm: number | null;
   residualPx: number | null;
-  raw: VersionRecord | null; // homografía de los QR; null si no se enderezó
-  refined: RefinedRecord | null; // homografía refinada; null si no se enderezó o falló el paso `refine`
+  raw: VersionRecord | null; // QR homography; null if it was not straightened
+  refined: RefinedRecord | null; // refined homography; null if it was not straightened or the `refine` step failed
 }
 
-/** El N.º del final del nombre (`-<1..99>.<ext>`), o null. */
+/** The seat at the end of the name (`-<1..99>.<ext>`), or null. */
 export function seatFromName(name: string): number | null {
   const m = NAME_SEAT.exec(name);
   return m ? Number(m[1]) : null;
 }
 
-/** Un registro sin datos, con las claves en el orden de BatchPhoto: los demás lo pisan, y el JSON sale siempre igual. */
+/** A record without data, with the keys in the order of BatchPhoto: the others overwrite it, and the JSON always comes out the same. */
 function emptyRecord(photo: string): BatchPhoto {
   const nameSeat = seatFromName(photo);
   return {
@@ -122,7 +122,7 @@ function emptyRecord(photo: string): BatchPhoto {
   };
 }
 
-/** Lo medido sobre una versión: `boxEdges` de `measureBoxEdges` y `cropIntrusion` de `cropBorderIntrusion`, o null. */
+/** What is measured on a version: `boxEdges` from `measureBoxEdges` and `cropIntrusion` from `cropBorderIntrusion`, or null. */
 export function versionRecord(slipToImage: Mat3, boxEdges: BoxEdges | null, cropIntrusion: CropIntrusion[] | null): VersionRecord {
   return {
     slipToImage,
@@ -135,7 +135,7 @@ export function versionRecord(slipToImage: Mat3, boxEdges: BoxEdges | null, crop
   };
 }
 
-/** La versión refinada: el resultado del refinado primero, después `boxFit` y `cropFlags` de la tira, y lo medido con su matriz. */
+/** The refined version: the refinement result first, then `boxFit` and `cropFlags` of the slip, and what was measured with its matrix. */
 export function refinedRecord(
   refinement: Refinement,
   version: VersionRecord,
@@ -144,7 +144,7 @@ export function refinedRecord(
   return { refinement, boxFit, cropFlags, ...version };
 }
 
-/** El registro de una foto leída. Si la tira se enderezó, `raw` y `refined` son sus dos versiones medidas. */
+/** The record of a photo that was read. If the slip was straightened, `raw` and `refined` are its two measured versions. */
 export function photoRecord(input: {
   photo: string;
   width: number;
@@ -172,7 +172,7 @@ export function photoRecord(input: {
   };
 }
 
-/** El registro de una foto que falló antes de enderezarse (`decode`, `detect` o `rectify`), con lo que se sabía de ella. */
+/** The record of a photo that failed before being straightened (`decode`, `detect` or `rectify`), with what was known about it. */
 export function errorRecord(
   photo: string,
   step: BatchStep,
@@ -183,23 +183,23 @@ export function errorRecord(
 }
 
 /**
- * El registro con la falla de un paso posterior (`edges`, `refine` o `images`): conserva ticket, N.º, escala y lo
- * demás. Queda la última falla: `images` va último, y sin imágenes la tira no se lee.
+ * The record with the failure of a later step (`edges`, `refine` or `images`): keeps ticket, seat, scale and the
+ * rest. The last failure stays: `images` comes last, and without images the slip is not read.
  */
 export function withFailure(record: BatchPhoto, step: BatchStep, message: string): BatchPhoto {
   return { ...record, error: message, errorStep: step };
 }
 
-/** Cumple el tope de R2: todos los bordes medidos y a no más de R2_MAX_EDGE_OFFSET_MM (un borde sin trazo no cumple). */
+/** Meets the R2 limit: all edges measured and at no more than R2_MAX_EDGE_OFFSET_MM (an edge without a stroke does not meet it). */
 function withinEdgeLimit(v: VersionRecord | null): v is VersionRecord {
   return v !== null && v.maxEdgeOffsetMm !== null && v.maxEdgeOffsetMm <= R2_MAX_EDGE_OFFSET_MM;
 }
 
 /**
- * El resumen de una versión sobre las fotos enderezadas (`null`: la foto no tiene esa versión): que cumplen el tope de
- * R2; con algún borde sin trazo; sin medición de bordes; el total de bordes sin trazo; el peor borde medido de todas
- * (null si no se midió ninguno); con algún recorte con borde impreso adentro; el total de esos recortes; sin el control
- * de los recortes; y que cumplen el tope sin ningún recorte con borde.
+ * The summary of a version over the straightened photos (`null`: the photo does not have that version): those that
+ * meet the R2 limit; with some edge without a stroke; without edge measurement; the total of edges without a stroke;
+ * the worst measured edge of all (null if none was measured); with some crop with a printed edge inside; the total of
+ * those crops; without the crop check; and those that meet the limit without any crop with an edge.
  */
 function versionSummary(versions: (VersionRecord | null)[]) {
   const measured = versions.map((v) => v?.maxMeasuredEdgeOffsetMm ?? null).filter((v) => v !== null);
@@ -217,9 +217,9 @@ function versionSummary(versions: (VersionRecord | null)[]) {
 }
 
 /**
- * El JSON del lote. `summary`, sobre las fotos enderezadas: con el N.º del nombre, y el resumen de cada versión (ver
- * versionSummary); el de la refinada dice además cuántas se pudieron refinar, cuántos recortes salieron por sus bordes
- * (`boxFit` `'box'`) y cuántos van a revisión (`cropFlags`).
+ * The batch JSON. `summary`, over the straightened photos: with the seat of the name, and the summary of each version
+ * (see versionSummary); the refined one also says how many could be refined, how many crops came from their own edges
+ * (`boxFit` `'box'`) and how many go to review (`cropFlags`).
  */
 export function batchFile(photos: BatchPhoto[], boxCount: number, createdAt: string) {
   const ok = photos.filter((p) => p.ok);
@@ -246,8 +246,8 @@ export function batchFile(photos: BatchPhoto[], boxCount: number, createdAt: str
 }
 
 /**
- * `eval/sets/R2/expected.json`, o el protocolo del conjunto B con `expectedFromProtocol`: ahí cada casillero trae la
- * parte de su tira (`split`: `medir` o `ajuste`) y, si tiene, su nota (`note: 'no_letter'`, una opción sin letra).
+ * `eval/sets/R2/expected.json`, or the set B protocol with `expectedFromProtocol`: there each box carries the part of
+ * its slip (`split`: `medir` or `ajuste`) and, if it has one, its note (`note: 'no_letter'`, a choice without a letter).
  */
 export interface ExpectedFile {
   ticketId: string;
@@ -255,32 +255,32 @@ export interface ExpectedFile {
 }
 export interface ExpectedBox { id: string; expected: string; type: AnswerType; split?: string; note?: string }
 
-/** Una opción sin letra lleva algo que no es A a D: lo esperado no normaliza a propósito. */
+/** A choice without a letter holds something that is not A to D: what is expected does not normalize, on purpose. */
 const NO_LETTER = 'no_letter';
 
 /**
- * Los problemas del archivo: un tipo que el lector no maneja, o una respuesta que no normaliza a valor ni a blanco
- * (salvo en una opción sin letra).
+ * The problems of the file: a type the reader does not handle, or an answer that normalizes to neither a value nor
+ * blank (except in a choice without a letter).
  */
 export function expectedProblems(file: ExpectedFile): string[] {
   const problems: string[] = [];
   for (const b of file.boxes) {
-    if (!ANSWER_TYPES.includes(b.type as AnswerType)) problems.push(`${b.id}: el tipo ${b.type} no es del lector`);
+    if (!ANSWER_TYPES.includes(b.type as AnswerType)) problems.push(`${b.id}: the type ${b.type} is not one the reader handles`);
     else if (b.note !== NO_LETTER && normalizeAnswer(b.type as AnswerType, b.expected).kind === 'invalid') {
-      problems.push(`${b.id}: «${b.expected}» no normaliza`);
+      problems.push(`${b.id}: "${b.expected}" does not normalize`);
     }
   }
   return problems;
 }
 
-/** Los casilleros esperados de una tira, en orden de casillero, o por qué no se puede leer contra el archivo. */
+/** The expected boxes of a slip, in box order, or why it cannot be read against the file. */
 export function expectedBoxes(file: ExpectedFile, ticketId: string, seat: number, boxCount: number):
   { ok: true; boxes: ExpectedBox[] } | { ok: false; reason: string } {
-  if (ticketId !== file.ticketId) return { ok: false, reason: `el ticket ${ticketId} no es el de expected.json (${file.ticketId})` };
+  if (ticketId !== file.ticketId) return { ok: false, reason: `ticket ${ticketId} is not the one in expected.json (${file.ticketId})` };
   const boxes = file.boxes.filter((b) => b.seat === seat).sort((a, b) => a.n - b.n);
-  if (boxes.length === 0) return { ok: false, reason: `expected.json no tiene el N.º ${seat}` };
+  if (boxes.length === 0) return { ok: false, reason: `expected.json has no seat ${seat}` };
   if (boxes.length !== boxCount || boxes.some((b, k) => b.n !== k + 1)) {
-    return { ok: false, reason: `expected.json tiene ${boxes.length} casilleros para el N.º ${seat} y la tira se enderezó con ${boxCount}` };
+    return { ok: false, reason: `expected.json has ${boxes.length} boxes for seat ${seat} and the slip was straightened with ${boxCount}` };
   }
   return {
     ok: true,
@@ -295,22 +295,23 @@ export function expectedBoxes(file: ExpectedFile, ticketId: string, seat: number
 }
 
 /**
- * `refined`: los recortes que se leen salen de la homografía refinada (si no, de la de los QR). `cropFlags`: por
- * casillero, si su recorte va a revisión por un borde impreso (ver planRun).
+ * `refined`: the crops that are read come from the refined homography (otherwise, from the QR one). `cropFlags`: per
+ * box, whether its crop goes to review because of a printed edge (see planRun).
  */
 export interface PlannedSlip { photo: string; seat: number; boxes: ExpectedBox[]; refined: boolean; cropFlags: boolean[] }
 
-/** Para mostrar: «falló <paso>: <mensaje>». */
+/** For display: "failed to <step>: <message>". */
 export function failureText(p: BatchPhoto): string | null {
-  return p.error === null || p.errorStep === null ? null : `falló ${STEP_LABELS[p.errorStep]}: ${p.error}`;
+  return p.error === null || p.errorStep === null ? null : `failed to ${STEP_LABELS[p.errorStep]}: ${p.error}`;
 }
 
 /**
- * Las tiras a leer con la versión `version`: las fotos enderezadas, con sus imágenes y esa versión, cuyo ticket y N.º
- * están en el archivo, en el orden del lote. Una falla al medir los bordes no impide leer; sin la versión refinada
- * (falló el paso `refine`), la foto se lee solo con `raw`. Las demás van a `skipped` con su motivo: ninguna foto se
- * saltea en silencio. Las marcas de revisión de cada tira (`cropFlags`), como en el producto: con `refined`, las del
- * registro refinado (rectifySlip ya las pone todas si la tira no se refinó); con `raw`, todas.
+ * The slips to read with version `version`: the straightened photos, with their images and that version, whose ticket
+ * and seat are in the file, in batch order. A failure to measure the edges does not prevent reading; without the
+ * refined version (the `refine` step failed), the photo is read only with `raw`. The others go to `skipped` with
+ * their reason: no photo is skipped silently. The review flags of each slip (`cropFlags`), as in the product: with
+ * `refined`, those of the refined record (rectifySlip already sets them all if the slip was not refined); with `raw`,
+ * all of them.
  */
 export function planRun(photos: BatchPhoto[], file: ExpectedFile, boxCount: number, version: Rectification):
   { slips: PlannedSlip[]; skipped: { photo: string; reason: string }[] } {
@@ -319,8 +320,8 @@ export function planRun(photos: BatchPhoto[], file: ExpectedFile, boxCount: numb
   for (const p of photos) {
     const failure = failureText(p);
     if (failure !== null && (!p.ok || p.errorStep === 'images')) skipped.push({ photo: p.photo, reason: failure });
-    else if (!p.ok || p.ticketId === null || p.seat === null) skipped.push({ photo: p.photo, reason: `no se enderezó: ${p.reason}` });
-    else if (version === 'refined' && p.refined === null) skipped.push({ photo: p.photo, reason: failure ?? 'sin la versión refinada' });
+    else if (!p.ok || p.ticketId === null || p.seat === null) skipped.push({ photo: p.photo, reason: `not straightened: ${p.reason}` });
+    else if (version === 'refined' && p.refined === null) skipped.push({ photo: p.photo, reason: failure ?? 'without the refined version' });
     else {
       const match = expectedBoxes(file, p.ticketId, p.seat, boxCount);
       const refined = version === 'refined' && p.refined?.refinement.refined === true;
@@ -333,13 +334,13 @@ export function planRun(photos: BatchPhoto[], file: ExpectedFile, boxCount: numb
   return { slips, skipped };
 }
 
-/** Las imágenes de una tira enderezada, en JPEG: los recortes en orden, la vista real y el montaje invertido. */
+/** The images of a straightened slip, as JPEG: the crops in order, the real view and the reversed montage. */
 export interface SlipImages { boxes: Blob[]; view: Blob; reversed: Blob }
 
-/** La tira para `runBench`: hoja = nombre de la foto, una tira por foto. Lanza si los recortes no son uno por casillero. */
+/** The slip for `runBench`: sheet = photo name, one slip per photo. Throws if the crops are not one per box. */
 export function toBenchSlip(slip: PlannedSlip, images: SlipImages): BenchSlip {
   if (images.boxes.length !== slip.boxes.length) {
-    throw new RangeError(`${slip.photo}: ${images.boxes.length} recortes para ${slip.boxes.length} casilleros`);
+    throw new RangeError(`${slip.photo}: ${images.boxes.length} crops for ${slip.boxes.length} boxes`);
   }
   return {
     sheet: slip.photo,

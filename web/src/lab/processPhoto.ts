@@ -18,16 +18,16 @@ import {
   type VersionRecord,
 } from './photoBatch';
 
-/** Las imágenes de una foto enderezada, de cada versión, en JPEG. La foto entera no se guarda. */
+/** The images of a straightened photo, of each version, as JPEG. The whole photo is not saved. */
 export interface VersionImages { raw: SlipImages; refined: SlipImages | null }
 export interface BatchItem { record: BatchPhoto; images: VersionImages | null }
 
-/** Lo medido sobre una versión: los bordes impresos con su matriz y los lados con borde de cada recorte. Puede lanzar. */
+/** What is measured on a version: the printed edges with its matrix and the sides with a border of each crop. May throw. */
 function measureVersion(photo: PixelBuffer, slip: RectifiedSlip, boxCount: number): VersionRecord {
   return versionRecord(slip.slipToImage, measureBoxEdges(photo, slip.slipToImage, boxCount), slip.boxes.map(cropBorderIntrusion));
 }
 
-/** Los recortes, la vista y el montaje invertido de una versión, en JPEG. */
+/** The crops, the view and the reversed montage of a version, as JPEG. */
 async function slipImages({ boxes, boxesView, boxesViewReversed }: RectifiedSlip): Promise<SlipImages> {
   const [crops, view, reversed] = await Promise.all([
     Promise.all(boxes.map((b) => toJpegBlob(b))),
@@ -38,11 +38,11 @@ async function slipImages({ boxes, boxesView, boxesViewReversed }: RectifiedSlip
 }
 
 /**
- * Lee una foto del lote (la del archivo `name`): QR, enderezado con la homografía de los QR (`raw`) y con la refinada
- * con los bordes impresos (`refined`), lo medido sobre cada una (ver measureVersion) y las imágenes que van al modelo
- * (ver READER_IMAGES). Nunca lanza: la excepción de un paso queda en el registro con el paso. Antes de enderezar, el
- * registro guarda lo que se sabía; después, guarda ticket, N.º y escala, y una falla al medir o al refinar no impide
- * armar las imágenes. Lo usan el modo lote de /lab/slip y /lab/set-c.
+ * Reads a photo of the batch (the one in the file `name`): QR, straightening with the QR homography (`raw`) and with the
+ * one refined with the printed edges (`refined`), what is measured on each (see measureVersion) and the images that go
+ * to the model (see READER_IMAGES). Never throws: the exception of a step stays in the record with the step. Before
+ * straightening, the record keeps what was known; after, it keeps ticket, seat and scale, and a failure to measure or
+ * to refine does not prevent building the images. Used by the batch mode of /lab/slip and /lab/set-c.
  */
 export async function processPhoto(file: Blob, name: string, boxCount: number): Promise<BatchItem> {
   let photo: PixelBuffer;
@@ -83,8 +83,8 @@ export async function processPhoto(file: Blob, name: string, boxCount: number): 
   let refinedRun: { slip: RectifiedSlip; refinement: Refinement } | null = null;
   try {
     const r = rectifyFromDetections(photo, detections, boxCount, { refine: true });
-    if (!r.ok) throw new Error(`con refine no se enderezó: ${r.reason}`);
-    if (r.slip.refinement === null) throw new Error('con refine no hay refinado');
+    if (!r.ok) throw new Error(`it was not straightened with refine: ${r.reason}`);
+    if (r.slip.refinement === null) throw new Error('with refine there is no refinement');
     refinedRun = { slip: r.slip, refinement: r.slip.refinement };
   } catch (e) {
     failure = ['refine', describe(e)];

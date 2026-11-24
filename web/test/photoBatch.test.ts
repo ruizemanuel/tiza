@@ -157,12 +157,12 @@ it('una falla después de enderezar guarda ticket, N.º y escala, y dice en qué
   // Sin bordes la tira se puede leer igual; sin imágenes, no; sin la versión refinada, solo con la de los QR.
   const raw = planRun([edges, refine, images], r2Expected, 5, 'raw');
   expect(raw.slips.map((s) => s.photo)).toEqual(['iphone-buena-3.jpg', 'iphone-buena-5.jpg']);
-  expect(raw.skipped).toEqual([{ photo: 'iphone-buena-4.jpg', reason: 'falló armar las imágenes: sin OffscreenCanvas' }]);
+  expect(raw.skipped).toEqual([{ photo: 'iphone-buena-4.jpg', reason: 'failed to build the images: sin OffscreenCanvas' }]);
   const refined = planRun([edges, refine, images], r2Expected, 5, 'refined');
   expect(refined.slips.map((s) => s.photo)).toEqual(['iphone-buena-3.jpg']);
   expect(refined.skipped).toEqual([
-    { photo: 'iphone-buena-5.jpg', reason: 'falló refinar con los bordes impresos: boom' },
-    { photo: 'iphone-buena-4.jpg', reason: 'falló armar las imágenes: sin OffscreenCanvas' },
+    { photo: 'iphone-buena-5.jpg', reason: 'failed to refine with the printed edges: boom' },
+    { photo: 'iphone-buena-4.jpg', reason: 'failed to build the images: sin OffscreenCanvas' },
   ]);
 });
 
@@ -256,8 +256,8 @@ it('el archivo del lote resume lo que pide R2 en cada versión: tope de bordes, 
 
 it('dice cómo se armó la imagen de cada lector, por el final de su identificador', () => {
   expect(Object.keys(READER_IMAGES)).toEqual(['boxes_view', 'boxes_view_reversed', 'per_box', 'arbiter']);
-  expect(READER_IMAGES.boxes_view).toMatch(/vista real/);
-  expect(READER_IMAGES.boxes_view_reversed).toMatch(/sin rótulos.*n\.\.1/);
+  expect(READER_IMAGES.boxes_view).toMatch(/actual view/);
+  expect(READER_IMAGES.boxes_view_reversed).toMatch(/without labels.*n\.\.1/);
 });
 
 it('expected.json de R2 es la tabla de la tarea y normaliza entero', () => {
@@ -279,7 +279,7 @@ it('señala los problemas de un expected.json', () => {
     { id: 'N1-C2', seat: 1, n: 2, expected: 'siete', type: 'integer' },
     { id: 'N1-C3', seat: 1, n: 3, expected: '', type: 'integer' },
   ] };
-  expect(expectedProblems(bad)).toEqual(['N1-C1: el tipo measure no es del lector', 'N1-C2: «siete» no normaliza']);
+  expect(expectedProblems(bad)).toEqual(['N1-C1: the type measure is not one the reader handles', 'N1-C2: "siete" does not normalize']);
 });
 
 it('busca los casilleros esperados por ticket y N.º, en orden, o dice por qué no', () => {
@@ -290,10 +290,10 @@ it('busca los casilleros esperados por ticket y N.º, en orden, o dice por qué 
     { id: 'N5-C4', expected: '33%', type: 'percent' },
     { id: 'N5-C5', expected: 'rojo', type: 'word' },
   ] });
-  expect(expectedBoxes(r2Expected, 'SETB0001', 5, 5)).toEqual({ ok: false, reason: 'el ticket SETB0001 no es el de expected.json (TEST0001)' });
-  expect(expectedBoxes(r2Expected, 'TEST0001', 7, 5)).toEqual({ ok: false, reason: 'expected.json no tiene el N.º 7' });
+  expect(expectedBoxes(r2Expected, 'SETB0001', 5, 5)).toEqual({ ok: false, reason: 'ticket SETB0001 is not the one in expected.json (TEST0001)' });
+  expect(expectedBoxes(r2Expected, 'TEST0001', 7, 5)).toEqual({ ok: false, reason: 'expected.json has no seat 7' });
   expect(expectedBoxes(r2Expected, 'TEST0001', 2, 3)).toEqual(
-    { ok: false, reason: 'expected.json tiene 5 casilleros para el N.º 2 y la tira se enderezó con 3' });
+    { ok: false, reason: 'expected.json has 5 boxes for seat 2 and the slip was straightened with 3' });
 });
 
 it('planifica la corrida con las fotos enderezadas que tienen esperados, y lista las demás con su motivo', () => {
@@ -309,10 +309,10 @@ it('planifica la corrida con las fotos enderezadas que tienen esperados, y lista
     ['iphone-buena-1.jpg', 1, 'N1-C1 N1-C2 N1-C3 N1-C4 N1-C5'],
   ]);
   expect(plan.skipped).toEqual([
-    { photo: 'iphone-buena-9.jpg', reason: 'expected.json no tiene el N.º 9' },
-    { photo: 'moto-mala-2.jpg', reason: 'no se enderezó: one_qr' },
-    { photo: 'moto-mala-3.jpg', reason: 'falló decodificar la foto: boom' },
-    { photo: 'otra.jpg', reason: 'el ticket SETB0001 no es el de expected.json (TEST0001)' },
+    { photo: 'iphone-buena-9.jpg', reason: 'expected.json has no seat 9' },
+    { photo: 'moto-mala-2.jpg', reason: 'not straightened: one_qr' },
+    { photo: 'moto-mala-3.jpg', reason: 'failed to decode the photo: boom' },
+    { photo: 'otra.jpg', reason: 'ticket SETB0001 is not the one in expected.json (TEST0001)' },
   ]);
 });
 
@@ -331,13 +331,13 @@ it('arma la tira del banco: un casillero por recorte, con su tipo, y las dos vis
   expect(bench.toRead.boxesView).toBe(view);
   expect(bench.toRead.boxesViewReversed).toBe(reversed);
   expect(bench.toRead.language).toBe('es');
-  expect(() => toBenchSlip(slip, { boxes: crops.slice(0, 4), view, reversed })).toThrow('4 recortes para 5 casilleros');
+  expect(() => toBenchSlip(slip, { boxes: crops.slice(0, 4), view, reversed })).toThrow('4 crops for 5 boxes');
 });
 
 it('el nombre del JSON de una corrida lleva el conjunto, la receta, el desempate, la fecha local y el equipo', () => {
   const startedAt = new Date(2026, 10, 18, 9, 30).toISOString();
   expect(runFileName({ set: 'R2', recipe: 'cloud', arbiter: true, startedAt, device: 'pc web' })).toBe('R2-cloud-arbiter-2026-11-18-pc-web.json');
-  expect(runFileName({ set: 'A', recipe: 'local', arbiter: false, startedAt, device: '' })).toBe('A-local-2026-11-18-sin-equipo.json');
+  expect(runFileName({ set: 'A', recipe: 'local', arbiter: false, startedAt, device: '' })).toBe('A-local-2026-11-18-no-device.json');
 });
 
 it('los registros tienen siempre las mismas claves, en el mismo orden', () => {
