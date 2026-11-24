@@ -12,7 +12,7 @@ let package = Package(
         .testTarget(
             name: "TizaCoreTests",
             dependencies: ["TizaCore"],
-            // Copia de shared/vectors, hecha con `npm run vectors:sync`. No se editan acá.
+            // Copy of shared/vectors, made with `npm run vectors:sync`. Not edited here.
             resources: [.copy("Vectors")]
         ),
     ]

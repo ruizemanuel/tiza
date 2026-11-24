@@ -5,19 +5,19 @@ import Foundation
 import Network
 import os
 
-// Toda llamada a un modelo pasa por Firebase AI Logic. Este archivo no importa FoundationModels:
-// el modelo del sistema se nombra solo con los tipos del SDK de Firebase.
+// Every model call goes through Firebase AI Logic. This file does not import FoundationModels:
+// the system model is named only with the Firebase SDK types.
 
 enum ModelExperiments {
-    /// El modelo que midieron E1 y E5. No es el par del producto: desde el 21 nov, la receta en la nube lee con
-    /// `gemini-3.1-flash-lite` la vista de casilleros (lectura 1) y con `gemini-3.5-flash-lite` la vista invertida
-    /// (lectura 2), spec §6.4. Los nombres salen de Remote Config (`cloud_reader1_models`, `cloud_reader2_models`).
+    /// The model that E1 and E5 measured. It is not the product's pair: since Nov 21, the cloud recipe reads with
+    /// `gemini-3.1-flash-lite` the boxes view (reading 1) and with `gemini-3.5-flash-lite` the inverted view
+    /// (reading 2), spec §6.4. The names come from Remote Config (`cloud_reader1_models`, `cloud_reader2_models`).
     static let cloudModel = "gemini-3.8-flash"
-    /// El secundario cuando E3 tiene que correr por la sesión híbrida.
+    /// The secondary when E3 has to run through the hybrid session.
     static let cloudLiteModel = "gemini-3.5-flash-lite"
-    /// Valor de `rawResponse.modelVersion` cuando respondió el modelo del sistema.
+    /// Value of `rawResponse.modelVersion` when the system model responded.
     static let systemModelVersion = "apple-foundation-models-system-language-model"
-    /// Mismo tope que la web para una llamada a la nube.
+    /// Same cap as the web for a cloud call.
     static let cloudTimeout: TimeInterval = 60
 
     static let notePrompt = """
@@ -41,32 +41,33 @@ enum ModelExperiments {
         )
     }
 
-    /// Sesión con un único modelo, el del sistema: sin secundario, el SDK no tiene a dónde caer.
+    /// Session with a single model, the system one: with no secondary, the SDK has nowhere to fall back to.
     private static func localOnlySession() -> GenerativeModelSession {
         ai.generativeModelSession(model: .systemModel())
     }
 
     private static let localOnlyAPI = "FirebaseAI.generativeModelSession(model: .systemModel())"
 
-    // MARK: - Experimentos
+    // MARK: - Experiments
 
-    /// E1: sesión híbrida, modelo del sistema primero y `gemini-3.8-flash` como secundario.
+    /// E1: hybrid session, system model first and `gemini-3.8-flash` as secondary.
     static func hybridText(prompt: String) async -> ExperimentResult {
         await run(id: "E1", api: "generativeModelSession(model: .hybridModel(primary: .systemModel(), secondary: .geminiModel(name: \"\(cloudModel)\")))") {
             try await hybridSession(secondary: cloudModel).respond(to: prompt)
         }
     }
 
-    /// E2: sesión solo con el modelo del sistema. `ok` solo si la API existe y responde local.
+    /// E2: session with only the system model. `ok` only if the API exists and responds locally.
     static func localOnlySession(prompt: String) async -> ExperimentResult {
         let r = await run(id: "E2", api: localOnlyAPI) { try await localOnlySession().respond(to: prompt) }
-        // Sin secundario no debería poder responder otro modelo; si pasara, E2 no vale.
+        // Without a secondary no other model should be able to respond; if one did, E2 is invalid.
         let local = r.detail.contains("modelVersion=\(systemModelVersion);")
         return ExperimentResult(id: r.id, ok: r.ok && local, ms: r.ms, detail: r.detail, output: r.output)
     }
 
-    /// E3: `runs` corridas de la nota, cada una en una sesión nueva. Usa la sesión local de E2; si esa
-    /// sesión no responde, sigue por la híbrida con `gemini-3.5-flash-lite` de secundario y lo anota.
+    /// E3: `runs` runs of the note, each in a new session. It uses E2's local session; if that
+    /// session does not respond, it continues through the hybrid one with `gemini-3.5-flash-lite` as secondary
+    /// and notes it.
     static func noteLatency(runs: Int) async -> [ExperimentResult] {
         var results: [ExperimentResult] = []
         var useHybrid = false
@@ -92,13 +93,13 @@ enum ModelExperiments {
         return results
     }
 
-    /// E5a: texto a `gemini-3.8-flash`, con App Check aplicado.
+    /// E5a: text to `gemini-3.8-flash`, with App Check enforced.
     static func cloudText() async -> ExperimentResult {
         await runCloud(id: "E5a", parts: ["Respondé solo con el número: ¿cuánto es 12 + 36?"])
     }
 
-    /// E5b: imagen a `gemini-3.8-flash`. La imagen es el recorte de un casillero: sin enunciado, QR ni nombre.
-    /// `input` dice de dónde salió la imagen y queda en `detail` con su tamaño.
+    /// E5b: image to `gemini-3.8-flash`. The image is the crop of one box: no question text, QR code or name.
+    /// `input` says where the image came from and goes in `detail` with its size.
     static func cloudImage(_ jpeg: Data, input: String) async -> ExperimentResult {
         await runCloud(
             id: "E5b",
@@ -109,8 +110,8 @@ enum ModelExperiments {
             input: "\(input); \(SlipRuns.describe(jpeg: jpeg))")
     }
 
-    /// Canje del debug token por un token de App Check. No llama a ningún modelo: sirve para saber si
-    /// el debug token ya está registrado antes de gastar cuota.
+    /// Exchange of the debug token for an App Check token. It calls no model: it tells whether
+    /// the debug token is already registered before spending quota.
     static func appCheckToken() async -> ExperimentResult {
         guard isConfigured else { return notConfigured(id: "E5-appcheck") }
         let clock = ContinuousClock()
@@ -128,13 +129,13 @@ enum ModelExperiments {
         }
     }
 
-    /// El debug token que hay que registrar en la consola de Firebase. No sale del dispositivo por código.
+    /// The debug token to register in the Firebase console. It never leaves the device through code.
     @MainActor static func debugToken() -> String? {
         guard let app = FirebaseApp.app() else { return nil }
         return AppCheckDebugProvider(app: app)?.currentDebugToken()
     }
 
-    // MARK: - Apoyo
+    // MARK: - Support
 
     private static func run(
         id: String, api: String, _ call: @Sendable () async throws -> GenerativeModelSession.Response<String>
@@ -186,18 +187,18 @@ enum ModelExperiments {
         return (Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15).rounded()
     }
 
-    /// El error tal cual, en una línea y con tope de largo: un 429 se registra, no se interpreta.
+    /// The error as is, on one line and with a length cap: a 429 is recorded, not interpreted.
     private static func describe(_ error: any Error) -> String {
         let text = String(describing: error).replacingOccurrences(of: "\n", with: " ")
         return text.count > 600 ? String(text.prefix(600)) + "…" : text
     }
 
-    /// Estado de la red al empezar la llamada: `satisfied` (con interfaces) o `unsatisfied` (modo avión).
+    /// Network state at the start of the call: `satisfied` (with interfaces) or `unsatisfied` (airplane mode).
     static func networkStatus() async -> String {
         await withCheckedContinuation { continuation in
             let monitor = NWPathMonitor()
-            // Puede quedar encolada otra actualización antes de que `cancel()` surta efecto, sobre todo justo
-            // después de cambiar el modo avión. Solo la primera responde: reanudar dos veces cierra la app.
+            // Another update may still be queued before `cancel()` takes effect, especially right
+            // after toggling airplane mode. Only the first one responds: resuming twice crashes the app.
             let answered = OSAllocatedUnfairLock(initialState: false)
             monitor.pathUpdateHandler = { path in
                 let first = answered.withLock { done in

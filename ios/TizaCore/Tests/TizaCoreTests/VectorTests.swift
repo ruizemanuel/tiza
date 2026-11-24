@@ -3,15 +3,15 @@ import Foundation
 import Testing
 import TizaCore
 
-// Los vectores de `Vectors/` son copia de `shared/vectors` (`npm run vectors:sync`): son el contrato
-// con la implementación de referencia en TypeScript.
+// The vectors in `Vectors/` are a copy of `shared/vectors` (`npm run vectors:sync`): they are the contract
+// with the TypeScript reference implementation.
 
 private func loadVectors<T: Decodable>(_ name: String, as type: T.Type = T.self) throws -> T {
     let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Vectors"))
     return try JSONDecoder().decode(T.self, from: Data(contentsOf: url))
 }
 
-/// `String ==` en Swift acepta equivalencia canónica; los vectores se comparan escalar por escalar.
+/// Swift's `String ==` accepts canonical equivalence; the vectors are compared scalar by scalar.
 private func sameScalars(_ a: String, _ b: String) -> Bool {
     Array(a.unicodeScalars) == Array(b.unicodeScalars)
 }
@@ -31,7 +31,7 @@ private struct PointJSON: Decodable {
     var point: CGPoint { CGPoint(x: x, y: y) }
 }
 
-// MARK: - Normalización
+// MARK: - Normalization
 
 private struct NormalizeVector: Decodable {
     struct Expect: Decodable {
@@ -63,7 +63,7 @@ private struct NormalizeVector: Decodable {
         }
     }
 
-    // sameReading: un inválido nunca coincide, ni consigo mismo.
+    // sameReading: an invalid never matches, not even itself.
     let invalid = normalizeAnswer(.word, "gato negro")
     #expect(invalid == .invalid("gato negro"))
     #expect(!sameReading(invalid, invalid))
@@ -73,7 +73,7 @@ private struct NormalizeVector: Decodable {
     #expect(!sameReading(normalizeAnswer(.integer, "7"), normalizeAnswer(.integer, "8")))
 }
 
-// MARK: - Carga del QR
+// MARK: - QR payload
 
 private struct QrVector: Decodable {
     struct Expect: Decodable {
@@ -102,7 +102,7 @@ private struct QrVector: Decodable {
     }
 }
 
-// MARK: - Homografía
+// MARK: - Homography
 
 private struct HomographyVector: Decodable {
     struct Pair: Decodable {
@@ -126,14 +126,14 @@ private struct HomographyVector: Decodable {
         #expect(error < v.tolerance, "\(v.name): error \(error) px, tolerancia \(v.tolerance)")
     }
 
-    // Exige al menos 4 pares.
+    // Requires at least 4 pairs.
     let mm = SlipLayout.t1.qrCorners(.a)
     #expect(throws: (any Error).self) {
         try solveHomography(mm.prefix(3).map { (from: $0, to: $0) })
     }
 }
 
-// MARK: - Diseño T1
+// MARK: - Layout T1
 
 @Test func layoutT1PlacesBoxes() throws {
     let layout = SlipLayout.t1
@@ -146,7 +146,7 @@ private struct HomographyVector: Decodable {
     #expect(throws: (any Error).self) { try layout.boxRects(count: 6) }
     #expect(throws: (any Error).self) { try layout.boxRects(count: 0) }
 
-    // La vista de casilleros no toca enunciados ni QR.
+    // The boxes view does not touch prompts or QR codes.
     let view = try layout.boxesViewRect(count: 5)
     #expect(view == CGRect(x: 6, y: 63, width: 172, height: 30))
     #expect(view.minY >= layout.questions.maxY)
@@ -154,12 +154,12 @@ private struct HomographyVector: Decodable {
     #expect(throws: (any Error).self) { try layout.boxesViewRect(count: 6) }
     #expect(throws: (any Error).self) { try layout.boxesViewRect(count: 0) }
 
-    // Esquinas de los QR en orden TL, TR, BR, BL.
+    // QR code corners in the order TL, TR, BR, BL.
     #expect(layout.qrCorners(.a) == [CGPoint(x: 8, y: 8), CGPoint(x: 26, y: 8), CGPoint(x: 26, y: 26), CGPoint(x: 8, y: 26)])
     #expect(layout.qrCorners(.b)[2] == CGPoint(x: 202, y: 91))
 }
 
-// MARK: - matchSlip (las pruebas de shared/test/matchSlip.test.ts)
+// MARK: - matchSlip (the tests of shared/test/matchSlip.test.ts)
 
 private let layout = SlipLayout.t1
 private let truth: [Double] = [14, 0, 100, 0, 14, 200, 0, 0, 1]
@@ -172,7 +172,7 @@ private func withCorners(_ d: QrDetection, _ corners: [CGPoint]) -> QrDetection 
     QrDetection(text: d.text, corners: corners)
 }
 
-/// Esquinas en otro orden: `rotate(d, 1)` da [TR, BR, BL, TL]; `rotate(d, 2)`, [BR, BL, TL, TR].
+/// Corners in another order: `rotate(d, 1)` gives [TR, BR, BL, TL]; `rotate(d, 2)`, [BR, BL, TL, TR].
 private func rotate(_ d: QrDetection, _ k: Int) -> QrDetection {
     withCorners(d, d.corners.indices.map { d.corners[($0 + k) % 4] })
 }
@@ -181,7 +181,8 @@ private func collapse(_ d: QrDetection) -> QrDetection {
     withCorners(d, d.corners.map { _ in CGPoint(x: 500, y: 500) })
 }
 
-/// El mismo ruido del vector 'tolera un píxel de ruido en las esquinas', A y después B.
+/// The same noise as the vector 'tolera un píxel de ruido en las esquinas' (tolerates one pixel of noise in the
+/// corners), A and then B.
 private let noise: [Double] = [0.8, -0.6, 0.3, -0.9, 0.5, 0.7, -0.4, 0.2]
 
 private func noisy(_ d: QrDetection, _ first: Int) -> QrDetection {
@@ -197,18 +198,18 @@ private func failure(_ detections: [QrDetection]) -> MatchFailure? {
     let a17 = det("T1:TEST0001:17:A", .a)
     let b17 = det("T1:TEST0001:17:B", .b)
 
-    // Acepta una tira con sus dos QR.
+    // Accepts a slip with its two QR codes.
     let accepted = try matchSlip(layout: layout, detections: [a17, b17]).get()
     #expect(accepted.ticketId == "TEST0001")
     #expect(accepted.seat == 17)
     #expect(accepted.slipToImage.count == 9)
     #expect(distance(applyHomography(accepted.slipToImage, CGPoint(x: 0, y: 0)), CGPoint(x: 100, y: 200)) < 5e-7)
 
-    // Rechazos, en el orden de la referencia.
+    // Rejections, in the reference's order.
     let b17ThreeCorners = withCorners(b17, Array(b17.corners.prefix(3)))
     let a17NaN = withCorners(a17, [CGPoint(x: Double.nan, y: a17.corners[0].y)] + a17.corners.dropFirst())
-    // En TypeScript son una detección sin `corners` y una esquina `null`; en Swift los tipos no las
-    // admiten, así que se prueban sus equivalentes: ninguna esquina y una esquina sin coordenadas.
+    // In TypeScript they are a detection without `corners` and a `null` corner; in Swift the types do not
+    // allow them, so their equivalents are tested: no corners and a corner without coordinates.
     let b17NoCorners = withCorners(b17, [])
     let a17NullCorner = withCorners(a17, [CGPoint(x: Double.nan, y: Double.nan)] + a17.corners.dropFirst())
     let a17Infinite = withCorners(a17, [CGPoint(x: Double.infinity, y: a17.corners[0].y)] + a17.corners.dropFirst())
@@ -234,18 +235,18 @@ private func failure(_ detections: [QrDetection]) -> MatchFailure? {
         #expect(failure(detections) == reason, "rechazo \(index): se esperaba \(reason.rawValue)")
     }
 
-    // Ignora un QR ajeno si la tira tiene sus dos QR.
+    // Ignores a foreign QR code if the slip has its two QR codes.
     let withForeign = try matchSlip(layout: layout, detections: [det("https://example.com", .a), a17, b17]).get()
     #expect(withForeign.seat == 17)
 
-    // Con detecciones exactas el residuo es casi cero.
+    // With exact detections the residual is almost zero.
     #expect(accepted.residualPx < 1e-6)
 
-    // Acepta un píxel de ruido en las esquinas.
+    // Accepts one pixel of noise in the corners.
     let noisyMatch = try matchSlip(layout: layout, detections: [noisy(a17, 0), noisy(b17, 4)]).get()
     #expect(noisyMatch.residualPx < 3)
 
-    // Endereza la foto cabeza abajo a la misma tira.
+    // Straightens the upside-down photo to the same slip.
     let rot180: [Double] = [-14, 0, 3060, 0, -14, 1500, 0, 0, 1]
     let flipped = try matchSlip(
         layout: layout,

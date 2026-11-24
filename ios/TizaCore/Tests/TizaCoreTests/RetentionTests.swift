@@ -188,14 +188,14 @@ private struct RetentionVectors: Decodable {
 
     // MARK: - resolvedForRetention
 
-    /// "cada estado resuelto, solo: sí"
+    /// "cada estado resuelto, solo: sí" (each resolved status alone: yes)
     @Test func eachResolvedStatusAloneIsResolved() {
         for status: BoxStatus in [.accepted, .blank, .arbitrated, .reviewed] {
             #expect(resolvedForRetention([state(status)]), "\(status)")
         }
     }
 
-    /// "cada estado sin resolver, solo: no"
+    /// "cada estado sin resolver, solo: no" (each unresolved status alone: no)
     @Test func eachUnresolvedStatusAloneIsNot() {
         for status: BoxStatus in [.pending, .disputed, .needsReview] {
             #expect(!resolvedForRetention([state(status)]), "\(status)")
@@ -203,6 +203,7 @@ private struct RetentionVectors: Decodable {
     }
 
     /// "todos tienen que estar resueltos; una tira sin casilleros no cuenta"
+    /// (all must be resolved; a slip without boxes does not count)
     @Test func everyBoxMustBeResolvedAndASlipWithoutBoxesIsNot() {
         #expect(resolvedForRetention([state(.accepted), state(.blank), state(.reviewed), state(.arbitrated)]))
         #expect(!resolvedForRetention([state(.accepted), state(.pending)]))
@@ -213,7 +214,8 @@ private struct RetentionVectors: Decodable {
     // MARK: - applyRetention: which slips get a date
 
     /// "fija la fecha a las tiras resueltas que no recuerda, recuerda lo programado o ya sin imágenes y borra lo
-    /// vencido"
+    /// vencido" (sets the date on the resolved slips it does not remember, remembers the scheduled or already
+    /// imageless ones, and deletes the expired ones)
     @Test func schedulesResolvedSlipsRemembersSettledOnesAndDeletesExpired() async {
         let s1 = slip("T1", 1, "c1")  // accepted and blank: resolved
         let s2 = slip("T1", 2, "c2")  // the current capture has a pending box (the old one was resolved)
@@ -251,6 +253,7 @@ private struct RetentionVectors: Decodable {
     }
 
     /// "programa exactamente las tiras que las pantallas (ticketSlips) muestran resueltas, con cada política"
+    /// (schedules exactly the slips that the screens (ticketSlips) show as resolved, with each policy)
     @Test func schedulesExactlyTheSlipsTheScreensShowResolvedWithEachPolicy() async {
         let slips = (1...6).map { slip("T1", $0, "c\($0)") }
         let batches = [
@@ -274,6 +277,7 @@ private struct RetentionVectors: Decodable {
     }
 
     /// "un ticket con todas sus tiras recordadas no se vuelve a leer"
+    /// (a ticket with every slip remembered is not read again)
     @Test func aTicketWithEverySlipRememberedIsNotReadAgain() async {
         let s1 = slip("T1", 1, "c1")
         let store = MemoryStore(slips: [s1], tickets: ["T1": TICKET], batches: [batch(s1, pair(1, "5") + pair(2, "8"))])
@@ -288,6 +292,7 @@ private struct RetentionVectors: Decodable {
     }
 
     /// "la política decide si un casillero desempatado por el árbitro cuenta como resuelto"
+    /// (the policy decides whether a box settled by the arbiter counts as resolved)
     @Test func thePolicyDecidesWhetherAnArbitratedBoxCounts() async {
         let s1 = slip("T1", 1, "c1")
         let batches = [batch(s1, pair(1, "5", "6") + [arbiter(1, "5")] + pair(2, "8"))]
@@ -302,7 +307,8 @@ private struct RetentionVectors: Decodable {
     }
 
     /// "una falla con una tira o un ticket va a la consola y no corta el resto: lo demás se programa y lo vencido se
-    /// borra". Here the failures go to the system log, which the test does not read.
+    /// borra" (a failure with a slip or a ticket goes to the console and does not stop the rest: the others are
+    /// scheduled and the expired ones deleted). Here the failures go to the system log, which the test does not read.
     @Test func aFailureWithASlipOrATicketDoesNotStopTheRest() async {
         let s1 = slip("T1", 1, "c1")
         let s2 = slip("T1", 2, "c2")
@@ -322,6 +328,7 @@ private struct RetentionVectors: Decodable {
     // MARK: - retentionMemo: what this device remembers, per user
 
     /// "guarda y lee por usuario; sin nada guardado o con algo roto, vacío"
+    /// (saves and reads per user; with nothing saved or with something broken, empty)
     @Test func theMemoSavesAndReadsPerUserAndStartsEmptyWhenBroken() async throws {
         try await withDefaults { defaults in
             retentionMemo(uid: "u1", defaults: defaults).save(["T1-1@c1"])
@@ -337,7 +344,8 @@ private struct RetentionVectors: Decodable {
 
     // MARK: - runRetention
 
-    /// "lee las tiras del usuario, programa con el repositorio, recuerda en localStorage y borra lo vencido": here
+    /// "lee las tiras del usuario, programa con el repositorio, recuerda en localStorage y borra lo vencido" (reads the
+    /// user's slips, schedules with the repository, remembers in localStorage and deletes the expired ones): here
     /// over the in-memory store, remembering in UserDefaults.
     @Test func runRetentionSchedulesRemembersAndDeletes() async throws {
         try await withDefaults { defaults in
@@ -365,7 +373,7 @@ private struct RetentionVectors: Decodable {
         }
     }
 
-    /// "sin conexión no lee ni borra nada"
+    /// "sin conexión no lee ni borra nada" (offline it reads and deletes nothing)
     @Test func runRetentionOfflineReadsAndDeletesNothing() async {
         let s1 = slip("T1", 1, "c1")
         let store = MemoryStore(slips: [s1], tickets: ["T1": TICKET], batches: [batch(s1, pair(1, "5") + pair(2, "8"))])

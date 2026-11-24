@@ -1,21 +1,21 @@
 import CoreGraphics
 
-// Port de shared/src/layout/layout.ts. Medidas en milímetros, con el origen arriba a la izquierda de la tira.
+// Port of shared/src/layout/layout.ts. Measures in millimeters, with the origin at the top left of the slip.
 
 public enum LayoutError: Error, Equatable, Sendable {
-    /// La cantidad de casilleros está fuera de `1...maxBoxes`.
+    /// The number of boxes is outside `1...maxBoxes`.
     case boxCountOutOfRange(Int)
 }
 
 public struct SlipLayout: Sendable {
-    /// Fila de casilleros: el primero empieza en (`x0`, `y`) y cada uno está `pitch` mm a la derecha del anterior.
+    /// Row of boxes: the first starts at (`x0`, `y`) and each one is `pitch` mm to the right of the previous one.
     public struct BoxRow: Sendable {
         public let x0: Double
         public let y: Double
         public let width: Double
         public let height: Double
         public let pitch: Double
-        /// Línea base del rótulo de cada casillero.
+        /// Baseline of each box's label.
         public let labelY: Double
     }
 
@@ -23,19 +23,19 @@ public struct SlipLayout: Sendable {
     public let pageSize: CGSize
     public let slipsPerPage: Int
     public let slipSize: CGSize
-    /// Lado del símbolo QR, sin zona de silencio.
+    /// Side of the QR code symbol, without quiet zone.
     public let qrSize: Double
-    /// Esquina de arriba a la izquierda de cada QR.
+    /// Top left corner of each QR code.
     public let qrA: CGPoint
     public let qrB: CGPoint
     public let header: CGRect
     public let questions: CGRect
     public let box: BoxRow
     public let maxBoxes: Int
-    /// mm hacia adentro del borde del casillero al recortarlo.
+    /// mm inward from the box edge when cropping it.
     public let cropInset: Double
 
-    /// A4 vertical con tres tiras por página.
+    /// A4 portrait with three slips per page.
     public static let t1 = SlipLayout(
         id: "T1",
         pageSize: CGSize(width: 210, height: 297),
@@ -51,9 +51,9 @@ public struct SlipLayout: Sendable {
         cropInset: 1.5
     )
 
-    /// mm alrededor de los casilleros en `boxesViewRect`.
+    /// mm around the boxes in `boxesViewRect`.
     private static let viewMargin = 2.0
-    /// mm sobre `labelY`, la línea base del rótulo.
+    /// mm above `labelY`, the label baseline.
     private static let labelRoom = 4.0
 
     private func check(_ count: Int) throws {
@@ -65,7 +65,7 @@ public struct SlipLayout: Sendable {
         return (0..<count).map { CGRect(x: box.x0 + Double($0) * box.pitch, y: box.y, width: box.width, height: box.height) }
     }
 
-    /// Banda con rótulos y casilleros, sin enunciados ni QR: en T1, x 6, y 63, ancho 34·count + 2, alto 30.
+    /// Band with labels and boxes, without prompts or QR codes: in T1, x 6, y 63, width 34·count + 2, height 30.
     public func boxesViewRect(count: Int) throws -> CGRect {
         try check(count)
         let top = box.labelY - Self.labelRoom
@@ -77,7 +77,7 @@ public struct SlipLayout: Sendable {
         )
     }
 
-    /// Esquinas del símbolo en mm, en orden TL, TR, BR, BL.
+    /// Corners of the symbol in mm, in the order TL, TR, BR, BL.
     public func qrCorners(_ corner: QrPayload.Corner) -> [CGPoint] {
         let origin = corner == .a ? qrA : qrB
         let s = qrSize

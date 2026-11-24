@@ -7,12 +7,12 @@ struct TizaLabApp: App {
     @StateObject private var store = ResultStore()
 
     init() {
-        // Sin GoogleService-Info.plist la app abre igual y los experimentos de modelos lo informan.
+        // Without GoogleService-Info.plist the app still opens and the model experiments report it.
         guard Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") != nil else { return }
-        // App Check con el proveedor de depuración; se instala antes de configurar Firebase.
+        // App Check with the debug provider; it is installed before configuring Firebase.
         AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
         FirebaseApp.configure()
-        // El debug token se registra a mano en la consola de Firebase (ver README).
+        // The debug token is registered by hand in the Firebase console (see README).
         print("TizaLab App Check debug token: \(ModelExperiments.debugToken() ?? "unavailable")")
     }
 

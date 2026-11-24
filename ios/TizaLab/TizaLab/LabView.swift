@@ -3,7 +3,7 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// Pantalla única del laboratorio: un botón por experimento, la lista de resultados y la exportación.
+/// The lab's single screen: one button per experiment, the results list and the export.
 struct LabView: View {
     @EnvironmentObject private var store: ResultStore
 
@@ -13,7 +13,7 @@ struct LabView: View {
     @State private var boxPhoto: PhotosPickerItem?
     @State private var boxesView: CGImage?
     @State private var boxes: [CGImage] = []
-    /// Carpeta de la corrida de E6 que muestra la pantalla, por ejemplo `e6/20261116T150000`.
+    /// Folder of the E6 run the screen shows, for example `e6/20261116T150000`.
     @State private var boxesRun: String?
     @State private var exported: URL?
     @State private var message: String?
@@ -64,7 +64,7 @@ struct LabView: View {
         }
     }
 
-    // MARK: - Secciones
+    // MARK: - Sections
 
     private var appCheckSection: some View {
         Section("App Check (proveedor de depuración)") {
@@ -94,7 +94,7 @@ struct LabView: View {
                 [await ModelExperiments.cloudText()]
             }
             experimentButton("E5b · Imagen a \(ModelExperiments.cloudModel)", id: "E5b") {
-                // El primer recorte de la última corrida de E6 si hay; si no, una imagen de prueba con un número.
+                // The first crop of the latest E6 run if there is one; otherwise a test image with a number.
                 if let box = boxes.first, let jpeg = SlipRuns.jpeg(box) {
                     return [await ModelExperiments.cloudImage(jpeg, input: "source=E6 crop 1 of Documents/\(boxesRun ?? "?")")]
                 }
@@ -157,7 +157,7 @@ struct LabView: View {
         }
     }
 
-    // MARK: - Acciones
+    // MARK: - Actions
 
     private func experimentButton(_ title: String, id: String, _ work: @escaping () async -> [ExperimentResult]) -> some View {
         Button(title) {
@@ -196,7 +196,7 @@ struct LabView: View {
             message = "No pude abrir la foto."
             return
         }
-        // La foto viene sin rotar: Vision recibe su orientación EXIF para leer el texto derecho.
+        // The photo comes unrotated: Vision receives its EXIF orientation to read the text upright.
         await read(image, label: "foto", orientation: SlipRuns.orientation(from: data))
     }
 

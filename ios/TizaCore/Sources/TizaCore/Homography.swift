@@ -1,16 +1,16 @@
 import CoreGraphics
 
-// Port de shared/src/layout/homography.ts, con el mismo método y el mismo orden de operaciones,
-// para que un caso con ruido dé la misma estimación que en TypeScript.
+// Port of shared/src/layout/homography.ts, with the same method and the same order of operations,
+// so that a noisy case gives the same estimate as in TypeScript.
 
 public enum HomographyError: Error, Equatable, Sendable {
-    /// Hacen falta al menos 4 pares de puntos.
+    /// At least 4 pairs of points are needed.
     case tooFewPairs(Int)
-    /// Puntos degenerados: el sistema no tiene solución finita.
+    /// Degenerate points: the system has no finite solution.
     case noSolution
 }
 
-/// Gauss con pivoteo parcial y sustitución hacia atrás.
+/// Gaussian elimination with partial pivoting and back substitution.
 private func gauss(_ matrix: [[Double]], _ rhs: [Double]) -> [Double] {
     var a = matrix
     var b = rhs
@@ -35,10 +35,10 @@ private func gauss(_ matrix: [[Double]], _ rhs: [Double]) -> [Double] {
     return x
 }
 
-/// Homografía `from` → `to` como 9 valores por filas, con el último en 1.
+/// Homography `from` → `to` as 9 values by rows, with the last one set to 1.
 ///
-/// Mínimos cuadrados con h[8] = 1: dos filas por par y ecuaciones normales (AᵀA h = Aᵀb), resueltas
-/// con Gauss. Coordenadas crudas, sin normalizar.
+/// Least squares with h[8] = 1: two rows per pair and normal equations (AᵀA h = Aᵀb), solved
+/// with Gauss. Raw coordinates, not normalized.
 public func solveHomography(_ pairs: [(from: CGPoint, to: CGPoint)]) throws -> [Double] {
     guard pairs.count >= 4 else { throw HomographyError.tooFewPairs(pairs.count) }
     var ata = [[Double]](repeating: [Double](repeating: 0, count: 8), count: 8)
@@ -62,9 +62,9 @@ public func solveHomography(_ pairs: [(from: CGPoint, to: CGPoint)]) throws -> [
     return h + [1]
 }
 
-/// `h` son los 9 valores de `solveHomography`.
+/// `h` is the 9 values of `solveHomography`.
 public func applyHomography(_ h: [Double], _ p: CGPoint) -> CGPoint {
-    precondition(h.count == 9, "una homografía tiene 9 valores")
+    precondition(h.count == 9, "a homography has 9 values")
     let x = Double(p.x), y = Double(p.y)
     let w = h[6] * x + h[7] * y + h[8]
     return CGPoint(x: (h[0] * x + h[1] * y + h[2]) / w, y: (h[3] * x + h[4] * y + h[5]) / w)

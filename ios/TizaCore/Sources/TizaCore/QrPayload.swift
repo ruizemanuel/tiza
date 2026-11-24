@@ -1,4 +1,4 @@
-// Port de shared/src/layout/qrPayload.ts. Los vectores de shared/vectors/qr.json son el contrato.
+// Port of shared/src/layout/qrPayload.ts. The vectors in shared/vectors/qr.json are the contract.
 
 public struct QrPayload: Equatable, Sendable {
     public enum Corner: String, Sendable {
@@ -17,7 +17,7 @@ public struct QrPayload: Equatable, Sendable {
     }
 }
 
-/// Alfabeto de Crockford: dígitos y mayúsculas sin I, L, O ni U.
+/// Crockford alphabet: digits and capital letters without I, L, O or U.
 private func isCrockford(_ byte: UInt8) -> Bool {
     switch byte {
     case UInt8(ascii: "0")...UInt8(ascii: "9"): return true
@@ -27,12 +27,12 @@ private func isCrockford(_ byte: UInt8) -> Bool {
     }
 }
 
-/// El formato es `^T1:([0-9A-HJKMNP-TV-Z]{8}):([1-9][0-9]?):([AB])$` sobre la cadena completa:
-/// un espacio o un salto de línea de más, al principio o al final, da nil.
+/// The format is `^T1:([0-9A-HJKMNP-TV-Z]{8}):([1-9][0-9]?):([AB])$` over the whole string:
+/// an extra space or line break, at the start or the end, gives nil.
 public func decodeQr(_ text: String) -> QrPayload? {
     let bytes = Array(text.utf8)
     let colon = UInt8(ascii: ":")
-    // "T1:" + 8 + ":" + 1 o 2 dígitos + ":" + esquina
+    // "T1:" + 8 + ":" + 1 or 2 digits + ":" + corner
     guard bytes.count == 15 || bytes.count == 16,
         bytes[0] == UInt8(ascii: "T"), bytes[1] == UInt8(ascii: "1"), bytes[2] == colon,
         bytes[3..<11].allSatisfy(isCrockford), bytes[11] == colon

@@ -5,22 +5,22 @@ import Foundation
 import TizaCore
 import Vision
 
-// E6 y E7. Vision no es un modelo de lenguaje: detecta los QR y hace el OCR en el dispositivo.
+// E6 and E7. Vision is not a language model: it detects the QR codes and does the OCR on the device.
 
 enum SlipExperiments {
-    /// Resolución de los recortes y de la vista de casilleros.
+    /// Resolution of the crops and of the boxes view.
     static let pxPerMm = 10.0
-    /// Por debajo de esta escala en la foto, la captura se rechaza.
+    /// Below this scale in the photo, the capture is rejected.
     static let minPxPerMm = 5.0
 
     private static let context = CIContext()
 
     // MARK: - E6
 
-    /// E6: QR con Vision → `matchSlip` → recortes de los casilleros y vista de casilleros, a 10 px por mm.
+    /// E6: QR codes with Vision → `matchSlip` → box crops and boxes view, at 10 px per mm.
     ///
-    /// La detección y el recorte usan la misma `CGImage` con orientación `.up`: los dos trabajan en el
-    /// mismo espacio de píxeles y la orientación EXIF no se aplica en ninguno.
+    /// Detection and cropping use the same `CGImage` with `.up` orientation: both work in the
+    /// same pixel space and the EXIF orientation is applied to neither.
     static func rectify(photo: CGImage, boxCount: Int) async -> (result: ExperimentResult, boxes: [CGImage], boxesView: CGImage?) {
         let clock = ContinuousClock()
         let start = clock.now
@@ -59,29 +59,29 @@ enum SlipExperiments {
 
         let identity = "ticket=\(match.ticketId); seat=\(match.seat); \(size)"
 
-        // 1) La vista de casilleros entra entera en la foto (los bordes cuentan como adentro).
+        // 1) The boxes view fits entirely in the photo (borders count as inside).
         let width = Double(photo.width)
         let height = Double(photo.height)
         let inFrame = corners(of: view).map { applyHomography(h, $0) }.allSatisfy { $0.x >= 0 && $0.x <= width && $0.y >= 0 && $0.y <= height }
         if !inFrame {
             return finish(ok: false, "out_of_frame; \(String(format: "residualPx=%.3f", match.residualPx)); \(identity)")
         }
-        // 2) Escala de la foto en el centro de la vista, igual que `photoScaleAt` en la web: el largo en la
-        //    foto de 1 mm a lo largo de x y el de 1 mm a lo largo de y; manda el menor.
+        // 2) Photo scale at the center of the view, same as `photoScaleAt` on the web: the length in the
+        //    photo of 1 mm along x and of 1 mm along y; the smaller one wins.
         let cx = Double(view.midX)
         let cy = Double(view.midY)
         func span(_ a: CGPoint, _ b: CGPoint) -> Double { distance(applyHomography(h, a), applyHomography(h, b)) }
         let scale = min(
             span(CGPoint(x: cx - 0.5, y: cy), CGPoint(x: cx + 0.5, y: cy)),
             span(CGPoint(x: cx, y: cy - 0.5), CGPoint(x: cx, y: cy + 0.5)))
-        // Lo mismo que muestra /lab/slip: residuo en píxeles, escala y residuo en milímetros.
+        // The same as /lab/slip shows: residual in pixels, scale and residual in millimeters.
         let scaleText = String(
             format: "residualPx=%.3f; scale=%.3f px/mm; residualMm=%.4f", match.residualPx, scale, match.residualPx / scale)
         if scale < minPxPerMm {
             return finish(ok: false, "too_small; \(scaleText); \(identity)")
         }
 
-        // 3) Recortes: cada casillero achicado `cropInset` mm por lado, y la vista completa.
+        // 3) Crops: each box shrunk `cropInset` mm per side, and the full view.
         let source = CIImage(cgImage: photo)
         let crops = boxes.compactMap { warp(source, rect: $0.insetBy(dx: layout.cropInset, dy: layout.cropInset), h: h) }
         guard crops.count == boxes.count, let viewImage = warp(source, rect: view, h: h) else {
@@ -90,8 +90,8 @@ enum SlipExperiments {
         return finish(ok: true, "boxes=\(crops.count); \(scaleText); \(identity)", crops, viewImage)
     }
 
-    /// QR de la foto, con las esquinas en píxeles y el eje Y hacia abajo, en el orden que da Vision
-    /// para el símbolo: `topLeft`, `topRight`, `bottomRight`, `bottomLeft`.
+    /// QR codes in the photo, with corners in pixels and the Y axis pointing down, in the order Vision gives
+    /// for the symbol: `topLeft`, `topRight`, `bottomRight`, `bottomLeft`.
     static func detectQrCodes(in photo: CGImage) throws -> [QrDetection] {
         let request = VNDetectBarcodesRequest()
         request.symbologies = [.qr]
@@ -100,14 +100,14 @@ enum SlipExperiments {
         let height = Double(photo.height)
         return (request.results ?? []).compactMap { observation in
             guard let text = observation.payloadStringValue else { return nil }
-            // Vision devuelve puntos normalizados con Y hacia arriba.
+            // Vision returns normalized points with Y pointing up.
             let corners = [observation.topLeft, observation.topRight, observation.bottomRight, observation.bottomLeft]
                 .map { CGPoint(x: Double($0.x) * width, y: (1 - Double($0.y)) * height) }
             return QrDetection(text: text, corners: corners)
         }
     }
 
-    /// Dos detecciones con el mismo texto y centros a menos de medio lado son el mismo símbolo: queda la primera.
+    /// Two detections with the same text and centers less than half a side apart are the same symbol: the first stays.
     static func dedupe(_ detections: [QrDetection]) -> [QrDetection] {
         var kept: [QrDetection] = []
         for d in detections {
@@ -120,11 +120,11 @@ enum SlipExperiments {
         return kept
     }
 
-    /// Lleva un rectángulo de la tira, en mm, a una imagen derecha de `pxPerMm` píxeles por mm.
-    /// Lo que cae fuera de la foto queda blanco.
+    /// Takes a slip rectangle, in mm, to an upright image of `pxPerMm` pixels per mm.
+    /// What falls outside the photo stays white.
     private static func warp(_ source: CIImage, rect: CGRect, h: [Double]) -> CGImage? {
         let imageHeight = source.extent.height
-        // Core Image usa el eje Y hacia arriba.
+        // Core Image uses the Y axis pointing up.
         let quad = corners(of: rect).map { p -> CGPoint in
             let q = applyHomography(h, p)
             return CGPoint(x: q.x, y: imageHeight - q.y)
@@ -148,8 +148,8 @@ enum SlipExperiments {
 
     // MARK: - E7
 
-    /// E7: OCR de Vision en modo preciso, español e inglés, sobre un recorte. `output` es el texto reconocido.
-    /// Los recortes de E6 ya salen derechos (`.up`); una foto elegida trae su orientación EXIF.
+    /// E7: Vision OCR in accurate mode, Spanish and English, on a crop. `output` is the recognized text.
+    /// The E6 crops already come out upright (`.up`); a chosen photo carries its EXIF orientation.
     static func visionRead(_ box: CGImage, orientation: CGImagePropertyOrientation = .up) async -> ExperimentResult {
         let clock = ContinuousClock()
         let start = clock.now
@@ -164,7 +164,7 @@ enum SlipExperiments {
         }
         let d = clock.now - start
         let ms = (Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15).rounded()
-        // Orden de lectura: de arriba hacia abajo; la caja de Vision tiene Y hacia arriba.
+        // Reading order: top to bottom; Vision's box has Y pointing up.
         let lines = (request.results ?? [])
             .sorted { $0.boundingBox.midY > $1.boundingBox.midY }
             .compactMap { $0.topCandidates(1).first }
@@ -176,7 +176,7 @@ enum SlipExperiments {
             output: text)
     }
 
-    // MARK: - Geometría
+    // MARK: - Geometry
 
     /// TL, TR, BR, BL.
     private static func corners(of r: CGRect) -> [CGPoint] {

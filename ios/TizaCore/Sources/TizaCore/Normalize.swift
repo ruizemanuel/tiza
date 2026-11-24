@@ -1,9 +1,9 @@
 import Foundation
 
-// Port de shared/src/answers/normalize.ts. Los vectores de shared/vectors/normalize.json son el contrato.
+// Port of shared/src/answers/normalize.ts. The vectors in shared/vectors/normalize.json are the contract.
 //
-// Todo el texto se procesa como escalares Unicode, igual que el código de referencia: un `Character`
-// de Swift agrupa escalares (un dígito con una marca combinante, `\r\n`) que TypeScript ve separados.
+// All text is processed as Unicode scalars, like the reference code: a Swift `Character`
+// groups scalars (a digit with a combining mark, `\r\n`) that TypeScript sees as separate.
 
 public enum AnswerType: String, Codable, Sendable {
     case integer, decimal, fraction, percent, choice, word
@@ -18,8 +18,8 @@ public enum Normalized: Equatable, Sendable {
 private typealias Scalars = [Unicode.Scalar]
 
 extension Unicode.Scalar {
-    /// El `\s` de JavaScript, que es también lo que recorta `trim()`. Incluye U+FEFF y no incluye
-    /// U+0085, al revés que `Character.isWhitespace`.
+    /// JavaScript's `\s`, which is also what `trim()` trims. It includes U+FEFF and does not include
+    /// U+0085, unlike `Character.isWhitespace`.
     var isJSWhitespace: Bool {
         switch value {
         case 0x09...0x0D, 0x20, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF:
@@ -31,7 +31,7 @@ extension Unicode.Scalar {
 }
 
 private extension Unicode.Scalar {
-    /// Caracteres de fracción admitidos: ¼ ½ ¾, U+2150–U+215E y U+2189.
+    /// Accepted fraction characters: ¼ ½ ¾, U+2150–U+215E and U+2189.
     var isFractionChar: Bool {
         (0x00BC...0x00BE).contains(value) || (0x2150...0x215E).contains(value) || value == 0x2189
     }
@@ -56,7 +56,7 @@ private func trimmed(_ s: Scalars) -> Scalars {
     return Array(s[first...last])
 }
 
-/// Cada tramo de espacios en blanco pasa a ser un espacio, y se recortan las puntas.
+/// Each run of whitespace becomes one space, and the ends are trimmed.
 private func collapseSpaces(_ s: some Sequence<Unicode.Scalar>) -> Scalars {
     var out = Scalars()
     var pendingSpace = false
@@ -72,17 +72,17 @@ private func collapseSpaces(_ s: some Sequence<Unicode.Scalar>) -> Scalars {
     return out
 }
 
-/// Limpieza común. Su resultado es también el texto de un inválido.
+/// Common cleanup. Its result is also the text of an invalid.
 private func cleanCommon(_ text: String) -> Scalars {
     let replaced = text.precomposedStringWithCompatibilityMapping.unicodeScalars.map { scalar -> Unicode.Scalar in
         switch scalar.value {
-        case 0x2044, 0x2215: return slash  // barra de fracción, barra de división
-        case 0x2212: return "-"  // signo menos
+        case 0x2044, 0x2215: return slash  // fraction slash, division slash
+        case 0x2212: return "-"  // minus sign
         default: return scalar
         }
     }
     var s = collapseSpaces(replaced)
-    // Comillas o acentos graves envolventes, capa por capa y sin importar los espacios de afuera.
+    // Wrapping quotes or backticks, layer by layer and regardless of the spaces outside.
     while s.count >= 2, wrappers.contains(s[0]), s[s.count - 1] == s[0] {
         s = trimmed(Array(s[1..<(s.count - 1)]))
     }
@@ -93,20 +93,20 @@ private func withoutSpaces(_ s: Scalars) -> Scalars {
     s.filter { $0 != space }
 }
 
-/// `digits` son solo dígitos ASCII y no está vacío.
+/// `digits` is only ASCII digits and is not empty.
 private func stripLeadingZeros(_ digits: ArraySlice<Unicode.Scalar>) -> String {
     var rest = digits
     while rest.count > 1, rest.first == "0" { rest = rest.dropFirst() }
     return string(rest)
 }
 
-/// Sin `+`, y sin `-` cuando la magnitud es cero.
+/// Without `+`, and without `-` when the magnitude is zero.
 private func withSign(_ sign: Unicode.Scalar?, _ magnitude: String) -> String {
     let nonZero = magnitude.unicodeScalars.contains { (0x31...0x39).contains($0.value) }
     return sign == "-" && nonZero ? "-" + magnitude : magnitude
 }
 
-/// Índice que sigue a un tramo de `range` dígitos ASCII que empieza en `start`; nil si el tramo tiene otro largo.
+/// Index after a run of `range` ASCII digits that starts at `start`; nil if the run has another length.
 private func digitRun(_ s: Scalars, from start: Int, length range: ClosedRange<Int>) -> Int? {
     var end = start
     while end < s.count, s[end].isASCIIDigit { end += 1 }
@@ -118,7 +118,7 @@ private func leadingSign(_ s: Scalars) -> Unicode.Scalar? {
     return first
 }
 
-/// `^([+-]?)([0-9]{1,9})$` sin los espacios.
+/// `^([+-]?)([0-9]{1,9})$` without the spaces.
 private func canonicalInteger(_ cleaned: Scalars) -> String? {
     let s = withoutSpaces(cleaned)
     let sign = leadingSign(s)
@@ -127,7 +127,7 @@ private func canonicalInteger(_ cleaned: Scalars) -> String? {
     return withSign(sign, stripLeadingZeros(s[start..<end]))
 }
 
-/// `^([+-]?)([0-9]{1,9})(?:\.([0-9]{1,6}))?$` sin los espacios y con la coma como punto.
+/// `^([+-]?)([0-9]{1,9})(?:\.([0-9]{1,6}))?$` without the spaces and with the comma as a point.
 private func canonicalDecimal(_ cleaned: Scalars) -> String? {
     let s = withoutSpaces(cleaned).map { $0 == "," ? "." : $0 }
     let sign = leadingSign(s)
@@ -144,7 +144,7 @@ private func canonicalDecimal(_ cleaned: Scalars) -> String? {
     return withSign(sign, magnitude)
 }
 
-/// Un entero de hasta 4 dígitos, o `^(?:([0-9]{1,4}) )?([0-9]{1,4})\/([0-9]{1,4})$`, sin espacios alrededor de la barra.
+/// An integer of up to 4 digits, or `^(?:([0-9]{1,4}) )?([0-9]{1,4})\/([0-9]{1,4})$`, with no spaces around the slash.
 private func canonicalFraction(_ cleaned: Scalars) -> String? {
     var s = Scalars()
     var afterSlash = false
@@ -184,7 +184,7 @@ private func canonicalPercent(_ cleaned: Scalars) -> String? {
     return canonicalDecimal(s)
 }
 
-/// Una letra de la A a la D, en mayúscula o minúscula, con un `.` o `)` final opcional.
+/// A letter from A to D, upper or lower case, with an optional trailing `.` or `)`.
 private func canonicalChoice(_ cleaned: Scalars) -> String? {
     var s = withoutSpaces(cleaned)
     if s.last == "." || s.last == ")" { s.removeLast() }
@@ -196,7 +196,7 @@ private func canonicalChoice(_ cleaned: Scalars) -> String? {
     }
 }
 
-/// Minúsculas sin tilde ni diéresis, con la ñ: `^[a-zñ]{1,24}$` y un punto final opcional.
+/// Lowercase without accents or diaeresis, with the ñ: `^[a-zñ]{1,24}$` and an optional trailing period.
 private func canonicalWord(_ cleaned: Scalars) -> String? {
     var s = cleaned
     if s.last == "." { s.removeLast() }
@@ -220,13 +220,13 @@ private func canonicalWord(_ cleaned: Scalars) -> String? {
 
 public func normalizeAnswer(_ type: AnswerType, _ raw: String?) -> Normalized {
     let original = Array((raw ?? "").unicodeScalars)
-    // Cualquier otro carácter `No` (superíndices, subíndices, dígitos en círculo, U+215F) invalida la
-    // respuesta: NFKC lo fundiría con los dígitos vecinos (7² → 72).
+    // Any other `No` character (superscripts, subscripts, circled digits, U+215F) invalidates the
+    // answer: NFKC would merge it with the neighboring digits (7² → 72).
     if original.contains(where: { $0.properties.generalCategory == .otherNumber && !$0.isFractionChar }) {
         return .invalid(string(collapseSpaces(original)))
     }
-    // Solo en fracciones: un espacio entre un dígito y un carácter de fracción que se tocan, de
-    // cualquier lado y antes de NFKC. 1½ queda 1 1/2 (nunca 11/2) y ½3 queda 1/2 3 (nunca 1/23).
+    // Only in fractions: a space between a digit and a fraction character that touch, on
+    // either side and before NFKC. 1½ becomes 1 1/2 (never 11/2) and ½3 becomes 1/2 3 (never 1/23).
     var spaced = Scalars()
     for (index, scalar) in original.enumerated() {
         spaced.append(scalar)
@@ -251,7 +251,7 @@ public func normalizeAnswer(_ type: AnswerType, _ raw: String?) -> Normalized {
     return canonical.map(Normalized.value) ?? .invalid(string(cleaned))
 }
 
-/// true solo si ambos son blank, o ambos value con el mismo canónico. Un invalid nunca coincide.
+/// true only if both are blank, or both are value with the same canonical form. An invalid never matches.
 public func sameReading(_ a: Normalized, _ b: Normalized) -> Bool {
     switch (a, b) {
     case (.blank, .blank): return true

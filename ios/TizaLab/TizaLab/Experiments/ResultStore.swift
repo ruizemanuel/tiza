@@ -9,7 +9,7 @@ struct ExperimentResult: Codable, Sendable {
     let output: String?
 }
 
-/// Lo que se exporta: los resultados más el entorno en el que se midieron.
+/// What is exported: the results plus the environment they were measured in.
 struct ResultExport: Codable {
     let exportedAt: String
     let device: String
@@ -27,7 +27,7 @@ final class ResultStore: ObservableObject {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
 
-    /// Copia de trabajo: sobrevive a un cierre de la app en medio de una serie de mediciones.
+    /// Working copy: survives the app being closed in the middle of a series of measurements.
     private static var autosaveURL: URL { documents.appendingPathComponent("results-autosave.json") }
 
     init() {
@@ -38,17 +38,17 @@ final class ResultStore: ObservableObject {
         }
     }
 
-    /// Los resultados se acumulan en el orden en que se midieron; repetir un experimento no borra el anterior.
-    /// Cada fila lleva al final de `detail` la hora en que se guardó (`at=`, ISO-8601 en UTC): el entorno
-    /// del JSON es el del momento de exportar, y esta hora dice cuándo se guardó cada fila. Una serie se
-    /// guarda entera al terminar: las diez corridas de E3 comparten la misma hora.
+    /// Results accumulate in the order they were measured; repeating an experiment does not delete the previous one.
+    /// Each row ends its `detail` with the time it was saved (`at=`, ISO-8601 in UTC): the environment
+    /// in the JSON is the one from the moment of export, and this time says when each row was saved. A series is
+    /// saved whole when it finishes: the ten E3 runs share the same time.
     func add(_ r: ExperimentResult) {
         let at = Date.now.formatted(.iso8601)
         results.append(ExperimentResult(id: r.id, ok: r.ok, ms: r.ms, detail: r.detail + "; at=\(at)", output: r.output))
         try? Self.encoder.encode(results).write(to: Self.autosaveURL, options: .atomic)
     }
 
-    /// Descarta los resultados cuyo id empieza con alguno de los prefijos; el resto queda como está.
+    /// Discards the results whose id starts with any of the prefixes; the rest stay as they are.
     func remove(idPrefixes: [String]) {
         results.removeAll { r in idPrefixes.contains { r.id.hasPrefix($0) } }
         try? Self.encoder.encode(results).write(to: Self.autosaveURL, options: .atomic)
@@ -59,7 +59,7 @@ final class ResultStore: ObservableObject {
         try? FileManager.default.removeItem(at: Self.autosaveURL)
     }
 
-    /// Escribe `ios-models-<fecha>.json` en Documents, para compartir, y devuelve su URL.
+    /// Writes `ios-models-<date>.json` in Documents, to share, and returns its URL.
     func exportJSON() throws -> URL {
         let day = Date.now.formatted(.iso8601.year().month().day().dateSeparator(.dash))
         let export = ResultExport(
@@ -81,7 +81,7 @@ final class ResultStore: ObservableObject {
         return e
     }()
 
-    /// Identificador de hardware, por ejemplo `iPhone17,3`.
+    /// Hardware identifier, for example `iPhone17,3`.
     private static var deviceModel: String {
         var info = utsname()
         uname(&info)
