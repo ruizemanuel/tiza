@@ -62,10 +62,11 @@ const REREADABLE: readonly BoxReason[] = ['retries_exhausted', 'same_model'];
 /**
  * Si a la tira todavía le puede faltar una lectura: algún casillero pendiente, en disputa y sin árbitro, o a revisión
  * porque se agotaron los intentos (`retries_exhausted`, `same_model`), que son de la receta con que se leyó: con otra
- * receta o con "leer ahora en la nube" se puede terminar. A revisión por un árbitro que no confirma, un borde impreso
- * o un `word` de Nano, otra lectura no cambia nada (tarea 18, F3 y la enmienda del controlador). No depende de la
- * política: `arbiterAutoAccept` solo elige entre `arbitrated` y `needs_review` con `arbiter_unconfirmed`, y los dos
- * están resueltos.
+ * receta o con "leer ahora en la nube" se puede terminar. A revisión por un árbitro que no confirma, un borde impreso,
+ * un `word` de Nano o una fracción impropia sin parte entera (`improper_fraction`: en el conjunto B, los dos modelos de
+ * nube cometieron el mismo error), otra lectura no cambia nada (tarea 18, F3, la enmienda del controlador y la tarea 6b
+ * del plan 4). No depende de la política: `arbiterAutoAccept` solo cambia un casillero con árbitro entre estados
+ * resueltos (`arbitrated`, o `needs_review` con `arbiter_unconfirmed` o `improper_fraction`).
  */
 export function readingOpen(q: Pick<QueueSlip, 'slip' | 'readings' | 'types'>): boolean {
   return displayStates(q.slip, q.readings, q.types, { arbiterAutoAccept: false }).some(

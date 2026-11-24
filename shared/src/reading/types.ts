@@ -45,8 +45,15 @@ export type BoxStatus =
   | 'needs_review'
   | 'reviewed';
 
-/** Por qué un casillero no se aceptó solo. */
-export type BoxReason = 'disagree' | 'arbiter_unconfirmed' | 'word_local' | 'crop_flagged' | 'same_model' | 'retries_exhausted';
+/** Por qué un casillero no se aceptó solo. `improper_fraction`: una fracción impropia sin parte entera, como 81/2. */
+export type BoxReason =
+  | 'disagree'
+  | 'arbiter_unconfirmed'
+  | 'word_local'
+  | 'crop_flagged'
+  | 'same_model'
+  | 'retries_exhausted'
+  | 'improper_fraction';
 
 export interface BoxState {
   status: BoxStatus;

@@ -353,6 +353,7 @@ function boxStatesSection() {
       ]),
       open('closed: a box to review with crop_flagged', [...pair(1, '4'), ...pair(2, '7'), ...pair(3, 'B')], { cropFlags: [false, false, true] }),
       open('closed: a box to review with word_local', [...pair(1, '4'), ...pair(2, '7'), nanoBox(3, 'gato'), nanoView(3, 'gato')], {}, ['integer', 'integer', 'word']),
+      open('closed: a box to review with improper_fraction', [...pair(1, '4'), ...pair(2, '7'), ...pair(3, '81/2')], {}, ['integer', 'integer', 'fraction']),
     ]),
     slipSources: section('boxStates.slipSources', [
       sources('a recorded pair: only RECORDED', [recorded(cloudView(1, '4')), recorded(reversed(1, '4'))]),

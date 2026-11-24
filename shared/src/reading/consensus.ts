@@ -98,15 +98,31 @@ function candidates(readings: Normalized[]): string[] {
   return out;
 }
 
+/** Un canónico de fracción N/D, sin parte entera y con N de dos cifras o más (el canónico no lleva ceros a la izquierda). */
+const NO_WHOLE_PART = /^([0-9]{2,})\/([0-9]+)$/;
+
 /**
- * El estado de un casillero, derivado de sus lecturas en cualquier orden (reglas del 20 nov, spec §6.4):
- * - el docente manda, aunque haya lecturas de máquina posteriores;
+ * Una fracción impropia sin parte entera, como 81/2: N/D con N de dos cifras o más y N ≥ D. Así leyeron los dos
+ * modelos de nube, de acuerdo, un número mixto escrito con la fracción pegada al entero ("8 1/2" → "81/2"; conjunto B,
+ * 24 nov). Con N de una cifra no hay entero y numerador que se puedan haber pegado.
+ */
+function improperFraction(type: AnswerType, n: Normalized): boolean {
+  if (type !== 'fraction' || n.kind !== 'value') return false;
+  const m = NO_WHOLE_PART.exec(n.canonical);
+  return m !== null && Number(m[1]) >= Number(m[2]);
+}
+
+/**
+ * El estado de un casillero, derivado de sus lecturas en cualquier orden (reglas del 20 nov y del 24 nov, spec §6.4):
+ * - el docente manda, aunque haya lecturas de máquina posteriores, con cualquier valor;
  * - con menos de dos roles primarios queda pendiente, o a revisión si se acabaron los reintentos;
- * - dos primarias que coinciden se aceptan, salvo un par del mismo modelo (pendiente, o a revisión sin reintentos),
- *   un `word` con una lectura de Nano o un recorte con borde impreso (a revisión);
- * - si no coinciden, disputa; con árbitro, se desempata solo con `arbiterAutoAccept`, fuera de esos dos casos, y si
- *   el árbitro coincide con una primaria de otro modelo; si no, a revisión (`crop_flagged` con borde impreso, si no
- *   `arbiter_unconfirmed`).
+ * - dos primarias que coinciden se aceptan, salvo, en este orden, un par del mismo modelo (pendiente, o a revisión sin
+ *   reintentos), un `word` con una lectura de Nano, un recorte con borde impreso o una fracción impropia sin parte
+ *   entera, como 81/2 (los tres, a revisión);
+ * - si no coinciden, disputa; con árbitro, se desempata solo con `arbiterAutoAccept`, si el árbitro coincide con una
+ *   primaria de otro modelo, y fuera de un `word` con Nano, de un recorte con borde impreso y de un veredicto que es
+ *   una fracción impropia sin parte entera; si no, a revisión (`crop_flagged` con borde impreso; si no,
+ *   `improper_fraction` cuando solo eso frenó el desempate; si no, `arbiter_unconfirmed`).
  */
 export function resolveBox(
   type: AnswerType,
@@ -132,6 +148,7 @@ export function resolveBox(
     if (pair.sameModel) return ctx.retriesExhausted ? review('same_model', agreed) : state('pending', { reason: 'same_model' });
     if (nanoWord && first.kind === 'value') return review('word_local', agreed);
     if (ctx.cropFlagged) return review('crop_flagged', agreed);
+    if (improperFraction(type, first)) return review('improper_fraction', agreed);
     return settled(first.kind === 'blank' ? 'blank' : 'accepted', 'consensus', first);
   }
 
@@ -143,6 +160,9 @@ export function resolveBox(
   // Coincidir con una primaria de su mismo modelo no es una segunda lectura independiente: no desempata.
   const backs = (n: Normalized, r: Reading) => sameReading(verdict, n) && r.model !== arbiter.model;
   const confirms = backs(first, a) || backs(second, b);
-  if (policy.arbiterAutoAccept && confirms && !nanoWord && !ctx.cropFlagged) return settled('arbitrated', 'arbiter', verdict);
-  return review(ctx.cropFlagged ? 'crop_flagged' : 'arbiter_unconfirmed', candidates([verdict, ...primaries]));
+  const tiebreak = policy.arbiterAutoAccept && confirms && !nanoWord;
+  const improper = tiebreak && improperFraction(type, verdict);
+  if (tiebreak && !ctx.cropFlagged && !improper) return settled('arbitrated', 'arbiter', verdict);
+  const reason = ctx.cropFlagged ? 'crop_flagged' : improper ? 'improper_fraction' : 'arbiter_unconfirmed';
+  return review(reason, candidates([verdict, ...primaries]));
 }

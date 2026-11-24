@@ -172,11 +172,13 @@ describe('readingOpen', () => {
     expect(readingOpen(sameModel)).toBe(true);
   });
 
-  it('cerrada con un casillero a revisión que otra lectura no cambia: arbiter_unconfirmed, crop_flagged o word_local', () => {
+  it('cerrada con un casillero a revisión que otra lectura no cambia: arbiter_unconfirmed, crop_flagged, word_local o improper_fraction', () => {
     const cases: [string, QueueSlip][] = [
       ['arbiter_unconfirmed', q([...pair(1, '4'), ...pair(2, '7'), cloudView(3, 'B'), reversed(3, 'C'), arbiter(3, 'D', 9, 'gemini-3.8-flash')])],
       ['crop_flagged', q([...pair(1, '4'), ...pair(2, '7'), ...pair(3, 'B')], { cropFlags: [false, false, true] })],
       ['word_local', { ...q([...pair(1, '4'), ...pair(2, '7'), nanoBox(3, 'gato'), nanoView(3, 'gato')]), types: ['integer', 'integer', 'word'] }],
+      // En el conjunto B, los dos modelos de nube leyeron igual «8 1/2» como «81/2»: releer no lo arregla y gastaría cuota.
+      ['improper_fraction', { ...q([...pair(1, '4'), ...pair(2, '7'), ...pair(3, '81/2')]), types: ['integer', 'integer', 'fraction'] }],
     ];
     for (const [reason, slip] of cases) {
       expect(displayStates(slip.slip, slip.readings, slip.types, policy)[2], reason).toMatchObject({ status: 'needs_review', reason });

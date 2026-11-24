@@ -155,6 +155,19 @@ it('composeRows: un word con dos lecturas de Nano iguales va a revisión (word_l
   expect(state('cloud')).toMatchObject({ status: 'accepted', value: 'gato' });
 });
 
+it('composeRows: una fracción impropia sin parte entera va a revisión (improper_fraction) con cualquier composición', () => {
+  // Conjunto B: los dos modelos de nube leyeron «8 1/2» como «81/2».
+  const p = both('iphone16-buena-1.jpg', 'N1-C2', 'fraction', '8 1/2', '81/2');
+  const flags = new Map([['iphone16-buena-1.jpg', CLEAN]]);
+  for (const composition of COMPOSITIONS) {
+    expect(composeRows([p.local], [p.cloud], composition, flags)[0].state).toMatchObject(
+      { status: 'needs_review', reason: 'improper_fraction', candidates: ['81/2'] });
+  }
+  // El número mixto se acepta.
+  const q = both('iphone16-buena-1.jpg', 'N1-C2', 'fraction', '8 1/2', '8 1/2');
+  expect(composeRows([q.local], [q.cloud], 'cloud', flags)[0].state).toMatchObject({ status: 'accepted', value: '8 1/2' });
+});
+
 it('composeRows: si falta una de las dos lecturas (una llamada que falló), queda pending y no cuenta como aceptado', () => {
   // La vista de Nano falló en esta foto, y la corrida de nube no la leyó; la de nube leyó otra que la local no tiene.
   const local = [row('iphone16-buena-1.jpg', 'N1-C1', 'integer', '7', [read('nano:per_box', '7')])];
@@ -420,4 +433,8 @@ it('setBMarkdown tiene una fila por composición con medir, aceptados, errores s
   ]);
   expect(md).toContain('`cloud` · ajuste · motog32-mala-3.jpg N3-C1: esperado «0,5», aceptado «0.8»');
   expect(md).toContain('B-local-2026-11-24-pc.json');
+  expect(md.replace(/\n/g, ' ')).toContain(
+    'con las reglas del producto: un recorte con borde impreso va a revisión, un `word` con una lectura de Nano nunca se ' +
+      'acepta solo, un par del mismo modelo no se acepta, una fracción impropia sin parte entera (como 81/2) va a revisión, ' +
+      'y no hay desempate.');
 });

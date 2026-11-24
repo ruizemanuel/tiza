@@ -143,8 +143,9 @@ interface Item extends ReportItem<BreakdownKey> { part: string; noLetter: boolea
  * orden de la local, después los que solo leyó la de nube), con sus lecturas de los dos roles de la composición y el
  * estado que les da resolveBox con las reglas del producto: un recorte con borde impreso va a revisión (`cropFlags` de
  * la foto, en la posición del n del casillero; sin esa marca, cuenta como marcado), un `word` con una lectura de Nano no
- * se acepta solo, un par del mismo modelo no se acepta, y no hay desempate. Si falta una de las dos lecturas (su llamada
- * falló, o esa corrida no leyó la foto), el casillero queda pendiente.
+ * se acepta solo, un par del mismo modelo no se acepta, una fracción impropia sin parte entera (como 81/2) va a
+ * revisión, y no hay desempate. Si falta una de las dos lecturas (su llamada falló, o esa corrida no leyó la foto), el
+ * casillero queda pendiente.
  */
 export function composeRows(
   local: EvalRow[],
@@ -438,8 +439,8 @@ export function setBMarkdown(report: SetBReport): string {
     `Corridas: local ${run(runs.local)}; nube ${run(runs.cloud)}.`,
     '',
     'Las tres composiciones usan las mismas lecturas, con las reglas del producto: un recorte con borde impreso va a',
-    'revisión, un `word` con una lectura de Nano nunca se acepta solo, un par del mismo modelo no se acepta, y no hay',
-    'desempate.',
+    'revisión, un `word` con una lectura de Nano nunca se acepta solo, un par del mismo modelo no se acepta, una',
+    'fracción impropia sin parte entera (como 81/2) va a revisión, y no hay desempate.',
     '',
     ...COMPOSITIONS.map((c) => `- \`${c}\`: ${COMPOSITION_TEXT[c]}.`),
     '',

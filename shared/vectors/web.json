@@ -4083,6 +4083,97 @@
           }
         ],
         "expect": false
+      },
+      {
+        "name": "closed: a box to review with improper_fraction",
+        "slip": {
+          "ticketId": "TCKT0001",
+          "seat": 1,
+          "captureId": "cap-1",
+          "capturedAt": 1000,
+          "capturedBy": "dev-a",
+          "boxCount": 3,
+          "refined": true,
+          "cropFlags": [
+            false,
+            false,
+            false
+          ],
+          "boxFit": [
+            "box",
+            "box",
+            "box"
+          ],
+          "sample": false,
+          "claim": null,
+          "attempts": {
+            "captureId": "cap-1",
+            "log": {},
+            "exhaustedBoxes": []
+          }
+        },
+        "types": [
+          "integer",
+          "integer",
+          "fraction"
+        ],
+        "readings": [
+          {
+            "box": 1,
+            "readerId": "cloud:boxes_view",
+            "kind": "boxes_view",
+            "source": "IN_CLOUD",
+            "model": "gemini-3.5-flash-lite",
+            "raw": "4",
+            "at": 3
+          },
+          {
+            "box": 1,
+            "readerId": "cloud:boxes_view_reversed",
+            "kind": "boxes_view",
+            "source": "IN_CLOUD",
+            "model": "gemini-3.1-flash-lite",
+            "raw": "4",
+            "at": 4
+          },
+          {
+            "box": 2,
+            "readerId": "cloud:boxes_view",
+            "kind": "boxes_view",
+            "source": "IN_CLOUD",
+            "model": "gemini-3.5-flash-lite",
+            "raw": "7",
+            "at": 3
+          },
+          {
+            "box": 2,
+            "readerId": "cloud:boxes_view_reversed",
+            "kind": "boxes_view",
+            "source": "IN_CLOUD",
+            "model": "gemini-3.1-flash-lite",
+            "raw": "7",
+            "at": 4
+          },
+          {
+            "box": 3,
+            "readerId": "cloud:boxes_view",
+            "kind": "boxes_view",
+            "source": "IN_CLOUD",
+            "model": "gemini-3.5-flash-lite",
+            "raw": "81/2",
+            "at": 3
+          },
+          {
+            "box": 3,
+            "readerId": "cloud:boxes_view_reversed",
+            "kind": "boxes_view",
+            "source": "IN_CLOUD",
+            "model": "gemini-3.1-flash-lite",
+            "raw": "81/2",
+            "at": 4
+          }
+        ],
+        "expect": false
       }
     ],
     "slipSources": [

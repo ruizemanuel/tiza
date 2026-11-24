@@ -560,8 +560,9 @@ export function SlipBatch() {
       </p>
       <p>
         Cada casillero se resuelve con las reglas del producto: un recorte marcado (<code>cropFlags</code> de{' '}
-        <code>refined</code>; con <code>raw</code>, todos) va a revisión, y un <code>word</code> con Nano o un par del mismo
-        modelo no se aceptan solos. Después de cada tira, el avance se guarda en este navegador
+        <code>refined</code>; con <code>raw</code>, todos) va a revisión, un <code>word</code> con Nano o un par del mismo
+        modelo no se aceptan solos, y una fracción impropia sin parte entera (como 81/2) va a revisión. Después de cada
+        tira, el avance se guarda en este navegador
         (<code>localStorage</code>, <code>{progressKey('<conjunto>', '<receta>')}</code>). «Continuar la corrida guardada»
         lo lee (o lee el JSON elegido), saltea sus fotos con las mismas receta, modelos y pausa, y al terminar baja el
         registro unido. «Correr» empieza de cero: si hay un avance guardado con filas para ese conjunto y esa receta, lo
