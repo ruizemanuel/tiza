@@ -190,7 +190,7 @@ describe('reading page', () => {
     expect(screen.getByText('Reading 12 of 36 on this device')).toBeTruthy();
   });
 
-  it('no local reading: the button to turn it on; with the computer active in 24 h, the notice; "Read now in the cloud" marks the ticket', () => {
+  it('no local reading: the button to turn it on; with the computer active within 24 h, the notice; "Read now in the cloud" marks the ticket', () => {
     const reading = session({ capability: 'unavailable', routing: { ...ROUTING, deviceCanReadLocal: false } });
     start(reading);
     fireEvent.click(screen.getByRole('button', { name: 'Turn on reading on this device' }));

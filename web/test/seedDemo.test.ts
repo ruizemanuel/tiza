@@ -71,7 +71,7 @@ describe('buildDemoSeed', () => {
     expect(Object.keys(NAMES)).toHaveLength(14);
     // With another key or bound to another class, it does not open.
     await expect(openRoster(generateClassKey(), 'demo-x', roster!)).rejects.toThrow();
-    await expect(openRoster(key, 'otro', roster!)).rejects.toThrow();
+    await expect(openRoster(key, 'other', roster!)).rejects.toThrow();
   });
 
   it('the ticket: DEM00001, approved, from the demo, written by hand (without generatedBy) and in canonical form', async () => {

@@ -34,7 +34,7 @@ describe('random keys', () => {
       expect(toHex(await decodeRecoveryCode(aliased))).toBe(toHex(key));
     }
   });
-  it('wrong check, a U or a different length give null', async () => {
+  it('wrong check symbol, a U or a different length give null', async () => {
     for (let i = 0; i < 100; i++) {
       const code = await encodeRecoveryCode(generateClassKey());
       const last = code.at(-1) === 'Z' ? 'Y' : 'Z';

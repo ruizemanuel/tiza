@@ -147,7 +147,7 @@ describe('buildTicketData', () => {
     expect(suggested.groupOf[2]).toBe('m:m2');
   });
 
-  it('the seat numbers go from 1 to seatCount, the ticket moves count, and it carries the ticket, the class and the slips', () => {
+  it("the seat numbers go from 1 to seatCount, the ticket's group overrides apply, and it carries the ticket, the class and the slips", () => {
     const data = buildTicketData(docs({ ticket: ticket({ groupOverrides: { '2': 'ready' } }) }), policy);
     expect(data.diagnosis.submitted).toEqual([1, 2]);
     expect(data.diagnosis.missing).toEqual([3]);

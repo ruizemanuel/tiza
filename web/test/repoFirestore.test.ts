@@ -781,10 +781,10 @@ describe('subscribeWriteErrors: the server rejections', () => {
     const received: WriteError[] = [];
     const stop = subscribeWriteErrors((e) => received.push(e));
     await saveSettings('u1', settings);
-    ack.reject(new Error('raro'));
+    ack.reject(new Error('odd'));
     await flush();
     stop();
-    expect(received).toEqual([{ op: 'saveSettings', path: 'users/u1/meta/settings', code: 'unknown', message: 'raro' }]);
+    expect(received).toEqual([{ op: 'saveSettings', path: 'users/u1/meta/settings', code: 'unknown', message: 'odd' }]);
   });
 
   it('a failure on the device is thrown, without notice to the channel or the console', async () => {

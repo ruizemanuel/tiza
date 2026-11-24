@@ -112,7 +112,7 @@ describe('roster', () => {
   it('the roster of one class does not open with another class', async () => {
     const key = generateClassKey();
     const envelope = await sealRoster(key, CLASS_ID, { names: { '1': 'Ana' } });
-    await expect(openRoster(key, 'otroCurso', envelope)).rejects.toMatchObject({ code: 'auth_failed' });
+    await expect(openRoster(key, 'otherClass', envelope)).rejects.toMatchObject({ code: 'auth_failed' });
   });
   it('sealRoster rejects keys that are not seat numbers', async () => {
     const key = generateClassKey();

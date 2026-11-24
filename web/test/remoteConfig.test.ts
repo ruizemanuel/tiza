@@ -115,8 +115,8 @@ describe('parseConfig', () => {
 
   it('does not share the lists of CONFIG_DEFAULTS', () => {
     const { config } = parseConfig({});
-    config.models.reader1.push('otro');
-    config.textModels.push('otro');
+    config.models.reader1.push('other');
+    config.textModels.push('other');
     expect(CONFIG_DEFAULTS.models.reader1).toHaveLength(2);
     expect(CONFIG_DEFAULTS.textModels).toHaveLength(2);
   });

@@ -518,7 +518,7 @@ describe('startEngine', () => {
   });
 
   it('8. a failed call adds no readings', async () => {
-    const h = setup({ reply: (c) => (c.role === 'cloud:boxes_view' ? { text: 'no es JSON', source: 'IN_CLOUD' } : VALUES) });
+    const h = setup({ reply: (c) => (c.role === 'cloud:boxes_view' ? { text: 'not JSON', source: 'IN_CLOUD' } : VALUES) });
     await h.clock.run();
     expect(h.calls).toHaveLength(2);
     expect(h.store.batches).toHaveLength(1);

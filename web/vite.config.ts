@@ -30,7 +30,7 @@ function privateEval(): Plugin {
         const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname)
         if (!existsSync(PRIVATE_DIR)) {
           res.statusCode = 404
-          res.end('eval/private no existe')
+          res.end('eval/private does not exist')
           return
         }
         if (path === '/') {
@@ -42,7 +42,7 @@ function privateEval(): Plugin {
         const file = resolve(PRIVATE_DIR, `.${path}`)
         if (!file.startsWith(PRIVATE_DIR + sep) || !existsSync(file) || !statSync(file).isFile()) {
           res.statusCode = 404
-          res.end('no existe')
+          res.end('does not exist')
           return
         }
         res.setHeader('Content-Type', CONTENT_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream')

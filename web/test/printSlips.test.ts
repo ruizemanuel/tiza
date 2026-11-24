@@ -92,7 +92,7 @@ describe('parseSeatList', () => {
     expect(parseSeatList('1-14', 28)).toEqual({ seats: range(1, 14), problems: [] });
   });
 
-  it('a range with spaces or with an em dash', () => {
+  it('a range with spaces or with an en or em dash', () => {
     expect(parseSeatList('1 - 3', 28).seats).toEqual([1, 2, 3]);
     expect(parseSeatList('4–6', 28).seats).toEqual([4, 5, 6]);
     expect(parseSeatList('7 — 8', 28).seats).toEqual([7, 8]);

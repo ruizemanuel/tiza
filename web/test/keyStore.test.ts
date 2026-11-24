@@ -9,33 +9,33 @@ describe('memoryKeyStore', () => {
   it('saves, loads and lists', async () => {
     const store = memoryKeyStore();
     expect(await store.list()).toEqual([]);
-    expect(await store.load('claseA')).toBeNull();
-    await store.save('claseB', KEY_B);
-    await store.save('claseA', KEY_A);
-    expect(toHex(await store.load('claseA'))).toBe(toHex(KEY_A));
-    expect(toHex(await store.load('claseB'))).toBe(toHex(KEY_B));
-    expect(await store.list()).toEqual(['claseA', 'claseB']);
+    expect(await store.load('classA')).toBeNull();
+    await store.save('classB', KEY_B);
+    await store.save('classA', KEY_A);
+    expect(toHex(await store.load('classA'))).toBe(toHex(KEY_A));
+    expect(toHex(await store.load('classB'))).toBe(toHex(KEY_B));
+    expect(await store.list()).toEqual(['classA', 'classB']);
   });
   it('saving the same class again replaces the key', async () => {
     const store = memoryKeyStore();
-    await store.save('claseA', KEY_A);
-    await store.save('claseA', KEY_B);
-    expect(toHex(await store.load('claseA'))).toBe(toHex(KEY_B));
-    expect(await store.list()).toEqual(['claseA']);
+    await store.save('classA', KEY_A);
+    await store.save('classA', KEY_B);
+    expect(toHex(await store.load('classA'))).toBe(toHex(KEY_B));
+    expect(await store.list()).toEqual(['classA']);
   });
   it('saves and hands out copies: changing an array outside does not change the stored key', async () => {
     const store = memoryKeyStore();
     const key = KEY_A.slice();
-    await store.save('claseA', key);
+    await store.save('classA', key);
     key[0] = 0xaa;
-    const loaded = await store.load('claseA');
+    const loaded = await store.load('classA');
     expect(toHex(loaded)).toBe(toHex(KEY_A));
     loaded![1] = 0xbb;
-    expect(toHex(await store.load('claseA'))).toBe(toHex(KEY_A));
+    expect(toHex(await store.load('classA'))).toBe(toHex(KEY_A));
   });
   it('each in-memory store is independent', async () => {
     const a = memoryKeyStore();
-    await a.save('claseA', KEY_A);
+    await a.save('classA', KEY_A);
     expect(await memoryKeyStore().list()).toEqual([]);
   });
 });
@@ -119,41 +119,41 @@ describe('indexedDbKeyStore: the connection', () => {
   it('uses a single connection while it works', async () => {
     const idb = fakeIndexedDb();
     const store = indexedDbKeyStore('tiza-keys');
-    await store.save('claseA', KEY_A);
-    expect(toHex(await store.load('claseA'))).toBe(toHex(KEY_A));
-    expect(await store.list()).toEqual(['claseA']);
+    await store.save('classA', KEY_A);
+    expect(toHex(await store.load('classA'))).toBe(toHex(KEY_A));
+    expect(await store.list()).toEqual(['classA']);
     expect(idb.open).toHaveBeenCalledTimes(1);
   });
 
   it('if the browser closes the connection (close), the next call opens another', async () => {
     const idb = fakeIndexedDb();
     const store = indexedDbKeyStore('tiza-keys');
-    await store.save('claseA', KEY_A);
+    await store.save('classA', KEY_A);
     idb.connections[0].closed = true;
     idb.connections[0].onclose?.();
-    expect(toHex(await store.load('claseA'))).toBe(toHex(KEY_A));
+    expect(toHex(await store.load('classA'))).toBe(toHex(KEY_A));
     expect(idb.open).toHaveBeenCalledTimes(2);
   });
 
   it('versionchange (deleting the database in DevTools): closes the connection and the next call opens another', async () => {
     const idb = fakeIndexedDb();
     const store = indexedDbKeyStore('tiza-keys');
-    await store.load('claseA');
+    await store.load('classA');
     idb.connections[0].onversionchange?.();
     expect(idb.connections[0].closed).toBe(true);
-    await store.save('claseA', KEY_B);
-    expect(toHex(await store.load('claseA'))).toBe(toHex(KEY_B));
+    await store.save('classA', KEY_B);
+    expect(toHex(await store.load('classA'))).toBe(toHex(KEY_B));
     expect(idb.open).toHaveBeenCalledTimes(2);
   });
 
   it('the late notice of an old connection does not drop the new one', async () => {
     const idb = fakeIndexedDb();
     const store = indexedDbKeyStore('tiza-keys');
-    await store.load('claseA');
+    await store.load('classA');
     idb.connections[0].onversionchange?.();
-    await store.load('claseA');
+    await store.load('classA');
     idb.connections[0].onclose?.();
-    await store.load('claseA');
+    await store.load('classA');
     expect(idb.open).toHaveBeenCalledTimes(2);
   });
 
@@ -161,8 +161,8 @@ describe('indexedDbKeyStore: the connection', () => {
     const idb = fakeIndexedDb();
     const store = indexedDbKeyStore('tiza-keys');
     idb.failOnce();
-    await expect(store.load('claseA')).rejects.toThrow('could not open');
-    expect(await store.load('claseA')).toBeNull();
+    await expect(store.load('classA')).rejects.toThrow('could not open');
+    expect(await store.load('classA')).toBeNull();
     expect(idb.open).toHaveBeenCalledTimes(2);
   });
 });

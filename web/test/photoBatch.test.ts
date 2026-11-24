@@ -135,8 +135,8 @@ it('a photo that is not straightened saves the reason and the QR codes; one that
     ok: false, reason: 'one_qr', error: null, errorStep: null, ticketId: null, seat: null, nameSeat: 2, seatMatchesName: null,
     scalePxPerMm: null, residualPx: null, raw: null, refined: null,
   });
-  expect(errorRecord('raro-1.heic', 'decode', 'the browser cannot decode the image (type: image/heic)')).toEqual({
-    photo: 'raro-1.heic', width: null, height: null, detectMs: null, qr: [],
+  expect(errorRecord('odd-1.heic', 'decode', 'the browser cannot decode the image (type: image/heic)')).toEqual({
+    photo: 'odd-1.heic', width: null, height: null, detectMs: null, qr: [],
     ok: false, reason: null, error: 'the browser cannot decode the image (type: image/heic)', errorStep: 'decode',
     ticketId: null, seat: null, nameSeat: 1, seatMatchesName: null, scalePxPerMm: null, residualPx: null, raw: null, refined: null,
   });
@@ -303,7 +303,7 @@ it('plans the run with the straightened photos that have expected values, and li
     record('iphone-buena-9.jpg', rectified(9)),
     record('moto-mala-2.jpg', { ok: false, reason: 'one_qr' }),
     errorRecord('moto-mala-3.jpg', 'decode', 'boom'),
-    record('otra.jpg', rectified(1, 'SETB0001')),
+    record('other.jpg', rectified(1, 'SETB0001')),
   ];
   const plan = planRun(photos, r2Expected, 5, 'raw');
   expect(plan.slips.map((s) => [s.photo, s.seat, s.boxes.map((b) => b.id).join(' ')])).toEqual([
@@ -313,7 +313,7 @@ it('plans the run with the straightened photos that have expected values, and li
     { photo: 'iphone-buena-9.jpg', reason: 'expected.json has no seat 9' },
     { photo: 'moto-mala-2.jpg', reason: 'not straightened: one_qr' },
     { photo: 'moto-mala-3.jpg', reason: 'failed to decode the photo: boom' },
-    { photo: 'otra.jpg', reason: 'ticket SETB0001 is not the one in expected.json (TEST0001)' },
+    { photo: 'other.jpg', reason: 'ticket SETB0001 is not the one in expected.json (TEST0001)' },
   ]);
 });
 
@@ -345,6 +345,6 @@ it('the records always have the same keys, in the same order', () => {
   const keys = (r: BatchPhoto) => Object.keys(r).join(',');
   const ok = record('iphone-buena-3.jpg', rectified(3));
   expect(keys(record('moto-mala-2.jpg', { ok: false, reason: 'one_qr' }))).toBe(keys(ok));
-  expect(keys(errorRecord('raro-1.heic', 'decode', 'boom'))).toBe(keys(ok));
+  expect(keys(errorRecord('odd-1.heic', 'decode', 'boom'))).toBe(keys(ok));
   expect(keys(withFailure(ok, 'images', 'boom'))).toBe(keys(ok));
 });
