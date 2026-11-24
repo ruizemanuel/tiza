@@ -85,7 +85,7 @@ enum ModelExperiments {
                 }
                 r = ExperimentResult(
                     id: id, ok: r.ok, ms: r.ms,
-                    detail: r.detail + " La sesión local de E2 falló y E3 corre por la híbrida: [\(localFailure)]",
+                    detail: r.detail + " The local session of E2 failed and E3 runs through the hybrid one: [\(localFailure)]",
                     output: r.output)
             }
             results.append(r)

@@ -52,15 +52,15 @@ The app uses the App Check debug provider. With App Check enforced, cloud calls 
 
 1. Launch the app. The token is at the top of the screen, with a button to copy it. It is also printed to the console as `TizaLab App Check debug token: <token>`.
 2. In the Firebase console, open App Check, then Apps, choose the iOS app, and open "Manage debug tokens". Add the token.
-3. In the app, tap "Probar el canje del debug token". It reports `ok` once the token is accepted. It does not call a model.
+3. In the app, tap "Test the debug token exchange". It reports `ok` once the token is accepted. It does not call a model.
 
 The token is a secret: do not commit it. Deleting the app creates a new one.
 
 ## Running the experiments
 
-Tap a button and wait for its result to appear in the list. "Exportar JSON" writes `ios-models-<date>.json` to the app's Documents folder and offers to share it. The app's Documents folder is visible in Files and in Finder.
+Tap a button and wait for its result to appear in the list. "Export JSON" writes `ios-models-<date>.json` to the app's Documents folder and offers to share it. The app's Documents folder is visible in Files and in Finder.
 
-Results accumulate until you tap "Borrar los resultados". Each one ends its `detail` with `at=<time>`, when it was saved, in ISO 8601 UTC. The device, OS and SDK at the top of the JSON are those at export time, so clear the results after installing a new build.
+Results accumulate until you tap "Delete the results". Each one ends its `detail` with `at=<time>`, when it was saved, in ISO 8601 UTC. The device, OS and SDK at the top of the JSON are those at export time, so clear the results after installing a new build.
 
 - E4: turn airplane mode on, tap E4, then turn it off.
 - E5b: sends the first crop of the last E6 run on screen, or a sample image with the number 48 if there is none. `detail` records which one as `input=`, with its size.

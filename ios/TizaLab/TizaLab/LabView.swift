@@ -25,7 +25,7 @@ struct LabView: View {
             List {
                 if !ModelExperiments.isConfigured {
                     Section {
-                        Label("Falta GoogleService-Info.plist en el bundle: los experimentos de modelos no corren. Ver README.", systemImage: "exclamationmark.triangle")
+                        Label("GoogleService-Info.plist is missing from the bundle: the model experiments do not run. See README.", systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.orange)
                     }
                 }
@@ -38,15 +38,15 @@ struct LabView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     if let exported {
-                        ShareLink(item: exported) { Label("Compartir JSON", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: exported) { Label("Share JSON", systemImage: "square.and.arrow.up") }
                     } else {
-                        Button("Exportar JSON") { export() }.disabled(store.results.isEmpty)
+                        Button("Export JSON") { export() }.disabled(store.results.isEmpty)
                     }
                 }
             }
             .overlay(alignment: .bottom) {
                 if let running {
-                    Label("Corriendo \(running)…", systemImage: "hourglass")
+                    Label("Running \(running)…", systemImage: "hourglass")
                         .padding(10)
                         .background(.thinMaterial, in: Capsule())
                         .padding(.bottom, 8)
@@ -67,33 +67,33 @@ struct LabView: View {
     // MARK: - Sections
 
     private var appCheckSection: some View {
-        Section("App Check (proveedor de depuración)") {
+        Section("App Check (debug provider)") {
             if let debugToken {
                 Text(debugToken).font(.footnote.monospaced()).textSelection(.enabled)
-                Button("Copiar el debug token") { UIPasteboard.general.string = debugToken }
+                Button("Copy the debug token") { UIPasteboard.general.string = debugToken }
             }
-            experimentButton("Probar el canje del debug token", id: "E5-appcheck") {
+            experimentButton("Test the debug token exchange", id: "E5-appcheck") {
                 [await ModelExperiments.appCheckToken()]
             }
         }
     }
 
     private var modelSection: some View {
-        Section("Modelos, por Firebase AI Logic") {
-            experimentButton("E1 · Sesión híbrida (sistema, luego \(ModelExperiments.cloudModel))", id: "E1") {
+        Section("Models, through Firebase AI Logic") {
+            experimentButton("E1 · Hybrid session (system, then\(ModelExperiments.cloudModel))", id: "E1") {
                 [await ModelExperiments.hybridText(prompt: ModelExperiments.shortPrompt)]
             }
-            experimentButton("E2 · Sesión solo con el modelo del sistema", id: "E2") {
+            experimentButton("E2 · Session with only the system model", id: "E2") {
                 [await ModelExperiments.localOnlySession(prompt: ModelExperiments.shortPrompt)]
             }
-            experimentButton("E3 · Nota para la familia, 10 corridas", id: "E3") {
+            experimentButton("E3 · Note for the family, 10 runs", id: "E3") {
                 await ModelExperiments.noteLatency(runs: 10)
             }
-            experimentButton("E4 · E1 y E2 en modo avión", id: "E4") { await ModelRuns.airplane() }
-            experimentButton("E5a · Texto a \(ModelExperiments.cloudModel)", id: "E5a") {
+            experimentButton("E4 · E1 and E2 in airplane mode", id: "E4") { await ModelRuns.airplane() }
+            experimentButton("E5a · Text to\(ModelExperiments.cloudModel)", id: "E5a") {
                 [await ModelExperiments.cloudText()]
             }
-            experimentButton("E5b · Imagen a \(ModelExperiments.cloudModel)", id: "E5b") {
+            experimentButton("E5b · Image to\(ModelExperiments.cloudModel)", id: "E5b") {
                 // The first crop of the latest E6 run if there is one; otherwise a test image with a number.
                 if let box = boxes.first, let jpeg = SlipRuns.jpeg(box) {
                     return [await ModelExperiments.cloudImage(jpeg, input: "source=E6 crop 1 of Documents/\(boxesRun ?? "?")")]
@@ -104,10 +104,10 @@ struct LabView: View {
     }
 
     private var slipSection: some View {
-        Section("Tira impresa (Vision)") {
-            Stepper("Casilleros: \(boxCount)", value: $boxCount, in: 1...5)
+        Section("Printed slip (Vision)") {
+            Stepper("Boxes: \(boxCount)", value: $boxCount, in: 1...5)
             PhotosPicker(selection: $slipPhoto, matching: .images) {
-                Label("E6 · Elegir la foto de una tira", systemImage: "qrcode.viewfinder")
+                Label("E6 · Choose a slip photo", systemImage: "qrcode.viewfinder")
             }
             if let boxesView {
                 Image(decorative: boxesView, scale: 1).resizable().scaledToFit()
@@ -125,16 +125,16 @@ struct LabView: View {
                         }
                     }
                 }
-                Text("Tocá un recorte para leerlo con Vision (E7).").font(.footnote).foregroundStyle(.secondary)
+                Text("Tap a crop to read it with Vision (E7).").font(.footnote).foregroundStyle(.secondary)
             }
             PhotosPicker(selection: $boxPhoto, matching: .images) {
-                Label("E7 · Leer una foto como recorte", systemImage: "text.viewfinder")
+                Label("E7 · Read a photo as a crop", systemImage: "text.viewfinder")
             }
         }
     }
 
     private var resultsSection: some View {
-        Section("Resultados (\(store.results.count))") {
+        Section("Results (\(store.results.count))") {
             if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
             ForEach(Array(store.results.enumerated().reversed()), id: \.offset) { _, r in
                 VStack(alignment: .leading, spacing: 4) {
@@ -149,7 +149,7 @@ struct LabView: View {
                 }
             }
             if !store.results.isEmpty {
-                Button("Borrar los resultados", role: .destructive) {
+                Button("Delete the results", role: .destructive) {
                     store.clear()
                     exported = nil
                 }
@@ -178,7 +178,7 @@ struct LabView: View {
             slipPhoto = nil
         }
         guard let data = try? await item.loadTransferable(type: Data.self), let photo = SlipRuns.cgImage(from: data) else {
-            message = "No pude abrir la foto."
+            message = "Could not open the photo."
             return
         }
         let run = await SlipRuns.rectify(photo: photo, boxCount: boxCount, label: nil)
@@ -187,13 +187,13 @@ struct LabView: View {
         boxes = run.boxes
         boxesRun = run.saved
         exported = nil
-        message = run.saved.map { "Recortes guardados en Documents/\($0)." }
+        message = run.saved.map { "Crops saved in Documents/\($0)." }
     }
 
     private func runBox(_ item: PhotosPickerItem) async {
         defer { boxPhoto = nil }
         guard let data = try? await item.loadTransferable(type: Data.self), let image = SlipRuns.cgImage(from: data) else {
-            message = "No pude abrir la foto."
+            message = "Could not open the photo."
             return
         }
         // The photo comes unrotated: Vision receives its EXIF orientation to read the text upright.
@@ -210,9 +210,9 @@ struct LabView: View {
     private func export() {
         do {
             exported = try store.exportJSON()
-            message = "Exportado a Documents/\(exported?.lastPathComponent ?? "")."
+            message = "Exported to Documents/\(exported?.lastPathComponent ?? "")."
         } catch {
-            message = "No pude exportar: \(error.localizedDescription)"
+            message = "Could not export:\(error.localizedDescription)"
         }
     }
 }
