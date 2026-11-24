@@ -2,7 +2,7 @@ import type { AnswerType } from '../answers/types';
 import { ANSWER_TYPES, PROMPT_MAX_CHARS } from '../tickets/types';
 
 export type PrivacyClass = 'imagen_anonima' | 'texto_anonimo' | 'individual';
-/** `prefer_on_device`: el modelo local si está disponible en este navegador y, si no, el de la nube (spec §6.7). */
+/** `prefer_on_device`: the local model if it is available in this browser and, if not, the cloud one (spec §6.7). */
 export type Route = 'on_device' | 'cloud' | 'prefer_on_device';
 export type TaskId =
   | 'read_box'
@@ -17,9 +17,9 @@ export type TaskId =
 export type JsonSchema = Record<string, unknown>;
 
 /**
- * Las rutas de cada tarea, como tipo: runTask acepta en `opts.route` solo las de la tarea, así una tarea `individual`
- * no se puede pedir por la nube ni por tipo (spec §7, "Registro de tareas"). `allowedRoutes` de TASKS es la misma lista
- * como valor: su tipo no admite otras.
+ * The routes of each task, as a type: runTask accepts in `opts.route` only those of the task, so an `individual` task
+ * cannot be requested through the cloud or by type (spec §7, "Task registry"). `allowedRoutes` of TASKS is the same
+ * list as a value: its type admits no others.
  */
 export interface TaskRoutes {
   read_box: 'on_device' | 'cloud';
@@ -33,7 +33,7 @@ export interface TaskRoutes {
   class_message: 'prefer_on_device';
 }
 
-/** Las tareas que admiten la ruta R. */
+/** The tasks that admit route R. */
 export type TasksWithRoute<R extends Route> = { [K in TaskId]: R extends TaskRoutes[K] ? K : never }[TaskId];
 
 export interface ReadBoxInput {
@@ -51,14 +51,14 @@ export interface ReadBoxesViewOutput {
   answers: { box: number; text: string }[];
 }
 
-/** Lo que la nube recibe para escribir un ticket: del curso, solo el grado y el idioma; nunca un alumno. */
+/** What the cloud receives to write a ticket: of the class, only the grade and the language; never a student. */
 export interface GenerateTicketInput {
   topic: string;
   grade: string;
   language: 'es' | 'en';
   questionCount: 4 | 5;
 }
-/** El ticket tal como lo escribe el modelo. `answer` es la clave; `question`, el número de la pregunta desde 1. */
+/** The ticket as the model writes it. `answer` is the key; `question`, the number of the question from 1. */
 export interface GenerateTicketOutput {
   questions: { prompt: string; type: string; answer: string; acceptEquivalentFractions: boolean }[];
   misconceptions: { id: string; name: string; explanation: string; hint: string }[];
@@ -66,16 +66,16 @@ export interface GenerateTicketOutput {
 }
 
 /**
- * Lo que la nube recibe para clasificar las respuestas que el ticket no previó: de cada pregunta, el enunciado, el
- * tipo, la clave y esas respuestas como texto; del ticket, sus errores sin la pista. Nunca un número de lista ni un
- * nombre.
+ * What the cloud receives to classify the answers the ticket did not foresee: of each question, the statement, the
+ * type, the key and those answers as text; of the ticket, its mistakes without the hint. Never a seat number or a
+ * name.
  */
 export interface ClassifyErrorsInput {
   language: 'es' | 'en';
   questions: { n: number; prompt: string; type: AnswerType; key: string; answers: string[] }[];
   misconceptions: { id: string; name: string; explanation: string }[];
 }
-/** Por respuesta: un error del ticket (`misconceptionId`) o uno nuevo (`newMisconception`). `question` es el `n`. */
+/** Per answer: a mistake of the ticket (`misconceptionId`) or a new one (`newMisconception`). `question` is the `n`. */
 export interface ClassifyErrorsOutput {
   items: {
     question: number;
@@ -85,7 +85,7 @@ export interface ClassifyErrorsOutput {
   }[];
 }
 
-/** Un error conceptual tal como lo describe el ticket, sin su id. */
+/** A conceptual mistake as the ticket describes it, without its id. */
 export interface MisconceptionText {
   name: string;
   explanation: string;
@@ -93,8 +93,8 @@ export interface MisconceptionText {
 }
 
 /**
- * Lo que la nube recibe para planificar el refuerzo: del ticket, el tema, el grado y los enunciados; de cada grupo, su
- * clave (`ready`, `m:<id>`, `close_look`), cuántos alumnos tiene y su error. Nunca un alumno.
+ * What the cloud receives to plan the reteaching: of the ticket, the topic, the grade and the statements; of each
+ * group, its key (`ready`, `m:<id>`, `close_look`), how many students it has and its mistake. Never a student.
  */
 export interface PlanReteachInput {
   language: 'es' | 'en';
@@ -104,13 +104,13 @@ export interface PlanReteachInput {
   groups: { key: string; size: number; misconception: MisconceptionText | null }[];
   includeNextTicket: boolean;
 }
-/** Por grupo, una actividad de 10 minutos y dos ejercicios; y el borrador del ticket siguiente, o null. */
+/** Per group, a 10-minute activity and two exercises; and the draft of the next ticket, or null. */
 export interface PlanReteachOutput {
   groups: { key: string; activity: string; exercises: [string, string] }[];
   nextTicket: GenerateTicketOutput | null;
 }
 
-/** Lo que muestra la nota de un alumno: sus aciertos en este ticket y los nombres de sus errores. */
+/** What a student's note shows: their correct answers on this ticket and the names of their mistakes. */
 export interface NoteFacts {
   correct: number;
   total: number;
@@ -118,22 +118,22 @@ export interface NoteFacts {
   repeated: string[];
   overcome: string[];
 }
-/** La nota de un alumno, con su nombre y su historial: la tarea `individual`, que solo corre en el dispositivo. */
+/** A student's note, with their name and their history: the `individual` task, which only runs on the device. */
 export interface StudentNoteInput {
   language: 'es' | 'en';
   studentName: string;
   facts: NoteFacts;
 }
-/** Una plantilla de nota para un grupo, sin nombres ni historial: la salida pone `{name}` donde va el nombre. */
+/** A note template for a group, without names or history: the output puts `{name}` where the name goes. */
 export interface NoteTemplateInput {
   language: 'es' | 'en';
   groupKind: 'ready' | 'misconception' | 'close_look';
   misconception: MisconceptionText | null;
-  total: number; // cuántas preguntas tiene el ticket
+  total: number; // how many questions the ticket has
 }
 /**
- * El mensaje para todas las familias: el tema, cuántos entregaron de cuántos y cada grupo con su tamaño. `mistake`:
- * el nombre del grupo es el de un error que cometieron sus alumnos (un grupo `m:<id>`), nunca algo que lograron.
+ * The message for all the families: the topic, how many handed in out of how many, and each group with its size.
+ * `mistake`: the group's name is that of a mistake its students made (an `m:<id>` group), never something they achieved.
  */
 export interface ClassMessageInput {
   language: 'es' | 'en';
@@ -146,7 +146,7 @@ export interface TextOutput {
   text: string;
 }
 
-/** La entrada y la salida de cada tarea. */
+/** The input and the output of each task. */
 export interface TaskIO {
   read_box: [ReadBoxInput, ReadBoxOutput];
   read_boxes_view: [ReadBoxesViewInput, ReadBoxesViewOutput];
@@ -168,8 +168,8 @@ export interface TaskDef<I, O, R extends Route = Route> {
   schema(input: I): JsonSchema;
   inputLanguages(input: I): string[];
   /**
-   * Devuelve el objeto con su tipo, o null si su forma no es la del esquema. No mira los valores, salvo en las notas, las
-   * plantillas y el mensaje del curso: un texto con un marcador copiado de las instrucciones también es null.
+   * Returns the object with its type, or null if its shape is not the schema's. It does not look at the values, except
+   * in the notes, the templates and the class message: a text with a marker copied from the instructions is also null.
    */
   parseOutput(json: object): O | null;
 }
@@ -205,7 +205,7 @@ function readBoxSchema(input: ReadBoxInput): JsonSchema {
   return { type: 'object', properties: { text }, required: ['text'] };
 }
 
-/** `box` solo admite las posiciones 1..n de la imagen, de izquierda a derecha (también en la vista invertida). */
+/** `box` only admits the positions 1..n of the image, from left to right (also in the reversed view). */
 function readBoxesViewSchema(input: ReadBoxesViewInput): JsonSchema {
   const positions = Array.from({ length: input.boxes.length }, (_, i) => i + 1);
   return {
@@ -224,7 +224,7 @@ function readBoxesViewSchema(input: ReadBoxesViewInput): JsonSchema {
   };
 }
 
-/** Un objeto con `text` cadena: la salida de las lecturas de un casillero. Las tareas de texto suman parseCleanText. */
+/** An object with a string `text`: the output of the readings of a box. The text tasks add parseCleanText. */
 function parseText(json: object): ReadBoxOutput | null {
   return typeof (json as { text?: unknown }).text === 'string' ? (json as ReadBoxOutput) : null;
 }
@@ -243,14 +243,14 @@ function parseReadBoxesView(json: object): ReadBoxesViewOutput | null {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Escribir un ticket
+// Writing a ticket
 
 const TICKET_SYSTEM =
   'You write short exit tickets for math teachers of grades 4 to 8. An exit ticket has a few quick questions that ' +
   'students answer on paper at the end of a lesson, so the teacher sees what the class understood and which ' +
   'misconceptions to reteach. Answer only with JSON that follows the schema.';
 
-/** Una línea por tipo de respuesta; van en el orden de ANSWER_TYPES. */
+/** One line per answer type; they go in the order of ANSWER_TYPES. */
 const TYPE_LINES: Record<AnswerType, string> = {
   integer: 'a whole number, such as 12 or -3.',
   decimal: 'a decimal number, such as 0.75 or 2.5.',
@@ -263,13 +263,13 @@ const TYPE_LINES: Record<AnswerType, string> = {
 
 const LANGUAGE_NAMES: Record<GenerateTicketInput['language'], string> = { es: 'Spanish', en: 'English' };
 
-/** Los tipos de respuesta de un ticket, con su línea. Los usan escribir un ticket y el ticket siguiente del plan. */
+/** The answer types of a ticket, with their line. Writing a ticket and the plan's next ticket use them. */
 const TICKET_TYPES: readonly string[] = [
   'Each question has one of these answer types:',
   ...ANSWER_TYPES.map((type) => `- ${type}: ${TYPE_LINES[type]}`),
 ];
 
-/** Las reglas de un ticket, sin la del idioma, que cada tarea pone al final de las suyas. */
+/** The rules of a ticket, without the language one, which each task puts at the end of its own. */
 const TICKET_RULES: readonly string[] = [
   `- Each question is answered with a single short value of its type, and its prompt is at most ${PROMPT_MAX_CHARS} characters long. The answer field holds the correct answer.`,
   '- List from 2 to 6 misconceptions, most frequent first. Each has a short id (such as m1), a short name, a one-line explanation and a hint to reteach it.',
@@ -299,14 +299,14 @@ function generateTicketText(input: GenerateTicketInput): string {
 const STRING = { type: 'string' } as const;
 
 /**
- * `questions` lleva exactamente `questionCount` elementos, y `type`, uno de los seis tipos: la nube respeta `enum`,
- * `minItems` y `maxItems` (docs/startup-validations.md). Los valores los revisa después parseTicketContent.
+ * `questions` carries exactly `questionCount` elements, and `type`, one of the six types: the cloud respects `enum`,
+ * `minItems` and `maxItems` (docs/startup-validations.md). The values are checked afterwards by parseTicketContent.
  */
 function generateTicketSchema(input: GenerateTicketInput): JsonSchema {
   return ticketSchema(input.questionCount);
 }
 
-/** El esquema de un ticket de `count` preguntas: el de generate_ticket y el del ticket siguiente del plan. */
+/** The schema of a ticket of `count` questions: that of generate_ticket and that of the plan's next ticket. */
 function ticketSchema(count: number): JsonSchema {
   const positions = Array.from({ length: count }, (_, i) => i + 1);
   return {
@@ -352,7 +352,7 @@ function ticketSchema(count: number): JsonSchema {
 
 type Shape = Record<string, 'string' | 'boolean' | 'integer'>;
 
-/** Un objeto con cada campo de `shape` de su tipo. Admite claves de más. */
+/** An object with each field of `shape` of its type. Allows extra keys. */
 function hasShape(value: unknown, shape: Shape): value is Record<string, unknown> {
   return (
     typeof value === 'object' &&
@@ -364,7 +364,7 @@ function hasShape(value: unknown, shape: Shape): value is Record<string, unknown
   );
 }
 
-/** Un arreglo de objetos con cada campo de `shape` de su tipo. Admite claves de más. */
+/** An array of objects with each field of `shape` of its type. Allows extra keys. */
 function arrayOf(value: unknown, shape: Shape): value is Record<string, unknown>[] {
   return Array.isArray(value) && value.every((item: unknown) => hasShape(item, shape));
 }
@@ -379,13 +379,13 @@ function parseGenerateTicket(json: object): GenerateTicketOutput | null {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Clasificar las respuestas imprevistas
+// Classifying the unforeseen answers
 
 const CLASSIFY_SYSTEM =
   'You help math teachers of grades 4 to 8 understand the wrong answers on their exit tickets. For each wrong ' +
   'answer, you find the misconception that most likely explains it. Answer only with JSON that follows the schema.';
 
-/** Cada respuesta entre comillas, como en JSON: así se ve dónde empieza y dónde termina. */
+/** Each answer in quotes, as in JSON: that way it shows where it starts and where it ends. */
 function quoted(text: string): string {
   return JSON.stringify(text);
 }
@@ -417,12 +417,12 @@ function classifyErrorsText(input: ClassifyErrorsInput): string {
 
 const NULL = { type: 'null' } as const;
 
-/** El esquema o null. La API de Gemini admite `anyOf` y el tipo `null` en `responseJsonSchema`. */
+/** The schema or null. The Gemini API admits `anyOf` and the `null` type in `responseJsonSchema`. */
 function orNull(schema: JsonSchema): JsonSchema {
   return { anyOf: [schema, NULL] };
 }
 
-/** `question` solo admite las preguntas de la entrada, y `misconceptionId`, los ids del ticket o null. */
+/** `question` only admits the questions of the input, and `misconceptionId`, the ids of the ticket or null. */
 function classifyErrorsSchema(input: ClassifyErrorsInput): JsonSchema {
   const ids = input.misconceptions.map((m) => m.id);
   return {
@@ -435,7 +435,7 @@ function classifyErrorsSchema(input: ClassifyErrorsInput): JsonSchema {
           properties: {
             question: { type: 'integer', enum: input.questions.map((q) => q.n) },
             answer: STRING,
-            // Un enum vacío no es un esquema válido: sin errores en el ticket, solo null.
+            // An empty enum is not a valid schema: with no mistakes on the ticket, only null.
             misconceptionId: ids.length > 0 ? orNull({ type: 'string', enum: ids }) : NULL,
             newMisconception: orNull({
               type: 'object',
@@ -451,7 +451,7 @@ function classifyErrorsSchema(input: ClassifyErrorsInput): JsonSchema {
   };
 }
 
-/** Solo la forma: que los pares estén en la entrada y los ids en el ticket lo revisa quien guarda las sugerencias. */
+/** Only the shape: that the pairs are in the input and the ids in the ticket is checked by whoever stores the suggestions. */
 function parseClassifyErrors(json: object): ClassifyErrorsOutput | null {
   const items = (json as { items?: unknown }).items;
   const ok =
@@ -465,14 +465,14 @@ function parseClassifyErrors(json: object): ClassifyErrorsOutput | null {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Actuar: el plan de refuerzo, las notas y el mensaje del curso (spec §6.7)
+// Acting: the reteach plan, the notes and the class message (spec §6.7)
 
-/** Un error conceptual en una línea: el nombre entre comillas, la explicación y la pista. */
+/** A conceptual mistake on one line: the name in quotes, the explanation and the hint. */
 function misconceptionLine(m: MisconceptionText): string {
   return `${quoted(m.name)}. ${m.explanation} Hint to reteach it: ${m.hint}`;
 }
 
-/** Qué significa un grupo sin error conceptual, por su clave. */
+/** What a group without a conceptual mistake means, by its key. */
 const GROUP_MEANING: Record<string, string> = {
   ready: 'every answer was correct.',
   close_look: 'half or more of their answers were blank or illegible, or their errors matched no misconception of the ticket.',
@@ -507,7 +507,7 @@ function planReteachText(input: PlanReteachInput): string {
     '',
     'Rules:',
     '- Return one entry per group, with its key: an activity of about 10 minutes and exactly two exercises.',
-    // Solo las clases de grupo que hay: una regla sobre un grupo ausente invita a escribir de más.
+    // Only the group kinds that exist: a rule about an absent group invites writing extra.
     ...(keys.includes('ready') ? ["- The ready group's activity moves forward from the topic."] : []),
     ...(keys.some((key) => key.startsWith('m:')) ? ["- Each misconception group's activity reteaches its misconception, building on its hint."] : []),
     ...(keys.includes('close_look') ? ["- The close_look group's activity finds out what each of its students understands."] : []),
@@ -521,7 +521,7 @@ function planReteachText(input: PlanReteachInput): string {
   ].join('\n');
 }
 
-/** Un plan por grupo, con las claves de la entrada y dos ejercicios; el ticket siguiente con las preguntas de este. */
+/** One plan per group, with the keys of the input and two exercises; the next ticket with the questions of this one. */
 function planReteachSchema(input: PlanReteachInput): JsonSchema {
   const keys = input.groups.map((g) => g.key);
   return {
@@ -534,7 +534,7 @@ function planReteachSchema(input: PlanReteachInput): JsonSchema {
         items: {
           type: 'object',
           properties: {
-            // Un enum vacío no es un esquema válido: sin grupos, cualquier clave (la página no lo pide sin grupos).
+            // An empty enum is not a valid schema: with no groups, any key (the page does not ask for it without groups).
             key: keys.length > 0 ? { type: 'string', enum: keys } : STRING,
             activity: STRING,
             exercises: { type: 'array', minItems: 2, maxItems: 2, items: STRING },
@@ -548,7 +548,7 @@ function planReteachSchema(input: PlanReteachInput): JsonSchema {
   };
 }
 
-/** Solo la forma: cada grupo con su clave, su actividad y dos ejercicios; el ticket siguiente, con la de generate_ticket. */
+/** Only the shape: each group with its key, its activity and two exercises; the next ticket, with that of generate_ticket. */
 function parsePlanReteach(json: object): PlanReteachOutput | null {
   const out = json as Record<string, unknown>;
   const groups =
@@ -560,8 +560,8 @@ function parsePlanReteach(json: object): PlanReteachOutput | null {
 }
 
 /**
- * La regla de ortografía de un texto generado, en una línea: en español, con sus tildes y la ñ. Sin ella, los modelos
- * escribían "fraccion" o "rectangulo" (prueba en Chrome con Gemini Nano y en la nube, 21 nov).
+ * The spelling rule of a generated text, on one line: in Spanish, with its accents and the ñ. Without it, the models
+ * wrote "fraccion" or "rectangulo" (test in Chrome with Gemini Nano and in the cloud, 21 Nov).
  */
 function spellingRule(language: 'es' | 'en'): string {
   return language === 'es'
@@ -570,16 +570,16 @@ function spellingRule(language: 'es' | 'en'): string {
 }
 
 /**
- * Cómo se nombra el ticket en una nota o en el mensaje al curso: "el ticket de hoy", un ticket de salida corto, nunca un
- * examen. En castellano, las notas y el mensaje decían "examen final" o "examen de salida" (sesión 11).
+ * How the ticket is named in a note or in the class message: "el ticket de hoy", a short exit ticket, never an exam. In
+ * Spanish, the notes and the message said "examen final" or "examen de salida" (session 11).
  */
 export function ticketNameRule(): string {
   return `- Call it "today's exit ticket" (in Spanish, "el ticket de hoy"): it is a short exit ticket, never an exam, a test or a final, so never write "examen", "prueba" or "evaluación".`;
 }
 
 /**
- * La voz del docente: el texto no sabe su género. En español, cuando escribe por el docente, sin palabras que cambian
- * con el género ("Estoy muy orgulloso", sesión 11). En inglés la primera persona no cambia con el género: null.
+ * The teacher's voice: the text does not know their gender. In Spanish, when it writes for the teacher, no words that
+ * change with gender ("Estoy muy orgulloso", session 11). In English the first person does not change with gender: null.
  */
 export function teacherVoiceRule(language: 'es' | 'en'): string | null {
   return language === 'es'
@@ -587,23 +587,23 @@ export function teacherVoiceRule(language: 'es' | 'en'): string | null {
     : null;
 }
 
-/** Las reglas de una nota o del mensaje al curso que van junto a la de ortografía: el nombre del ticket y la voz del docente. */
+/** The rules of a note or of the class message that go next to the spelling one: the ticket's name and the teacher's voice. */
 function familyTextRules(language: 'es' | 'en'): string[] {
   const voice = teacherVoiceRule(language);
   return voice ? [ticketNameRule(), voice] : [ticketNameRule()];
 }
 
-/** Una lista de nombres de errores entre comillas. */
+/** A list of mistake names in quotes. */
 function names(list: readonly string[]): string {
   return list.map(quoted).join(', ');
 }
 
 /**
- * Las reglas de un texto para familias que nombra errores: un error nunca es un logro, y se nombra solo como algo que
- * `ways` dice (lo que la clase o el alumno va a trabajar para corregir; "practicar" junto a un error se leía como
- * practicar el error). Gemini Nano escribió en el mensaje de la demo que la clase usó la estrategia de "reconocer
- * cuándo un denominador mayor indica una fracción mayor", que es el error m2, y anunció para mañana una frase que se
- * leía como el error m1 (tarea 18, 21 nov).
+ * The rules of a text for families that names mistakes: a mistake is never an achievement, and it is named only as
+ * something `ways` says (what the class or the student will work on to correct; "practicar" next to a mistake read as
+ * practising the mistake). Gemini Nano wrote in the demo's message that the class used the strategy of "reconocer
+ * cuándo un denominador mayor indica una fracción mayor", which is mistake m2, and announced for tomorrow a phrase that
+ * read as mistake m1 (task 18, 21 Nov).
  */
 function mistakeRules(ways: string): string[] {
   return [
@@ -613,9 +613,9 @@ function mistakeRules(ways: string): string[] {
 }
 
 /**
- * La regla del género en una nota: el texto no lo sabe y no lo adivina. `who` es cómo se nombra al alumno (`name`, o
- * `{name}` en una plantilla). Gemini Nano escribió "She answered…" para Ava y "He seems…" para Finn, nombres ficticios
- * de la demo (tarea 18, 21 nov). En español, tampoco las palabras que cambian con el género del alumno.
+ * The gender rule in a note: the text does not know it and does not guess it. `who` is how the student is named
+ * (`name`, or `{name}` in a template). Gemini Nano wrote "She answered…" for Ava and "He seems…" for Finn, fictitious
+ * names of the demo (task 18, 21 Nov). In Spanish, also not the words that change with the student's gender.
  */
 function genderRule(language: 'es' | 'en', who: string): string {
   return language === 'es'
@@ -624,8 +624,8 @@ function genderRule(language: 'es' | 'en', who: string): string {
 }
 
 /**
- * Las reglas de una nota, la de un alumno o la plantilla de un grupo (`template`: su único hueco es `{name}`). La
- * última pide solo la nota: un modelo local copiaba en la nota una instrucción condicional entre corchetes
+ * The rules of a note, a student's or a group's template (`template`: its only blank is `{name}`). The last one asks
+ * for only the note: a local model copied into the note a conditional instruction in brackets
  * ("[… if any, otherwise …]").
  */
 function noteRules(language: 'es' | 'en', template: boolean): string[] {
@@ -636,7 +636,7 @@ function noteRules(language: 'es' | 'en', template: boolean): string[] {
     `- Write the note in ${LANGUAGE_NAMES[language]}, the language of the class.`,
     spellingRule(language),
     ...familyTextRules(language),
-    // Gemini Nano cerraba algunas notas como una carta, con "Sincerely, [Teacher's Name]" (tarea 18, F6).
+    // Gemini Nano closed some notes like a letter, with "Sincerely, [Teacher's Name]" (task 18, F6).
     "- Write it as plain sentences, not as a letter or a greeting card: no sign-off, no signature and no teacher's name. End the note with its last sentence.",
     template
       ? '- Write only the note itself, in plain sentences, with {name} as its only blank: no brackets or notes to the teacher.'
@@ -649,8 +649,8 @@ const NOTE_SYSTEM =
   'family. Answer only with JSON that follows the schema.';
 
 /**
- * La nota de un alumno, armada solo con sus hechos: cada lista de errores, y la regla que pide hablar de ella, va solo
- * si no está vacía. El texto nunca lleva una instrucción condicional que el modelo pueda copiar en la nota.
+ * A student's note, built only from their facts: each list of mistakes, and the rule that asks to talk about it, goes
+ * only if it is not empty. The text never carries a conditional instruction that the model could copy into the note.
  */
 function studentNoteText(input: StudentNoteInput): string {
   const { facts } = input;
@@ -668,9 +668,9 @@ function studentNoteText(input: StudentNoteInput): string {
     '',
     'Rules:',
     '- Call the student by the name given above, and say the result.',
-    // Una sola manera de nombrar un error, la de mistakeRules: como algo que trabajar para corregir.
+    // A single way to name a mistake, that of mistakeRules: as something to work on correcting.
     ...(shown ? ['- Name each misconception shown on this ticket, only as something the student will work on correcting.'] : []),
-    // "Keeps practicing each repeated misconception" se leía como practicar el error mismo.
+    // "Keeps practicing each repeated misconception" read as practising the mistake itself.
     ...(repeated ? ['- Say that the student is still working to correct each repeated misconception.'] : []),
     ...(overcome ? ['- Say, as progress, that the student no longer showed each misconception from an earlier ticket.'] : []),
     ...(shown || repeated || overcome ? mistakeRules(`the student will work on correcting${overcome ? ', or no longer makes' : ''}`) : []),
@@ -712,10 +712,10 @@ const MESSAGE_SYSTEM =
   'class. Answer only with JSON that follows the schema.';
 
 /**
- * El mensaje para las familias, atado a los conteos: los grupos son los que tienen resultado, y los que entregaron sin
- * resultado todavía (falta leerlos o revisarlos) se cuentan aparte y no son un resultado. Un modelo local escribió
- * "la mayoría comprendió" con 1 alumno listo, 1 para mirar de cerca y 4 sin resultado. El grupo de un error lleva al
- * lado que es un error de esos alumnos, y las reglas de los errores van solo si hay alguno (ver mistakeRules).
+ * The message for the families, tied to the counts: the groups are those with a result, and those who handed in
+ * without a result yet (they still have to be read or reviewed) are counted apart and are not a result. A local model
+ * wrote "la mayoría comprendió" with 1 student ready, 1 to look at closely and 4 without a result. A mistake's group
+ * carries next to it that it is a mistake of those students, and the mistake rules go only if there is any (see mistakeRules).
  */
 function classMessageText(input: ClassMessageInput): string {
   const language = LANGUAGE_NAMES[input.language];
@@ -746,7 +746,7 @@ function classMessageText(input: ClassMessageInput): string {
   ].join('\n');
 }
 
-/** Una salida de texto: la de las notas, las plantillas y el mensaje del curso. */
+/** A text output: that of the notes, the templates and the class message. */
 function textSchema(): JsonSchema {
   return { type: 'object', properties: { text: STRING }, required: ['text'] };
 }
@@ -754,30 +754,30 @@ function textSchema(): JsonSchema {
 const BRACKETED = /\[[^\]]*\]/;
 const BRACED = /\{[^}]*\}/g;
 
-/** Una línea que es solo un hueco entre corchetes: "[Teacher's Name]". */
+/** A line that is only a blank in brackets: "[Teacher's Name]". */
 const PLACEHOLDER_LINE = /^\[[^\]\n]*\]$/;
-/** La despedida de una carta, al comienzo de una línea, en inglés o en español: "Sincerely", "Atentamente"… */
+/** The sign-off of a letter, at the start of a line, in English or in Spanish: "Sincerely", "Atentamente"… */
 const CLOSING =
   /^(?:sincerely(?: yours)?|yours (?:sincerely|truly)|best(?: regards| wishes)?|kind regards|warm(?:est)? regards|regards|warmly|warm wishes|atentamente|cordialmente|un (?:cordial |afectuoso )?saludo|saludos(?: cordiales)?|cari[ñn]os|con cari[ñn]o)(?![\p{L}])/iu;
-/** Un nombre propio de hasta cuatro palabras, cada una con mayúscula: "Ms. Lopez", "Sra. López". Sin la bandera i. */
+/** A proper name of up to four words, each capitalized: "Ms. Lopez", "Sra. López". Without the i flag. */
 const NAME = /^\p{Lu}[\p{L}.'’-]*(?:\s+\p{Lu}[\p{L}.'’-]*){0,3}$/u;
 
-/** Lo que sigue a la fórmula de despedida con que empieza `line`, sin espacios; null si no empieza con una. */
+/** What follows the sign-off formula that `line` starts with, without spaces; null if it does not start with one. */
 function afterClosing(line: string): string | null {
   const head = CLOSING.exec(line);
   return head ? line.slice(head[0].length).trim() : null;
 }
 
-/** Si `line` es solo la fórmula, sin nombre ni hueco: "Best,", "Saludos". */
+/** Whether `line` is only the formula, without a name or a blank: "Best,", "Saludos". */
 function bareClosing(line: string): boolean {
   const rest = afterClosing(line);
   return rest !== null && /^[,.!]?$/.test(rest);
 }
 
 /**
- * Si `line` es entera una despedida: la fórmula sola ("Sincerely,", "Saludos cordiales."), con un hueco
- * ("Sincerely, [Teacher's Name]", "Regards [Teacher]") o con una coma y un nombre ("Best, Ms. Lopez"). "Saludos a la
- * familia." no lo es.
+ * Whether `line` is entirely a sign-off: the formula alone ("Sincerely,", "Saludos cordiales."), with a blank
+ * ("Sincerely, [Teacher's Name]", "Regards [Teacher]") or with a comma and a name ("Best, Ms. Lopez"). "Saludos a la
+ * familia." is not.
  */
 function isSignOff(line: string): boolean {
   const rest = afterClosing(line);
@@ -788,10 +788,10 @@ function isSignOff(line: string): boolean {
 }
 
 /**
- * El texto sin la despedida de carta con que termina, si la tiene: las últimas líneas que son solo un hueco
- * ("[Teacher's Name]", "[School Name]"), y después una línea de despedida (isSignOff), o una fórmula sola seguida de
- * una línea con un nombre ("Best," y "Ms. Lopez"), o una despedida al final de la última frase ("¡Sigue así!
- * Sincerely, [Teacher's Name]"). Lo demás queda igual. Gemini Nano firmaba así algunas notas (tarea 18, F6).
+ * The text without the letter sign-off it ends with, if it has one: the last lines that are only a blank
+ * ("[Teacher's Name]", "[School Name]"), and then a sign-off line (isSignOff), or a formula alone followed by a line
+ * with a name ("Best," and "Ms. Lopez"), or a sign-off at the end of the last sentence ("¡Sigue así! Sincerely,
+ * [Teacher's Name]"). The rest stays the same. Gemini Nano signed some notes like this (task 18, F6).
  */
 function withoutSignOff(text: string): string {
   const lines = text.trimEnd().split('\n');
@@ -809,7 +809,7 @@ function withoutSignOff(text: string): string {
   } else if (end > 1 && NAME.test(at(end - 1)) && bareClosing(at(end - 2))) {
     end -= 2;
   } else if (end > 0) {
-    // Una despedida pegada a la última frase: lo que sigue a un fin de frase es entero una despedida.
+    // A sign-off stuck to the last sentence: what follows a sentence end is entirely a sign-off.
     const last = lines[end - 1];
     for (const boundary of last.matchAll(/[.!?…]\s+/gu)) {
       const cut = boundary.index + boundary[0].length;
@@ -824,10 +824,10 @@ function withoutSignOff(text: string): string {
 }
 
 /**
- * Un texto para una familia, sin marcadores: un tramo entre corchetes, o entre llaves salvo las de `allowed` (`{name}`
- * en una plantilla), es una instrucción o un hueco que el modelo copió, y la salida es mala (runTask: `bad_json`).
- * Antes se quita la despedida de carta del final (withoutSignOff), con su firma o su hueco: un corchete en cualquier
- * otro lugar sigue siendo una salida mala, y también un texto que era solo la despedida.
+ * A text for a family, without markers: a stretch in brackets, or in braces except those of `allowed` (`{name}` in a
+ * template), is an instruction or a blank that the model copied, and the output is bad (runTask: `bad_json`).
+ * First the letter sign-off is removed from the end (withoutSignOff), with its signature or its blank: a bracket in any
+ * other place is still a bad output, and so is a text that was only the sign-off.
  */
 function parseCleanText(allowed: readonly string[]): (json: object) => TextOutput | null {
   return (json) => {
@@ -944,14 +944,14 @@ export const TASKS: { [K in TaskId]: TaskDef<TaskIO[K][0], TaskIO[K][1], TaskRou
 export class RouteNotAllowedError extends Error {}
 
 /**
- * Lanza si la ruta no está en allowedRoutes, o si privacy es 'individual' y la ruta no es 'on_device': una tarea
- * individual no va a la nube, tampoco por preferir el dispositivo (que cae a la nube si no hay modelo local).
+ * Throws if the route is not in allowedRoutes, or if privacy is 'individual' and the route is not 'on_device': an
+ * individual task does not go to the cloud, not even by preferring the device (which falls back to the cloud if there is no local model).
  */
 export function assertRouteAllowed(task: { privacy: PrivacyClass; allowedRoutes: readonly Route[] }, route: Route): void {
   if (!task.allowedRoutes.includes(route)) {
-    throw new RouteNotAllowedError(`la ruta ${route} no está en allowedRoutes [${task.allowedRoutes.join(', ')}]`);
+    throw new RouteNotAllowedError(`the route ${route} is not in allowedRoutes [${task.allowedRoutes.join(', ')}]`);
   }
   if (task.privacy === 'individual' && route !== 'on_device') {
-    throw new RouteNotAllowedError(`una tarea individual solo va por el dispositivo, nunca por ${route}`);
+    throw new RouteNotAllowedError(`an individual task only goes through the device, never through ${route}`);
   }
 }

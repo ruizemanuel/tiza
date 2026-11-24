@@ -2,7 +2,7 @@ export type InferenceSource = 'ON_DEVICE' | 'IN_CLOUD' | 'TEACHER' | 'RECORDED';
 
 export type ReadingKind = 'per_box' | 'boxes_view' | 'arbiter' | 'teacher';
 
-/** Quién leyó y sobre qué imagen. El modelo va aparte, en `Reading.model`. */
+/** Who read and on which image. The model goes separately, in `Reading.model`. */
 export type ReaderRole =
   | 'nano:per_box'
   | 'nano:boxes_view'
@@ -20,18 +20,18 @@ export const READER_ROLES: readonly ReaderRole[] = [
   'teacher',
 ];
 
-/** El `model` de toda lectura de un rol `nano:`. */
+/** The `model` of every reading of a `nano:` role. */
 export const ON_DEVICE_MODEL = 'gemini-nano';
-/** El `model` de toda lectura del docente. */
+/** The `model` of every reading by the teacher. */
 export const TEACHER_MODEL = 'teacher';
 
 export interface Reading {
   readerId: ReaderRole;
-  kind: ReadingKind; // sale del rol: ver parseReading
+  kind: ReadingKind; // comes from the role: see parseReading
   source: InferenceSource;
-  model: string; // ON_DEVICE_MODEL, el modelo de nube pedido, o TEACHER_MODEL
+  model: string; // ON_DEVICE_MODEL, the cloud model requested, or TEACHER_MODEL
   raw: string;
-  mark?: 'illegible'; // solo kind 'teacher'
+  mark?: 'illegible'; // only kind 'teacher'
   ms?: number;
   at: number; // epoch ms
 }
@@ -45,7 +45,7 @@ export type BoxStatus =
   | 'needs_review'
   | 'reviewed';
 
-/** Por qué un casillero no se aceptó solo. `improper_fraction`: una fracción impropia sin parte entera, como 81/2. */
+/** Why a box was not accepted on its own. `improper_fraction`: an improper fraction without a whole part, like 81/2. */
 export type BoxReason =
   | 'disagree'
   | 'arbiter_unconfirmed'
@@ -57,20 +57,20 @@ export type BoxReason =
 
 export interface BoxState {
   status: BoxStatus;
-  value: string | null; // canónico, salvo el texto de un docente que no se normaliza: va tal cual lo escribió; null si en blanco, ilegible o sin resolver
+  value: string | null; // canonical, except a teacher's text that is not normalized: it goes as they wrote it; null if blank, illegible or unresolved
   blank: boolean;
   illegible: boolean;
-  candidates: string[]; // canónicos distintos para mostrar al docente
+  candidates: string[]; // distinct canonicals to show the teacher
   resolvedBy: 'consensus' | 'arbiter' | 'teacher' | null;
-  reason: BoxReason | null; // null en accepted, blank, arbitrated, reviewed, y en pending por falta de lecturas
+  reason: BoxReason | null; // null in accepted, blank, arbitrated, reviewed, and in pending for lack of readings
 }
 
 export interface ConsensusPolicy {
   arbiterAutoAccept: boolean;
 }
 
-/** Lo que resolveBox sabe del casillero además de sus lecturas. */
+/** What resolveBox knows about the box besides its readings. */
 export interface BoxContext {
-  cropFlagged: boolean; // el recorte muestra un borde impreso
-  retriesExhausted: boolean; // no quedan reintentos para completar las lecturas
+  cropFlagged: boolean; // the crop shows a printed edge
+  retriesExhausted: boolean; // no retries left to complete the readings
 }

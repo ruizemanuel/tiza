@@ -15,20 +15,20 @@ import {
 const MISCONCEPTIONS_PER_TICKET = { min: 1, max: 8 } as const;
 const MISCONCEPTION_ID_MAX_CHARS = 40;
 
-/** Tabla de tipos. Se consulta con Object.hasOwn, para que 'constructor' o 'toString' no pasen por heredados. */
+/** Table of types. It is queried with Object.hasOwn, so that 'constructor' or 'toString' do not pass as inherited. */
 const TYPE_TABLE: Readonly<Record<string, true>> = Object.fromEntries(ANSWER_TYPES.map((type) => [type, true] as const));
 
 type Fields = Record<string, unknown>;
 
-/** Lo que el mapa necesita saber de una pregunta, aunque la pregunta tenga problemas. */
+/** What the map needs to know about a question, even if the question has problems. */
 interface QuestionDraft {
-  question: Question | null; // null si la pregunta tiene algún problema
+  question: Question | null; // null if the question has any problem
   type: AnswerType | null;
   key: string | null;
   acceptEquivalentFractions: boolean;
 }
 
-/** Un objeto que no es arreglo, o null. */
+/** An object that is not an array, or null. */
 function fields(value: unknown): Fields | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Fields) : null;
 }
@@ -37,13 +37,13 @@ function list(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-/** Un texto recortado y no vacío, o null. */
+/** A trimmed, non-empty text, or null. */
 function text(value: unknown): string | null {
   const trimmed = typeof value === 'string' ? value.trim() : '';
   return trimmed === '' ? null : trimmed;
 }
 
-/** En puntos de código. */
+/** In code points. */
 function charCount(s: string): number {
   return Array.from(s).length;
 }
@@ -64,14 +64,14 @@ function complete<T>(items: readonly (T | null)[]): items is T[] {
   return items.every((item) => item !== null);
 }
 
-/** Agrega los problemas de un elemento con su prefijo de ruta. */
+/** Adds the problems of an element with its path prefix. */
 function reporter(problems: TicketProblem[], prefix: string) {
   return (field: string, code: TicketProblemCode) => {
     problems.push({ path: field === '' ? prefix : `${prefix}.${field}`, code });
   };
 }
 
-/** Un elemento que no es objeto se revisa como `{}`: le faltan todos los campos. */
+/** An element that is not an object is checked as `{}`: all its fields are missing. */
 function parseQuestion(value: unknown, i: number, problems: TicketProblem[]): QuestionDraft {
   const q = fields(value) ?? {};
   const report = reporter(problems, `questions[${i}]`);
@@ -84,7 +84,7 @@ function parseQuestion(value: unknown, i: number, problems: TicketProblem[]): Qu
   else if (charCount(prompt) > PROMPT_MAX_CHARS) report('prompt', 'prompt_too_long');
   const type = isAnswerType(q.type) ? q.type : null;
   if (type === null) report('type', 'type_invalid');
-  // Sin tipo no hay contra qué revisar la clave.
+  // Without a type there is nothing to check the key against.
   const normalized = type !== null && typeof q.key === 'string' ? normalizeAnswer(type, q.key) : null;
   const key = normalized?.kind === 'value' ? normalized.canonical : null;
   if (type !== null && key === null) report('key', 'key_invalid_for_type');
@@ -114,8 +114,8 @@ function parseMisconception(value: unknown, i: number, seen: Set<string>, proble
 }
 
 /**
- * Una entrada del mapa. La respuesta se revisa contra el tipo de su pregunta; sin pregunta o sin tipo válido, solo que
- * sea un texto con algo. `earlier` son las respuestas canónicas ya vistas, para encontrar repetidas.
+ * An entry of the map. The answer is checked against the type of its question; without a question or without a valid
+ * type, only that it is a text with something in it. `earlier` are the canonical answers already seen, to find repeated ones.
  */
 function parseMapEntry(
   value: unknown,
@@ -156,10 +156,10 @@ function parseMapEntry(
 }
 
 /**
- * El contenido de un ticket que llega de afuera (la nube, el editor, Firestore), validado. Junta todos los problemas,
- * sin parar en el primero, en el orden del documento. En `ok`, las claves y las respuestas del mapa quedan canónicas,
- * los textos y los ids recortados, y el objeto trae solo los campos de TicketContent. `acceptEquivalentFractions` que
- * no es `true` queda en `false`. Un mapa ausente o que no es arreglo es `map_invalid`; un arreglo vacío vale.
+ * The content of a ticket that arrives from outside (the cloud, the editor, Firestore), validated. It gathers all the
+ * problems, without stopping at the first, in document order. In `ok`, the keys and map answers are canonical, the texts
+ * and ids trimmed, and the object carries only the fields of TicketContent. `acceptEquivalentFractions` that is not
+ * `true` becomes `false`. A map that is absent or not an array is `map_invalid`; an empty array is fine.
  */
 export function parseTicketContent(json: unknown): { ok: true; ticket: TicketContent } | { ok: false; problems: TicketProblem[] } {
   const root = fields(json);
@@ -183,7 +183,7 @@ export function parseTicketContent(json: unknown): { ok: true; ticket: TicketCon
   }
   const seen = new Set<string>();
   const misconceptions = rawMisconceptions.map((value, i) => parseMisconception(value, i, seen, problems));
-  seen.delete(''); // un id vacío ya es un problema; el mapa no puede apuntarle
+  seen.delete(''); // an empty id is already a problem; the map cannot point to it
 
   if (!Array.isArray(root.errorMap)) problems.push({ path: 'errorMap', code: 'map_invalid' });
   const earlier: { question: number; answer: string }[] = [];

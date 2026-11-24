@@ -9,7 +9,7 @@ const row = (boxId: string, expected: string, a: string, b: string): EvalRow => 
   return { sheet: 's1', boxId, type: 'integer', expected, readings, state: resolveBox('integer', readings, { arbiterAutoAccept: true }) };
 };
 
-it('cuenta aceptados, disputas y errores silenciosos', () => {
+it('counts accepted, disputes and silent errors', () => {
   const s = summarizeRun([row('B01', '7', '7', '7'), row('B02', '48', '49', '48'), row('B03', '12', '72', '72'), row('B04', '9', '', '')],
     { acceptEquivalentFractions: false });
   expect(s.n).toBe(4);
@@ -24,7 +24,7 @@ it('cuenta aceptados, disputas y errores silenciosos', () => {
   expect(s.perReader['nano:per_box|gemini-nano']).toEqual({ n: 4, correct: 1, avgMs: 100 });
 });
 
-it('compara canónicos, acepta el blanco esperado y cuenta un desempate equivocado', () => {
+it('compares canonicals, accepts the expected blank and counts a wrong tiebreak', () => {
   const arbiter = (raw: string): Reading =>
     ({ readerId: 'cloud:arbiter', kind: 'arbiter', source: 'IN_CLOUD', model: 'gemini-3.5-flash-lite', raw, ms: 300, at: 3 });
   const box = (boxId: string, type: AnswerType, expected: string, readings: Reading[]): EvalRow =>
@@ -43,10 +43,10 @@ it('compara canónicos, acepta el blanco esperado y cuenta un desempate equivoca
   expect(s.perReader['cloud:arbiter|gemini-3.5-flash-lite']).toEqual({ n: 1, correct: 0, avgMs: 300 });
 });
 
-it('separa cada lector por rol y modelo, y cuenta el valor compartido del par permitido', () => {
+it('separates each reader by role and model, and counts the shared value of the allowed pair', () => {
   const cloud = (readerId: 'cloud:boxes_view' | 'cloud:boxes_view_reversed', model: string, raw: string, at: number): Reading =>
     ({ readerId, kind: 'boxes_view', source: 'IN_CLOUD', model, raw, ms: 200, at });
-  // c 48 y d 49 con el mismo modelo; d 48 con otro modelo completa el par: c y la segunda d, las dos con 48.
+  // c 48 and d 49 with the same model; d 48 with another model completes the pair: c and the second d, both with 48.
   const readings = [
     cloud('cloud:boxes_view', 'gemini-3.5-flash-lite', '48', 1),
     cloud('cloud:boxes_view_reversed', 'gemini-3.5-flash-lite', '49', 2),

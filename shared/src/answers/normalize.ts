@@ -1,12 +1,12 @@
 import type { AnswerType, EquivalenceOptions, Normalized } from './types';
 
-// Caracteres de fracción admitidos: ¼ ½ ¾, U+2150–U+215E y U+2189.
+// Fraction characters accepted: ¼ ½ ¾, U+2150–U+215E and U+2189.
 const FRACTION_CHAR = String.raw`[\u00BC-\u00BE\u2150-\u215E\u2189]`;
-// Cualquier otro carácter `No` (superíndices, subíndices, dígitos en círculo, U+215F) invalida la
-// respuesta: NFKC lo fundiría con los dígitos vecinos (7² → 72).
+// Any other `No` character (superscripts, subscripts, circled digits, U+215F) invalidates the
+// answer: NFKC would merge it with the neighbouring digits (7² → 72).
 const COMPATIBILITY_DIGIT = new RegExp(String.raw`(?!${FRACTION_CHAR})\p{No}`, 'u');
-// Primer carácter de cada contacto entre un dígito y un carácter de fracción, de cualquier lado.
-// Se le agrega un espacio antes de NFKC: 1½ queda 1 1/2 (nunca 11/2) y ½3 queda 1/2 3 (nunca 1/23).
+// First character of each contact between a digit and a fraction character, on either side.
+// A space is added before NFKC: 1½ becomes 1 1/2 (never 11/2) and ½3 becomes 1/2 3 (never 1/23).
 const FRACTION_CHAR_TOUCHING_DIGIT = new RegExp(
   String.raw`\p{Nd}(?=${FRACTION_CHAR})|${FRACTION_CHAR}(?=\p{Nd})`,
   'gu',
@@ -25,15 +25,15 @@ function collapseSpaces(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-/** Limpieza común. Su resultado es también el `raw` de un inválido. */
+/** Common cleaning. Its result is also the `raw` of an invalid. */
 function cleanCommon(text: string): string {
   let s = collapseSpaces(
     text
       .normalize('NFKC')
-      .replace(/[\u2044\u2215]/g, '/') // barra de fracción, barra de división
-      .replace(/\u2212/g, '-'), // signo menos
+      .replace(/[\u2044\u2215]/g, '/') // fraction slash, division slash
+      .replace(/\u2212/g, '-'), // minus sign
   );
-  // Comillas o acentos graves envolventes, capa por capa y sin importar los espacios de afuera.
+  // Wrapping quotes or backticks, layer by layer and ignoring the spaces outside.
   while (s.length >= 2 && WRAPPERS.includes(s[0]) && s.endsWith(s[0])) {
     s = s.slice(1, -1).trim();
   }
@@ -44,7 +44,7 @@ function stripLeadingZeros(digits: string): string {
   return digits.replace(/^0+(?=[0-9])/, '');
 }
 
-/** Sin `+`, y sin `-` cuando la magnitud es cero. */
+/** No `+`, and no `-` when the magnitude is zero. */
 function withSign(sign: string, magnitude: string): string {
   return sign === '-' && /[1-9]/.test(magnitude) ? `-${magnitude}` : magnitude;
 }
@@ -108,14 +108,14 @@ export function normalizeAnswer(type: AnswerType, raw: string | null | undefined
   return canonical === null ? { kind: 'invalid', raw: cleaned } : { kind: 'value', canonical };
 }
 
-/** true solo si ambos son blank, o ambos value con el mismo canonical. invalid nunca coincide. */
+/** true only if both are blank, or both are value with the same canonical. invalid never matches. */
 export function sameReading(a: Normalized, b: Normalized): boolean {
   if (a.kind === 'blank') return b.kind === 'blank';
   if (a.kind === 'value') return b.kind === 'value' && a.canonical === b.canonical;
   return false;
 }
 
-/** [numerador, denominador] de un canónico de fracción: W N/D = (W·D+N)/D, N = N/1. */
+/** [numerator, denominator] of a fraction canonical: W N/D = (W·D+N)/D, N = N/1. */
 function toRational(canonical: string): [number, number] | null {
   if (WHOLE_NUMBER.test(canonical)) return [Number(canonical), 1];
   const m = FRACTION.exec(canonical);
@@ -124,7 +124,7 @@ function toRational(canonical: string): [number, number] | null {
   return [Number(m[1] ?? '0') * denominator + Number(m[2]), denominator];
 }
 
-/** value y key ya son canónicos del mismo tipo. */
+/** value and key are already canonicals of the same type. */
 export function matchesKey(type: AnswerType, value: string, key: string, opts: EquivalenceOptions): boolean {
   if (value === key) return true;
   if (type !== 'fraction' || !opts.acceptEquivalentFractions) return false;

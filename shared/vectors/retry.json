@@ -1,77 +1,77 @@
 {
   "pickModel": [
     {
-      "name": "rotación: intento 0, el primero",
+      "name": "rotation: attempt 0, the first",
       "list": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"],
       "avoid": [],
       "attempt": 0,
       "expect": "gemini-3.5-flash-lite"
     },
     {
-      "name": "rotación: intento 1, el segundo",
+      "name": "rotation: attempt 1, the second",
       "list": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"],
       "avoid": [],
       "attempt": 1,
       "expect": "gemini-3.1-flash-lite"
     },
     {
-      "name": "rotación: intento 2 vuelve al primero",
+      "name": "rotation: attempt 2 goes back to the first",
       "list": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"],
       "avoid": [],
       "attempt": 2,
       "expect": "gemini-3.5-flash-lite"
     },
     {
-      "name": "avoid: saltea el modelo a evitar",
+      "name": "avoid: skips the model to avoid",
       "list": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"],
       "avoid": ["gemini-3.5-flash-lite"],
       "attempt": 0,
       "expect": "gemini-3.1-flash-lite"
     },
     {
-      "name": "avoid: desde el último vuelve al principio",
+      "name": "avoid: from the last it wraps around to the start",
       "list": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"],
       "avoid": ["gemini-3.1-flash-lite"],
       "attempt": 1,
       "expect": "gemini-3.5-flash-lite"
     },
     {
-      "name": "avoid: con tres modelos sigue al siguiente",
+      "name": "avoid: with three models it goes to the next",
       "list": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-3.8-flash"],
       "avoid": ["gemini-3.1-flash-lite"],
       "attempt": 1,
       "expect": "gemini-3.8-flash"
     },
     {
-      "name": "avoid: con tres modelos da la vuelta",
+      "name": "avoid: with three models it wraps around",
       "list": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-3.8-flash"],
       "avoid": ["gemini-3.8-flash"],
       "attempt": 2,
       "expect": "gemini-3.5-flash-lite"
     },
     {
-      "name": "todos en avoid: el de la posición attempt % n",
+      "name": "all in avoid: the one at position attempt % n",
       "list": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"],
       "avoid": ["gemini-3.5-flash-lite","gemini-3.1-flash-lite"],
       "attempt": 1,
       "expect": "gemini-3.1-flash-lite"
     },
     {
-      "name": "todos en avoid con un solo modelo: ese",
+      "name": "all in avoid with a single model: that one",
       "list": ["gemini-3.1-flash-lite"],
       "avoid": ["gemini-3.1-flash-lite"],
       "attempt": 3,
       "expect": "gemini-3.1-flash-lite"
     },
     {
-      "name": "lista vacía: null",
+      "name": "empty list: null",
       "list": [],
       "avoid": [],
       "attempt": 0,
       "expect": null
     },
     {
-      "name": "lista vacía con avoid: null",
+      "name": "empty list with avoid: null",
       "list": [],
       "avoid": ["gemini-3.5-flash-lite"],
       "attempt": 2,
@@ -80,7 +80,7 @@
   ],
   "recordAttempt": [
     {
-      "name": "model_error desde vacío: count 1, espera 60 s",
+      "name": "model_error from empty: count 1, waits 60 s",
       "log": {},
       "key": "cloud:boxes_view",
       "outcome": {"ok":false,"failure":"model_error"},
@@ -89,7 +89,7 @@
       "expect": {"cloud:boxes_view":{"count":1,"failures":1,"nextAt":1060000,"exhausted":false,"lastFailure":"model_error","models":["gemini-3.5-flash-lite"]}}
     },
     {
-      "name": "bad_json en el segundo intento: espera 240 s; las otras claves quedan igual",
+      "name": "bad_json on the second attempt: waits 240 s; the other keys stay the same",
       "log": {
         "cloud:boxes_view": {"count":1,"failures":1,"nextAt":1060000,"exhausted":false,"lastFailure":"model_error","models":["gemini-3.5-flash-lite"]},
         "nano:per_box#1": {"count":1,"failures":0,"nextAt":1060000,"exhausted":false,"lastFailure":null,"models":["gemini-nano"]}
@@ -104,7 +104,7 @@
       }
     },
     {
-      "name": "la tercera falla espera 900 s",
+      "name": "the third failure waits 900 s",
       "log": {
         "cloud:boxes_view": {"count":2,"failures":2,"nextAt":1300000,"exhausted":false,"lastFailure":"model_error","models":["gemini-3.5-flash-lite","gemini-3.1-flash-lite"]}
       },
@@ -124,7 +124,7 @@
       }
     },
     {
-      "name": "la cuarta falla agota la clave: nextAt es now",
+      "name": "the fourth failure exhausts the key: nextAt is now",
       "log": {
         "cloud:boxes_view": {
           "count": 3,
@@ -151,7 +151,7 @@
       }
     },
     {
-      "name": "route_violation en el primer intento agota la clave",
+      "name": "route_violation on the first attempt exhausts the key",
       "log": {},
       "key": "nano:per_box#3",
       "outcome": {"ok":false,"failure":"route_violation"},
@@ -160,7 +160,7 @@
       "expect": {"nano:per_box#3":{"count":1,"failures":1,"nextAt":1000000,"exhausted":true,"lastFailure":"route_violation","models":["gemini-nano"]}}
     },
     {
-      "name": "un éxito suma 1 a count, no a failures, y borra lastFailure",
+      "name": "a success adds 1 to count, not to failures, and clears lastFailure",
       "log": {
         "cloud:boxes_view": {"count":1,"failures":1,"nextAt":1060000,"exhausted":false,"lastFailure":"model_error","models":["gemini-3.5-flash-lite"]},
         "cloud:boxes_view_reversed": {"count":1,"failures":0,"nextAt":1060000,"exhausted":false,"lastFailure":null,"models":["gemini-3.1-flash-lite"]}
@@ -175,7 +175,7 @@
       }
     },
     {
-      "name": "un éxito desde vacío también espera 60 s antes de una relectura",
+      "name": "a success from empty also waits 60 s before a re-read",
       "log": {},
       "key": "cloud:boxes_view_reversed",
       "outcome": {"ok":true},
@@ -184,7 +184,7 @@
       "expect": {"cloud:boxes_view_reversed":{"count":1,"failures":0,"nextAt":1060000,"exhausted":false,"lastFailure":null,"models":["gemini-3.1-flash-lite"]}}
     },
     {
-      "name": "un éxito en el cuarto intento agota la clave: el tope corta el ciclo",
+      "name": "a success on the fourth attempt exhausts the key: the cap cuts the cycle",
       "log": {
         "cloud:boxes_view_reversed": {
           "count": 3,
@@ -211,7 +211,7 @@
       }
     },
     {
-      "name": "una clave agotada sigue agotada: un éxito que llega tarde no la reabre y nextAt es now",
+      "name": "an exhausted key stays exhausted: a late success does not reopen it and nextAt is now",
       "log": {
         "cloud:boxes_view": {"count":1,"failures":1,"nextAt":1000000,"exhausted":true,"lastFailure":"route_violation","models":["gemini-3.5-flash-lite"]}
       },
@@ -226,7 +226,7 @@
   ],
   "planSlip": [
     {
-      "name": "#1 nube, sin lecturas, registro vacío: c con 3.5 y d con 3.1",
+      "name": "#1 cloud, no readings, empty log: c with 3.5 and d with 3.1",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {"n":1,"type":"integer","cropFlagged":false,"readings":[]},
@@ -254,7 +254,7 @@
       }
     },
     {
-      "name": "#2 nube, c hecha con 3.5, d falló en T; now T+1000: espera hasta T+60000",
+      "name": "#2 cloud, c done with 3.5, d failed at T; now T+1000: waits until T+60000",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -303,7 +303,7 @@
       "expect": {"calls":[],"wakeAt":1060000,"exhaustedBoxes":[]}
     },
     {
-      "name": "#3 como el 2 con now T+60000: d con 3.1 (intento 1, la rotación empieza en 3.5, que está en avoid)",
+      "name": "#3 like #2 with now T+60000: d with 3.1 (attempt 1, the rotation starts at 3.5, which is in avoid)",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -352,7 +352,7 @@
       "expect": {"calls":[{"role":"cloud:boxes_view_reversed","model":"gemini-3.1-flash-lite","boxes":[1,2,3,4,5]}],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#4 nube, c y d con 3.5, coinciden, nextAt de d vencido: relectura de d con 3.1",
+      "name": "#4 cloud, c and d with 3.5, they agree, the nextAt of d expired: re-read of d with 3.1",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -423,7 +423,7 @@
       "expect": {"calls":[{"role":"cloud:boxes_view_reversed","model":"gemini-3.1-flash-lite","boxes":[1,2,3,4,5]}],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#5 como el 4 con d agotada: sin llamadas, los 5 agotados",
+      "name": "#5 like #4 with d exhausted: no calls, all 5 exhausted",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -501,7 +501,7 @@
       "expect": {"calls":[],"wakeAt":null,"exhaustedBoxes":[1,2,3,4,5]}
     },
     {
-      "name": "#6 nube, c agotada tras 4 fallas, d hecha: sin llamadas, los 5 agotados",
+      "name": "#6 cloud, c exhausted after 4 failures, d done: no calls, all 5 exhausted",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -557,7 +557,7 @@
       "expect": {"calls":[],"wakeAt":null,"exhaustedBoxes":[1,2,3,4,5]}
     },
     {
-      "name": "#7 local Nano, sin lecturas: nano:per_box y nano:boxes_view con los 5",
+      "name": "#7 local Nano, no readings: nano:per_box and nano:boxes_view with all 5",
       "decision": {"recipe":"local","reading2":"nano","arbiter":false},
       "boxes": [
         {"n":1,"type":"integer","cropFlagged":false,"readings":[]},
@@ -582,7 +582,7 @@
       }
     },
     {
-      "name": "#8 local, nano:per_box#3 falló y espera, lo demás hecho: wakeAt de esa clave",
+      "name": "#8 local, nano:per_box#3 failed and waits, the rest done: wakeAt of that key",
       "decision": {"recipe":"local","reading2":"nano","arbiter":false},
       "boxes": [
         {
@@ -647,7 +647,7 @@
       "expect": {"calls":[],"wakeAt":1052000,"exhaustedBoxes":[]}
     },
     {
-      "name": "#9 local con la lectura 2 en la nube, sin conexión: solo nano:per_box",
+      "name": "#9 local with reading 2 in the cloud, offline: only nano:per_box",
       "decision": {"recipe":"local","reading2":"cloud","arbiter":true},
       "boxes": [
         {"n":1,"type":"integer","cropFlagged":false,"readings":[]},
@@ -668,7 +668,7 @@
       "expect": {"calls":[{"role":"nano:per_box","model":"gemini-nano","boxes":[1,2,3,4,5]}],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#10 local con árbitro, casillero 2 en disputa entre lecturas de Nano: árbitro del 2 con 3.5",
+      "name": "#10 local with arbiter, box 2 in dispute between Nano readings: arbiter of 2 with 3.5",
       "decision": {"recipe":"local","reading2":"nano","arbiter":true},
       "boxes": [
         {
@@ -736,7 +736,7 @@
       "expect": {"calls":[{"role":"cloud:arbiter","model":"gemini-3.5-flash-lite","boxes":[2]}],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#11 local con la lectura 2 en la nube, casillero 2 en disputa con c de 3.5: árbitro del 2 con 3.1",
+      "name": "#11 local with reading 2 in the cloud, box 2 in dispute with c from 3.5: arbiter of 2 with 3.1",
       "decision": {"recipe":"local","reading2":"cloud","arbiter":true},
       "boxes": [
         {
@@ -804,7 +804,7 @@
       "expect": {"calls":[{"role":"cloud:arbiter","model":"gemini-3.1-flash-lite","boxes":[2]}],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#12 wait: vacío",
+      "name": "#12 wait: empty",
       "decision": {"recipe":"wait","why":"waiting_for_computer"},
       "boxes": [
         {"n":1,"type":"integer","cropFlagged":false,"readings":[]},
@@ -825,7 +825,7 @@
       "expect": {"calls":[],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#13 nube, reader2 vacía, c hecha: sin llamadas, los 5 agotados",
+      "name": "#13 cloud, empty reader2, c done: no calls, all 5 exhausted",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -867,7 +867,7 @@
       "expect": {"calls":[],"wakeAt":null,"exhaustedBoxes":[1,2,3,4,5]}
     },
     {
-      "name": "#14 local con árbitro, casillero 2 en disputa con su árbitro agotado: sin llamadas y el 2 no está agotado",
+      "name": "#14 local with arbiter, box 2 in dispute with its arbiter exhausted: no calls and 2 is not exhausted",
       "decision": {"recipe":"local","reading2":"nano","arbiter":true},
       "boxes": [
         {
@@ -943,7 +943,7 @@
       "expect": {"calls":[],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#15 nube, d hecha con 3.1, c falló 3 veces y su nextAt venció: c con 3.1 (desde el intento 2 la lista rota sin preferencia)",
+      "name": "#15 cloud, d done with 3.1, c failed 3 times and its nextAt expired: c with 3.1 (from attempt 2 the list rotates with no preference)",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -999,7 +999,7 @@
       "expect": {"calls":[{"role":"cloud:boxes_view","model":"gemini-3.1-flash-lite","boxes":[1,2,3,4,5]}],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#16 nube, c y d con 3.1, coinciden, d con count 1 y nextAt vencido: relectura de d con 3.5",
+      "name": "#16 cloud, c and d with 3.1, they agree, d with count 1 and nextAt expired: re-read of d with 3.5",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -1070,7 +1070,7 @@
       "expect": {"calls":[{"role":"cloud:boxes_view_reversed","model":"gemini-3.5-flash-lite","boxes":[1,2,3,4,5]}],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#17 como el 16 con reader2 solo 3.1: sin llamadas, los 5 agotados",
+      "name": "#17 like #16 with reader2 only 3.1: no calls, all 5 exhausted",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -1141,7 +1141,7 @@
       "expect": {"calls":[],"wakeAt":null,"exhaustedBoxes":[1,2,3,4,5]}
     },
     {
-      "name": "#18 nube, sin lecturas de máquina, los 5 revisados por el docente: sin llamadas",
+      "name": "#18 cloud, no machine readings, all 5 reviewed by the teacher: no calls",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -1187,7 +1187,7 @@
       "expect": {"calls":[],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#19 none: vacío",
+      "name": "#19 none: empty",
       "decision": {"recipe":"none","why":"no_reader"},
       "boxes": [
         {"n":1,"type":"integer","cropFlagged":false,"readings":[]},
@@ -1208,7 +1208,7 @@
       "expect": {"calls":[],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#20 nube sin conexión, d esperando: sin llamadas, sin espera y sin casilleros agotados",
+      "name": "#20 cloud offline, d waiting: no calls, no wait and no exhausted boxes",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -1257,7 +1257,7 @@
       "expect": {"calls":[],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#21 nube, c agotada pero d todavía puede leer: d con 3.5 (avoid sale de las lecturas, no hay de c) y ningún casillero agotado",
+      "name": "#21 cloud, c exhausted but d can still read: d with 3.5 (avoid comes from the readings, there are none from c) and no exhausted box",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {"n":1,"type":"integer","cropFlagged":false,"readings":[]},
@@ -1281,7 +1281,7 @@
       "expect": {"calls":[{"role":"cloud:boxes_view_reversed","model":"gemini-3.5-flash-lite","boxes":[1,2,3,4,5]}],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#22 local con la lectura 2 en la nube y conexión, sin lecturas: nano:per_box y c con 3.5",
+      "name": "#22 local with reading 2 in the cloud and online, no readings: nano:per_box and c with 3.5",
       "decision": {"recipe":"local","reading2":"cloud","arbiter":true},
       "boxes": [
         {"n":1,"type":"integer","cropFlagged":false,"readings":[]},
@@ -1306,7 +1306,7 @@
       }
     },
     {
-      "name": "#23 nube, c y d con 3.5, coinciden, d con count 3 y nextAt vencido: relectura de d con 3.1 (pickModel con avoid, no reader2[3 % 2])",
+      "name": "#23 cloud, c and d with 3.5, they agree, d with count 3 and nextAt expired: re-read of d with 3.1 (pickModel with avoid, not reader2[3 % 2])",
       "decision": {"recipe":"cloud"},
       "boxes": [
         {
@@ -1377,7 +1377,7 @@
       "expect": {"calls":[{"role":"cloud:boxes_view_reversed","model":"gemini-3.1-flash-lite","boxes":[1,2,3,4,5]}],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#24 local con la lectura 2 en la nube, casillero 2 en disputa con c de 3.5, árbitro con count 2 y nextAt vencido: árbitro del 2 con 3.5 (arbiter[2 % 2], sin avoid desde k = 2)",
+      "name": "#24 local with reading 2 in the cloud, box 2 in dispute with c from 3.5, arbiter with count 2 and nextAt expired: arbiter of 2 with 3.5 (arbiter[2 % 2], no avoid from k = 2)",
       "decision": {"recipe":"local","reading2":"cloud","arbiter":true},
       "boxes": [
         {
@@ -1446,7 +1446,7 @@
       "expect": {"calls":[{"role":"cloud:arbiter","model":"gemini-3.5-flash-lite","boxes":[2]}],"wakeAt":null,"exhaustedBoxes":[]}
     },
     {
-      "name": "#25 como el 24 con el árbitro del 2 en count 1 y nextAt now + 5000: sin llamadas, wakeAt de esa clave",
+      "name": "#25 like #24 with the arbiter of 2 at count 1 and nextAt now + 5000: no calls, wakeAt of that key",
       "decision": {"recipe":"local","reading2":"cloud","arbiter":true},
       "boxes": [
         {

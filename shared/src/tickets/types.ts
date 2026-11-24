@@ -1,23 +1,23 @@
 import type { AnswerType } from '../answers/types';
 
-/** Los seis tipos de respuesta de esta versión (spec §6.1). */
+/** The six answer types of this version (spec §6.1). */
 export const ANSWER_TYPES: readonly AnswerType[] = ['integer', 'decimal', 'fraction', 'percent', 'choice', 'word'];
 
-/** Preguntas por ticket (D1). */
+/** Questions per ticket (D1). */
 export const QUESTIONS_PER_TICKET = { min: 4, max: 5 } as const;
 
-/** Largo máximo de un enunciado, en puntos de código: entra en una línea de la tira. */
+/** Maximum length of a statement, in code points: it fits on one line of the slip. */
 export const PROMPT_MAX_CHARS = 80;
 
 export interface Question {
-  n: number; // de 1 a k, en orden
+  n: number; // from 1 to k, in order
   prompt: string;
   type: AnswerType;
-  key: string; // canónico del tipo
+  key: string; // canonical of the type
   acceptEquivalentFractions: boolean;
 }
 
-/** Un error conceptual. El orden en el ticket es la prioridad. */
+/** A conceptual mistake. The order in the ticket is the priority. */
 export interface Misconception {
   id: string;
   name: string;
@@ -25,10 +25,10 @@ export interface Misconception {
   hint: string;
 }
 
-/** Una respuesta incorrecta previsible que delata un error. */
+/** A foreseeable wrong answer that reveals a mistake. */
 export interface ErrorMapEntry {
-  question: number; // el n de la pregunta
-  answer: string; // canónico del tipo de la pregunta
+  question: number; // the n of the question
+  answer: string; // canonical of the question's type
   misconceptionId: string;
 }
 
@@ -62,7 +62,7 @@ export type TicketProblemCode =
   | 'map_misconception'
   | 'map_duplicate';
 
-/** `path` señala el campo en el documento: `''` (la raíz), `topic`, `questions`, `questions[1].key`, `errorMap[0]`… */
+/** `path` points to the field in the document: `''` (the root), `topic`, `questions`, `questions[1].key`, `errorMap[0]`… */
 export interface TicketProblem {
   path: string;
   code: TicketProblemCode;

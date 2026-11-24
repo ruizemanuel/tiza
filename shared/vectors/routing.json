@@ -1,6 +1,6 @@
 [
   {
-    "name": "regla 2: forzar la nube con imágenes permitidas gana aunque el equipo lea local",
+    "name": "rule 2: forcing the cloud with images allowed wins even if the device reads locally",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": true,
@@ -13,7 +13,7 @@
     "expect": {"recipe":"cloud"}
   },
   {
-    "name": "regla 2: forzar la nube sin conexión espera la conexión",
+    "name": "rule 2: forcing the cloud offline waits for the connection",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": true,
@@ -26,7 +26,7 @@
     "expect": {"recipe":"wait","why":"offline"}
   },
   {
-    "name": "regla 2 no aplica: forzar la nube en solo mis dispositivos lee local con Nano",
+    "name": "rule 2 does not apply: forcing the cloud in only my devices reads locally with Nano",
     "input": {
       "preference": "devices_only",
       "cloudImagesEnabled": true,
@@ -39,7 +39,7 @@
     "expect": {"recipe":"local","reading2":"nano","arbiter":false}
   },
   {
-    "name": "regla 3: preferencia nube con conexión lee en la nube aunque el equipo lea local",
+    "name": "rule 3: cloud preference online reads in the cloud even if the device reads locally",
     "input": {
       "preference": "cloud",
       "cloudImagesEnabled": true,
@@ -52,7 +52,7 @@
     "expect": {"recipe":"cloud"}
   },
   {
-    "name": "regla 3: preferencia nube sin conexión espera la conexión, aunque el equipo lea local",
+    "name": "rule 3: cloud preference offline waits for the connection, even if the device reads locally",
     "input": {
       "preference": "cloud",
       "cloudImagesEnabled": true,
@@ -65,7 +65,7 @@
     "expect": {"recipe":"wait","why":"offline"}
   },
   {
-    "name": "regla 4: automático con Nano y el conmutador en Nano: local con árbitro",
+    "name": "rule 4: automatic with Nano and the toggle on Nano: local with arbiter",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": true,
@@ -78,7 +78,7 @@
     "expect": {"recipe":"local","reading2":"nano","arbiter":true}
   },
   {
-    "name": "regla 4: automático con Nano y el conmutador en nube: lectura 2 en la nube",
+    "name": "rule 4: automatic with Nano and the toggle on cloud: reading 2 in the cloud",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": true,
@@ -91,7 +91,7 @@
     "expect": {"recipe":"local","reading2":"cloud","arbiter":true}
   },
   {
-    "name": "regla 4: automático con Nano sin conexión sigue local",
+    "name": "rule 4: automatic with Nano offline stays local",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": true,
@@ -104,7 +104,7 @@
     "expect": {"recipe":"local","reading2":"cloud","arbiter":true}
   },
   {
-    "name": "regla 4: interruptor apagado, equipo con Nano: local, lectura 2 Nano, sin árbitro",
+    "name": "rule 4: switch off, device with Nano: local, reading 2 Nano, no arbiter",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": false,
@@ -117,7 +117,7 @@
     "expect": {"recipe":"local","reading2":"nano","arbiter":false}
   },
   {
-    "name": "regla 4: solo mis dispositivos con el conmutador en nube: lectura 2 Nano",
+    "name": "rule 4: only my devices with the toggle on cloud: reading 2 Nano",
     "input": {
       "preference": "devices_only",
       "cloudImagesEnabled": true,
@@ -130,7 +130,7 @@
     "expect": {"recipe":"local","reading2":"nano","arbiter":false}
   },
   {
-    "name": "regla 5: automático sin Nano, con compu activa, espera la compu",
+    "name": "rule 5: automatic without Nano, with an active computer, waits for the computer",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": true,
@@ -143,7 +143,7 @@
     "expect": {"recipe":"wait","why":"waiting_for_computer"}
   },
   {
-    "name": "regla 5: automático sin Nano ni compu, con conexión, lee en la nube",
+    "name": "rule 5: automatic without Nano or computer, online, reads in the cloud",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": true,
@@ -156,7 +156,7 @@
     "expect": {"recipe":"cloud"}
   },
   {
-    "name": "regla 5: automático sin Nano ni compu, sin conexión, espera la conexión",
+    "name": "rule 5: automatic without Nano or computer, offline, waits for the connection",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": true,
@@ -169,7 +169,7 @@
     "expect": {"recipe":"wait","why":"offline"}
   },
   {
-    "name": "regla 2: automático sin Nano, con compu activa y forceCloud, lee en la nube",
+    "name": "rule 2: automatic without Nano, with an active computer and forceCloud, reads in the cloud",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": true,
@@ -182,7 +182,7 @@
     "expect": {"recipe":"cloud"}
   },
   {
-    "name": "regla 6: solo mis dispositivos sin Nano, con compu activa, espera la compu",
+    "name": "rule 6: only my devices without Nano, with an active computer, waits for the computer",
     "input": {
       "preference": "devices_only",
       "cloudImagesEnabled": true,
@@ -195,7 +195,7 @@
     "expect": {"recipe":"wait","why":"waiting_for_computer"}
   },
   {
-    "name": "regla 6: solo mis dispositivos sin Nano ni compu: sin lector",
+    "name": "rule 6: only my devices without Nano or computer: no reader",
     "input": {
       "preference": "devices_only",
       "cloudImagesEnabled": true,
@@ -208,7 +208,7 @@
     "expect": {"recipe":"none","why":"no_reader"}
   },
   {
-    "name": "regla 6: interruptor apagado, preferencia nube, sin Nano ni compu: sin lector",
+    "name": "rule 6: switch off, cloud preference, without Nano or computer: no reader",
     "input": {
       "preference": "cloud",
       "cloudImagesEnabled": false,
@@ -221,7 +221,7 @@
     "expect": {"recipe":"none","why":"no_reader"}
   },
   {
-    "name": "regla 6: interruptor apagado, automático sin Nano, con compu activa, espera la compu",
+    "name": "rule 6: switch off, automatic without Nano, with an active computer, waits for the computer",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": false,
@@ -234,7 +234,7 @@
     "expect": {"recipe":"wait","why":"waiting_for_computer"}
   },
   {
-    "name": "regla 6: interruptor apagado, forceCloud no manda nada a la nube",
+    "name": "rule 6: switch off, forceCloud sends nothing to the cloud",
     "input": {
       "preference": "auto",
       "cloudImagesEnabled": false,

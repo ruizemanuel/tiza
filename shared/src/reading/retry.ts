@@ -3,44 +3,44 @@ import { resolveBox } from './consensus';
 import type { RecipeDecision } from './routing';
 import { ON_DEVICE_MODEL, type BoxState, type ConsensusPolicy, type ReaderRole, type Reading } from './types';
 
-/** Intentos por clave, el primero incluido (spec §6.4, "Fallas de la nube"). */
+/** Attempts per key, the first included (spec §6.4, "Cloud failures"). */
 export const MAX_ATTEMPTS = 4;
-/** Espera después del intento 1, 2 y 3, haya fallado o no. */
+/** Wait after attempt 1, 2 and 3, whether it failed or not. */
 export const RETRY_WAITS_MS = [60000, 240000, 900000] as const;
-/** Plazo de cada llamada a la nube. Al vencer, el SDK lanza un error y runTask lo vuelve model_error. */
+/** Deadline of each cloud call. When it expires, the SDK throws an error and runTask turns it into model_error. */
 export const CLOUD_TIMEOUT_MS = 60000;
-/** Plazo de cada llamada a Nano. */
+/** Deadline of each Nano call. */
 export const ON_DEVICE_TIMEOUT_MS = 120000;
-/** Separación mínima entre dos llamadas al mismo modelo: 15 llamadas por minuto por modelo (R4). */
+/** Minimum gap between two calls to the same model: 15 calls per minute per model (R4). */
 export const MODEL_MIN_INTERVAL_MS = 4000;
-/** Las fallas de runTask que se reintentan. Cualquier otra agota la clave en el acto. */
+/** The runTask failures that are retried. Any other exhausts the key on the spot. */
 export const RETRYABLE_FAILURES: readonly string[] = ['model_error', 'bad_json'];
 
-/** La clave del registro de intentos: el rol en las vistas; `${rol}#${n}` en nano:per_box y cloud:arbiter. */
+/** The key of the attempt log: the role in the views; `${role}#${n}` in nano:per_box and cloud:arbiter. */
 export type AttemptKey = string;
 
-/** Los roles que leen un casillero por llamada, y por eso llevan el número en la clave. */
+/** The roles that read one box per call, and so carry the number in the key. */
 function perBox(role: ReaderRole): boolean {
   return role === 'nano:per_box' || role === 'cloud:arbiter';
 }
 
 export function attemptKey(role: ReaderRole, box?: number): AttemptKey {
   if (!perBox(role)) return role;
-  if (box === undefined) throw new Error(`la clave de ${role} necesita el número de casillero`);
+  if (box === undefined) throw new Error(`the key of ${role} needs the box number`);
   return `${role}#${box}`;
 }
 
 export interface RoleAttempts {
   count: number;
   failures: number;
-  nextAt: number; // epoch ms desde el que se puede volver a llamar
+  nextAt: number; // epoch ms from which it can be called again
   exhausted: boolean;
   lastFailure: string | null;
-  models: string[]; // el modelo de cada intento, en orden
+  models: string[]; // the model of each attempt, in order
 }
 export type AttemptLog = Record<AttemptKey, RoleAttempts>;
 
-/** Las listas ordenadas de modelos de nube de Remote Config. */
+/** The ordered lists of cloud models from Remote Config. */
 export interface ModelLists {
   reader1: string[]; // cloud:boxes_view
   reader2: string[]; // cloud:boxes_view_reversed
@@ -48,8 +48,8 @@ export interface ModelLists {
 }
 
 /**
- * Recorre `list` desde la posición `attempt % n` y devuelve el primer modelo que no está en `avoid`. Si todos lo
- * están, el de la posición `attempt % n`. Con la lista vacía, null.
+ * Walks `list` from position `attempt % n` and returns the first model that is not in `avoid`. If all of them are,
+ * the one at position `attempt % n`. With an empty list, null.
  */
 export function pickModel(list: readonly string[], avoid: readonly string[], attempt: number): string | null {
   const n = list.length;
@@ -63,10 +63,10 @@ export function pickModel(list: readonly string[], avoid: readonly string[], att
 }
 
 /**
- * Anota un intento de `key` y devuelve un registro nuevo. La clave se agota con una falla que no se reintenta o al
- * llegar al tope, y una vez agotada queda agotada: el resultado tardío de una llamada que ya estaba en curso no la
- * reabre. Agotada, `nextAt` es `now`. Si no, espera `RETRY_WAITS_MS[count − 1]`; un éxito también espera, porque
- * después puede hacer falta una relectura con otro modelo (D7), y el tope corta ese ciclo.
+ * Records an attempt of `key` and returns a new log. The key is exhausted by a failure that is not retried or on
+ * reaching the cap, and once exhausted it stays exhausted: the late result of a call that was already in flight does
+ * not reopen it. Exhausted, `nextAt` is `now`. Otherwise it waits `RETRY_WAITS_MS[count − 1]`; a success also waits,
+ * because a re-read with another model may be needed afterwards (D7), and the cap cuts that cycle.
  */
 export function recordAttempt(
   log: AttemptLog,
@@ -102,17 +102,17 @@ export interface BoxPlanInput {
 export interface PlannedCall {
   role: Exclude<ReaderRole, 'teacher'>;
   model: string;
-  boxes: number[]; // en orden ascendente; una vista lista todos los casilleros de la tira
+  boxes: number[]; // in ascending order; a view lists all the boxes of the slip
 }
 export interface SlipPlan {
-  calls: PlannedCall[]; // en el orden en que el motor las corre
-  wakeAt: number | null; // el menor nextAt de las llamadas que esperan; null si ninguna espera
-  exhaustedBoxes: number[]; // pendientes sin ninguna llamada que los pueda completar
+  calls: PlannedCall[]; // in the order the engine runs them
+  wakeAt: number | null; // the smallest nextAt of the calls that are waiting; null if none is waiting
+  exhaustedBoxes: number[]; // pending with no call that could complete them
 }
 
 type MachineRole = PlannedCall['role'];
 
-/** Qué pasa en este plan con una llamada que hace falta. */
+/** What happens in this plan with a call that is needed. */
 type CallStatus = { kind: 'planned'; model: string } | { kind: 'waiting' | 'exhausted' | 'offline' };
 
 interface SlipBox extends BoxPlanInput {
@@ -125,7 +125,7 @@ function has(b: SlipBox, role: ReaderRole): boolean {
   return b.readings.some((r) => r.readerId === role);
 }
 
-/** Un casillero necesita un rol si no lo resolvió el docente y no tiene ninguna lectura de ese rol. */
+/** A box needs a role if the teacher did not resolve it and it has no reading of that role. */
 function needs(b: SlipBox, role: ReaderRole): boolean {
   return b.state.status !== 'reviewed' && !has(b, role);
 }
@@ -134,15 +134,15 @@ function sameModelPending(b: SlipBox): boolean {
   return b.state.status === 'pending' && b.state.reason === 'same_model';
 }
 
-/** Los modelos, sin repetir, de las lecturas de esos roles. */
+/** The models, without repeats, of the readings of those roles. */
 function modelsOf(readings: readonly Reading[], roles: readonly ReaderRole[]): string[] {
   return [...new Set(readings.filter((r) => roles.includes(r.readerId)).map((r) => r.model))];
 }
 
 /**
- * Qué llamadas le faltan a una tira según la receta y el registro de intentos (spec §6.4, "Fallas de la nube").
- * Con `wait` o `none` no hay nada que hacer. Nunca planea una llamada de nube sin conexión; esa llamada tampoco
- * cuenta como agotada ni como espera.
+ * Which calls a slip still needs according to the recipe and the attempt log (spec §6.4, "Cloud failures").
+ * With `wait` or `none` there is nothing to do. It never plans a cloud call offline; that call does not
+ * count as exhausted or as waiting either.
  */
 export function planSlip(
   decision: RecipeDecision,
@@ -162,14 +162,14 @@ export function planSlip(
   const slipReadings = slip.flatMap((b) => b.readings);
   const calls: PlannedCall[] = [];
   const waits: number[] = [];
-  const completers = new Map<number, CallStatus[]>(allBoxes.map((n) => [n, []])); // las llamadas que completarían cada casillero
+  const completers = new Map<number, CallStatus[]>(allBoxes.map((n) => [n, []])); // the calls that would complete each box
 
-  /** El modelo de una llamada de nube (D7), o null si la clave cuenta como agotada para este plan. */
+  /** The model of a cloud call (D7), or null if the key counts as exhausted for this plan. */
   function cloudModel(key: AttemptKey, list: readonly string[], avoid: readonly string[], reread: boolean): string | null {
     const k = log[key]?.count ?? 0;
     const picked = pickModel(list, avoid, k);
-    if (picked === null) return null; // lista vacía
-    if (reread) return avoid.includes(picked) ? null : picked; // repetir el mismo modelo no completa el par
+    if (picked === null) return null; // empty list
+    if (reread) return avoid.includes(picked) ? null : picked; // repeating the same model does not complete the pair
     return k <= 1 ? picked : list[k % list.length];
   }
 
@@ -185,12 +185,12 @@ export function planSlip(
     return m === null ? { kind: 'exhausted' } : { kind: 'planned', model: m };
   }
 
-  /** Una vista, si algún casillero la necesita: lee toda la tira en una sola llamada. */
+  /** A view, if some box needs it: it reads the whole slip in a single call. */
   function view(role: MachineRole, needed: SlipBox[], model: () => string | null): void {
     if (needed.length === 0) return;
     const s = status(role, role, model);
     for (const b of needed) completers.get(b.n)!.push(s);
-    if (s.kind === 'planned') calls.push({ role, model: s.model, boxes: [...allBoxes] }); // un arreglo por llamada
+    if (s.kind === 'planned') calls.push({ role, model: s.model, boxes: [...allBoxes] }); // one array per call
   }
 
   if (decision.recipe === 'local') {
@@ -221,7 +221,7 @@ export function planSlip(
     const avoidC = modelsOf(slipReadings, ['cloud:boxes_view_reversed']);
     view('cloud:boxes_view', slip.filter((b) => needs(b, 'cloud:boxes_view')), () => cloudModel('cloud:boxes_view', lists.reader1, avoidC, false));
 
-    // Un par del mismo modelo tiene las dos vistas: si ningún casillero necesita la invertida, es una relectura.
+    // A pair from the same model has both views: if no box needs the reversed one, it is a re-read.
     const reread = !slip.some((b) => needs(b, 'cloud:boxes_view_reversed'));
     const avoidD = modelsOf(slipReadings, ['cloud:boxes_view']);
     view(
@@ -234,7 +234,7 @@ export function planSlip(
   return {
     calls,
     wakeAt: waits.length > 0 ? Math.min(...waits) : null,
-    // Un casillero en disputa con el árbitro agotado no entra: ya va a revisión.
+    // A box in dispute with the arbiter exhausted does not count: it already goes to review.
     exhaustedBoxes: slip
       .filter((b) => b.state.status === 'pending' && completers.get(b.n)!.every((s) => s.kind === 'exhausted'))
       .map((b) => b.n),

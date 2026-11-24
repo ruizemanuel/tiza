@@ -2,7 +2,7 @@ import type { Point } from './layout';
 
 export type Mat3 = [number, number, number, number, number, number, number, number, number];
 
-/** Gauss con pivoteo parcial y sustitución hacia atrás. Modifica `a` y `b`. */
+/** Gauss with partial pivoting and back substitution. Modifies `a` and `b`. */
 function gauss(a: number[][], b: number[]): number[] {
   const n = b.length;
   for (let c = 0; c < n; c++) {
@@ -26,11 +26,11 @@ function gauss(a: number[][], b: number[]): number[] {
 }
 
 /**
- * Mínimos cuadrados con h[8] = 1: dos filas por par y ecuaciones normales (AᵀA h = Aᵀb),
- * resueltas con Gauss. Coordenadas crudas, sin normalizar.
+ * Least squares with h[8] = 1: two rows per pair and normal equations (AᵀA h = Aᵀb),
+ * solved with Gauss. Raw coordinates, not normalized.
  */
 export function solveHomography(pairs: { from: Point; to: Point }[]): Mat3 {
-  if (pairs.length < 4) throw new RangeError(`hacen falta al menos 4 pares: ${pairs.length}`);
+  if (pairs.length < 4) throw new RangeError(`at least 4 pairs are needed: ${pairs.length}`);
   const ata = Array.from({ length: 8 }, () => new Array<number>(8).fill(0));
   const atb = new Array<number>(8).fill(0);
   for (const { from: { x, y }, to: { x: u, y: v } } of pairs) {
@@ -46,7 +46,7 @@ export function solveHomography(pairs: { from: Point; to: Point }[]): Mat3 {
     }
   }
   const h = gauss(ata, atb);
-  if (!h.every(Number.isFinite)) throw new Error('puntos degenerados: la homografía no tiene solución');
+  if (!h.every(Number.isFinite)) throw new Error('degenerate points: the homography has no solution');
   return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
 }
 

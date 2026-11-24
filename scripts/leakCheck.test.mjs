@@ -19,7 +19,7 @@ import {
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-/** Una carpeta temporal con estos archivos (ruta relativa → contenido); se borra al terminar la prueba. */
+/** A temporary folder with these files (relative path → content); it is deleted when the test ends. */
 function tempDir(t, files) {
   const dir = mkdtempSync(join(tmpdir(), 'tiza-leak-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -34,7 +34,7 @@ test('finds the debug token assignment but not the App Check SDK check of the sa
   const dir = tempDir(t, {
     'assignment.js': 'self.FIREBASE_APPCHECK_DEBUG_TOKEN = "x";',
     'sdk.js': 'if(typeof t.FIREBASE_APPCHECK_DEBUG_TOKEN!="undefined"){}',
-    'clean.js': 'console.log("hola");',
+    'clean.js': 'console.log("hello");',
   });
   assert.deepEqual(findLeaks(dir, [DEBUG_TOKEN_ASSIGNMENT]), [{ file: 'assignment.js', needle: DEBUG_TOKEN_ASSIGNMENT }]);
 });
@@ -92,10 +92,10 @@ test('rejects needles that are not a non-empty string or a RegExp', (t) => {
 
 test('readEnvValue reads unquoted and quoted values, the last definition winning', (t) => {
   const dir = tempDir(t, {
-    'plain.env': '# comentario\nOTHER=1\nKEY=abc-123\n',
+    'plain.env': '# comment\nOTHER=1\nKEY=abc-123\n',
     'double.env': 'KEY="abc 123"\r\n',
     'single.env': "export KEY='abc'\n",
-    'comment.env': 'KEY=abc-123 # el token\n',
+    'comment.env': 'KEY=abc-123 # the token\n',
     'twice.env': 'KEY=first\nKEY=second\n',
   });
   assert.equal(readEnvValue(join(dir, 'plain.env'), 'KEY'), 'abc-123');

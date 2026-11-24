@@ -14,12 +14,12 @@ import {
   type TicketContent,
 } from '../src/index';
 
-/** Un casillero completo a partir de los campos que usa el diagnóstico. */
+/** A complete box from the fields the diagnosis uses. */
 function box(b: { status: string; value: string | null; blank: boolean; illegible: boolean }): BoxState {
   return { candidates: [], resolvedBy: null, reason: null, ...b, status: b.status as BoxStatus };
 }
 
-/** Congela el objeto y todo lo que cuelga de él: si la función lo modifica, lanza. */
+/** Freezes the object and everything that hangs from it: if the function modifies it, it throws. */
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
     for (const v of Object.values(value)) deepFreeze(v);
@@ -40,7 +40,7 @@ describe('diagnose', () => {
       deepFreeze(v.overrides as Record<number, GroupKey>),
     );
     expect({ submitted: d.submitted, missing: d.missing, questions: d.questions, groups: d.groups }).toEqual(v.expect);
-    // groupOf dice lo mismo que groups, para todos los alumnos y nadie más.
+    // groupOf says the same as groups, for all the students and nobody else.
     expect(d.groupOf).toEqual(Object.fromEntries(v.expect.groups.flatMap((g) => g.seats.map((s) => [s, g.key]))));
   });
 });
@@ -58,46 +58,46 @@ const classify = (q: Question, b: BoxState, confirmed: Classification[] = [], su
   classifyAnswer(q, b, MAP, confirmed, suggested);
 
 describe('classifyAnswer', () => {
-  it.each(['pending', 'disputed', 'needs_review', 'otro'])('1. estado %s: unresolved, aunque traiga un valor', (status) => {
+  it.each(['pending', 'disputed', 'needs_review', 'otro'])('1. state %s: unresolved, even if it carries a value', (status) => {
     expect(classify(P1, box({ status, value: '5/6', blank: false, illegible: false }))).toEqual({ kind: 'unresolved' });
   });
-  it('1. un estado sin resolver gana a las marcas de en blanco e ilegible', () => {
+  it('1. an unresolved state beats the blank and illegible marks', () => {
     expect(classify(P1, box({ status: 'needs_review', value: null, blank: true, illegible: true }))).toEqual({ kind: 'unresolved' });
   });
-  it.each(['accepted', 'blank', 'arbitrated', 'reviewed'])('2. estado %s: las marcas mandan, ilegible antes que en blanco', (status) => {
+  it.each(['accepted', 'blank', 'arbitrated', 'reviewed'])('2. state %s: the marks rule, illegible before blank', (status) => {
     expect(classify(P1, box({ status, value: null, blank: false, illegible: true }))).toEqual({ kind: 'illegible' });
     expect(classify(P1, box({ status, value: null, blank: true, illegible: true }))).toEqual({ kind: 'illegible' });
     expect(classify(P1, box({ status, value: null, blank: true, illegible: false }))).toEqual({ kind: 'blank' });
   });
-  it('2. sin marca y sin valor (un documento raro) cuenta como en blanco', () => {
+  it('2. without a mark and without a value (an odd document) counts as blank', () => {
     expect(classify(P1, box({ status: 'blank', value: null, blank: false, illegible: false }))).toEqual({ kind: 'blank' });
     expect(classify(P1, box({ status: 'accepted', value: '  ', blank: false, illegible: false }))).toEqual({ kind: 'blank' });
   });
-  it('3. un valor que no normaliza al tipo: unclassified con el texto tal cual', () => {
+  it('3. a value that does not normalize to the type: unclassified with the text as it is', () => {
     const teacher = (value: string) => box({ status: 'reviewed', value, blank: false, illegible: false });
     expect(classify(INT, teacher('3 cm'))).toEqual({ kind: 'unclassified', answer: '3 cm' });
     expect(classify(INT, teacher(' tres  cm '))).toEqual({ kind: 'unclassified', answer: ' tres  cm ' });
     expect(classify(P1, teacher('5/6 o 1/2'))).toEqual({ kind: 'unclassified', answer: '5/6 o 1/2' });
   });
-  it('4. coincide con la clave: correct; 10/12 solo con la equivalencia encendida', () => {
+  it('4. matches the key: correct; 10/12 only with the equivalence on', () => {
     expect(classify(P1, accepted('5/6'))).toEqual({ kind: 'correct' });
     expect(classify(INT, box({ status: 'reviewed', value: '3', blank: false, illegible: false }))).toEqual({ kind: 'correct' });
     expect(classify(P1eq, accepted('10/12'))).toEqual({ kind: 'correct' });
     expect(classify(P1, accepted('10/12'))).not.toEqual({ kind: 'correct' });
   });
-  it('4. compara el canónico del valor', () => {
+  it('4. compares the canonical of the value', () => {
     expect(classify(P1, accepted(' 05 / 6 '))).toEqual({ kind: 'correct' });
   });
-  it('5. una entrada del mapa de esa pregunta: misconception firme', () => {
+  it('5. an entry of the map of that question: firm misconception', () => {
     expect(classify(P1, accepted('2/5'))).toEqual({ kind: 'misconception', id: 'm1', suggested: false });
     expect(classify(P1, accepted('10/12'))).toEqual({ kind: 'misconception', id: 'm2', suggested: false });
     expect(classify(INT, accepted('4'))).toEqual({ kind: 'misconception', id: 'm1', suggested: false });
   });
-  it('5. con la equivalencia de la pregunta: 4/10 coincide con 2/5 solo si está encendida', () => {
+  it('5. with the equivalence of the question: 4/10 matches 2/5 only if it is on', () => {
     expect(classify(P1eq, accepted('4/10'))).toEqual({ kind: 'misconception', id: 'm1', suggested: false });
     expect(classify(P1, accepted('4/10'))).toEqual({ kind: 'unclassified', answer: '4/10' });
   });
-  it('5. el mapa de otra pregunta no cuenta, y vale la primera entrada', () => {
+  it('5. the map of another question does not count, and the first entry wins', () => {
     expect(classify({ ...P1, n: 3 }, accepted('2/5'))).toEqual({ kind: 'unclassified', answer: '2/5' });
     const twice: ErrorMapEntry[] = [
       { question: 1, answer: '3/5', misconceptionId: 'm2' },
@@ -105,18 +105,18 @@ describe('classifyAnswer', () => {
     ];
     expect(classifyAnswer(P1, accepted('3/5'), twice, [], [])).toEqual({ kind: 'misconception', id: 'm2', suggested: false });
   });
-  it('5. el mapa gana a las clasificaciones', () => {
+  it('5. the map beats the classifications', () => {
     const c: Classification[] = [{ question: 1, answer: '2/5', misconceptionId: 'm2' }];
     expect(classify(P1, accepted('2/5'), c, c)).toEqual({ kind: 'misconception', id: 'm1', suggested: false });
   });
-  it('6. una confirmada: firme; una sugerida: suggested; la confirmada gana', () => {
+  it('6. a confirmed one: firm; a suggested one: suggested; the confirmed one wins', () => {
     const toM2: Classification[] = [{ question: 1, answer: '3/5', misconceptionId: 'm2' }];
     const toM1: Classification[] = [{ question: 1, answer: '3/5', misconceptionId: 'm1' }];
     expect(classify(P1, accepted('3/5'), toM2, [])).toEqual({ kind: 'misconception', id: 'm2', suggested: false });
     expect(classify(P1, accepted('3/5'), [], toM1)).toEqual({ kind: 'misconception', id: 'm1', suggested: true });
     expect(classify(P1, accepted('3/5'), toM2, toM1)).toEqual({ kind: 'misconception', id: 'm2', suggested: false });
   });
-  it('6. las clasificaciones de otra pregunta no cuentan; vale la primera; usan la equivalencia', () => {
+  it('6. the classifications of another question do not count; the first wins; they use the equivalence', () => {
     const other: Classification[] = [{ question: 2, answer: '3/5', misconceptionId: 'm2' }];
     expect(classify(P1, accepted('3/5'), other, other)).toEqual({ kind: 'unclassified', answer: '3/5' });
     const two: Classification[] = [
@@ -126,7 +126,7 @@ describe('classifyAnswer', () => {
     expect(classify(P1, accepted('3/5'), [], two)).toEqual({ kind: 'misconception', id: 'm2', suggested: true });
     expect(classify(P1eq, accepted('6/10'), two, [])).toEqual({ kind: 'misconception', id: 'm2', suggested: false });
   });
-  it('7. si no: unclassified con el canónico', () => {
+  it('7. otherwise: unclassified with the canonical', () => {
     expect(classify(P1, accepted('3/4'))).toEqual({ kind: 'unclassified', answer: '3/4' });
     expect(classify(P1, accepted(' 03 / 4'))).toEqual({ kind: 'unclassified', answer: '3/4' });
     expect(classify({ ...P1, type: 'decimal', key: '0.5' }, accepted('0,50'))).toEqual({ kind: 'correct' });
@@ -134,23 +134,23 @@ describe('classifyAnswer', () => {
   });
 });
 
-describe('diagnose fuera de los vectores', () => {
-  const ticket = vectors[0].ticket as TicketContent; // P1 y P2, mapa del spec
+describe('diagnose outside the vectors', () => {
+  const ticket = vectors[0].ticket as TicketContent; // P1 and P2, the spec's map
   const right = [accepted('5/6'), accepted('1/2')];
 
-  it('una tira de un número de lista que no está en seats cuenta como entregada', () => {
+  it('a slip of a seat number that is not in seats counts as handed in', () => {
     const d = diagnose(ticket, [1], [{ seat: 1, boxes: right }, { seat: 7, boxes: right }], [], [], {});
     expect(d.submitted).toEqual([1, 7]);
     expect(d.missing).toEqual([]);
     expect(d.groups).toEqual([{ key: 'ready', seats: [1, 7] }]);
   });
-  it('si llegan dos tiras del mismo alumno, vale la primera', () => {
+  it('if two slips of the same student arrive, the first one counts', () => {
     const d = diagnose(ticket, [1], [{ seat: 1, boxes: right }, { seat: 1, boxes: [accepted('2/5'), accepted('1/2')] }], [], [], {});
     expect(d.submitted).toEqual([1]);
     expect(d.questions[0].correct).toEqual([1]);
     expect(d.groupOf).toEqual({ 1: 'ready' });
   });
-  it('números de lista repetidos en seats salen una sola vez', () => {
+  it('repeated seat numbers in seats appear only once', () => {
     const d = diagnose(ticket, [3, 1, 3, 2], [{ seat: 2, boxes: right }], [], [], {});
     expect(d.missing).toEqual([1, 3]);
     expect(d.groups).toEqual([
@@ -158,13 +158,13 @@ describe('diagnose fuera de los vectores', () => {
       { key: 'not_submitted', seats: [1, 3] },
     ]);
   });
-  it('una entrada del mapa con un id que no está en el ticket se ignora', () => {
+  it('a map entry with an id that is not in the ticket is ignored', () => {
     const odd: TicketContent = { ...ticket, errorMap: [{ question: 1, answer: '3/5', misconceptionId: 'zzz' }, ...ticket.errorMap] };
     const d = diagnose(odd, [1], [{ seat: 1, boxes: [accepted('3/5'), accepted('1/2')] }], [], [], {});
     expect(d.questions[0].unclassified).toEqual([{ answer: '3/5', seats: [1] }]);
     expect(d.groupOf).toEqual({ 1: 'close_look' });
   });
-  it('un traslado con una clave rara se ignora, y un traslado no cambia el diagnóstico por pregunta', () => {
+  it('a move with an odd key is ignored, and a move does not change the per-question diagnosis', () => {
     const overrides = { 1: 'm:', 2: 'M:m1', 3: 'm:m1' } as unknown as Record<number, GroupKey>;
     const d = diagnose(ticket, [1, 2, 3], [1, 2, 3].map((seat) => ({ seat, boxes: right })), [], [], overrides);
     expect(d.groups).toEqual([
@@ -173,9 +173,9 @@ describe('diagnose fuera de los vectores', () => {
     ]);
     expect(d.questions[0].correct).toEqual([1, 2, 3]);
   });
-  it('nunca lanza con un casillero null o ausente: cuenta como unresolved', () => {
+  it('never throws with a null or absent box: it counts as unresolved', () => {
     const holed: BoxState[] = [];
-    holed[1] = accepted('1/2'); // el casillero 0 no está
+    holed[1] = accepted('1/2'); // box 0 is not there
     const slips = [
       { seat: 1, boxes: [null, accepted('1/2')] },
       { seat: 2, boxes: [accepted('5/6'), undefined] },
@@ -186,16 +186,16 @@ describe('diagnose fuera de los vectores', () => {
     expect(d.questions.map((q) => q.correct)).toEqual([[2], [1, 3]]);
     expect(d.groupOf).toEqual({ 1: 'to_review', 2: 'to_review', 3: 'to_review' });
   });
-  it.each([null, undefined])('nunca lanza con overrides %s: cuenta como {}', (overrides) => {
+  it.each([null, undefined])('never throws with overrides %s: counts as {}', (overrides) => {
     const d = diagnose(ticket, [1, 2], [{ seat: 1, boxes: right }], [], [], overrides as never);
     expect(d.groupOf).toEqual({ 1: 'ready', 2: 'not_submitted' });
   });
-  it('nunca lanza con una tira sin casilleros: todos unresolved', () => {
+  it('never throws with a slip without boxes: all unresolved', () => {
     const d = diagnose(ticket, [1], [{ seat: 1, boxes: [] }], [], [], {});
     expect(d.questions.map((q) => q.unresolved)).toEqual([[1], [1]]);
     expect(d.groupOf).toEqual({ 1: 'to_review' });
   });
-  it('sin alumnos: todo vacío, con todos los errores del ticket en cada pregunta', () => {
+  it('without students: all empty, with all the mistakes of the ticket in each question', () => {
     const d = diagnose(ticket, [], [], [], [], {});
     expect(d).toEqual({
       submitted: [],

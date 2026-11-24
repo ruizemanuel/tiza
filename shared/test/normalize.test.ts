@@ -10,11 +10,11 @@ describe('normalizeAnswer', () => {
 });
 
 describe('sameReading', () => {
-  it('nunca hace coincidir dos inválidos', () => {
+  it('never makes two invalids match', () => {
     const a = normalizeAnswer('word', 'gato negro');
     expect(sameReading(a, a)).toBe(false);
   });
-  it('coincide en blanco con blanco y valor con el mismo valor', () => {
+  it('matches blank with blank and a value with the same value', () => {
     expect(sameReading({ kind: 'blank' }, { kind: 'blank' })).toBe(true);
     expect(sameReading(normalizeAnswer('decimal', '3,25'), normalizeAnswer('decimal', '3.25'))).toBe(true);
     expect(sameReading({ kind: 'blank' }, normalizeAnswer('integer', '7'))).toBe(false);
@@ -24,13 +24,13 @@ describe('sameReading', () => {
 describe('matchesKey', () => {
   const strict = { acceptEquivalentFractions: false };
   const loose = { acceptEquivalentFractions: true };
-  it('no simplifica salvo que se pida', () => {
+  it('does not simplify unless asked', () => {
     expect(matchesKey('fraction', '2/4', '1/2', strict)).toBe(false);
     expect(matchesKey('fraction', '2/4', '1/2', loose)).toBe(true);
     expect(matchesKey('fraction', '1 1/2', '3/2', loose)).toBe(true);
     expect(matchesKey('fraction', '2', '4/2', loose)).toBe(true);
   });
-  it('compara canónicos en los demás tipos', () => {
+  it('compares canonicals in the other types', () => {
     expect(matchesKey('integer', '7', '7', strict)).toBe(true);
     expect(matchesKey('word', 'gato', 'pato', strict)).toBe(false);
   });

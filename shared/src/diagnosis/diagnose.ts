@@ -2,10 +2,10 @@ import { matchesKey, normalizeAnswer } from '../answers/normalize';
 import type { BoxState, BoxStatus } from '../reading/types';
 import type { ErrorMapEntry, Question, TicketContent } from '../tickets/types';
 
-/** Una respuesta sin prever asignada a un error: por la nube (sugerida) o por el docente (confirmada). */
+/** An unforeseen answer assigned to a mistake: by the cloud (suggested) or by the teacher (confirmed). */
 export interface Classification {
   question: number;
-  answer: string; // canónico del tipo de la pregunta
+  answer: string; // canonical of the question's type
   misconceptionId: string;
 }
 
@@ -17,7 +17,7 @@ export type AnswerClass =
   | { kind: 'illegible' }
   | { kind: 'unresolved' };
 
-/** La tira de un alumno: boxes[i] es la pregunta i + 1. */
+/** A student's slip: boxes[i] is question i + 1. */
 export interface SlipResult {
   seat: number;
   boxes: BoxState[];
@@ -31,9 +31,9 @@ export interface QuestionDiagnosis {
   blank: number[];
   illegible: number[];
   unresolved: number[];
-  /** Todas las del ticket, en su orden. `seats`: del mapa o confirmadas; `suggestedSeats`: sugeridas. No se pisan. */
+  /** All those of the ticket, in its order. `seats`: from the map or confirmed; `suggestedSeats`: suggested. They do not overlap. */
   misconceptions: { id: string; seats: number[]; suggestedSeats: number[] }[];
-  /** Ordenado por respuesta, en unidades de código. */
+  /** Sorted by answer, in code units. */
   unclassified: { answer: string; seats: number[] }[];
 }
 
@@ -41,33 +41,33 @@ export interface Diagnosis {
   submitted: number[];
   missing: number[];
   questions: QuestionDiagnosis[];
-  /** Solo los no vacíos: ready, los m:<id> en el orden del ticket, close_look, to_review, not_submitted. */
+  /** Only the non-empty ones: ready, the m:<id> in the ticket's order, close_look, to_review, not_submitted. */
   groups: { key: GroupKey; seats: number[] }[];
   groupOf: Record<number, GroupKey>;
 }
 
-/** Estados con un resultado; el resto (pending, disputed, needs_review o uno desconocido) queda sin resolver. */
+/** States with a result; the rest (pending, disputed, needs_review or an unknown one) stays unresolved. */
 const SETTLED: readonly BoxStatus[] = ['accepted', 'blank', 'arbitrated', 'reviewed'];
 const UNRESOLVED: AnswerClass = { kind: 'unresolved' };
-/** Los traslados que el docente puede hacer, además de m:<id> con un id del ticket. */
+/** The moves the teacher can make, besides m:<id> with an id of the ticket. */
 const MOVABLE_TO: readonly GroupKey[] = ['ready', 'close_look'];
 
 function ascending(seats: Iterable<number>): number[] {
   return [...new Set(seats)].sort((a, b) => a - b);
 }
 
-/** Orden por unidades de código UTF-16, sin reglas de idioma: el mismo en cualquier plataforma. */
+/** Order by UTF-16 code units, without language rules: the same on any platform. */
 function byCodeUnits(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**
- * La clase de la respuesta de un casillero a una pregunta, en este orden: sin resolver; ilegible; en blanco; un valor
- * que no normaliza al tipo (el texto de un docente) queda sin clasificar tal cual; la clave; la primera entrada del
- * mapa de esa pregunta; la primera confirmada; la primera sugerida; si no, sin clasificar con el canónico. Todas las
- * comparaciones usan `matchesKey` con la equivalencia de la pregunta. Un valor vacío sin la marca de en blanco (un
- * documento raro) cuenta como en blanco. `errorMap`, `confirmed` y `suggested` tienen que venir ya sin los ids que no
- * están en el ticket: `diagnose` los filtra así.
+ * The class of a box's answer to a question, in this order: unresolved; illegible; blank; a value that does not
+ * normalize to the type (a teacher's text) stays unclassified as it is; the key; the first entry of that question's
+ * map; the first confirmed; the first suggested; otherwise unclassified with the canonical. All comparisons use
+ * `matchesKey` with the question's equivalence. An empty value without the blank mark (an odd document) counts as
+ * blank. `errorMap`, `confirmed` and `suggested` must already come without the ids that are not in the ticket:
+ * `diagnose` filters them like that.
  */
 export function classifyAnswer(
   q: Question,
@@ -94,13 +94,13 @@ export function classifyAnswer(
   return { kind: 'unclassified', answer: value };
 }
 
-/** Las reglas de grupo de un alumno que entregó (D14 y spec §6.6); gana la primera. */
+/** The group rules for a student who handed in (D14 and spec §6.6); the first one wins. */
 function groupFor(classes: readonly AnswerClass[], ids: readonly string[]): GroupKey {
   if (classes.some((c) => c.kind === 'unresolved')) return 'to_review';
   if (classes.every((c) => c.kind === 'correct')) return 'ready';
   const empty = classes.filter((c) => c.kind === 'blank' || c.kind === 'illegible').length;
   if (2 * empty >= classes.length) return 'close_look';
-  // El error que mostró en más preguntas; a igualdad, el que va antes en el ticket.
+  // The mistake shown in the most questions; on a tie, the one that comes first in the ticket.
   let best: string | null = null;
   let bestCount = 0;
   for (const id of ids) {
@@ -110,7 +110,7 @@ function groupFor(classes: readonly AnswerClass[], ids: readonly string[]): Grou
   return best === null ? 'close_look' : `m:${best}`;
 }
 
-/** Un traslado vale si va a ready, close_look o m:<id> con un id del ticket. */
+/** A move is valid if it goes to ready, close_look or m:<id> with an id of the ticket. */
 function validOverride(key: unknown, ids: readonly string[]): GroupKey | null {
   if (MOVABLE_TO.includes(key as GroupKey)) return key as GroupKey;
   if (typeof key === 'string' && key.startsWith('m:') && ids.includes(key.slice(2))) return key as GroupKey;
@@ -139,12 +139,12 @@ function questionDiagnosis(q: Question, classes: readonly { seat: number; c: Ans
 }
 
 /**
- * El diagnóstico de un ticket. No valida el ticket (lo validó parseTicketContent al aprobarlo) y nunca lanza por un
- * documento raro: una tira con menos casilleros que preguntas tiene los que faltan sin resolver, los de más se ignoran;
- * un casillero null o ausente queda sin resolver; si llegan dos tiras del mismo alumno vale la primera; una tira de un
- * número que no está en `seats` cuenta como entregada; las entradas del mapa y las clasificaciones con un id que no
- * está en el ticket se ignoran, igual que los traslados inválidos; `overrides` null o ausente cuenta como `{}`. Todas
- * las listas de números van en orden ascendente.
+ * The diagnosis of a ticket. It does not validate the ticket (parseTicketContent did when it was approved) and never
+ * throws on an odd document: a slip with fewer boxes than questions has the missing ones unresolved, the extra ones are
+ * ignored; a null or absent box stays unresolved; if two slips of the same student arrive, the first one counts; a
+ * slip of a number that is not in `seats` counts as handed in; the map entries and the classifications with an id that
+ * is not in the ticket are ignored, as are the invalid moves; `overrides` null or absent counts as `{}`. All the
+ * lists of numbers are in ascending order.
  */
 export function diagnose(
   ticket: TicketContent,
@@ -172,7 +172,7 @@ export function diagnose(
       seat,
       ticket.questions.map((q, i) => {
         const box = i < boxes.length ? boxes[i] : null;
-        return box == null ? UNRESOLVED : classifyAnswer(q, box, errorMap, firm, hinted); // null o ausente: sin resolver
+        return box == null ? UNRESOLVED : classifyAnswer(q, box, errorMap, firm, hinted); // null or absent: unresolved
       }),
     );
   }
@@ -180,7 +180,7 @@ export function diagnose(
     questionDiagnosis(q, submitted.map((seat) => ({ seat, c: classesOf.get(seat)?.[i] ?? UNRESOLVED })), ids),
   );
 
-  const moves: Readonly<Record<number, GroupKey>> = overrides ?? {}; // un documento sin traslados puede traer null
+  const moves: Readonly<Record<number, GroupKey>> = overrides ?? {}; // a document without moves may bring null
   const groupOf: Record<number, GroupKey> = {};
   for (const seat of missing) groupOf[seat] = 'not_submitted';
   for (const seat of submitted) {

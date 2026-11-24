@@ -1,5 +1,5 @@
-// Escribe eval/sets/B/protocol.json: las 40 tiras del conjunto B (plan 4), deterministas con la semilla 20261116.
-// Uso: node scripts/make-set-b.mjs. El archivo no se edita a mano: se cambia este script y se vuelve a generar.
+// Writes eval/sets/B/protocol.json: the 40 slips of set B (plan 4), deterministic with the seed 20261116.
+// Usage: node scripts/make-set-b.mjs. The file is not edited by hand: change this script and generate it again.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -8,16 +8,16 @@ const TICKET_ID = 'SETB0001';
 const SLIPS = 40;
 const INSTRUMENTS = ['lapiz', 'lapicera', 'marcador'];
 const STYLES = ['imprenta', 'cursiva', 'apurada', 'mano_no_dominante'];
-// Cada tira lleva un entero, una fracción y un decimal; sus otros dos casilleros salen de este fondo mezclado.
-// En total: 60 enteros, 40 fracciones, 40 decimales, 20 porcentajes, 20 opciones y 20 palabras.
+// Each slip carries an integer, a fraction and a decimal; its other two boxes come from this mixed pool.
+// In total: 60 integers, 40 fractions, 40 decimals, 20 percentages, 20 choices and 20 words.
 const PER_SLIP = ['integer', 'fraction', 'decimal'];
 const POOL = { integer: 20, percent: 20, choice: 20, word: 20 };
-const MIXED_FRACTIONS = 10; // fracciones con parte entera (se piden al menos 8)
-// Los casilleros especiales se reparten por parte (`split`), la mayoría en la parte de medir (27 tiras de 40):
-// - opciones con algo que no es una letra de A a D (números, palabras y una marca; ninguna normaliza como `choice`),
-//   6 de las 20 opciones: 4 en medir y 2 en ajuste;
-// - casilleros en blanco (el alumno no respondió), 8: 5 en medir y 3 en ajuste; por tipo, 2 enteros, 1 fracción,
-//   2 decimales, 1 porcentaje, 1 opción y 1 palabra.
+const MIXED_FRACTIONS = 10; // fractions with a whole part (at least 8 are asked for)
+// The special boxes are spread by part (`split`), most of them in the measured part (27 slips of 40):
+// - choices with something that is not a letter from A to D (numbers, words and a mark; none normalizes as `choice`),
+//   6 of the 20 choices: 4 in medir and 2 in ajuste;
+// - blank boxes (the student did not answer), 8: 5 in medir and 3 in ajuste; by type, 2 integers, 1 fraction,
+//   2 decimals, 1 percentage, 1 choice and 1 word.
 const NO_LETTER = { medir: ['3', 'sol', 'X', '12'], ajuste: ['no', '7'] };
 const BLANKS = {
   medir: { integer: 1, fraction: 1, decimal: 1, percent: 1, word: 1 },
@@ -34,7 +34,7 @@ const NOTE = 'Set B protocol (plan 4): 40 slips of 5 boxes (200), ticket SETB000
   + 'there, blank included, is a silent error. 6 of the 20 choice boxes are no_letter (4 in medir) and 8 boxes are '
   + 'blank (5 in medir).';
 
-/** mulberry32: números pseudoaleatorios en [0, 1) a partir de una semilla de 32 bits. */
+/** mulberry32: pseudorandom numbers in [0, 1) from a 32-bit seed. */
 function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
@@ -48,7 +48,7 @@ function mulberry32(seed) {
 
 const splitOf = (seat) => (seat % 3 === 0 ? 'ajuste' : 'medir');
 
-/** El protocolo del conjunto B para una semilla. Misma semilla, mismo protocolo. Lanza si una parte no tiene casilleros para sus especiales. */
+/** The protocol of set B for a seed. Same seed, same protocol. Throws if a part has no boxes for its special ones. */
 export function makeSetB(seed) {
   const rng = mulberry32(seed);
   const int = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
@@ -61,25 +61,25 @@ export function makeSetB(seed) {
     return a;
   };
 
-  // Tipos de cada tira, en un orden al azar.
+  // Types of each slip, in a random order.
   const pool = shuffle(Object.entries(POOL).flatMap(([type, n]) => Array(n).fill(type)));
   const cells = Array.from({ length: SLIPS }, (_, i) => shuffle([...PER_SLIP, pool[2 * i], pool[2 * i + 1]]))
     .flatMap((types, i) => types.map((type, k) => ({ seat: i + 1, n: k + 1, type })));
   const ofType = (type) => cells.filter((c) => c.type === type);
   const take = (from, n, what) => {
-    if (from.length < n) throw new Error(`no alcanzan los casilleros para ${what}: ${from.length} de ${n}`);
+    if (from.length < n) throw new Error(`not enough boxes for ${what}: ${from.length} of ${n}`);
     return shuffle(from).slice(0, n);
   };
 
-  // Casilleros especiales, elegidos al azar entre los de su tipo, por parte.
-  const mixed = new Set(take(ofType('fraction'), MIXED_FRACTIONS, 'fracciones con parte entera'));
+  // Special boxes, chosen at random among those of their type, by part.
+  const mixed = new Set(take(ofType('fraction'), MIXED_FRACTIONS, 'fractions with a whole part'));
   const noLetterText = new Map();
   for (const [split, texts] of Object.entries(NO_LETTER)) {
-    const chosen = take(ofType('choice').filter((c) => splitOf(c.seat) === split), texts.length, `opciones sin letra (${split})`);
+    const chosen = take(ofType('choice').filter((c) => splitOf(c.seat) === split), texts.length, `choices without a letter (${split})`);
     chosen.forEach((c, i) => noLetterText.set(c, texts[i]));
   }
   const blank = new Set(Object.entries(BLANKS).flatMap(([split, byType]) => Object.entries(byType).flatMap(([type, n]) =>
-    take(ofType(type).filter((c) => splitOf(c.seat) === split && !mixed.has(c) && !noLetterText.has(c)), n, `blancos ${type} (${split})`))));
+    take(ofType(type).filter((c) => splitOf(c.seat) === split && !mixed.has(c) && !noLetterText.has(c)), n, `blank ${type} boxes (${split})`))));
   const words = shuffle(WORDS);
   let nextWord = 0;
 
@@ -107,7 +107,7 @@ export function makeSetB(seed) {
       case 'word':
         return words[nextWord++];
       default:
-        throw new Error(`tipo desconocido: ${c.type}`);
+        throw new Error(`unknown type: ${c.type}`);
     }
   };
 
@@ -130,7 +130,7 @@ export function makeSetB(seed) {
   return { note: NOTE, seed, ticketId: TICKET_ID, layoutId: 'T1', slips };
 }
 
-/** JSON con un casillero por línea, como eval/sets/A/expected.json. */
+/** JSON with one box per line, like eval/sets/A/expected.json. */
 function format(p) {
   const inline = (o) => `{ ${Object.entries(o).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(', ')} }`;
   const slip = ({ boxes, ...head }) => [
@@ -158,5 +158,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   mkdirSync(new URL('.', out), { recursive: true });
   const protocol = makeSetB(SEED);
   writeFileSync(out, format(protocol));
-  console.log(`make-set-b: ${protocol.slips.length} tiras en eval/sets/B/protocol.json`);
+  console.log(`make-set-b: ${protocol.slips.length} slips in eval/sets/B/protocol.json`);
 }

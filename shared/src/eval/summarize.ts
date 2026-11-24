@@ -3,7 +3,7 @@ import type { AnswerType, EquivalenceOptions, Normalized } from '../answers/type
 import { primaryReadings } from '../reading/consensus';
 import type { BoxState, BoxStatus, Reading } from '../reading/types';
 
-/** Un casillero de una corrida de evaluación: lo esperado, las lecturas y el estado que resultó. */
+/** A box of an evaluation run: what was expected, the readings and the state that resulted. */
 export interface EvalRow {
   sheet: string;
   boxId: string;
@@ -19,8 +19,8 @@ export interface EvalSummary {
   silentErrors: { sheet: string; boxId: string; expected: string; got: string | null }[];
   byStatus: Record<BoxStatus, number>;
   autoAcceptRate: number; // autoAccepted / n
-  perReader: Record<string, { n: number; correct: number; avgMs: number }>; // clave: `${readerId}|${model}`
-  sharedWrongValues: number; // casilleros donde el par de primarias de resolveBox dio el mismo valor incorrecto
+  perReader: Record<string, { n: number; correct: number; avgMs: number }>; // key: `${readerId}|${model}`
+  sharedWrongValues: number; // boxes where the primary pair of resolveBox gave the same wrong value
 }
 
 const AUTO_ACCEPTED: BoxStatus[] = ['accepted', 'blank', 'arbitrated'];
@@ -29,21 +29,21 @@ function emptyByStatus(): Record<BoxStatus, number> {
   return { pending: 0, accepted: 0, blank: 0, disputed: 0, arbitrated: 0, needs_review: 0, reviewed: 0 };
 }
 
-/** Un inválido nunca es correcto; el blanco, solo si lo esperado normaliza a blanco. */
+/** An invalid is never correct; blank only if what was expected normalizes to blank. */
 function isCorrect(type: AnswerType, got: Normalized, expected: Normalized, opts: EquivalenceOptions): boolean {
   if (got.kind === 'blank') return expected.kind === 'blank';
   return got.kind === 'value' && expected.kind === 'value' && matchesKey(type, got.canonical, expected.canonical, opts);
 }
 
-/** Lo que el estado da por leído. Un estado sin valor ni blanco no es correcto nunca. */
+/** What the state takes as read. A state with neither value nor blank is never correct. */
 function settledReading(state: BoxState): Normalized {
   if (state.blank) return { kind: 'blank' };
   return state.value === null ? { kind: 'invalid', raw: '' } : { kind: 'value', canonical: state.value };
 }
 
 /**
- * Resume una corrida. Lo esperado se normaliza con el tipo de cada casillero y se compara con `matchesKey`.
- * `perReader` separa los lectores por rol y modelo; su `avgMs` promedia las lecturas que traen `ms` y, sin ninguna, vale 0.
+ * Summarizes a run. What was expected is normalized with the type of each box and compared with `matchesKey`.
+ * `perReader` separates the readers by role and model; its `avgMs` averages the readings that carry `ms` and, with none, is 0.
  */
 export function summarizeRun(rows: EvalRow[], opts: EquivalenceOptions): EvalSummary {
   const byStatus = emptyByStatus();

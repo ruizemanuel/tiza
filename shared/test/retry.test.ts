@@ -14,7 +14,7 @@ import {
   recordAttempt,
 } from '../src/index';
 
-/** Congela el objeto y todo lo que cuelga de él: si la función lo modifica, lanza. */
+/** Freezes the object and everything that hangs from it: if the function modifies it, it throws. */
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
     for (const v of Object.values(value)) deepFreeze(v);
@@ -37,8 +37,8 @@ function plan(v: PlanVector, over: { boxes?: unknown[]; online?: boolean } = {})
   );
 }
 
-describe('constantes', () => {
-  it('tope, esperas, plazos e intervalo por modelo', () => {
+describe('constants', () => {
+  it('cap, waits, deadlines and interval per model', () => {
     expect(MAX_ATTEMPTS).toBe(4);
     expect(RETRY_WAITS_MS).toEqual([60000, 240000, 900000]);
     expect(RETRY_WAITS_MS).toHaveLength(MAX_ATTEMPTS - 1);
@@ -50,17 +50,17 @@ describe('constantes', () => {
 });
 
 describe('attemptKey', () => {
-  it('las vistas usan el rol; los roles por casillero, el rol y el número', () => {
+  it('the views use the role; the per-box roles, the role and the number', () => {
     expect(attemptKey('cloud:boxes_view')).toBe('cloud:boxes_view');
     expect(attemptKey('cloud:boxes_view_reversed')).toBe('cloud:boxes_view_reversed');
     expect(attemptKey('nano:boxes_view', 3)).toBe('nano:boxes_view');
     expect(attemptKey('nano:per_box', 3)).toBe('nano:per_box#3');
     expect(attemptKey('cloud:arbiter', 2)).toBe('cloud:arbiter#2');
   });
-  it('un rol por casillero sin número lanza', () => {
-    // Con el mensaje: un `attemptKey` indefinido también lanza, pero otro error.
-    expect(() => attemptKey('nano:per_box')).toThrow('la clave de nano:per_box necesita el número de casillero');
-    expect(() => attemptKey('cloud:arbiter')).toThrow('la clave de cloud:arbiter necesita el número de casillero');
+  it('a per-box role without a number throws', () => {
+    // With the message: an undefined `attemptKey` also throws, but a different error.
+    expect(() => attemptKey('nano:per_box')).toThrow('the key of nano:per_box needs the box number');
+    expect(() => attemptKey('cloud:arbiter')).toThrow('the key of cloud:arbiter needs the box number');
   });
 });
 
@@ -82,18 +82,18 @@ describe('planSlip', () => {
   it.each(vectors.planSlip)('$name', (v) => {
     expect(plan(v)).toEqual(v.expect);
   });
-  it.each(vectors.planSlip)('$name, con los casilleros en orden inverso', (v) => {
+  it.each(vectors.planSlip)('$name, with the boxes in reverse order', (v) => {
     expect(plan(v, { boxes: [...v.boxes].reverse() })).toEqual(v.expect);
   });
-  it.each(vectors.planSlip)('$name, con todo congelado', (v) => {
+  it.each(vectors.planSlip)('$name, with everything frozen', (v) => {
     expect(plan(deepFreeze(structuredClone(v)))).toEqual(v.expect);
   });
-  it.each(vectors.planSlip)('$name: sin conexión no planea ninguna llamada de nube', (v) => {
+  it.each(vectors.planSlip)('$name: offline it plans no cloud call', (v) => {
     const { calls } = plan(v, { online: false });
     expect(calls.filter((c) => c.role.startsWith('cloud:'))).toEqual([]);
   });
-  it('cada vista lleva su propio arreglo de casilleros', () => {
-    const { calls } = plan(vectors.planSlip[0]); // #1: c y d, las dos con los 5
+  it('each view carries its own array of boxes', () => {
+    const { calls } = plan(vectors.planSlip[0]); // #1: c and d, both with the 5
     expect(calls).toHaveLength(2);
     expect(calls[0].boxes).toEqual(calls[1].boxes);
     expect(calls[0].boxes).not.toBe(calls[1].boxes);

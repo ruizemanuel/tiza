@@ -17,7 +17,7 @@ describe('imagesToCloud', () => {
     ['devices_only', false, false],
     ['auto', false, false],
     ['cloud', false, false],
-  ] as const)('%s con el interruptor en %s: %s', (preference, cloudImagesEnabled, expected) => {
+  ] as const)('%s with the switch at %s: %s', (preference, cloudImagesEnabled, expected) => {
     expect(imagesToCloud({ preference, cloudImagesEnabled })).toBe(expected);
   });
 });

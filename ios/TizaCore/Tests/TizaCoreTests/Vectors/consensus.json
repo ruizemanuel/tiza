@@ -1,6 +1,6 @@
 [
   {
-    "name": "#1 dos primarias iguales se aceptan",
+    "name": "#1 two equal primaries are accepted",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -10,7 +10,7 @@
     "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#2 primarias distintas: disputa",
+    "name": "#2 different primaries: dispute",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -20,7 +20,7 @@
     "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null,"reason":"disagree"}
   },
   {
-    "name": "#3 el árbitro da la razón a la segunda",
+    "name": "#3 the arbiter sides with the second",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -31,7 +31,7 @@
     "expect": {"status":"arbitrated","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter","reason":null}
   },
   {
-    "name": "#4 el árbitro no coincide con ninguna",
+    "name": "#4 the arbiter matches neither",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -42,7 +42,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["40","49","48"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
-    "name": "#5 sin autoaceptar va a revisión",
+    "name": "#5 without auto-accept it goes to review",
     "type": "integer",
     "policy": {"arbiterAutoAccept": false},
     "readings": [
@@ -53,7 +53,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
-    "name": "#6 dos primarias en blanco",
+    "name": "#6 two blank primaries",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -63,7 +63,7 @@
     "expect": {"status":"blank","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#7 blanco contra valor",
+    "name": "#7 blank against a value",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -73,7 +73,7 @@
     "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["7"],"resolvedBy":null,"reason":"disagree"}
   },
   {
-    "name": "#8 una sola primaria: pendiente",
+    "name": "#8 a single primary: pending",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -82,7 +82,7 @@
     "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":null}
   },
   {
-    "name": "#9 dos lecturas del mismo lector",
+    "name": "#9 two readings from the same reader",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -92,7 +92,7 @@
     "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":null}
   },
   {
-    "name": "#10 fracción resuelta por el docente",
+    "name": "#10 fraction resolved by the teacher",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -103,7 +103,7 @@
     "expect": {"status":"reviewed","value":"2/5","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
-    "name": "#11 el docente marca ilegible",
+    "name": "#11 the teacher marks illegible",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -114,7 +114,7 @@
     "expect": {"status":"reviewed","value":null,"blank":false,"illegible":true,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
-    "name": "#12 dos inválidos iguales no coinciden",
+    "name": "#12 two equal invalids do not match",
     "type": "word",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -124,7 +124,7 @@
     "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":"disagree"}
   },
   {
-    "name": "#13 decimal con coma y con punto",
+    "name": "#13 decimal with a comma and with a point",
     "type": "decimal",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -134,7 +134,7 @@
     "expect": {"status":"accepted","value":"3.25","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#14 el árbitro no pisa un consenso",
+    "name": "#14 the arbiter does not override a consensus",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -145,7 +145,7 @@
     "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#15 el árbitro coincide en blanco",
+    "name": "#15 the arbiter agrees on blank",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -156,7 +156,7 @@
     "expect": {"status":"arbitrated","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"arbiter","reason":null}
   },
   {
-    "name": "#16 a igual at desempata readerId",
+    "name": "#16 on equal at, readerId breaks the tie",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -166,7 +166,7 @@
     "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null,"reason":"disagree"}
   },
   {
-    "name": "#17 el docente deja en blanco",
+    "name": "#17 the teacher leaves it blank",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -177,7 +177,7 @@
     "expect": {"status":"reviewed","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
-    "name": "#18 texto inválido del docente, literal",
+    "name": "#18 invalid text from the teacher, literal",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -188,7 +188,7 @@
     "expect": {"status":"reviewed","value":" 3 cm","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
-    "name": "#19 vale la última lectura del docente",
+    "name": "#19 the last teacher reading counts",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -200,7 +200,7 @@
     "expect": {"status":"reviewed","value":"6","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
-    "name": "#20 el árbitro inválido no es candidato",
+    "name": "#20 an invalid arbiter is not a candidate",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -211,7 +211,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
-    "name": "#21 deciden los dos primeros readerId",
+    "name": "#21 the first two readerIds decide",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -222,7 +222,7 @@
     "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#22 vale el último árbitro",
+    "name": "#22 the last arbiter counts",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -234,7 +234,7 @@
     "expect": {"status":"arbitrated","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter","reason":null}
   },
   {
-    "name": "#23 sin autoaceptar, árbitro en blanco",
+    "name": "#23 without auto-accept, blank arbiter",
     "type": "integer",
     "policy": {"arbiterAutoAccept": false},
     "readings": [
@@ -245,7 +245,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["7"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
-    "name": "#24 de cada lector vale la primera",
+    "name": "#24 from each reader the first reading counts",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -256,7 +256,7 @@
     "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#25 el árbitro no cuenta como primaria",
+    "name": "#25 the arbiter does not count as a primary",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -266,7 +266,7 @@
     "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":null}
   },
   {
-    "name": "#26 primaria inválida contra valor",
+    "name": "#26 invalid primary against a value",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -276,7 +276,7 @@
     "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["48"],"resolvedBy":null,"reason":"disagree"}
   },
   {
-    "name": "#27 el docente pisa un consenso",
+    "name": "#27 the teacher overrides a consensus",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -287,7 +287,7 @@
     "expect": {"status":"reviewed","value":"9","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
-    "name": "#28 el árbitro da la razón a la primera",
+    "name": "#28 the arbiter sides with the first",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -298,7 +298,7 @@
     "expect": {"status":"arbitrated","value":"49","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter","reason":null}
   },
   {
-    "name": "#29 a igual raw, la marca va última",
+    "name": "#29 on equal raw, the mark goes last",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -310,7 +310,7 @@
     "expect": {"status":"reviewed","value":null,"blank":false,"illegible":true,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
-    "name": "#30 a igual readerId desempata raw",
+    "name": "#30 on equal readerId, raw breaks the tie",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -321,7 +321,7 @@
     "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#31 a igual at, cloud:… va antes que nano:…",
+    "name": "#31 on equal at, cloud:… goes before nano:…",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -331,7 +331,7 @@
     "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["49","48"],"resolvedBy":null,"reason":"disagree"}
   },
   {
-    "name": "#32 el docente sin otras lecturas",
+    "name": "#32 the teacher without other readings",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -340,7 +340,7 @@
     "expect": {"status":"reviewed","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
-    "name": "#33 marca ignorada fuera del docente",
+    "name": "#33 mark ignored outside the teacher",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -350,7 +350,7 @@
     "expect": {"status":"accepted","value":"7","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#34 dos lectores de nube coinciden",
+    "name": "#34 two cloud readers agree",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -360,7 +360,7 @@
     "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#35 el docente manda aunque haya lecturas posteriores",
+    "name": "#35 the teacher rules even with later readings",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -371,7 +371,7 @@
     "expect": {"status":"reviewed","value":"9","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
-    "name": "#36 dos lecturas de nube del mismo modelo coinciden: pendiente",
+    "name": "#36 two cloud readings from the same model agree: pending",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -381,7 +381,7 @@
     "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":"same_model"}
   },
   {
-    "name": "#37 mismo modelo y sin reintentos: a revisión",
+    "name": "#37 same model and no retries: to review",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "ctx": {"cropFlagged": false, "retriesExhausted": true},
@@ -392,7 +392,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48"],"resolvedBy":null,"reason":"same_model"}
   },
   {
-    "name": "#38 la lectura de otro modelo completa el par",
+    "name": "#38 a reading from another model completes the pair",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -403,7 +403,7 @@
     "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#39 mismo modelo y distintas: disputa",
+    "name": "#39 same model and different: dispute",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -413,7 +413,7 @@
     "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null,"reason":"disagree"}
   },
   {
-    "name": "#40 word con Nano: coinciden y van a revisión",
+    "name": "#40 word with Nano: they agree and go to review",
     "type": "word",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -423,7 +423,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["gato"],"resolvedBy":null,"reason":"word_local"}
   },
   {
-    "name": "#41 word con Nano: la de Nano va primera",
+    "name": "#41 word with Nano: the Nano one goes first",
     "type": "word",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -433,7 +433,7 @@
     "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["gato","gatos"],"resolvedBy":null,"reason":"disagree"}
   },
   {
-    "name": "#42 word en la nube se acepta",
+    "name": "#42 word in the cloud is accepted",
     "type": "word",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -443,7 +443,7 @@
     "expect": {"status":"accepted","value":"gato","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#43 word con Nano: el árbitro no acepta",
+    "name": "#43 word with Nano: the arbiter does not accept",
     "type": "word",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -454,7 +454,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["gato","gatos"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
-    "name": "#44 recorte con borde: coinciden y van a revisión",
+    "name": "#44 crop with an edge: they agree and go to review",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "ctx": {"cropFlagged": true, "retriesExhausted": false},
@@ -465,7 +465,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48"],"resolvedBy":null,"reason":"crop_flagged"}
   },
   {
-    "name": "#45 recorte con borde: en blanco va a revisión",
+    "name": "#45 crop with an edge: blank goes to review",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "ctx": {"cropFlagged": true, "retriesExhausted": false},
@@ -476,7 +476,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":"crop_flagged"}
   },
   {
-    "name": "#46 recorte con borde: el árbitro no acepta",
+    "name": "#46 crop with an edge: the arbiter does not accept",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "ctx": {"cropFlagged": true, "retriesExhausted": false},
@@ -488,7 +488,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null,"reason":"crop_flagged"}
   },
   {
-    "name": "#47 sin reintentos y una sola lectura: a revisión",
+    "name": "#47 no retries and a single reading: to review",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "ctx": {"cropFlagged": false, "retriesExhausted": true},
@@ -498,7 +498,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48"],"resolvedBy":null,"reason":"retries_exhausted"}
   },
   {
-    "name": "#48 sin reintentos y sin lecturas: a revisión",
+    "name": "#48 no retries and no readings: to review",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "ctx": {"cropFlagged": false, "retriesExhausted": true},
@@ -506,14 +506,14 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":"retries_exhausted"}
   },
   {
-    "name": "#49 sin lecturas: pendiente",
+    "name": "#49 no readings: pending",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [],
     "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":null}
   },
   {
-    "name": "#50 lecturas grabadas de modelos distintos",
+    "name": "#50 recorded readings from different models",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -523,7 +523,7 @@
     "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#51 lecturas grabadas del mismo modelo",
+    "name": "#51 recorded readings from the same model",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -533,7 +533,7 @@
     "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":"same_model"}
   },
   {
-    "name": "#52 receta local con la lectura 2 en la nube",
+    "name": "#52 local recipe with reading 2 in the cloud",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -543,7 +543,7 @@
     "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#53 word en la nube: disputa en orden",
+    "name": "#53 word in the cloud: dispute in order",
     "type": "word",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -553,7 +553,7 @@
     "expect": {"status":"disputed","value":null,"blank":false,"illegible":false,"candidates":["gatos","gato"],"resolvedBy":null,"reason":"disagree"}
   },
   {
-    "name": "#54 vale el primer par permitido",
+    "name": "#54 the first allowed pair counts",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -564,7 +564,7 @@
     "expect": {"status":"accepted","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#55 word con Nano en blanco sigue en blanco",
+    "name": "#55 word with a blank Nano stays blank",
     "type": "word",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -574,7 +574,7 @@
     "expect": {"status":"blank","value":null,"blank":true,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#56 sin reintentos y un solo rol: todas las lecturas como candidatos",
+    "name": "#56 no retries and a single role: all the readings as candidates",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "ctx": {"cropFlagged": false, "retriesExhausted": true},
@@ -585,7 +585,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null,"reason":"retries_exhausted"}
   },
   {
-    "name": "#57 a igual at y readerId, raw por unidades de código: Z antes que a",
+    "name": "#57 on equal at and readerId, raw by code units: Z before a",
     "type": "word",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -595,7 +595,7 @@
     "expect": {"status":"reviewed","value":"a","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
-    "name": "#58 el árbitro coincide con una primaria de su mismo modelo: a revisión",
+    "name": "#58 the arbiter agrees with a primary from its own model: to review",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -606,7 +606,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["48","49"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
-    "name": "#59 el árbitro de otro modelo coincide con una primaria: desempata",
+    "name": "#59 the arbiter from another model agrees with a primary: it breaks the tie",
     "type": "integer",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -617,7 +617,7 @@
     "expect": {"status":"arbitrated","value":"48","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter","reason":null}
   },
   {
-    "name": "#60 dos lecturas de nube coinciden en una fracción impropia sin parte entera: a revisión",
+    "name": "#60 two cloud readings agree on an improper fraction without a whole part: to review",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -627,7 +627,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["81/2"],"resolvedBy":null,"reason":"improper_fraction"}
   },
   {
-    "name": "#61 fracción impropia de dos cifras con el numerador igual al denominador: a revisión",
+    "name": "#61 two-digit improper fraction with the numerator equal to the denominator: to review",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -637,7 +637,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["10/10"],"resolvedBy":null,"reason":"improper_fraction"}
   },
   {
-    "name": "#62 fracción impropia con el numerador de una cifra: se acepta",
+    "name": "#62 improper fraction with a one-digit numerator: accepted",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -647,7 +647,7 @@
     "expect": {"status":"accepted","value":"7/4","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#63 numerador igual al denominador, de una cifra: se acepta",
+    "name": "#63 numerator equal to the denominator, one digit: accepted",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -657,7 +657,7 @@
     "expect": {"status":"accepted","value":"4/4","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#64 numerador de dos cifras menor que el denominador: se acepta",
+    "name": "#64 two-digit numerator smaller than the denominator: accepted",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -667,7 +667,7 @@
     "expect": {"status":"accepted","value":"12/25","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#65 número mixto: se acepta",
+    "name": "#65 mixed number: accepted",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -677,7 +677,7 @@
     "expect": {"status":"accepted","value":"8 1/2","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#66 fracción propia: se acepta",
+    "name": "#66 proper fraction: accepted",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -687,7 +687,7 @@
     "expect": {"status":"accepted","value":"1/2","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#67 entero de dos cifras en un casillero de fracción: se acepta",
+    "name": "#67 two-digit integer in a fraction box: accepted",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -697,7 +697,7 @@
     "expect": {"status":"accepted","value":"15","blank":false,"illegible":false,"candidates":[],"resolvedBy":"consensus","reason":null}
   },
   {
-    "name": "#68 fracción impropia con borde impreso: crop_flagged",
+    "name": "#68 improper fraction with a printed edge: crop_flagged",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "ctx": {"cropFlagged": true, "retriesExhausted": false},
@@ -708,7 +708,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["81/2"],"resolvedBy":null,"reason":"crop_flagged"}
   },
   {
-    "name": "#69 fracción impropia del mismo modelo con reintentos: pendiente",
+    "name": "#69 improper fraction from the same model with retries: pending",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -718,7 +718,7 @@
     "expect": {"status":"pending","value":null,"blank":false,"illegible":false,"candidates":[],"resolvedBy":null,"reason":"same_model"}
   },
   {
-    "name": "#70 fracción impropia del mismo modelo sin reintentos: same_model",
+    "name": "#70 improper fraction from the same model without retries: same_model",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "ctx": {"cropFlagged": false, "retriesExhausted": true},
@@ -729,7 +729,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["81/2"],"resolvedBy":null,"reason":"same_model"}
   },
   {
-    "name": "#71 fracción impropia con Nano y Nano: a revisión",
+    "name": "#71 improper fraction with Nano and Nano: to review",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -739,7 +739,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["13/4"],"resolvedBy":null,"reason":"improper_fraction"}
   },
   {
-    "name": "#72 el árbitro de otro modelo coincide con una primaria en una fracción impropia: a revisión",
+    "name": "#72 the arbiter from another model agrees with a primary on an improper fraction: to review",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -750,7 +750,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["13/4","1 3/4"],"resolvedBy":null,"reason":"improper_fraction"}
   },
   {
-    "name": "#73 sin autoaceptar, el árbitro que confirma una fracción impropia: arbiter_unconfirmed",
+    "name": "#73 without auto-accept, the arbiter that confirms an improper fraction: arbiter_unconfirmed",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": false},
     "readings": [
@@ -761,7 +761,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["13/4","1 3/4"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
-    "name": "#74 el árbitro confirma una fracción impropia con borde impreso: crop_flagged",
+    "name": "#74 the arbiter confirms an improper fraction with a printed edge: crop_flagged",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "ctx": {"cropFlagged": true, "retriesExhausted": false},
@@ -773,7 +773,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["13/4","1 3/4"],"resolvedBy":null,"reason":"crop_flagged"}
   },
   {
-    "name": "#75 el árbitro da una fracción impropia que no coincide con ninguna: arbiter_unconfirmed",
+    "name": "#75 the arbiter gives an improper fraction that matches neither: arbiter_unconfirmed",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -784,7 +784,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["13/4","1 3/4","1 2/4"],"resolvedBy":null,"reason":"arbiter_unconfirmed"}
   },
   {
-    "name": "#76 el árbitro confirma una fracción impropia de una cifra: desempata",
+    "name": "#76 the arbiter confirms a one-digit improper fraction: it breaks the tie",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -795,7 +795,7 @@
     "expect": {"status":"arbitrated","value":"7/4","blank":false,"illegible":false,"candidates":[],"resolvedBy":"arbiter","reason":null}
   },
   {
-    "name": "#77 el docente deja una fracción impropia sin parte entera",
+    "name": "#77 the teacher leaves an improper fraction without a whole part",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -806,7 +806,7 @@
     "expect": {"status":"reviewed","value":"81/2","blank":false,"illegible":false,"candidates":[],"resolvedBy":"teacher","reason":null}
   },
   {
-    "name": "#78 fracción impropia con el numerador de tres cifras: a revisión",
+    "name": "#78 improper fraction with a three-digit numerator: to review",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -816,7 +816,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["100/7"],"resolvedBy":null,"reason":"improper_fraction"}
   },
   {
-    "name": "#79 el cero a la izquierda no cuenta: 081/2 es 81/2 y va a revisión",
+    "name": "#79 the leading zero does not count: 081/2 is 81/2 and goes to review",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [
@@ -826,7 +826,7 @@
     "expect": {"status":"needs_review","value":null,"blank":false,"illegible":false,"candidates":["81/2"],"resolvedBy":null,"reason":"improper_fraction"}
   },
   {
-    "name": "#80 el cero a la izquierda no cuenta: 01/2 es 1/2 y se acepta",
+    "name": "#80 the leading zero does not count: 01/2 is 1/2 and is accepted",
     "type": "fraction",
     "policy": {"arbiterAutoAccept": true},
     "readings": [

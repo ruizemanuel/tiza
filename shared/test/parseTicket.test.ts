@@ -9,7 +9,7 @@ import {
   type TicketProblem,
 } from '../src/index';
 
-/** Un ticket válido, con textos sin recortar y claves y respuestas sin canonizar. */
+/** A valid ticket, with untrimmed texts and uncanonicalized keys and answers. */
 function raw() {
   return {
     topic: '  Fracciones ',
@@ -55,7 +55,7 @@ const parsed: TicketContent = {
   ],
 };
 
-/** El resultado de parsear el ticket válido después de aplicarle un cambio. */
+/** The result of parsing the valid ticket after applying a change to it. */
 function problemsAfter(change: (t: ReturnType<typeof raw>) => void): TicketProblem[] | 'ok' {
   const t = raw();
   change(t);
@@ -65,17 +65,17 @@ function problemsAfter(change: (t: ReturnType<typeof raw>) => void): TicketProbl
 
 const problem = (path: string, code: TicketProblem['code']): TicketProblem => ({ path, code });
 
-it('las constantes del contrato', () => {
+it('the constants of the contract', () => {
   expect(ANSWER_TYPES).toEqual(['integer', 'decimal', 'fraction', 'percent', 'choice', 'word']);
   expect(QUESTIONS_PER_TICKET).toEqual({ min: 4, max: 5 });
   expect(PROMPT_MAX_CHARS).toBe(80);
 });
 
-describe('un ticket válido', () => {
-  it('devuelve claves y respuestas del mapa canónicas, textos recortados y sin campos extra', () => {
+describe('a valid ticket', () => {
+  it('returns canonical keys and map answers, trimmed texts and no extra fields', () => {
     expect(parseTicketContent(raw())).toStrictEqual({ ok: true, ticket: parsed });
   });
-  it('acepta 5 preguntas, 1 y 8 errores, un mapa vacío y un enunciado de 80 caracteres', () => {
+  it('accepts 5 questions, 1 and 8 mistakes, an empty map and a 80-character statement', () => {
     const r = parseTicketContent({
       ...raw(),
       questions: [
@@ -91,17 +91,17 @@ describe('un ticket válido', () => {
     const eight = Array.from({ length: 8 }, (_, i) => ({ id: `m${i + 1}`, name: 'n', explanation: 'e', hint: 'h' }));
     expect(problemsAfter((t) => (t.misconceptions = eight))).toBe('ok');
   });
-  it('acceptEquivalentFractions queda en false si no es true', () => {
+  it('acceptEquivalentFractions stays false if it is not true', () => {
     const r = parseTicketContent({ ...raw(), questions: raw().questions.map((q) => ({ ...q, acceptEquivalentFractions: 'yes' })) });
     expect(r.ok && r.ticket.questions.map((q) => q.acceptEquivalentFractions)).toEqual([false, false, false, false]);
   });
-  it('cuenta los caracteres del enunciado por punto de código', () => {
-    const astral = String.fromCodePoint(0x1d465).repeat(PROMPT_MAX_CHARS); // 80 puntos de código, 160 unidades
+  it('counts the characters of the statement by code point', () => {
+    const astral = String.fromCodePoint(0x1d465).repeat(PROMPT_MAX_CHARS); // 80 code points, 160 units
     expect(problemsAfter((t) => (t.questions[0].prompt = astral))).toBe('ok');
   });
 });
 
-describe('un problema por código', () => {
+describe('one problem per code', () => {
   it.each([null, undefined, [], 'ticket', 7])('not_object: %s', (json) => {
     expect(parseTicketContent(json)).toEqual({ ok: false, problems: [problem('', 'not_object')] });
   });
@@ -114,7 +114,7 @@ describe('un problema por código', () => {
   it.each(['fr', 'ES', ' es', undefined])('language_invalid: %s', (language) => {
     expect(problemsAfter((t) => (t.language = language as never))).toEqual([problem('language', 'language_invalid')]);
   });
-  it('question_count: 3 preguntas, 6 preguntas, o un no arreglo', () => {
+  it('question_count: 3 questions, 6 questions, or a non-array', () => {
     expect(problemsAfter((t) => t.questions.pop())).toEqual([problem('questions', 'question_count')]);
     const six = (t: ReturnType<typeof raw>) => {
       for (const n of [5, 6]) t.questions.push({ n, prompt: `p${n}`, type: 'integer', key: '1', acceptEquivalentFractions: false });
@@ -127,7 +127,7 @@ describe('un problema por código', () => {
       problem('errorMap[2].question', 'map_question'),
     ]);
   });
-  it('question_number: fuera de orden, desde 0, faltante o como texto', () => {
+  it('question_number: out of order, from 0, missing or as text', () => {
     expect(problemsAfter((t) => ((t.questions[0].n = 2), (t.questions[1].n = 1)))).toEqual([
       problem('questions[0].n', 'question_number'),
       problem('questions[1].n', 'question_number'),
@@ -139,7 +139,7 @@ describe('un problema por código', () => {
   it.each(['', '  ', undefined, 3])('prompt_missing: %s', (prompt) => {
     expect(problemsAfter((t) => (t.questions[1].prompt = prompt))).toEqual([problem('questions[1].prompt', 'prompt_missing')]);
   });
-  it('prompt_too_long: más de 80 caracteres después de recortar', () => {
+  it('prompt_too_long: more than 80 characters after trimming', () => {
     expect(problemsAfter((t) => (t.questions[1].prompt = 'x'.repeat(81)))).toEqual([problem('questions[1].prompt', 'prompt_too_long')]);
     expect(problemsAfter((t) => (t.questions[1].prompt = `  ${'x'.repeat(80)}  `))).toBe('ok');
   });
@@ -154,10 +154,10 @@ describe('un problema por código', () => {
     ['word', 'dos palabras'],
     ['integer', 5],
     ['integer', undefined],
-  ])('key_invalid_for_type: %s con clave %s', (type, key) => {
+  ])('key_invalid_for_type: %s with key %s', (type, key) => {
     expect(problemsAfter((t) => Object.assign(t.questions[1], { type, key }))).toEqual([problem('questions[1].key', 'key_invalid_for_type')]);
   });
-  it('misconception_count: ninguno, 9, o un no arreglo', () => {
+  it('misconception_count: none, 9, or a non-array', () => {
     const nine = Array.from({ length: 9 }, (_, i) => ({ id: `m${i + 1}`, name: 'n', explanation: 'e', hint: 'h' }));
     expect(problemsAfter((t) => (t.misconceptions = nine))).toEqual([problem('misconceptions', 'misconception_count')]);
     const none = (t: ReturnType<typeof raw>) => ((t.misconceptions = []), (t.errorMap = []));
@@ -165,7 +165,7 @@ describe('un problema por código', () => {
     const notArray = (t: ReturnType<typeof raw>) => (((t as Record<string, unknown>).misconceptions = {}), (t.errorMap = []));
     expect(problemsAfter(notArray)).toEqual([problem('misconceptions', 'misconception_count')]);
   });
-  it('misconception_id: vacío, de más de 40 caracteres o repetido (se marca el repetido)', () => {
+  it('misconception_id: empty, longer than 40 characters or repeated (the repeated one is flagged)', () => {
     const empty = (t: ReturnType<typeof raw>) => ((t.misconceptions[1].id = '  '), t.errorMap.splice(1, 1));
     expect(problemsAfter(empty)).toEqual([problem('misconceptions[1].id', 'misconception_id')]);
     const long = 'x'.repeat(41);
@@ -177,11 +177,11 @@ describe('un problema por código', () => {
     const repeated = (t: ReturnType<typeof raw>) => ((t.misconceptions[1].id = 'm1 '), (t.errorMap[1].misconceptionId = 'm1'));
     expect(problemsAfter(repeated)).toEqual([problem('misconceptions[1].id', 'misconception_id')]);
   });
-  it.each(['name', 'explanation', 'hint'])('misconception_text: %s vacío', (field) => {
+  it.each(['name', 'explanation', 'hint'])('misconception_text: %s empty', (field) => {
     expect(problemsAfter((t) => (t.misconceptions[0][field] = ' '))).toEqual([problem(`misconceptions[0].${field}`, 'misconception_text')]);
     expect(problemsAfter((t) => delete t.misconceptions[0][field])).toEqual([problem(`misconceptions[0].${field}`, 'misconception_text')]);
   });
-  it('map_invalid: un mapa ausente o que no es arreglo; un arreglo vacío vale', () => {
+  it('map_invalid: a map that is absent or not an array; an empty array is fine', () => {
     expect(problemsAfter((t) => ((t as Record<string, unknown>).errorMap = {}))).toEqual([problem('errorMap', 'map_invalid')]);
     expect(problemsAfter((t) => ((t as Record<string, unknown>).errorMap = null))).toEqual([problem('errorMap', 'map_invalid')]);
     expect(problemsAfter((t) => delete (t as Record<string, unknown>).errorMap)).toEqual([problem('errorMap', 'map_invalid')]);
@@ -193,22 +193,22 @@ describe('un problema por código', () => {
   it.each(['abc', '', '  ', 5, undefined, '1/0'])('map_answer_invalid: %s', (answer) => {
     expect(problemsAfter((t) => (t.errorMap[0].answer = answer))).toEqual([problem('errorMap[0].answer', 'map_answer_invalid')]);
   });
-  it('map_answer_invalid sin pregunta conocida: solo si no es un texto con algo', () => {
+  it('map_answer_invalid without a known question: only if it is not a text with something in it', () => {
     expect(problemsAfter((t) => Object.assign(t.errorMap[0], { question: 9, answer: ' ' }))).toEqual([
       problem('errorMap[0].question', 'map_question'),
       problem('errorMap[0].answer', 'map_answer_invalid'),
     ]);
     expect(problemsAfter((t) => Object.assign(t.errorMap[0], { question: 9, answer: 'abc' }))).toEqual([problem('errorMap[0].question', 'map_question')]);
   });
-  it('map_answer_is_key: igual a la clave, o equivalente con la equivalencia de la pregunta encendida', () => {
+  it('map_answer_is_key: equal to the key, or equivalent with the equivalence of the question on', () => {
     expect(problemsAfter((t) => (t.errorMap[0].answer = ' 5 / 6'))).toEqual([problem('errorMap[0].answer', 'map_answer_is_key')]);
     expect(problemsAfter((t) => (t.errorMap[2].answer = '1/2'))).toEqual([problem('errorMap[2].answer', 'map_answer_is_key')]);
-    // En la pregunta 1, con la equivalencia apagada, 10/12 no es la clave 5/6: el ticket válido ya lo trae.
+    // In question 1, with the equivalence off, 10/12 is not the key 5/6: the valid ticket already carries it.
   });
   it.each([' m3', '', undefined, 1])('map_misconception: %s', (misconceptionId) => {
     expect(problemsAfter((t) => (t.errorMap[0].misconceptionId = misconceptionId))).toEqual([problem('errorMap[0].misconceptionId', 'map_misconception')]);
   });
-  it('map_duplicate: la misma respuesta canónica en la misma pregunta, o equivalente con la equivalencia encendida', () => {
+  it('map_duplicate: the same canonical answer in the same question, or equivalent with the equivalence on', () => {
     const same = (t: ReturnType<typeof raw>) => t.errorMap.push({ question: 1, answer: '2/5 ', misconceptionId: 'm2' });
     expect(problemsAfter(same)).toEqual([problem('errorMap[3]', 'map_duplicate')]);
     const equivalent = (t: ReturnType<typeof raw>) => t.errorMap.push({ question: 3, answer: '4/16', misconceptionId: 'm2' });
@@ -216,11 +216,11 @@ describe('un problema por código', () => {
     const otherQuestion = (t: ReturnType<typeof raw>) => t.errorMap.push({ question: 3, answer: '2/5', misconceptionId: 'm1' });
     expect(problemsAfter(otherQuestion)).toBe('ok');
     const notEquivalentHere = (t: ReturnType<typeof raw>) => t.errorMap.push({ question: 1, answer: '4/10', misconceptionId: 'm1' });
-    expect(problemsAfter(notEquivalentHere)).toBe('ok'); // equivalencia apagada en la pregunta 1
+    expect(problemsAfter(notEquivalentHere)).toBe('ok'); // equivalence off in question 1
   });
 });
 
-it('con varios errores, aparecen todos, en el orden del documento', () => {
+it('with several mistakes, they all appear, in the order of the document', () => {
   const r = parseTicketContent({
     topic: '',
     grade: '5.º B',

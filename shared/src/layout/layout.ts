@@ -1,19 +1,19 @@
 export interface Point { x: number; y: number }
-export interface Rect { x: number; y: number; w: number; h: number }   // milímetros, origen arriba a la izquierda de la tira
+export interface Rect { x: number; y: number; w: number; h: number }   // millimetres, origin at the top left of the slip
 
 export interface SlipLayout {
   id: 'T1';
   page: { w: 210; h: 297 };          // A4 vertical
   slipsPerPage: 3;
   slip: { w: 210; h: 99 };
-  qrSize: 18;                        // lado del símbolo, sin zona de silencio
+  qrSize: 18;                        // side of the symbol, without the quiet zone
   qrA: Point;
   qrB: Point;
   header: Rect;
   questions: Rect;
   box: { x0: 8; y: 69; w: 32; h: 22; pitch: 34; labelY: 67 };
   maxBoxes: 5;
-  cropInset: 1.5;                    // mm hacia adentro del borde del casillero
+  cropInset: 1.5;                    // mm inward from the edge of the box
 }
 
 export const LAYOUT_T1: SlipLayout = {
@@ -33,12 +33,12 @@ export const LAYOUT_T1: SlipLayout = {
 
 export const PX_PER_MM = 10;
 
-const VIEW_MARGIN = 2;   // mm alrededor de los casilleros
-const LABEL_ROOM = 4;    // mm sobre labelY, la línea base del rótulo
+const VIEW_MARGIN = 2;   // mm around the boxes
+const LABEL_ROOM = 4;    // mm above labelY, the baseline of the label
 
 function checkCount(layout: SlipLayout, boxCount: number): void {
   if (!Number.isInteger(boxCount) || boxCount < 1 || boxCount > layout.maxBoxes) {
-    throw new RangeError(`boxCount fuera de 1..${layout.maxBoxes}: ${boxCount}`);
+    throw new RangeError(`boxCount outside 1..${layout.maxBoxes}: ${boxCount}`);
   }
 }
 
@@ -48,7 +48,7 @@ export function boxRects(layout: SlipLayout, boxCount: number): Rect[] {
   return Array.from({ length: boxCount }, (_, i) => ({ x: x0 + i * pitch, y, w, h }));
 }
 
-/** Banda con rótulos y casilleros, sin enunciados ni QR: {x: 6, y: 63, w: 34*boxCount + 2, h: 30}. */
+/** Band with labels and boxes, without statements or QR: {x: 6, y: 63, w: 34*boxCount + 2, h: 30}. */
 export function boxesViewRect(layout: SlipLayout, boxCount: number): Rect {
   checkCount(layout, boxCount);
   const { x0, y, w, h, pitch, labelY } = layout.box;
@@ -61,7 +61,7 @@ export function boxesViewRect(layout: SlipLayout, boxCount: number): Rect {
   };
 }
 
-/** Esquinas del símbolo en mm, en orden TL, TR, BR, BL. */
+/** Corners of the symbol in mm, in order TL, TR, BR, BL. */
 export function qrCorners(layout: SlipLayout, corner: 'A' | 'B'): Point[] {
   const { x, y } = corner === 'A' ? layout.qrA : layout.qrB;
   const s = layout.qrSize;

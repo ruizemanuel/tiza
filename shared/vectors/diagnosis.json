@@ -1,6 +1,6 @@
 [
   {
-    "name": "#1 todo correcto: ready",
+    "name": "#1 all correct: ready",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -45,7 +45,7 @@
     }
   },
   {
-    "name": "#2a 10/12 con la equivalencia apagada: m2",
+    "name": "#2a 10/12 with the equivalence off: m2",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -86,7 +86,7 @@
     }
   },
   {
-    "name": "#2b 10/12 con la equivalencia encendida: correct, aunque el mapa lo tenga",
+    "name": "#2b 10/12 with the equivalence on: correct, even if the map has it",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -127,7 +127,7 @@
     }
   },
   {
-    "name": "#3 4/10 con la equivalencia encendida coincide con 2/5 del mapa: m1",
+    "name": "#3 4/10 with the equivalence on matches 2/5 of the map: m1",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -172,7 +172,7 @@
     }
   },
   {
-    "name": "#4 el docente escribió 3 cm en una pregunta integer: unclassified tal cual",
+    "name": "#4 the teacher wrote 3 cm in an integer question: unclassified as it is",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -215,7 +215,7 @@
     }
   },
   {
-    "name": "#5 un casillero disputed o needs_review manda a to_review, aunque haya un error del mapa",
+    "name": "#5 a disputed or needs_review box goes to to_review, even if there is a map mistake",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -260,7 +260,7 @@
     }
   },
   {
-    "name": "#6 2 de 4 en blanco y 2 correctas: close_look",
+    "name": "#6 2 of 4 blank and 2 correct: close_look",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -311,7 +311,7 @@
     }
   },
   {
-    "name": "#7 m1 en una pregunta y m2 en otra: empate, gana m1 por ir antes en el ticket",
+    "name": "#7 m1 in one question and m2 in another: tie, m1 wins for coming first on the ticket",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -352,7 +352,7 @@
     }
   },
   {
-    "name": "#8 m2 en dos preguntas y m1 en una: m2",
+    "name": "#8 m2 in two questions and m1 in one: m2",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -398,7 +398,7 @@
     }
   },
   {
-    "name": "#9 solo errores sin clasificar: close_look, con unclassified agrupado por respuesta",
+    "name": "#9 only unclassified mistakes: close_look, with unclassified grouped by answer",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -447,7 +447,7 @@
     }
   },
   {
-    "name": "#10 una clasificación sugerida aparece en suggestedSeats y cuenta para el grupo",
+    "name": "#10 a suggested classification appears in suggestedSeats and counts for the group",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -494,7 +494,7 @@
     }
   },
   {
-    "name": "#11 números de lista sin tira: missing y not_submitted; las listas salen ordenadas",
+    "name": "#11 seat numbers without a slip: missing and not_submitted; the lists come out sorted",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -539,7 +539,7 @@
     }
   },
   {
-    "name": "#12 traslado a m:m2 de un alumno ready: m2; traslado a m:zzz: se ignora",
+    "name": "#12 move to m:m2 of a ready student: m2; move to m:zzz: ignored",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -584,7 +584,7 @@
     }
   },
   {
-    "name": "#13 una en blanco, por debajo de la mitad, y el resto correcto: close_look",
+    "name": "#13 one blank, below half, and the rest correct: close_look",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -635,7 +635,7 @@
     }
   },
   {
-    "name": "#14 las ilegibles suman con las en blanco para la regla de la mitad, antes que los errores",
+    "name": "#14 the illegible ones add up with the blank ones for the half rule, before the mistakes",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -692,7 +692,7 @@
     }
   },
   {
-    "name": "#15 una tira con un casillero menos que preguntas: el que falta es unresolved y va a to_review",
+    "name": "#15 a slip with one box fewer than questions: the missing one is unresolved and goes to to_review",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -732,7 +732,7 @@
     }
   },
   {
-    "name": "#16 unclassified se ordena por respuesta en unidades de código (Tres antes que tres), con el texto del docente tal cual",
+    "name": "#16 unclassified is sorted by answer in code units (Tres before tres), with the teacher text as it is",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -791,7 +791,7 @@
     }
   },
   {
-    "name": "#17 una tira con un casillero de más: el de más se ignora",
+    "name": "#17 a slip with one extra box: the extra one is ignored",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -833,7 +833,7 @@
     }
   },
   {
-    "name": "#18 una confirmada gana a una sugerida; las clasificaciones con un id que no está en el ticket se ignoran",
+    "name": "#18 a confirmed one beats a suggested one; classifications with an id that is not on the ticket are ignored",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -884,7 +884,7 @@
     }
   },
   {
-    "name": "#19 traslados: a close_look desde to_review vale; a to_review, a not_submitted o de un alumno sin tira se ignoran",
+    "name": "#19 moves: to close_look from to_review is valid; to to_review, to not_submitted or of a student without a slip are ignored",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -933,7 +933,7 @@
     }
   },
   {
-    "name": "#20 un casillero accepted con valor de espacios y sin la marca de en blanco cuenta como en blanco",
+    "name": "#20 an accepted box with a whitespace value and without the blank mark counts as blank",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -974,7 +974,7 @@
     }
   },
   {
-    "name": "#21 una tira de un número que no está en seats cuenta como entregada; el que falta, como no entregado",
+    "name": "#21 a slip of a number that is not in seats counts as handed in; the missing one, as not handed in",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -1019,7 +1019,7 @@
     }
   },
   {
-    "name": "#22 dos tiras del mismo alumno: vale la primera",
+    "name": "#22 two slips of the same student: the first one counts",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",
@@ -1064,7 +1064,7 @@
     }
   },
   {
-    "name": "#23 un valor 48 en una pregunta choice con clave B: unclassified tal cual, nunca correct",
+    "name": "#23 a value 48 in a choice question with key B: unclassified as it is, never correct",
     "ticket": {
       "topic": "Fracciones",
       "grade": "5.º B",

@@ -1,7 +1,7 @@
 {
   "envelopes": [
     {
-      "name": "lista con nombres no ASCII",
+      "name": "roster with non-ASCII names",
       "keyHex": "c19e892fca4247d219f472c2376af0e92538f1460c666655c4ffe849a1633005",
       "nonceHex": "f6388f6c018d921a3aef946e",
       "aad": "tiza:roster:v1:q7Hc2LmX9vRt4KpN8sWd",
@@ -9,7 +9,7 @@
       "envelopeHex": "01f6388f6c018d921a3aef946eaee38f04c222b19591cb46e9dc85e54454c78eb5078915cd78f04c060d168ebdfdd927c6011305df9a1c08b1b885e0cc8dad6be7a8b1d0f489f9f3786ee6d9fd444af39b26ea95bc29e5baa9c7b156b8617a49f846cb5dcab1"
     },
     {
-      "name": "nota de un alumno",
+      "name": "student note",
       "keyHex": "c19e892fca4247d219f472c2376af0e92538f1460c666655c4ffe849a1633005",
       "nonceHex": "aea01f5750222f556915ac60",
       "aad": "tiza:note:v1:q7Hc2LmX9vRt4KpN8sWd:K3F9X2A7:17",
@@ -17,7 +17,7 @@
       "envelopeHex": "01aea01f5750222f556915ac6023f5974ad908bd4e6bd77367dbe0a06cd4fdb72fb0400bd3dc430fc77a0673db5adfc4a89d841fed5f983f29a678ecffea3f11bfbbf76ac0bcfeaa0447396963341e"
     },
     {
-      "name": "texto vacío: el sobre mínimo de 29 bytes",
+      "name": "empty text: the minimal 29-byte envelope",
       "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "nonceHex": "2fdec6f8215e57792057e820",
       "aad": "tiza:note:v1:q7Hc2LmX9vRt4KpN8sWd:K3F9X2A7:3",
@@ -27,49 +27,49 @@
   ],
   "tampered": [
     {
-      "name": "etiqueta alterada",
+      "name": "tampered tag",
       "keyHex": "c19e892fca4247d219f472c2376af0e92538f1460c666655c4ffe849a1633005",
       "aad": "tiza:roster:v1:q7Hc2LmX9vRt4KpN8sWd",
       "envelopeHex": "01f6388f6c018d921a3aef946eaee38f04c222b19591cb46e9dc85e54454c78eb5078915cd78f04c060d168ebdfdd927c6011305df9a1c08b1b885e0cc8dad6be7a8b1d0f489f9f3786ee6d9fd444af39b26ea95bc29e5baa9c7b156b8617a49f846cb5dcab0",
       "expectError": "auth_failed"
     },
     {
-      "name": "un byte del cifrado alterado",
+      "name": "one byte of the ciphertext altered",
       "keyHex": "c19e892fca4247d219f472c2376af0e92538f1460c666655c4ffe849a1633005",
       "aad": "tiza:roster:v1:q7Hc2LmX9vRt4KpN8sWd",
       "envelopeHex": "01f6388f6c018d921a3aef946e2ee38f04c222b19591cb46e9dc85e54454c78eb5078915cd78f04c060d168ebdfdd927c6011305df9a1c08b1b885e0cc8dad6be7a8b1d0f489f9f3786ee6d9fd444af39b26ea95bc29e5baa9c7b156b8617a49f846cb5dcab1",
       "expectError": "auth_failed"
     },
     {
-      "name": "nonce alterado",
+      "name": "tampered nonce",
       "keyHex": "c19e892fca4247d219f472c2376af0e92538f1460c666655c4ffe849a1633005",
       "aad": "tiza:roster:v1:q7Hc2LmX9vRt4KpN8sWd",
       "envelopeHex": "01f7388f6c018d921a3aef946eaee38f04c222b19591cb46e9dc85e54454c78eb5078915cd78f04c060d168ebdfdd927c6011305df9a1c08b1b885e0cc8dad6be7a8b1d0f489f9f3786ee6d9fd444af39b26ea95bc29e5baa9c7b156b8617a49f846cb5dcab1",
       "expectError": "auth_failed"
     },
     {
-      "name": "datos asociados de otro curso",
+      "name": "associated data from another class",
       "keyHex": "c19e892fca4247d219f472c2376af0e92538f1460c666655c4ffe849a1633005",
       "aad": "tiza:roster:v1:Zp3Rk8Wq1Nf6Yt0Lb5Dx",
       "envelopeHex": "01f6388f6c018d921a3aef946eaee38f04c222b19591cb46e9dc85e54454c78eb5078915cd78f04c060d168ebdfdd927c6011305df9a1c08b1b885e0cc8dad6be7a8b1d0f489f9f3786ee6d9fd444af39b26ea95bc29e5baa9c7b156b8617a49f846cb5dcab1",
       "expectError": "auth_failed"
     },
     {
-      "name": "otra clave",
+      "name": "another key",
       "keyHex": "459d2397224b2441429a1f2f8c7e5e5b1d1afae84c52dc324dc53c93cbaba0d4",
       "aad": "tiza:roster:v1:q7Hc2LmX9vRt4KpN8sWd",
       "envelopeHex": "01f6388f6c018d921a3aef946eaee38f04c222b19591cb46e9dc85e54454c78eb5078915cd78f04c060d168ebdfdd927c6011305df9a1c08b1b885e0cc8dad6be7a8b1d0f489f9f3786ee6d9fd444af39b26ea95bc29e5baa9c7b156b8617a49f846cb5dcab1",
       "expectError": "auth_failed"
     },
     {
-      "name": "sobre de 29 bytes con la etiqueta alterada",
+      "name": "29-byte envelope with the tag altered",
       "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "aad": "tiza:note:v1:q7Hc2LmX9vRt4KpN8sWd:K3F9X2A7:3",
       "envelopeHex": "012fdec6f8215e57792057e820694fb66fee966ea4e46989405cf7025a",
       "expectError": "auth_failed"
     },
     {
-      "name": "versión 0x02",
+      "name": "version 0x02",
       "keyHex": "c19e892fca4247d219f472c2376af0e92538f1460c666655c4ffe849a1633005",
       "aad": "tiza:roster:v1:q7Hc2LmX9vRt4KpN8sWd",
       "envelopeHex": "02f6388f6c018d921a3aef946eaee38f04c222b19591cb46e9dc85e54454c78eb5078915cd78f04c060d168ebdfdd927c6011305df9a1c08b1b885e0cc8dad6be7a8b1d0f489f9f3786ee6d9fd444af39b26ea95bc29e5baa9c7b156b8617a49f846cb5dcab1",
@@ -83,14 +83,14 @@
       "expectError": "too_short"
     },
     {
-      "name": "28 bytes con versión 0x02: el largo se mira antes que la versión",
+      "name": "28 bytes with version 0x02: the length is checked before the version",
       "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "aad": "tiza:note:v1:q7Hc2LmX9vRt4KpN8sWd:K3F9X2A7:3",
       "envelopeHex": "022fdec6f8215e57792057e820694fb66fee966ea4e46989405cf702",
       "expectError": "too_short"
     },
     {
-      "name": "vacío",
+      "name": "empty",
       "keyHex": "c19e892fca4247d219f472c2376af0e92538f1460c666655c4ffe849a1633005",
       "aad": "tiza:roster:v1:q7Hc2LmX9vRt4KpN8sWd",
       "envelopeHex": "",
@@ -99,125 +99,125 @@
   ],
   "recovery": [
     {
-      "name": "clave en cero",
+      "name": "all-zero key",
       "keyHex": "0000000000000000000000000000000000000000000000000000000000000000",
       "code": "000000-000000-000000-000000-000000-000000-000000-000000-0000CS"
     },
     {
-      "name": "clave toda en uno: el último bit de la clave va en el símbolo 52",
+      "name": "all-ones key: the last bit of the key goes in symbol 52",
       "keyHex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
       "code": "ZZZZZZ-ZZZZZZ-ZZZZZZ-ZZZZZZ-ZZZZZZ-ZZZZZZ-ZZZZZZ-ZZZZZZ-ZZZGNY"
     },
     {
-      "name": "clave 00 01 02 ... 1f",
+      "name": "key 00 01 02 ... 1f",
       "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "code": "000G40-R40M30-E20918-5GR38E-1W8124-GK2GAH-C5RR34-D1P70X-3RFGCC"
     },
     {
-      "name": "clave A",
+      "name": "key A",
       "keyHex": "c19e892fca4247d219f472c2376af0e92538f1460c666655c4ffe849a1633005",
       "code": "R6F8JB-YA893X-46FMEB-13ETQG-X4JKHW-A61HK6-CNE4ZZ-M4K8B3-602GXP"
     },
     {
-      "name": "clave B",
+      "name": "key B",
       "keyHex": "459d2397224b2441429a1f2f8c7e5e5b1d1afae84c52dc324dc53c93cbaba0d4",
       "code": "8PEJ75-S29CJ4-2GMT3W-QRRZJY-BCEHNY-Q89H9D-RCJDRM-Y97JXB-M3A0YF"
     }
   ],
   "recoveryAliases": [
     {
-      "name": "en minúsculas",
+      "name": "in lowercase",
       "input": "000g40-r40m30-e20918-5gr38e-1w8124-gk2gah-c5rr34-d1p70x-3rfgcc",
       "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     },
     {
-      "name": "O por 0, I y L por 1",
+      "name": "O for 0, I and L for 1",
       "input": "OOOG4O-R4OM3O-E2O9L8-5GR38E-LW8I24-GK2GAH-C5RR34-DLP7OX-3RFGCC",
       "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     },
     {
-      "name": "o, i y l en minúsculas",
+      "name": "o, i and l in lowercase",
       "input": "ooog4o-r4om3o-e2o9l8-5gr38e-lw8i24-gk2gah-c5rr34-dlp7ox-3rfgcc",
       "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     },
     {
-      "name": "sin guiones",
+      "name": "without hyphens",
       "input": "000G40R40M30E209185GR38E1W8124GK2GAHC5RR34D1P70X3RFGCC",
       "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     },
     {
-      "name": "espacios en lugar de guiones y guiones de más",
+      "name": "spaces instead of hyphens and extra hyphens",
       "input": "000G40 R40M30 E20918 - 5GR38E--1W8124--GK2GAH--C5RR34--D1P70X--3RFGCC",
       "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     }
   ],
   "badRecovery": [
     {
-      "name": "control equivocado",
+      "name": "wrong check",
       "code": "R6F8JB-YA893X-46FMEB-13ETQG-X4JKHW-A61HK6-CNE4ZZ-M4K8B3-602GXQ"
     },
     {
-      "name": "primer símbolo de control equivocado",
+      "name": "first check symbol wrong",
       "code": "R6F8JB-YA893X-46FMEB-13ETQG-X4JKHW-A61HK6-CNE4ZZ-M4K8B3-602GYP"
     },
     {
-      "name": "un dato cambiado con el control original",
+      "name": "one data symbol changed with the original check",
       "code": "R6F8JB-YA894X-46FMEB-13ETQG-X4JKHW-A61HK6-CNE4ZZ-M4K8B3-602GXP"
     },
     {
-      "name": "una U",
+      "name": "a U",
       "code": "R6F8JB-YA893X-46FMEB-13UTQG-X4JKHW-A61HK6-CNE4ZZ-M4K8B3-602GXP"
     },
     {
-      "name": "53 símbolos",
+      "name": "53 symbols",
       "code": "R6F8JB-YA893X-46FMEB-13ETQG-X4JKHW-A61HK6-CNE4ZZ-M4K8B3-602GX"
     },
     {
-      "name": "55 símbolos",
+      "name": "55 symbols",
       "code": "R6F8JB-YA893X-46FMEB-13ETQG-X4JKHW-A61HK6-CNE4ZZ-M4K8B3-602GXP-0"
     },
     {
-      "name": "bits de relleno distintos de cero",
+      "name": "non-zero padding bits",
       "code": "R6F8JB-YA893X-46FMEB-13ETQG-X4JKHW-A61HK6-CNE4ZZ-M4K8B3-602HXP"
     },
     {
-      "name": "un carácter fuera del alfabeto",
+      "name": "a character outside the alphabet",
       "code": "R6F8JB-YA893X-46FMEB-13ETQG-X4JKHW-*61HK6-CNE4ZZ-M4K8B3-602GXP"
     },
     {
-      "name": "una i sin punto (U+0131) en lugar de un 1",
+      "name": "a dotless i (U+0131) instead of a 1",
       "code": "R6F8JB-YA893X-46FMEB-ı3ETQG-X4JKHW-A61HK6-CNE4ZZ-M4K8B3-602GXP"
     },
     {
-      "name": "un salto de línea entre grupos",
+      "name": "a line break between groups",
       "code": "R6F8JB\nYA893X-46FMEB-13ETQG-X4JKHW-A61HK6-CNE4ZZ-M4K8B3-602GXP"
     },
     {
-      "name": "vacío",
+      "name": "empty",
       "code": ""
     }
   ],
   "link": [
     {
-      "name": "classId de 20 caracteres",
+      "name": "classId of 20 characters",
       "classId": "q7Hc2LmX9vRt4KpN8sWd",
       "keyHex": "c19e892fca4247d219f472c2376af0e92538f1460c666655c4ffe849a1633005",
       "payload": "TIZAKEY1:q7Hc2LmX9vRt4KpN8sWd:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU"
     },
     {
-      "name": "classId de 1 carácter",
+      "name": "classId of 1 character",
       "classId": "7",
       "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "payload": "TIZAKEY1:7:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
     },
     {
-      "name": "classId de 64 caracteres, clave en cero",
+      "name": "classId of 64 characters, all-zero key",
       "classId": "aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3Z",
       "keyHex": "0000000000000000000000000000000000000000000000000000000000000000",
       "payload": "TIZAKEY1:aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3Z:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     },
     {
-      "name": "clave toda en uno: base64url con guion bajo",
+      "name": "all-ones key: base64url with an underscore",
       "classId": "Clase7B",
       "keyHex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
       "payload": "TIZAKEY1:Clase7B:__________________________________________8"
@@ -225,67 +225,67 @@
   ],
   "badLink": [
     {
-      "name": "otro prefijo",
+      "name": "another prefix",
       "text": "TIZAKEY2:q7Hc2LmX9vRt4KpN8sWd:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU"
     },
     {
-      "name": "prefijo en minúsculas",
+      "name": "lowercase prefix",
       "text": "tizakey1:q7Hc2LmX9vRt4KpN8sWd:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU"
     },
     {
-      "name": "sin prefijo",
+      "name": "no prefix",
       "text": "q7Hc2LmX9vRt4KpN8sWd:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU"
     },
     {
-      "name": "classId vacío",
+      "name": "empty classId",
       "text": "TIZAKEY1::wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU"
     },
     {
-      "name": "classId de 65 caracteres",
+      "name": "classId of 65 characters",
       "text": "TIZAKEY1:aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3Zx:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU"
     },
     {
-      "name": "classId con guion",
+      "name": "classId with a hyphen",
       "text": "TIZAKEY1:clase-7:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU"
     },
     {
-      "name": "classId con una letra no ASCII",
+      "name": "classId with a non-ASCII letter",
       "text": "TIZAKEY1:clasé7:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU"
     },
     {
-      "name": "clave de 42 caracteres",
+      "name": "key of 42 characters",
       "text": "TIZAKEY1:q7Hc2LmX9vRt4KpN8sWd:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMA"
     },
     {
-      "name": "clave de 44 caracteres",
+      "name": "key of 44 characters",
       "text": "TIZAKEY1:q7Hc2LmX9vRt4KpN8sWd:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAUA"
     },
     {
-      "name": "clave con relleno",
+      "name": "key with padding",
       "text": "TIZAKEY1:q7Hc2LmX9vRt4KpN8sWd:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU="
     },
     {
-      "name": "clave en base64 estándar (/ en lugar de _)",
+      "name": "key in standard base64 (/ instead of _)",
       "text": "TIZAKEY1:Clase7B://////////////////////////////////////////8"
     },
     {
-      "name": "último carácter no canónico",
+      "name": "non-canonical last character",
       "text": "TIZAKEY1:q7Hc2LmX9vRt4KpN8sWd:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAV"
     },
     {
-      "name": "un campo de más",
+      "name": "an extra field",
       "text": "TIZAKEY1:q7Hc2LmX9vRt4KpN8sWd:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU:x"
     },
     {
-      "name": "espacio al final",
+      "name": "trailing space",
       "text": "TIZAKEY1:q7Hc2LmX9vRt4KpN8sWd:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU "
     },
     {
-      "name": "salto de línea al final",
+      "name": "trailing line break",
       "text": "TIZAKEY1:q7Hc2LmX9vRt4KpN8sWd:wZ6JL8pCR9IZ9HLCN2rw6SU48UYMZmZVxP_oSaFjMAU\n"
     },
     {
-      "name": "vacío",
+      "name": "empty",
       "text": ""
     }
   ]
