@@ -6,12 +6,12 @@ import { SessionProvider, useSession } from './session';
 import { Shell } from './Shell';
 import './theme.css';
 
-/** El idioma de la interfaz sale de los ajustes de la sesión; cambiarlo los guarda. */
+/** The interface language comes from the session settings; changing it saves them. */
 function LocalizedApp() {
   const { settings, saveSettings } = useSession();
   const onLangChange = useCallback(
     (lang: Lang) => {
-      saveSettings({ uiLanguage: lang }).catch((error: unknown) => console.error('No se pudo guardar el idioma', error));
+      saveSettings({ uiLanguage: lang }).catch((error: unknown) => console.error('could not save the language', error));
     },
     [saveSettings],
   );
@@ -26,7 +26,7 @@ function LocalizedApp() {
   );
 }
 
-/** El producto: todo lo que no es /lab. */
+/** The product: everything that is not /lab. */
 export function App() {
   return (
     <SessionProvider>

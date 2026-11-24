@@ -4,17 +4,17 @@ import { forbiddenMatcher } from '../../ai/runTask';
 import type { SuggestionDoc } from '../../data/schema';
 
 /*
- * Lo que va a la nube para clasificar las respuestas que el ticket no previó (`classify_errors`), y lo que se guarda de
- * lo que vuelve. La entrada nunca lleva números de lista ni nombres; lo guardado nunca apunta a un id que no sea del
- * ticket.
+ * What goes to the cloud to classify the answers that the ticket did not foresee (`classify_errors`), and what is saved
+ * of what comes back. The input never carries seat numbers or names; what is saved never points to an id that is not
+ * the ticket's.
  */
 
 /**
- * Las respuestas sin clasificar de cada pregunta, en el orden de `diagnose`, sin las que no normalizan a un valor del
- * tipo (un texto del docente, como "3 cm": classifyAnswer nunca las clasificaría) y sin las que ya tienen una
- * sugerencia en cualquier estado. Una respuesta cuenta como la misma que otra si coinciden con la equivalencia de la
- * pregunta, como en classifyAnswer: lo que se sugiera para una vale para la otra. Solo van las preguntas con alguna
- * respuesta, y los errores del ticket sin su pista. Sin respuestas, null.
+ * The unclassified answers of each question, in `diagnose` order, without those that do not normalize to a value of the
+ * type (a teacher's text, like "3 cm": classifyAnswer would never classify them) and without those that already have a
+ * suggestion in any state. An answer counts as the same as another if they match under the question's equivalence, as
+ * in classifyAnswer: what is suggested for one holds for the other. Only the questions with some answer go, and the
+ * ticket's errors without their hint. Without answers, null.
  */
 export function buildClassifyInput(ticket: TicketContent, diagnosis: Diagnosis, existing: readonly SuggestionDoc[]): ClassifyErrorsInput | null {
   const questions = ticket.questions.flatMap((q) => {
@@ -34,9 +34,9 @@ export function buildClassifyInput(ticket: TicketContent, diagnosis: Diagnosis, 
 }
 
 /**
- * La entrada sin las respuestas que contienen un nombre de la lista, con la misma regla con la que runTask rechaza una
- * llamada (`forbiddenMatcher`): esas quedan sin clasificar, en vez de que no salga ninguna. Una pregunta que se queda
- * sin respuestas no va; sin ninguna, null.
+ * The input without the answers that contain a name from the list, with the same rule with which runTask rejects a
+ * call (`forbiddenMatcher`): those stay unclassified, instead of none going out. A question left without answers does
+ * not go; with none at all, null.
  */
 export function withoutNames(input: ClassifyErrorsInput | null, names: readonly string[]): ClassifyErrorsInput | null {
   if (input === null) return null;
@@ -48,7 +48,7 @@ export function withoutNames(input: ClassifyErrorsInput | null, names: readonly 
   return questions.length > 0 ? { ...input, questions } : null;
 }
 
-/** El error nuevo con sus textos sin espacios de más, o null si alguno queda vacío (un ticket no lo admitiría). */
+/** The new error with its texts trimmed, or null if any is empty (a ticket would not accept it). */
 function cleanMisconception(m: Omit<Misconception, 'id'> | null): Omit<Misconception, 'id'> | null {
   if (m === null) return null;
   const [name, explanation, hint] = [m.name.trim(), m.explanation.trim(), m.hint.trim()];
@@ -56,10 +56,10 @@ function cleanMisconception(m: Omit<Misconception, 'id'> | null): Omit<Misconcep
 }
 
 /**
- * Las sugerencias que se guardan de la respuesta del modelo, en su orden. Se descarta un par (pregunta, respuesta) que
- * no estaba en `input`, exacto, o que ya tuvo su sugerencia antes en la lista. Un `misconceptionId` que no es del
- * ticket cuenta como null; con uno que sí es, el error nuevo no se guarda. Sin un id del ticket ni un error nuevo con
- * sus tres textos, se descarta.
+ * The suggestions saved from the model's answer, in its order. A (question, answer) pair that was not in `input`,
+ * exactly, or that already had its suggestion earlier in the list, is discarded. A `misconceptionId` that is not the
+ * ticket's counts as null; with one that is, the new error is not saved. Without a ticket id or a new error with its
+ * three texts, it is discarded.
  */
 export function suggestionDocs(
   ticketId: string,

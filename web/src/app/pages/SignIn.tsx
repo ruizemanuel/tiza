@@ -7,14 +7,14 @@ import type { Lang } from '../../i18n/strings';
 import { Button, ButtonLink } from '../components/ui';
 import { useSession } from '../session';
 
-/** Cuando el docente cierra la ventana de Google o abre otra: no es un error que haya que mostrar. */
+/** When the teacher closes the Google window or opens another: it is not an error to show. */
 const CANCELLED = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled']);
 
 const LANGS: readonly Lang[] = ['en', 'es'];
 
 /**
- * Ingreso con Google. Con un usuario, vuelve a la ruta que pidió ingreso (o al inicio). "Probar la demo" solo lleva a
- * /demo, que abre la cuenta anónima con su único botón: así el juez pulsa una sola vez.
+ * Sign-in with Google. With a user, it goes back to the route that asked for sign-in (or to the home). "Try the demo"
+ * only leads to /demo, which opens the anonymous account with its single button: so the judge presses only once.
  */
 export function SignIn() {
   const t = useT();
@@ -36,7 +36,7 @@ export function SignIn() {
         setState('idle');
         return;
       }
-      console.error('No se pudo ingresar', error);
+      console.error('could not sign in', error);
       setState('error');
     }
   }
@@ -45,7 +45,7 @@ export function SignIn() {
     <section className="tz-signin">
       <h1 className="tz-signin__title">{t('signin.title')}</h1>
       <p className="tz-lead">{t('signin.lead')}</p>
-      {/* Los casilleros de una tira, vacíos: lo que el docente imprime. */}
+      {/* The boxes of a slip, empty: what the teacher prints. */}
       <div className="tz-signin__boxes" aria-hidden="true">
         <span />
         <span />

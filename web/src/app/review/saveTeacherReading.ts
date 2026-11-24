@@ -3,9 +3,9 @@ import { teacherReading } from './reviewQueue';
 import type { ReviewItem } from './reviewQueue';
 
 /**
- * La respuesta del docente para un casillero, la de la revisión y la de la grilla de evidencia: un lote nuevo con una
- * lectura del docente (`teacherReading`), atado a la captura vigente de la tira y a este equipo. Se cumple cuando el
- * lote quedó en la caché local; si no se pudo escribir en el equipo, lanza.
+ * The teacher's answer for a box, that of the review and that of the evidence grid: a new batch with a teacher's
+ * reading (`teacherReading`), tied to the slip's current capture and to this device. It is fulfilled when the batch is
+ * in the local cache; if it could not be written on the device, it throws.
  */
 export function saveTeacherReading(
   uid: string,

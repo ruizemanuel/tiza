@@ -20,8 +20,9 @@ import type { TicketData } from '../results/useTicketData';
 import { useSession } from '../session';
 
 /**
- * Los resultados de `/ticket/:ticketId/results` (spec §6.6): el diagnóstico por pregunta, la evidencia de cada número,
- * los grupos para mañana y el panel de transparencia. TicketLayout ya muestra "no existe" y los errores del ticket.
+ * The results of `/ticket/:ticketId/results` (spec §6.6): the diagnosis per question, the evidence of each number, the
+ * groups for tomorrow and the transparency panel. TicketLayout already shows "This ticket does not exist" and the
+ * ticket's errors.
  */
 export function Results() {
   const t = useT();
@@ -29,26 +30,26 @@ export function Results() {
   const data = useTicketData(ticketId);
   if (data === null) return <p className="tz-muted">{t('common.loading')}</p>;
   if (data === 'failed') return <p className="tz-error-text">{t('results.loadError')}</p>;
-  // Lo abierto es de un ticket: al cambiar, la página empieza de cero.
+  // What was opened belongs to one ticket: when it changes, the page starts from zero.
   return <ResultsView key={ticketId} ticketId={ticketId} data={data} />;
 }
 
 type T = ReturnType<typeof useT>;
 
-/** Una fila de una pregunta: sus números de lista (de menor a mayor) y cuáles de ellos son de un error sugerido. */
+/** A question's row: its seat numbers (from lowest to highest) and which of them are from a suggested error. */
 interface Row {
   key: string; // correct, m:<id>, unclassified, blank, illegible, unresolved, waiting
   label: string;
-  answers: string[]; // en las filas de un error, las respuestas que lo muestran
+  answers: string[]; // in the rows of an error, the answers that show it
   seats: number[];
-  suggested: Map<number, SuggestionDoc>; // número de lista → la sugerencia que lo puso en este error
+  suggested: Map<number, SuggestionDoc>; // seat number → the suggestion that put it in this error
 }
 
 const ascending = (seats: number[]) => [...seats].sort((a, b) => a - b);
 
 /**
- * La sugerencia que puso un valor de la pregunta en el error `id`: como classifyAnswer, la primera sugerida de esa
- * pregunta, con ese error, cuya respuesta coincide con el valor con la equivalencia de la pregunta.
+ * The suggestion that put a question's value in the error `id`: like classifyAnswer, the first suggested one of that
+ * question, with that error, whose answer matches the value with the question's equivalence.
  */
 function suggestionOf(q: Question, id: string, value: string | null | undefined, suggestions: readonly Entry<SuggestionDoc>[]): SuggestionDoc | null {
   const normalized = normalizeAnswer(q.type, value);
@@ -61,11 +62,11 @@ function suggestionOf(q: Question, id: string, value: string | null | undefined,
 }
 
 /**
- * Todas las filas de una pregunta, en orden: Bien, cada error del ticket, Sin clasificar, En blanco, Ilegible, Falta
- * revisar y Esperan una lectura. Los números de un error son los del mapa o confirmados más los sugeridos, que diagnose
- * nunca repite; cada sugerido lleva la sugerencia que lo puso ahí. Lo que diagnose deja sin resolver se separa por el
- * estado del casillero: un `pending` todavía espera sus lecturas (la revisión no lo muestra, salvo en la carga a mano);
- * el resto (en disputa, a revisión) falta revisar.
+ * All the rows of a question, in order: Correct, each error of the ticket, Unclassified, Blank, Illegible, Still to
+ * review and Waiting for a reading. The numbers of an error are those of the map or confirmed plus the suggested ones,
+ * which diagnose never repeats; each suggested one carries the suggestion that put it there. What diagnose leaves
+ * unresolved is split by the box's state: a `pending` still waits for its readings (the review does not show it,
+ * except in manual entry); the rest (disputed, to review) still need review.
  */
 function rowsOf(q: Question, qd: QuestionDiagnosis, data: TicketData, slipOf: Map<number, TicketSlip>, t: T): Row[] {
   const valueOf = (seat: number) => slipOf.get(seat)?.states[q.n - 1]?.value;
@@ -107,10 +108,10 @@ function ResultsView({ ticketId, data }: { ticketId: string; data: TicketData })
   const { ticket, classDoc, diagnosis } = data;
   const roster = useRoster(classDoc.id, classDoc.roster);
   const names = roster.state === 'ok' ? roster.names : null;
-  // Una sola grilla de evidencia abierta en la página: así hay a lo sumo un ReviewControls, con sus atajos.
+  // A single evidence grid open on the page: so there is at most one ReviewControls, with its shortcuts.
   const [open, setOpen] = useState<{ question: number; row: string } | null>(null);
 
-  // Como diagnose: si hubiera dos tiras del mismo alumno, vale la primera.
+  // Like diagnose: if there were two slips of the same student, the first one counts.
   const slipOf = useMemo(() => {
     const map = new Map<number, TicketSlip>();
     for (const slip of data.slips) if (!map.has(slip.doc.seat)) map.set(slip.doc.seat, slip);
@@ -140,7 +141,7 @@ function ResultsView({ ticketId, data }: { ticketId: string; data: TicketData })
         return (
           <QuestionResults key={q.n} question={q} rows={rows} openRow={openRow?.key ?? null} onOpen={(row) => setOpen(row ? { question: q.n, row } : null)}>
             {openRow && (
-              // Una grilla por fila: al pasar a otra, el recorte abierto y el aviso de error no la siguen.
+              // One grid per row: when moving to another, the open crop and the error notice do not follow.
               <EvidenceGrid
                 key={`${q.n}:${openRow.key}`}
                 uid={uid}
@@ -176,8 +177,8 @@ interface QuestionProps {
 }
 
 /**
- * Una pregunta: el enunciado y sus filas, cada una con su cuenta. Bien va siempre; las otras, solo con alguien (o
- * mientras su evidencia está abierta, aunque se haya vaciado). Tocar un número abre su evidencia debajo.
+ * A question: the prompt and its rows, each with its count. Correct is always shown; the others, only with someone (or
+ * while their evidence is open, even if it has emptied). Tapping a number opens its evidence below.
  */
 function QuestionResults({ question, rows, openRow, onOpen, children }: QuestionProps) {
   const t = useT();

@@ -17,8 +17,8 @@ import { useReviewShortcuts } from '../review/shortcuts';
 import { useSession } from '../session';
 
 /**
- * La revisión de un toque de `/ticket/:ticketId/review` (spec §6.5). Con `?manual=1`, la carga a mano: entran también
- * los casilleros pendientes. TicketLayout ya muestra "no existe" y los errores de lectura del ticket.
+ * The one-tap review of `/ticket/:ticketId/review` (spec §6.5). With `?manual=1`, manual entry: the pending boxes come
+ * in too. TicketLayout already shows "This ticket does not exist" and the ticket's read errors.
  */
 export function Review() {
   const t = useT();
@@ -32,7 +32,7 @@ export function Review() {
   if (data.status === 'loading') return <p className="tz-muted">{t('common.loading')}</p>;
   if (data.status === 'failed') return <p className="tz-error-text">{t('read.loadError')}</p>;
   if (data.status === 'missing') return null;
-  // La posición y lo recién guardado son de un ticket y de un modo: al cambiar, la revisión empieza de cero.
+  // The position and what was just saved belong to one ticket and one mode: on change, the review starts from zero.
   return (
     <ReviewView
       key={`${ticketId}/${manual}`}
@@ -56,9 +56,10 @@ interface ViewProps {
 }
 
 /**
- * Un casillero a la vez, por pregunta en orden de número: "Pregunta 1 · quedan 7", el recorte grande, el número y el
- * nombre, las etiquetas de fuente de sus lecturas y las opciones. Confirmar agrega un lote con la lectura del docente y
- * la captura vigente, y pasa al siguiente sin esperar a que vuelva la lectura de Firestore. `→`/`j` y `←`/`k` navegan.
+ * One box at a time, by question in number order: "Question 1 · 7 left", the large crop, the number and the name, the
+ * source labels of its readings and the options. Confirming adds a batch with the teacher's reading and the current
+ * capture, and moves on to the next without waiting for the Firestore reading to come back. `→`/`j` and `←`/`k`
+ * navigate.
  */
 function ReviewView({ uid, ticketId, classId, roster: envelope, slips, manual }: ViewProps) {
   const t = useT();
@@ -69,11 +70,11 @@ function ReviewView({ uid, ticketId, classId, roster: envelope, slips, manual }:
   const names = roster.state === 'ok' ? roster.names : null;
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   const [failed, setFailed] = useState(false);
-  // El casillero que se ve; si ya no está (se revisó acá o en otro equipo), el que quedó en su lugar.
+  // The box in view; if it is no longer there (reviewed here or on another device), the one that took its place.
   const [cursor, setCursor] = useState<{ key: string | null; index: number }>({ key: null, index: 0 });
 
   const reviewSlips = useMemo(() => slips.map(toReviewSlip), [slips]);
-  // Las tiras con algo por revisar: solo de esas se piden las imágenes.
+  // The slips with something to review: only for those are the images requested.
   const withItems = useMemo(
     () => [...new Set([...reviewQueue(reviewSlips, new Map(), { includePending: manual }).values()].flat().map((i) => i.slipId))],
     [reviewSlips, manual],
@@ -110,7 +111,7 @@ function ReviewView({ uid, ticketId, classId, roster: envelope, slips, manual }:
     try {
       await saveTeacherReading(uid, ticketId, deviceId, target, raw, mark);
     } catch (error) {
-      console.error('No se pudo guardar la revisión', error);
+      console.error('could not save the review', error);
       setSaved((s) => {
         const next = new Set(s);
         next.delete(key);
@@ -139,7 +140,7 @@ function ReviewView({ uid, ticketId, classId, roster: envelope, slips, manual }:
           <article className="tz-card tz-review-card">
             <Crop bytes={item.crop} alt={t('review.crop', { n: item.question, seat: displayName(item.seat, null, lang) })} />
             <div className="tz-card__head">
-              {/* Los nombres en claro no van a la traducción de la página. */}
+              {/* The names in the clear do not go to the page's translation. */}
               <p className="tz-card__title" translate="no">
                 {displayName(item.seat, names, lang)}
               </p>

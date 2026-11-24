@@ -29,15 +29,15 @@ interface Props {
   roster: RosterView;
 }
 
-/** Un plan guardado, ya leído: los grupos con la forma de plan_reteach y el ticket siguiente tal como llegó. */
+/** A saved plan, already read: the groups in the shape of plan_reteach and the next ticket as it arrived. */
 interface StoredPlan {
   groups: PlanReteachOutput['groups'];
   nextTicket: unknown;
 }
 
 /**
- * Lee `plans/{ticketId}`: los grupos con el parser de plan_reteach, y el ticket siguiente aparte, sin mirarlo, para que
- * un borrador dañado no esconda el plan (se mira al abrirlo). null si los grupos no tienen la forma.
+ * Reads `plans/{ticketId}`: the groups with the plan_reteach parser, and the next ticket apart, without looking at it,
+ * so that a damaged draft does not hide the plan (it is looked at when opened). null if the groups lack the shape.
  */
 function readPlan(value: unknown): StoredPlan | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -46,16 +46,16 @@ function readPlan(value: unknown): StoredPlan | null {
   return parsed ? { groups: parsed.groups, nextTicket } : null;
 }
 
-/** Las claves que la página sabe nombrar; un plan guardado podría traer otra. */
+/** The keys the page knows how to name; a saved plan could bring another. */
 function isGroupKey(key: string): key is GroupKey {
   return key === 'ready' || key === 'close_look' || key.startsWith('m:');
 }
 
 /**
- * El plan de refuerzo (spec §6.7): por grupo con resultado, una actividad de 10 minutos y dos ejercicios, más el
- * borrador del ticket siguiente si se pide. Va a la nube (`plan_reteach`, con los modelos de texto y los nombres de la
- * lista como texto prohibido) con los tamaños y los errores de los grupos, nunca con alumnos, y se guarda en
- * `plans/{ticketId}`. "Abrir el próximo ticket en el editor" crea un borrador del curso con la fuente del plan.
+ * The reteach plan (spec §6.7): for each group with a result, a 10-minute activity and two exercises, plus the draft of
+ * the next ticket if asked. It goes to the cloud (`plan_reteach`, with the text models and the names on the list as
+ * forbidden text) with the sizes and errors of the groups, never with students, and is saved in `plans/{ticketId}`.
+ * "Open the next ticket in the editor" creates a draft of the class with the plan's source.
  */
 export function ReteachPlan({ uid, ticketId, data, roster }: Props): JSX.Element {
   const t = useT();
@@ -81,7 +81,8 @@ export function ReteachPlan({ uid, ticketId, data, roster }: Props): JSX.Element
 
   const { ticket, classDoc, diagnosis } = data;
   const hasGroups = settledGroups(diagnosis).length > 0;
-  // Pasado el tope diario de la demo, otro intento no saldría y contaría una llamada más: espera hasta cerrar el aviso.
+  // Past the demo's daily cap, another attempt would not go out and would count one more call: it waits until the
+  // notice is closed.
   const canWrite = online && roster.state !== 'loading' && !busy && hasGroups && failure !== 'demo_limit';
   const plan = stored ? readPlan(stored.plan) : null;
   const labelOf = (key: string) => (isGroupKey(key) ? groupLabel(key, ticket, t) : key);
@@ -93,17 +94,17 @@ export function ReteachPlan({ uid, ticketId, data, roster }: Props): JSX.Element
     setOpening(null);
     const input = planReteachInput(ticket, diagnosis, includeNext);
     try {
-      const r = await runWithAppClient('No se pudo escribir el plan de refuerzo', demoBudget(user, config), (client) =>
+      const r = await runWithAppClient('could not write the reteach plan', demoBudget(user, config), (client) =>
         runTextTask(client, 'plan_reteach', input, config.textModels, forbiddenNames(roster)),
       );
       if (!r.ok) {
         setFailure(demoFailure(r) ?? r.failure);
         return;
       }
-      // Por la ruta de nube, runTask solo acepta una respuesta IN_CLOUD.
+      // On the cloud route, runTask accepts only an IN_CLOUD answer.
       await savePlan(uid, { ticketId, plan: r.json, source: 'IN_CLOUD', model: r.model, createdAt: Date.now() });
     } catch (error) {
-      console.error('No se pudo guardar el plan de refuerzo', error);
+      console.error('could not save the reteach plan', error);
       setFailure('save');
     } finally {
       setBusy(false);
@@ -122,7 +123,7 @@ export function ReteachPlan({ uid, ticketId, data, roster }: Props): JSX.Element
       const next = await saveDraftTicket(uid, draft, { id: classDoc.id, demo: classDoc.demo }, { source: doc.source, model: doc.model });
       navigate(`/ticket/${next}/edit`);
     } catch (error) {
-      console.error('No se pudo guardar el próximo ticket', error);
+      console.error('could not save the next ticket', error);
       setOpening('save');
     }
   }

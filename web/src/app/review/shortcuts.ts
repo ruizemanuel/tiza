@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 
 /*
- * Los atajos de teclado de la revisión (spec §6.5): `1` a `4` eligen un candidato, `o` abre "Otra…", `b` es en
- * blanco, `i` es ilegible, y `→` o `j` y `←` o `k` navegan. Valen en toda la página salvo mientras se escribe en un
- * campo, y nunca con Ctrl, Alt o Meta (así no tapan los atajos del navegador) ni al mantener la tecla apretada.
+ * The review's keyboard shortcuts (spec §6.5): `1` to `4` choose a candidate, `o` opens "Other…", `b` is blank, `i` is
+ * illegible, and `→` or `j` and `←` or `k` navigate. They apply across the whole page except while typing in a field,
+ * and never with Ctrl, Alt or Meta (so they do not cover the browser's shortcuts) or while holding the key down.
  */
 
 export type ReviewAction =
-  | { kind: 'candidate'; index: number } // desde 0
+  | { kind: 'candidate'; index: number } // from 0
   | { kind: 'other' }
   | { kind: 'blank' }
   | { kind: 'illegible' }
@@ -16,7 +16,7 @@ export type ReviewAction =
 
 type KeyLike = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'repeat'>;
 
-/** La acción de una tecla, o null si no es un atajo. Las letras valen también en mayúscula. */
+/** The action of a key, or null if it is not a shortcut. Letters also apply in uppercase. */
 export function reviewShortcut(e: KeyLike): ReviewAction | null {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return null;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -39,15 +39,15 @@ export function reviewShortcut(e: KeyLike): ReviewAction | null {
   }
 }
 
-/** Si la tecla va a un campo donde se escribe: ahí no hay atajos. */
+/** Whether the key goes to a field where one types: there are no shortcuts there. */
 export function typingInto(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
 }
 
 /**
- * Escucha los atajos en toda la página mientras el componente está montado. `onAction` devuelve si usó la acción: si
- * la usó, la tecla no hace nada más (por ejemplo, la flecha no desplaza la página).
+ * Listens to the shortcuts across the whole page while the component is mounted. `onAction` returns whether it used the
+ * action: if it did, the key does nothing else (for example, the arrow does not scroll the page).
  */
 export function useReviewShortcuts(onAction: (action: ReviewAction) => boolean): void {
   const latest = useRef(onAction);

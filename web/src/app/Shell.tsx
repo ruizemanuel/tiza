@@ -9,13 +9,13 @@ import { ReadingContext, useEngine } from './reading/useEngine';
 import { useSession } from './session';
 import { useUpdateNotice } from './useUpdateNotice';
 
-/** Los usuarios con los que ya corrió la retención en esta carga de la página. */
+/** The users for whom retention already ran in this page load. */
 const retained = new Set<string>();
 
 /**
- * La retención de imágenes (spec §8), una vez por usuario y carga de la página, al conocerse el usuario y con conexión
- * (sin ella no haría nada): con los días y la política de la configuración de ese momento. El código se carga aparte;
- * una falla va solo a la consola.
+ * Image retention (spec §8), once per user and page load, when the user is known and online (offline it would do
+ * nothing): with the days and the policy of the configuration at that moment. The code is loaded separately; a failure
+ * goes only to the console.
  */
 function useRetention(uid: string | null, online: boolean, config: TizaConfig): void {
   const latest = useRef(config);
@@ -28,16 +28,16 @@ function useRetention(uid: string | null, online: boolean, config: TizaConfig): 
     const { retentionDays, arbiterAutoAccept } = latest.current;
     import('../data/retention')
       .then(({ runRetention }) => runRetention(uid, Date.now(), { retentionDays, policy: { arbiterAutoAccept } }))
-      .catch((error: unknown) => console.error('La retención de imágenes falló', error));
+      .catch((error: unknown) => console.error('image retention failed', error));
   }, [uid, online]);
 }
 
 /**
- * El marco de toda página del producto: la barra con la marca y la navegación, los avisos de todo el proyecto (sin
- * conexión, imágenes en la nube apagadas, un cambio que el servidor rechazó, la demo mientras el usuario es anónimo,
- * una versión nueva de la app esperando) y el contenido. Con un usuario, arranca la lectura de este equipo (useEngine:
- * la capacidad local, el latido y el motor, en una sola pestaña por navegador) y la ofrece a las páginas en
- * ReadingContext, y corre la retención.
+ * The frame of every page of the product: the bar with the brand and the navigation, the project-wide notices (offline,
+ * cloud images off, a change the server rejected, the demo while the user is anonymous, a new version of the app
+ * waiting) and the content. With a user, it starts this device's reading (useEngine: the local capability, the
+ * heartbeat and the engine, in a single tab per browser) and offers it to the pages in ReadingContext, and runs
+ * retention.
  */
 export function Shell({ children }: { children: ReactNode }) {
   const t = useT();
@@ -50,8 +50,8 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       subscribeWriteErrors((e) => {
-        // El docente ve un aviso sin códigos; el detalle queda en la consola.
-        console.error(`${e.op}: el servidor rechazó la escritura de ${e.path} (${e.code})`, e.message);
+        // The teacher sees a notice without codes; the detail stays in the console.
+        console.error(`${e.op}: the server rejected the write of ${e.path} (${e.code})`, e.message);
         setWriteFailed(true);
       }),
     [],

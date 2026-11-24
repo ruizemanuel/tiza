@@ -10,8 +10,8 @@ const TICKET_PAGES = ['edit', 'print', 'capture', 'read', 'review', 'results', '
 type Loaded = { ticketId: string } & ({ state: 'ready'; ticket: TicketDoc } | { state: 'missing' } | { state: 'failed' });
 
 /**
- * El marco de las páginas de un ticket (`/ticket/:ticketId/…`): el tema como título, el grado, el estado y una
- * pestaña por página. Un borrador muestra solo la pestaña de edición. Va dentro de RequireUser.
+ * The frame of a ticket's pages (`/ticket/:ticketId/…`): the topic as the title, the grade, the status and one tab per
+ * page. A draft shows only the edit tab. It goes inside RequireUser.
  */
 export function TicketLayout() {
   const t = useT();
@@ -30,7 +30,7 @@ export function TicketLayout() {
     );
   }, [uid, ticketId]);
 
-  // Lo leído vale solo para el ticket de la ruta: al pasar a otro, se espera su primera lectura.
+  // What was loaded is valid only for the route's ticket: when moving to another, its first read is awaited.
   const current = loaded?.ticketId === ticketId ? loaded : null;
   if (!current) return <p className="tz-muted">{t('common.loading')}</p>;
   if (current.state === 'missing') return <p className="tz-muted">{t('ticket.notFound')}</p>;

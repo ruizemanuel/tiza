@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useSession } from './session';
 
-/** Las rutas que envuelve piden un usuario: sin usuario, van a /signin, que después vuelve a la ruta pedida. */
+/** The routes it wraps ask for a user: without one, they go to /signin, which then returns to the requested route. */
 export function RequireUser() {
   const { user } = useSession();
   const location = useLocation();

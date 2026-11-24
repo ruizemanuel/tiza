@@ -2,15 +2,15 @@ import type { AttemptLog, BoxState } from '@tiza/shared';
 import type { ReadingBatchDoc } from '../../data/schema';
 
 /*
- * El panel de transparencia de un ticket (spec §9): cómo se resolvió cada casillero y cuántas llamadas de lectura fueron
- * a cada ruta. Solo cuenta: no afirma nada que no se haya medido. Una llamada que no salió (sin conexión, o frenada por
- * el tope de la demo) no queda en el registro de intentos, así que no cuenta como fallida.
+ * A ticket's transparency panel (spec §9): how each box was resolved and how many reading calls went to each route.
+ * It only counts: it claims nothing that was not measured. A call that did not go out (offline, or stopped by the
+ * demo's cap) is not in the attempts log, so it does not count as failed.
  */
 
 export interface TransparencyCounts {
-  consensus: number; // accepted y blank: dos lecturas coincidieron
+  consensus: number; // accepted and blank: two readings agreed
   arbitrated: number;
-  reviewed: number; // los resolvió el docente
+  reviewed: number; // resolved by the teacher
   pending: number;
   toReview: number; // disputed y needs_review
   calls: { ON_DEVICE: number; IN_CLOUD: number; RECORDED: number; failed: number };
@@ -24,10 +24,10 @@ function isCallSource(source: string | undefined): source is CallSource {
 }
 
 /**
- * Los conteos del panel. `states`, los casilleros de las tiras vigentes. Cada lote de `batches` es una llamada que
- * respondió, contada por la fuente de sus lecturas (el motor guarda un lote por llamada, todas de la misma fuente);
- * los lotes del docente no son llamadas: sus casilleros cuentan en `reviewed`. `failed` suma las fallas de los
- * registros de intentos (`logs`), locales y de la nube.
+ * The panel's counts. `states`, the boxes of the current slips. Each batch of `batches` is a call that answered,
+ * counted by the source of its readings (the engine saves one batch per call, all of the same source); the teacher's
+ * batches are not calls: their boxes count in `reviewed`. `failed` adds up the failures of the attempts logs (`logs`),
+ * local and cloud.
  */
 export function transparencyCounts(states: BoxState[], batches: ReadingBatchDoc[], logs: AttemptLog[]): TransparencyCounts {
   const count = (...statuses: BoxState['status'][]) => states.filter((s) => statuses.includes(s.status)).length;

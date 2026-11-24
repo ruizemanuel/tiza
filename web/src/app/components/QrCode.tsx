@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { qrMatrix } from '../../imaging/qrMatrix';
 
-/** Módulos de blanco alrededor del símbolo: la zona de silencio que pide la norma del QR. */
+/** Blank modules around the symbol: the quiet zone that the QR standard asks for. */
 const QUIET_MODULES = 4;
 
-/** Un subtrazo por tramo horizontal de módulos negros, en unidades de módulo (como las tiras de shared/slipSvg). */
+/** One subpath per horizontal run of black modules, in module units (like the strips of shared/slipSvg). */
 function modulesPath(text: string): { size: number; d: string } {
   const m = qrMatrix(text);
   let d = '';
@@ -20,7 +20,7 @@ function modulesPath(text: string): { size: number; d: string } {
   return { size: m.size, d };
 }
 
-/** El QR de `text` (corrección M) como SVG, negro sobre blanco con su zona de silencio. El tamaño lo pone el CSS. */
+/** The QR of `text` (correction M) as SVG, black on white with its quiet zone. The size is set by the CSS. */
 export function QrCode({ text, label }: { text: string; label: string }) {
   const { size, d } = useMemo(() => modulesPath(text), [text]);
   const side = size + 2 * QUIET_MODULES;

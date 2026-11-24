@@ -3,26 +3,25 @@ import { translate } from '../../i18n/strings';
 import { groupLabel } from '../results/groupLabel';
 
 /*
- * Las entradas de las tareas de "Actuar" que pueden ir a la nube. Llevan grupos, conteos y el texto del ticket: nunca
- * un número de lista, un nombre ni el historial de un alumno (spec §8). Los nombres de la lista igual van a runTask
- * como texto prohibido.
+ * The inputs of the "Act" tasks that can go to the cloud. They carry groups, counts and the text of the ticket: never
+ * a seat number, a name or a student's history (spec §8). The names on the list still go to runTask as forbidden text.
  */
 
-/** Un grupo con un resultado: listos, el de un error del ticket o para mirar de cerca. */
+/** A group with a result: ready, that of a ticket error, or to look at closely. */
 export type SettledKey = 'ready' | 'close_look' | `m:${string}`;
 
-/** Los grupos con un resultado, en el orden del diagnóstico: sin los que falta leer o revisar ni los que no entregaron. */
+/** The groups with a result, in diagnosis order: without those still to read or review or those who did not submit. */
 export function settledGroups(diagnosis: Diagnosis): { key: SettledKey; seats: number[] }[] {
   return diagnosis.groups.flatMap((g) => (g.key === 'to_review' || g.key === 'not_submitted' ? [] : [{ key: g.key, seats: g.seats }]));
 }
 
-/** El error conceptual de un grupo `m:<id>`, sin su id; null en los demás o si el ticket ya no lo tiene. */
+/** The misconception of an `m:<id>` group, without its id; null in the others or if the ticket no longer has it. */
 function misconceptionOf(ticket: TicketContent, key: GroupKey): MisconceptionText | null {
   const m = key.startsWith('m:') ? ticket.misconceptions.find((x) => `m:${x.id}` === key) : undefined;
   return m ? { name: m.name, explanation: m.explanation, hint: m.hint } : null;
 }
 
-/** El plan de refuerzo: los enunciados y, de cada grupo con resultado, su clave, su tamaño y su error. */
+/** The reteach plan: the prompts and, for each group with a result, its key, its size and its error. */
 export function planReteachInput(ticket: TicketContent, diagnosis: Diagnosis, includeNextTicket: boolean): PlanReteachInput {
   return {
     language: ticket.language,
@@ -34,16 +33,17 @@ export function planReteachInput(ticket: TicketContent, diagnosis: Diagnosis, in
   };
 }
 
-/** La plantilla de nota de un grupo: su clase, su error si tiene uno y cuántas preguntas tiene el ticket. */
+/** A group's note template: its kind, its error if it has one and how many questions the ticket has. */
 export function noteTemplateInput(ticket: TicketContent, key: SettledKey): NoteTemplateInput {
   const groupKind = key === 'ready' || key === 'close_look' ? key : 'misconception';
   return { language: ticket.language, groupKind, misconception: misconceptionOf(ticket, key), total: ticket.questions.length };
 }
 
 /**
- * El mensaje para las familias: el tema, cuántos entregaron de los `seatCount` del curso y cada grupo con resultado,
- * con su nombre en el idioma del curso (el del mensaje), su tamaño y si ese nombre es el de un error de sus alumnos
- * (`mistake`, en los grupos `m:<id>`): el modelo no tiene que adivinarlo por el nombre (tarea 18, F1).
+ * The message for the families: the topic, how many submitted out of the class's `seatCount` and each group with a
+ * result, with its name in the class language (that of the message), its size and whether that name is that of a
+ * mistake of its students (`mistake`, in the `m:<id>` groups): the model does not have to guess it from the name
+ * (task 18, F1).
  */
 export function classMessageInput(ticket: TicketContent, diagnosis: Diagnosis, seatCount: number): ClassMessageInput {
   const inClassLanguage = (key: Parameters<typeof translate>[1]) => translate(ticket.language, key);

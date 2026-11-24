@@ -17,15 +17,15 @@ import { LinkDevice } from './LinkDevice';
 
 type Loaded = { classId: string } & ({ state: 'ready'; doc: ClassDoc } | { state: 'missing' } | { state: 'failed' });
 
-/** "Grado: 5 · 28 alumnos · Idioma: Español". */
+/** "Grade: 5 · 28 students · Language: Español". */
 function classSummary(t: ReturnType<typeof useT>, c: ClassDoc): string {
   const students = t(c.seatCount === 1 ? 'class.students.one' : 'class.students.other', { count: c.seatCount });
   return [t('class.grade', { grade: c.grade }), students, t('class.language', { language: LANGUAGE_NAMES[c.language] })].join(' · ');
 }
 
 /**
- * La página del curso: los tickets y "Nuevo ticket", los números de lista con sus nombres (abiertos en este equipo),
- * el vínculo de dispositivos y, con una clave que sirve, el código de recuperación. Sin la clave, los números y un aviso.
+ * The class page: the tickets and "New ticket", the seat numbers with their names (opened on this device), the device
+ * link and, with a key that works, the recovery code. Without the key, the numbers and a notice.
  */
 export function ClassPage() {
   const t = useT();
@@ -46,7 +46,7 @@ export function ClassPage() {
     );
   }, [uid, classId]);
 
-  // Lo leído vale solo para el curso de la ruta: al pasar a otro, se espera su primera lectura.
+  // What was loaded is valid only for the class of the route: when moving to another, its first read is awaited.
   const current = loaded?.classId === classId ? loaded : null;
   if (!current) return <p className="tz-muted">{t('common.loading')}</p>;
   if (current.state === 'missing') return <p className="tz-muted">{t('class.notFound')}</p>;
@@ -71,9 +71,9 @@ function ClassView({ uid, classId, c }: { uid: string; classId: string; c: Class
 }
 
 /**
- * El código de recuperación otra vez, con una clave que sirve (abre la lista, o el curso no tiene nombres): así el
- * docente que salió de la página de creación sin guardarlo lo puede ver e imprimir. Queda oculto hasta que se pide,
- * como el QR de vínculo, porque la pantalla puede estar proyectada. La hoja impresa lleva la fecha de creación del curso.
+ * The recovery code again, with a key that works (it opens the list, or the class has no names): so the teacher who
+ * left the creation page without saving it can see and print it. It stays hidden until asked for, like the link QR,
+ * because the screen may be projected. The printed sheet carries the class's creation date.
  */
 function RecoveryCode({ classId, c, roster }: { classId: string; c: ClassDoc; roster: RosterView }) {
   const t = useT();
@@ -162,8 +162,8 @@ function Tickets({ uid, classId }: { uid: string; classId: string }) {
 }
 
 /**
- * Los números de lista con sus nombres y, con una clave que sirve, la edición de los nombres: el texto nuevo se sella
- * otra vez con la clave del curso, también sin nombres: la lista sellada sigue sirviendo para comprobar claves.
+ * The seat numbers with their names and, with a key that works, the editing of the names: the new text is sealed
+ * again with the class key, also without names: the sealed list still serves to check keys.
  */
 function Students({ uid, classId, c, roster }: { uid: string; classId: string; c: ClassDoc; roster: RosterView }) {
   const t = useT();
@@ -191,7 +191,7 @@ function Students({ uid, classId, c, roster }: { uid: string; classId: string; c
       setDraft(null);
       setStatus('saved');
     } catch (error) {
-      console.error('No se pudo guardar la lista del curso', error);
+      console.error('could not save the class list', error);
       setStatus('error');
     } finally {
       setSaving(false);

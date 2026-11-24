@@ -20,14 +20,14 @@ interface Props {
   ticketId: string;
   question: Question;
   title: string;
-  /** Las tiras que respaldan el número tocado, por número de lista; `suggestion`: la sugerencia de su error, si lo es. */
+  /** The slips that back the tapped number, by seat number; `suggestion`: the suggestion of its error, if it is one. */
   items: { slip: TicketSlip; suggestion: SuggestionDoc | null }[];
   images: Map<string, SlipImagesDoc>;
   names: Record<number, string> | null;
   onClose(): void;
 }
 
-/** Lo que dice el casillero: su valor, en blanco, ilegible o, sin resolver, lo que leyeron las lecturas. */
+/** What the box says: its value, blank, illegible or, unresolved, what the readings read. */
 function BoxValue({ state }: { state: BoxState }): ReactNode {
   const t = useT();
   if (state.illegible) return t('review.illegible');
@@ -37,11 +37,11 @@ function BoxValue({ state }: { state: BoxState }): ReactNode {
 }
 
 /**
- * La evidencia de un número de los resultados (spec §6.6): el recorte de cada casillero que lo respalda, con el valor
- * leído, la etiqueta de las fuentes reales de sus lecturas (`boxSources`, nunca la receta) y, si su error es una
- * sugerencia, "Sugerido" con la fuente de esa sugerencia. Tocar un recorte abre las opciones de la revisión
- * (`ReviewControls`) en ese lugar, de a un recorte por vez (sus atajos valen en toda la página); lo elegido se guarda
- * como una lectura del docente, y el casillero pasa a la fila que le toque.
+ * The evidence of a number in the results (spec §6.6): the crop of each box that backs it, with the value read, the
+ * label of the real sources of its readings (`boxSources`, never the recipe) and, if its error is a suggestion,
+ * "Suggested" with the source of that suggestion. Tapping a crop opens the review options (`ReviewControls`) in that
+ * place, one crop at a time (their shortcuts apply to the whole page); what is chosen is saved as a teacher's reading,
+ * and the box moves to the row that fits it.
  */
 export function EvidenceGrid({ uid, ticketId, question, title, items, images, names, onClose }: Props): JSX.Element {
   const t = useT();
@@ -55,12 +55,12 @@ export function EvidenceGrid({ uid, ticketId, question, title, items, images, na
   async function save(item: ReviewItem, raw: string, mark: 'illegible' | null) {
     setOpen(null);
     setFailed(false);
-    // El casillero puede irse de esta grilla: el foco vuelve al título.
+    // The box may leave this grid: focus goes back to the title.
     heading.current?.focus();
     try {
       await saveTeacherReading(uid, ticketId, deviceId, item, raw, mark);
     } catch (error) {
-      console.error('No se pudo guardar la corrección', error);
+      console.error('could not save the correction', error);
       setFailed(true);
     }
   }
@@ -93,7 +93,8 @@ export function EvidenceGrid({ uid, ticketId, question, title, items, images, na
           {boxes.map(({ item, readings, suggestion }) => {
             const key = reviewItemKey(item);
             const isOpen = open === key;
-            // Fuera del texto (atributos), solo el número: los nombres en claro no van a la traducción de la página.
+            // Outside the text (attributes), only the number: the names in the clear do not go to the page's
+            // translation.
             const seat = displayName(item.seat, null, lang);
             return (
               <li key={key} className={`tz-evidence__item${isOpen ? ' tz-evidence__item--open' : ''}`}>

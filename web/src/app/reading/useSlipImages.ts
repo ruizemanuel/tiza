@@ -3,8 +3,9 @@ import { subscribeSlipImages } from '../../data/repo';
 import type { SlipImagesDoc } from '../../data/schema';
 
 /**
- * Las imágenes de las tiras pedidas, de Firestore o de su caché, por id de tira. Lo ya leído queda al cambiar el
- * conjunto (así el recorte que se ve no parpadea); quien las usa toma solo las de la captura vigente (`reviewItem`).
+ * The images of the requested slips, from Firestore or its cache, by slip id. What was already loaded stays when the
+ * set changes (so the visible crop does not flicker); whoever uses them takes only those of the current capture
+ * (`reviewItem`).
  */
 export function useSlipImages(uid: string, slipIds: string[]): Map<string, SlipImagesDoc> {
   const key = [...slipIds].sort().join(' ');

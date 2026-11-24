@@ -9,7 +9,7 @@ import { useSession } from '../session';
 
 type Classes = { uid: string } & ({ state: 'ready'; list: Entry<ClassDoc>[] } | { state: 'failed' });
 
-/** El inicio: los accesos para crear un curso o un ticket, y los cursos del docente (los tickets están en cada curso). */
+/** The home: the shortcuts to create a class or a ticket, and the teacher's classes (the tickets are in each class). */
 export function Home() {
   const t = useT();
   const id = useId();
@@ -26,7 +26,7 @@ export function Home() {
     );
   }, [uid]);
 
-  // Lo leído vale solo para el usuario que lo leyó.
+  // What was loaded is valid only for the user who loaded it.
   const current = classes?.uid === uid ? classes : null;
   return (
     <>

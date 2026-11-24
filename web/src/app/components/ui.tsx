@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useT } from '../../i18n/i18n';
 
 /*
- * Las piezas comunes de la interfaz. Los estilos están en theme.css, con el prefijo tz-.
+ * The common pieces of the interface. The styles are in theme.css, with the tz- prefix.
  */
 
 type Variant = 'primary' | 'secondary' | 'quiet';
@@ -12,7 +12,7 @@ export function Button({ variant = 'primary', className, type = 'button', ...pro
   return <button type={type} className={`tz-button tz-button--${variant}${className ? ` ${className}` : ''}`} {...props} />;
 }
 
-/** Un enlace de la app con aspecto de botón. */
+/** An app link that looks like a button. */
 export function ButtonLink({ to, variant = 'primary', children }: { to: string; variant?: Variant; children: ReactNode }) {
   return (
     <Link to={to} className={`tz-button tz-button--${variant}`}>
@@ -22,8 +22,8 @@ export function ButtonLink({ to, variant = 'primary', children }: { to: string; 
 }
 
 /**
- * Un aviso de ancho completo. `alert` lo anuncia enseguida (un error); si no, es una región `status`. Con `action`
- * lleva un botón con esa acción (por ejemplo, recargar) y con `onDismiss`, otro para cerrarlo.
+ * A full-width notice. `alert` announces it right away (an error); otherwise, it is a `status` region. With `action` it
+ * carries a button with that action (for example, reload) and with `onDismiss`, another to close it.
  */
 export function Banner({
   tone,
@@ -56,7 +56,7 @@ export function Banner({
   );
 }
 
-/** El encabezado de una página: el título y, si hay, una línea de presentación. */
+/** A page's header: the title and, if there is one, an introductory line. */
 export function PageHeader({ title, lead }: { title: string; lead?: ReactNode }) {
   return (
     <header className="tz-page-header">

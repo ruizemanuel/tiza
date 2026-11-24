@@ -2,17 +2,17 @@ import { QUESTIONS_PER_TICKET } from '@tiza/shared';
 import type { AnswerType, GenerateTicketInput, GenerateTicketOutput, Misconception, Question, TicketContent } from '@tiza/shared';
 
 /*
- * El borrador de un ticket mientras el docente lo edita. Tiene la forma de TicketContent, pero sus valores pueden no
- * validar todavía: parseTicketContent dice qué falta, y al aprobar se guarda lo que devuelve (lo canónico).
+ * A ticket's draft while the teacher edits it. It has the shape of TicketContent, but its values may not validate yet:
+ * parseTicketContent says what is missing, and on approving, what it returns (the canonical one) is saved.
  */
 
-/** Misma forma que TicketContent; los valores pueden no validar todavía. */
+/** Same shape as TicketContent; the values may not validate yet. */
 export type TicketDraft = TicketContent;
 
 /**
- * Las acciones del editor. Una pregunta se nombra por su número `n` (su lugar, desde 1); un error conceptual, por su id.
- * En `move_question` y `move_misconception`, `from` y `to` son lugares desde 1: mover la pregunta 1 al lugar 3, o el
- * error del lugar 2 al 1. Un mapa se nombra por pregunta y respuesta.
+ * The editor's actions. A question is named by its number `n` (its place, from 1); a misconception, by its id. In
+ * `move_question` and `move_misconception`, `from` and `to` are places from 1: moving question 1 to place 3, or the
+ * misconception at place 2 to 1. A map entry is named by question and answer.
  */
 export type DraftAction =
   | { type: 'edit_question'; n: number; patch: Partial<Omit<Question, 'n'>> }
@@ -34,13 +34,13 @@ function blankMisconception(id: string): Misconception {
   return { id, name: '', explanation: '', hint: '' };
 }
 
-/** La equivalencia de fracciones vale solo en una pregunta de tipo `fraction`. */
+/** Fraction equivalence applies only to a question of type `fraction`. */
 function withEquivalence(q: Question): Question {
   const accept = q.type === 'fraction' && q.acceptEquivalentFractions === true;
   return accept === q.acceptEquivalentFractions ? q : { ...q, acceptEquivalentFractions: accept };
 }
 
-/** El primer `m1`, `m2`… que ningún error usa. */
+/** The first `m1`, `m2`… that no misconception uses. */
 function freeMisconceptionId(misconceptions: readonly Misconception[]): string {
   const used = new Set(misconceptions.map((m) => m.id));
   let i = 1;
@@ -48,12 +48,12 @@ function freeMisconceptionId(misconceptions: readonly Misconception[]): string {
   return `m${i}`;
 }
 
-/** Si `place` es un lugar desde 1 de una lista de `length`. */
+/** Whether `place` is a place from 1 in a list of `length`. */
 function isPlace(place: number, length: number): boolean {
   return Number.isInteger(place) && place >= 1 && place <= length;
 }
 
-/** La lista con el elemento del lugar `from` llevado al lugar `to` (desde 1). */
+/** The list with the element at place `from` moved to place `to` (from 1). */
 function moved<T>(list: readonly T[], from: number, to: number): T[] {
   const next = [...list];
   const [item] = next.splice(from - 1, 1);
@@ -61,18 +61,18 @@ function moved<T>(list: readonly T[], from: number, to: number): T[] {
   return next;
 }
 
-/** Las preguntas numeradas de 1 a k, en su orden. Una pregunta que ya tenía su número queda igual. */
+/** The questions numbered from 1 to k, in their order. A question that already had its number stays the same. */
 function renumbered(questions: readonly Question[]): Question[] {
   return questions.map((q, i) => (q.n === i + 1 ? q : { ...q, n: i + 1 }));
 }
 
-/** El borrador de lo que escribió el modelo: las preguntas numeradas desde 1 y la respuesta como clave. */
+/** The draft of what the model wrote: the questions numbered from 1 and the answer as the key. */
 export function draftFromOutput(out: GenerateTicketOutput, input: GenerateTicketInput): TicketDraft {
   return {
     topic: input.topic,
     grade: input.grade,
     language: input.language,
-    // El tipo llega restringido por el esquema; si no fuera uno de los seis, parseTicketContent lo marca.
+    // The type arrives restricted by the schema; if it were not one of the six, parseTicketContent flags it.
     questions: out.questions.map((q, i) =>
       withEquivalence({ n: i + 1, prompt: q.prompt, type: q.type as AnswerType, key: q.answer, acceptEquivalentFractions: q.acceptEquivalentFractions }),
     ),
@@ -81,7 +81,7 @@ export function draftFromOutput(out: GenerateTicketOutput, input: GenerateTicket
   };
 }
 
-/** Un borrador en blanco: `questionCount` preguntas vacías, un error conceptual vacío y el mapa vacío. */
+/** A blank draft: `questionCount` empty questions, an empty misconception and the empty map. */
 export function blankDraft(input: GenerateTicketInput): TicketDraft {
   return {
     topic: input.topic,
@@ -94,10 +94,10 @@ export function blankDraft(input: GenerateTicketInput): TicketDraft {
 }
 
 /**
- * Aplica una acción del editor. Las preguntas quedan numeradas de 1 a k. Mover o borrar una pregunta mueve o borra sus
- * entradas del mapa; borrar un error conceptual borra las suyas. Agregar una pregunta no pasa de 5 y borrar no baja de
- * 4. La equivalencia de fracciones vale solo en `fraction`. Una acción que no aplica (un lugar fuera de rango, una
- * pregunta que no existe, una respuesta vacía en el mapa) devuelve el mismo borrador.
+ * Applies an editor action. The questions stay numbered from 1 to k. Moving or deleting a question moves or deletes its
+ * map entries; deleting a misconception deletes its own. Adding a question does not go past 5 and deleting does not go
+ * below 4. Fraction equivalence applies only to `fraction`. An action that does not apply (a place out of range, a
+ * question that does not exist, an empty answer in the map) returns the same draft.
  */
 export function draftReducer(d: TicketDraft, a: DraftAction): TicketDraft {
   const k = d.questions.length;
@@ -109,7 +109,7 @@ export function draftReducer(d: TicketDraft, a: DraftAction): TicketDraft {
     }
     case 'move_question': {
       if (!isPlace(a.from, k) || !isPlace(a.to, k) || a.from === a.to) return d;
-      // El lugar nuevo de cada pregunta, por su lugar viejo: las entradas del mapa siguen a su pregunta.
+      // The new place of each question, by its old place: the map entries follow their question.
       const order = moved(
         d.questions.map((_, i) => i + 1),
         a.from,

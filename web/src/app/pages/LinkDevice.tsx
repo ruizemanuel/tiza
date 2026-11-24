@@ -23,7 +23,7 @@ const NOTICE_TEXT: Record<Notice, StringKey> = {
   saveError: 'link.saveError',
 };
 
-/** El texto del QR de vínculo, o null si el id del curso no entra en el formato (no pasa con un id automático). */
+/** The link QR's text, or null if the class id does not fit the format (it does not happen with an automatic id). */
 function linkPayload(classId: string, key: Uint8Array): string | null {
   try {
     return encodeLinkPayload(classId, key);
@@ -33,11 +33,11 @@ function linkPayload(classId: string, key: Uint8Array): string | null {
 }
 
 /**
- * Vincular un dispositivo, dentro de la página del curso. Con una clave que sirve (abre la lista, o el curso no tiene
- * lista), ofrece mostrar el QR de vínculo: no queda a la vista, porque lleva la clave y la pantalla puede estar
- * proyectada en el aula. Sin clave, o con una que no abre la lista, ofrece escanear el QR de otro dispositivo (la
- * cámara del teléfono, o un archivo en la compu) o tipear el código de recuperación. Una clave nueva se guarda solo si
- * abre la lista del curso, y un QR de otro curso se rechaza.
+ * Link a device, inside the class page. With a key that works (it opens the list, or the class has no list), it offers
+ * to show the link QR: it is not left in view, because it carries the key and the screen may be projected in the
+ * classroom. Without a key, or with one that does not open the list, it offers to scan another device's QR (the phone's
+ * camera, or a file on the computer) or to type the recovery code. A new key is saved only if it opens the class list,
+ * and a QR from another class is rejected.
  */
 export function LinkDevice({ classId, envelope, state }: { classId: string; envelope: Uint8Array | null; state: RosterState }) {
   const t = useT();
@@ -55,21 +55,21 @@ export function LinkDevice({ classId, envelope, state }: { classId: string; enve
   const working = known && key !== null && (state === 'ok' || state === 'empty');
   const payload = working && key ? linkPayload(classId, key) : null;
 
-  /** Guarda la clave si abre la lista del curso. */
+  /** Saves the key if it opens the class list. */
   async function adopt(candidate: Uint8Array): Promise<Notice> {
     if (!(await keyOpensRoster(classId, envelope, candidate))) return 'wrongKey';
     try {
       await keys.save(classId, candidate);
       return 'done';
     } catch (error) {
-      console.error('No se pudo guardar la clave del curso en este equipo', error);
+      console.error('could not save the class key on this device', error);
       return 'saveError';
     }
   }
 
   async function scan(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    // Así elegir otra vez la misma foto vuelve a avisar.
+    // So that choosing the same photo again notifies again.
     e.target.value = '';
     if (!file) return;
     setNotice(null);
@@ -79,7 +79,7 @@ export function LinkDevice({ classId, envelope, state }: { classId: string; enve
       try {
         texts = (await detectQrs(await fileToPixelBuffer(file))).map((d) => d.text);
       } catch (error) {
-        console.error('No se pudo leer la foto del código de vínculo', error);
+        console.error('could not read the photo of the link code', error);
         setNotice('photoError');
         return;
       }
@@ -97,7 +97,7 @@ export function LinkDevice({ classId, envelope, state }: { classId: string; enve
     setNotice(null);
     setBusy('checking');
     try {
-      // El códec ignora espacios y guiones: un código pegado en varias líneas o con tabulaciones también sirve.
+      // The codec ignores spaces and hyphens: a code pasted over several lines or with tabs works too.
       const candidate = await decodeRecoveryCode(code.replace(/[\r\n\t]/g, ' '));
       const result = candidate ? await adopt(candidate) : 'invalidCode';
       setNotice(result);

@@ -6,9 +6,9 @@ import { Button } from '../components/ui';
 type Status = 'copied' | 'copyError' | 'shareError';
 
 /**
- * Compartir un texto de "Actuar": copiarlo al portapapeles y, si el navegador la tiene, abrir la hoja de compartir del
- * sistema (`navigator.share`). Los dos necesitan el gesto del docente, así que se llaman directo en el clic. Si el
- * docente cierra la hoja, no es una falla. `describedBy` dice qué se comparte.
+ * Shares an "Act" text: copies it to the clipboard and, if the browser has it, opens the system share sheet
+ * (`navigator.share`). Both need the teacher's gesture, so they are called directly in the click. If the teacher
+ * closes the sheet, it is not a failure. `describedBy` says what is shared.
  */
 export function ShareText({ text, describedBy }: { text: string; describedBy?: string }): JSX.Element {
   const t = useT();
@@ -17,7 +17,7 @@ export function ShareText({ text, describedBy }: { text: string; describedBy?: s
 
   function copy() {
     setStatus(null);
-    // Sin el API del portapapeles (fuera de un contexto seguro, por ejemplo) el texto sigue en pantalla para copiarlo.
+    // Without the clipboard API (outside a secure context, for example) the text stays on screen to copy it.
     if (!navigator.clipboard) {
       setStatus('copyError');
       return;
@@ -25,7 +25,7 @@ export function ShareText({ text, describedBy }: { text: string; describedBy?: s
     navigator.clipboard.writeText(text).then(
       () => setStatus('copied'),
       (error: unknown) => {
-        console.warn('No se pudo copiar el texto', error);
+        console.warn('could not copy the text', error);
         setStatus('copyError');
       },
     );
@@ -35,7 +35,7 @@ export function ShareText({ text, describedBy }: { text: string; describedBy?: s
     setStatus(null);
     navigator.share({ text }).catch((error: unknown) => {
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      console.warn('No se pudo abrir la hoja de compartir', error);
+      console.warn('could not open the share sheet', error);
       setStatus('shareError');
     });
   }

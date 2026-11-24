@@ -16,17 +16,17 @@ import { PageBoundary } from './PageBoundary';
 import { RequireUser } from './RequireUser';
 import { TicketLayout } from './TicketLayout';
 
-// Leer, Revisar, Resultados y Actuar se cargan al abrirlas: con ellas adentro, el chunk principal pasaba los 500 kB del
-// aviso de Vite.
+// Read, Review, Results and Act load when opened: with them inside, the main chunk went over the 500 kB of Vite's
+// warning.
 const Read = lazy(() => import('./pages/Read').then((m) => ({ default: m.Read })));
 const Review = lazy(() => import('./pages/Review').then((m) => ({ default: m.Review })));
 const Results = lazy(() => import('./pages/Results').then((m) => ({ default: m.Results })));
 const Act = lazy(() => import('./pages/Act').then((m) => ({ default: m.Act })));
 
 /**
- * Una página que se carga al abrirla: mientras llega su código, "Cargando…". Si el código no llega (una versión nueva
- * de la app borró el de esta pestaña) o la página falla al dibujarse, PageBoundary pone un aviso con Recargar en su
- * lugar y el resto de la app sigue.
+ * A page that loads when opened: while its code arrives, "Loading…". If the code does not arrive (a new version of the
+ * app deleted this tab's) or the page fails to draw, PageBoundary puts a notice with Reload in its place and the rest
+ * of the app goes on.
  */
 function OnDemand({ children }: { children: ReactNode }) {
   const t = useT();
@@ -39,10 +39,10 @@ function OnDemand({ children }: { children: ReactNode }) {
 }
 
 /**
- * Las rutas del producto (Global Constraints). Fuera de /signin y /demo (la entrada de los jueces, que ingresa con la
- * cuenta anónima por su cuenta), todas piden un usuario. /lab/* no pasa por acá en desarrollo: la atiende main.tsx, sin
- * ingreso; el build de producción no la incluye, y ahí /lab es una ruta desconocida más. `review?manual=1` es la carga a
- * mano. Una ruta desconocida vuelve al inicio.
+ * The product's routes (Global Constraints). Apart from /signin and /demo (the judges' entry, which signs in with the
+ * anonymous account on its own), all require a user. /lab/* does not go through here in development: main.tsx serves
+ * it, without sign-in; the production build does not include it, and there /lab is just another unknown route.
+ * `review?manual=1` is manual entry. An unknown route goes back to the home.
  */
 export function AppRoutes() {
   return (

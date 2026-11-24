@@ -3,40 +3,40 @@ import type { QrMatrixFn, SlipContent } from '@tiza/shared';
 import type { TicketDoc } from '../../data/schema';
 
 /*
- * Las tiras de un ticket aprobado para imprimir (spec §6.2): una por número de lista elegido, con el nombre guardado
- * de ese número o solo el número, con los enunciados o sin ellos (cuando el docente los dicta o los escribe en el
- * pizarrón). Los nombres se imprimen en este equipo: no salen de acá.
+ * The slips of an approved ticket to print (spec §6.2): one per chosen seat number, with the stored name of that number
+ * or only the number, with the questions or without them (when the teacher dictates them or writes them on the
+ * board). The names are printed on this device: they do not leave from here.
  */
 
 export interface PrintOptions {
   names: boolean;
   statements: boolean;
-  /** Los números de lista, en el orden en que se imprimen. */
+  /** The seat numbers, in the order they are printed. */
   seats: number[];
 }
 
-/** Los guiones que separan un rango: el del teclado y los tipográficos que ponen los correctores (‐ ‑ ‒ – — −). */
+/** The dashes that separate a range: the keyboard's and the typographic ones that autocorrect adds (‐ ‑ ‒ – — −). */
 const DASHES = new Set(['-', ...[0x2010, 0x2011, 0x2012, 0x2013, 0x2014, 0x2212].map((cp) => String.fromCodePoint(cp))]);
 const NUMBER = /^[0-9]+$/;
 const RANGE = /^([0-9]+)-([0-9]+)$/;
 const OUT_OF_RANGE = /^out_of_range:(0|[1-9][0-9]*)$/;
 const BAD_TOKEN = 'bad_token:';
 
-/** Los dígitos sin ceros a la izquierda: así se escribe el número en un problema. */
+/** The digits without leading zeros: this is how the number is written in a problem. */
 function canonical(digits: string): string {
   return digits.replace(/^0+(?=[0-9])/, '');
 }
 
 /**
- * Qué números imprimir, de un texto como `1-14` o `3,5,8`. Los números y los rangos se separan con comas, punto y
- * coma o espacios; un rango va con guion (con espacios alrededor o no) y al revés es el mismo rango (`14-1` = `1-14`).
- * El resultado no repite números y va de menor a mayor, que es el orden de impresión. Un texto sin ningún número
- * (vacío, solo espacios o separadores) es todo el curso, de 1 a `seatCount`.
+ * Which numbers to print, from a text such as `1-14` or `3,5,8`. Numbers and ranges are separated by commas,
+ * semicolons or spaces; a range goes with a hyphen (with spaces around it or not) and reversed it is the same range
+ * (`14-1` = `1-14`). The result has no repeated numbers and goes from lowest to highest, which is the printing order. A
+ * text without any number (empty, only spaces or separators) is the whole class, from 1 to `seatCount`.
  *
- * Problemas, en el orden del texto y sin repetir; la página los traduce:
- * - `out_of_range:<n>`: el número no está en el curso. De un rango que se pasa, entra la parte de adentro y el
- *   problema es el extremo de afuera.
- * - `bad_token:<texto>`: no es un número ni un rango; lleva el texto como se escribió.
+ * Problems, in the order of the text and without repeating; the page translates them:
+ * - `out_of_range:<n>`: the number is not in the class. For a range that overshoots, the inside part is included and
+ *   the problem is the outside end.
+ * - `bad_token:<text>`: it is neither a number nor a range; it carries the text as it was written.
  */
 export function parseSeatList(text: string, seatCount: number): { seats: number[]; problems: string[] } {
   const dashed = Array.from(text, (ch) => (DASHES.has(ch) ? '-' : ch)).join('').replace(/\s*-\s*/g, '-');
@@ -56,7 +56,7 @@ export function parseSeatList(text: string, seatCount: number): { seats: number[
       const [a, b] = [Number(range[1]), Number(range[2])];
       if (!inside(a)) problems.add(`out_of_range:${canonical(range[1])}`);
       if (!inside(b)) problems.add(`out_of_range:${canonical(range[2])}`);
-      // Solo la parte de adentro del curso: un rango enorme no recorre los números de afuera.
+      // Only the part inside the class: a huge range does not walk through the outside numbers.
       for (let seat = Math.max(Math.min(a, b), 1); seat <= Math.min(Math.max(a, b), seatCount); seat++) seats.add(seat);
     } else {
       problems.add(`${BAD_TOKEN}${token}`);
@@ -67,7 +67,7 @@ export function parseSeatList(text: string, seatCount: number): { seats: number[
 
 export type SeatProblem = { kind: 'out_of_range'; seat: number } | { kind: 'bad_token'; text: string };
 
-/** Un problema de parseSeatList, para mostrarlo; null si el texto no es uno. */
+/** A parseSeatList problem, to show it; null if the text is not one. */
 export function seatProblem(problem: string): SeatProblem | null {
   const out = OUT_OF_RANGE.exec(problem);
   if (out) return { kind: 'out_of_range', seat: Number(out[1]) };
@@ -75,17 +75,17 @@ export function seatProblem(problem: string): SeatProblem | null {
   return null;
 }
 
-/** El nombre guardado del número, o null: sin lista, sin nombre o con un nombre en blanco. */
+/** The stored name of the number, or null: without a list, without a name or with a blank name. */
 function storedName(names: Record<number, string> | null, seat: number): string | null {
   const name = names?.[seat];
   return name !== undefined && name.trim() !== '' ? name : null;
 }
 
 /**
- * Una tira por número de `opts.seats`, en ese orden. El título es el tema del ticket y el idioma, el del ticket (el de
- * la etiqueta "N.º" o "No."). Con nombres, cada tira lleva el nombre guardado de su número (la tira ya imprime el
- * número aparte), o ninguno si ese número no tiene; sin nombres, ninguna. Sin enunciados, cada pregunta es una cadena
- * vacía: la tira conserva sus casilleros numerados.
+ * One slip per number of `opts.seats`, in that order. The title is the ticket's topic and the language, the ticket's
+ * (that of the "N.º" or "No." label). With names, each slip carries the stored name of its number (the slip already
+ * prints the number separately), or none if that number has none; without names, none. Without statements, each
+ * question is an empty string: the slip keeps its numbered boxes.
  */
 export function slipsForTicket(
   ticket: TicketDoc & { id: string },
@@ -105,7 +105,7 @@ export function slipsForTicket(
   }));
 }
 
-/** Una hoja A4 por cada `slipsPerPage` tiras de T1, en orden. Lanza si una tira no se puede dibujar. */
+/** One A4 sheet for each `slipsPerPage` T1 slips, in order. Throws if a slip cannot be drawn. */
 export function pageSvgs(slips: SlipContent[], qr: QrMatrixFn): string[] {
   const pages: string[] = [];
   for (let i = 0; i < slips.length; i += LAYOUT_T1.slipsPerPage) {

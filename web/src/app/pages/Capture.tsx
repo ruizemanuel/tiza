@@ -21,9 +21,10 @@ type LoadedClass = { classId: string } & ({ state: 'ready'; doc: ClassDoc } | { 
 type Slips = { state: 'loading' } | { state: 'ready'; list: SlipEntry[] } | { state: 'failed' };
 
 /**
- * La página de captura de `/ticket/:ticketId/capture`: subir las fotos de las tiras en la compu, o sacarlas con la cámara
- * del teléfono. TicketLayout ya muestra "no existe" y los errores de lectura del ticket. Un borrador no se captura: la
- * página lleva a editarlo.
+/**
+ * The capture page of `/ticket/:ticketId/capture`: upload the slip photos on the computer, or take them with the
+ * phone's camera. TicketLayout already shows "This ticket does not exist" and the ticket's read errors. A draft is not
+ * captured: the page leads to editing it.
  */
 export function Capture() {
   const t = useT();
@@ -53,7 +54,7 @@ export function Capture() {
   return <TicketClass uid={uid} ticketId={ticketId} ticket={current.doc} />;
 }
 
-/** El curso del ticket: su cantidad de alumnos y su lista cifrada. */
+/** The ticket's class: its number of students and its encrypted list. */
 function TicketClass({ uid, ticketId, ticket }: { uid: string; ticketId: string; ticket: TicketDoc }) {
   const t = useT();
   const { classId } = ticket;
@@ -76,11 +77,11 @@ function TicketClass({ uid, ticketId, ticket }: { uid: string; ticketId: string;
   if (!current) return <p className="tz-muted">{t('common.loading')}</p>;
   if (current.state === 'missing') return <p className="tz-muted">{t('capture.classMissing')}</p>;
   if (current.state === 'failed') return <p className="tz-muted">{t('capture.classLoadError')}</p>;
-  // Las tarjetas son de un ticket: al pasar a otro, la página empieza de cero.
+  // The cards belong to one ticket: when moving to another, the page starts from zero.
   return <CaptureView key={`${ticketId}/${classId}`} uid={uid} ticketId={ticketId} ticket={ticket} classId={classId} c={current.doc} />;
 }
 
-/** Las tiras del ticket, de Firestore o, sin conexión, de su caché. */
+/** The ticket's slips, from Firestore or, offline, from its cache. */
 function useTicketSlips(uid: string, ticketId: string): Slips {
   const [slips, setSlips] = useState<{ ticketId: string; slips: Slips } | null>(null);
   useEffect(
@@ -96,7 +97,7 @@ function useTicketSlips(uid: string, ticketId: string): Slips {
   return slips?.ticketId === ticketId ? slips.slips : { state: 'loading' };
 }
 
-/** Los números de 1 a `seatCount` que ya entregaron (tienen una tira) y los que faltan, en orden. */
+/** The numbers from 1 to `seatCount` that already handed in (have a slip) and those missing, in order. */
 function delivered(slips: readonly SlipEntry[], seatCount: number): { done: number; missing: number[] } {
   const seats = new Set(slips.map((s) => s.doc.seat));
   const missing: number[] = [];
@@ -105,7 +106,7 @@ function delivered(slips: readonly SlipEntry[], seatCount: number): { done: numb
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Las fotos, de a una
+// Photos, one at a time
 
 type CardState =
   | { status: 'waiting' }
@@ -114,26 +115,27 @@ type CardState =
   | { status: 'rejected'; reason: CaptureRejection; detail: string }
   | { status: 'failed'; what: 'fetch' | 'process' | 'save' };
 
-/** Una foto agregada: `n` es su número en esta página, desde 1; `url`, la ruta de una foto de ejemplo (null: una propia). */
+/** An added photo: `n` is its number on this page, from 1; `url`, the path of a sample photo (null: the user's own). */
 type Card = { id: number; n: number; url: string | null } & CardState;
 
-/** Cuánto se espera cada foto de ejemplo (unos 350 KB): una que no llega no traba la cola. */
+/** How long each sample photo is waited for (about 350 KB): one that does not arrive does not jam the queue. */
 const SAMPLE_PHOTO_TIMEOUT_MS = 60_000;
 
-/** Lo que espera en la cola: una foto elegida, o la ruta de una foto de ejemplo, que se baja recién en su turno. */
+/** What waits in the queue: a chosen photo, or the path of a sample photo, which is downloaded only on its turn. */
 type QueueItem = { id: number; sample: false; file: File } | { id: number; sample: true; url: string };
 
 interface QueueInput { uid: string; ticketId: string; boxCount: number; seatCount: number; deviceId: string; slips: readonly SlipEntry[] }
 
 /**
- * La cola de fotos de la página. Se procesan de a una, en el orden en que llegan, para no agotar la memoria del
- * teléfono: cada foto se decodifica, se endereza, se codifica y se guarda (putCapture) antes de abrir la siguiente.
- * Las fotos de ejemplo de la demo (`addSamples`) entran en la misma cola: cada una se baja en su turno y se captura
- * con `sample: true`, la marca que deja usar la lectura grabada; las demás llevan `sample: false`. Una foto de ejemplo
- * que no baja es una tarjeta fallida, y `retryDownload` vuelve a poner en la cola solo esa foto, en la misma tarjeta.
- * putCapture se cumple cuando el lote quedó en la caché local, sin esperar al servidor: sin conexión, la tarjeta queda
- * "guardada en este equipo" igual. "Reemplaza" quiere decir que, al capturarla, ya había una tira de ese número (en la
- * suscripción, o guardada antes en esta página). Los recortes se muestran con URLs de objeto, que se revocan al salir.
+ * The page's photo queue. They are processed one at a time, in the order they arrive, so as not to exhaust the phone's
+ * memory: each photo is decoded, straightened, encoded and saved (putCapture) before the next one is opened. The demo's
+ * sample photos (`addSamples`) enter the same queue: each one is downloaded on its turn and captured with
+ * `sample: true`, the mark that allows the recorded reading; the others carry `sample: false`. A sample photo that does
+ * not download is a failed card, and `retryDownload` puts only that photo back in the queue, in the same card.
+ * putCapture is fulfilled when the batch is in the local cache, without waiting for the server: offline, the card
+ * still stays "Saved on this device". "Replaces" means that, when capturing it, there was already a slip of that number
+ * (in the subscription, or saved earlier on this page). The crops are shown with object URLs, which are revoked on
+ * exit.
  */
 function useCaptureQueue(input: QueueInput) {
   const [cards, setCards] = useState<Card[]>([]);
@@ -162,7 +164,7 @@ function useCaptureQueue(input: QueueInput) {
     setCards((cs) => cs.map((c) => (c.id === id ? { id: c.id, n: c.n, url: c.url, ...state } : c)));
   }
 
-  /** La foto de ejemplo, bajada de Hosting; null si no llega o no es una imagen. */
+  /** The sample photo, downloaded from Hosting; null if it does not arrive or is not an image. */
   async function download(url: string): Promise<File | null> {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(SAMPLE_PHOTO_TIMEOUT_MS) });
@@ -170,7 +172,7 @@ function useCaptureQueue(input: QueueInput) {
       if (!blob?.type.startsWith('image/')) throw new Error(`${url}: ${response.status} ${blob?.type ?? ''}`);
       return new File([blob], url.slice(url.lastIndexOf('/') + 1), { type: blob.type });
     } catch (error) {
-      console.error('No se pudo bajar la foto de ejemplo', error);
+      console.error('could not download the sample photo', error);
       return null;
     }
   }
@@ -184,7 +186,7 @@ function useCaptureQueue(input: QueueInput) {
     try {
       result = await captureSlip(file, ctx);
     } catch (error) {
-      console.error('No se pudo procesar la foto', error);
+      console.error('could not process the photo', error);
       return { status: 'failed', what: 'process' };
     }
     if (!result.ok) return { status: 'rejected', reason: result.reason, detail: result.detail };
@@ -194,7 +196,7 @@ function useCaptureQueue(input: QueueInput) {
     try {
       await putCapture(uid, slip, { boxesView: images.boxesView, boxesViewReversed: images.boxesViewReversed, boxes: images.boxes });
     } catch (error) {
-      console.error('No se pudo guardar la tira', error);
+      console.error('could not save the slip', error);
       return { status: 'failed', what: 'save' };
     }
     savedSeats.current.add(slip.seat);
@@ -219,7 +221,7 @@ function useCaptureQueue(input: QueueInput) {
 
   function enqueue(items: QueueItem[]) {
     if (items.length === 0) return;
-    // La más nueva, arriba.
+    // The newest, on top.
     setCards((cs) => [...items.map((item): Card => ({ id: item.id, n: item.id, url: item.sample ? item.url : null, status: 'waiting' })).reverse(), ...cs]);
     queue.current.push(...items);
     void pump();
@@ -232,7 +234,7 @@ function useCaptureQueue(input: QueueInput) {
     setCards((cs) => cs.map((c) => (c.id === id && c.status === 'saved' ? { ...c, kept: true } : c)));
   }
 
-  /** Vuelve a bajar la foto de ejemplo de una tarjeta que no bajó, en la misma tarjeta; las demás no se tocan. */
+  /** Downloads again the sample photo of a card that did not download, in the same card; the others are not touched. */
   function retryDownload(card: Card) {
     if (card.url === null || card.status !== 'failed' || card.what !== 'fetch') return;
     update(card.id, { status: 'waiting' });
@@ -244,14 +246,14 @@ function useCaptureQueue(input: QueueInput) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// La página
+// The page
 
 /**
- * Arriba, cuántos entregaron y quiénes faltan, con las tiras del ticket (sirve sin conexión, con la caché de
- * Firestore). En la compu, una zona para soltar fotos y un selector múltiple; en el teléfono, "Sacar foto" (la cámara,
- * una por vez) y "Elegir fotos". En la demo, con el ticket de la demo (los QR de otros tickets no son los de las
- * fotos), también "Usar fotos de ejemplo", que no se vuelve a ofrecer mientras sus fotos esperan. Debajo, una tarjeta
- * por foto. Los nombres salen de la lista solo si abre en este equipo; si no, solo números.
+ * On top, how many handed in and who is missing, with the ticket's slips (it works offline, with Firestore's cache). On
+ * the computer, a zone to drop photos and a multiple selector; on the phone, "Take a photo" (the camera, one at a time)
+ * and "Choose photos". In the demo, with the demo ticket (the QR codes of other tickets are not those of the photos),
+ * also "Use sample photos", which is not offered again while its photos wait. Below, a card per photo. The names come
+ * from the list only if it opens on this device; if not, only numbers.
  */
 function CaptureView({ uid, ticketId, ticket, classId, c }: { uid: string; ticketId: string; ticket: TicketDoc; classId: string; c: ClassDoc }) {
   const t = useT();
@@ -273,7 +275,7 @@ function CaptureView({ uid, ticketId, ticket, classId, c }: { uid: string; ticke
 
   function onFiles(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
-    // Así elegir otra vez la misma foto vuelve a procesarla.
+    // So that choosing the same photo again processes it again.
     e.target.value = '';
     add(files);
   }
@@ -359,7 +361,7 @@ function CaptureView({ uid, ticketId, ticket, classId, c }: { uid: string; ticke
   );
 }
 
-/** "Entregaron 12 de 14. Faltan: N.º 13 · Mason D., N.º 14 · Nora F." */
+/** "12 of 14 handed in. Missing: No. 13 · Mason D., No. 14 · Nora F." */
 function Delivered({ slips, seatCount, names }: { slips: Slips; seatCount: number; names: Names }) {
   const t = useT();
   const [lang] = useLang();
@@ -372,7 +374,7 @@ function Delivered({ slips, seatCount, names }: { slips: Slips; seatCount: numbe
       {missing.length > 0 && (
         <>
           {' '}
-          {/* Los nombres en claro no van a la traducción de la página. */}
+          {/* The names in the clear do not go to the page's translation. */}
           <span translate="no">{t('capture.missing', { list: missing.map((seat) => displayName(seat, names, lang)).join(', ') })}</span>
         </>
       )}
@@ -395,7 +397,7 @@ const ADVICE: Record<CaptureRejection, StringKey> = {
   photo_too_large: 'capture.reject.photoTooLarge',
 };
 
-/** El consejo de un rechazo: el id del otro ticket o el número de lista salen de `detail`. */
+/** The advice for a rejection: the other ticket's id or the seat number come from `detail`. */
 function advice(t: Translate, reason: CaptureRejection, detail: string): string {
   if (reason === 'other_ticket') return t(ADVICE[reason], { id: detail });
   if (reason === 'seat_out_of_range') return t(ADVICE[reason], { seat: detail });
@@ -409,8 +411,9 @@ type Sync = 'local' | 'synced' | 'superseded';
 const SYNC_TEXT: Record<Sync, StringKey> = { local: 'capture.card.local', synced: 'capture.card.synced', superseded: 'capture.card.superseded' };
 
 /**
- * Dónde está una tira guardada: `local` mientras tiene escrituras sin subir (o la suscripción todavía no la trae),
- * `synced` cuando ya llegó al servidor, y `superseded` si su número ya tiene otra captura, igual de nueva o más.
+ * Where a saved slip is: `local` while it has writes not yet uploaded (or the subscription does not bring it yet),
+ * `synced` when it has already reached the server, and `superseded` if its number already has another capture, equally
+ * new or newer.
  */
 function syncOf(card: Extract<CardState, { status: 'saved' }>, slips: readonly SlipEntry[]): Sync {
   const entry = slips.find((s) => s.doc.seat === card.seat);
@@ -429,7 +432,7 @@ interface CardProps {
   onDownloadAgain: () => void;
 }
 
-/** La tarjeta de una foto: sus recortes, el número y el nombre, y su estado. */
+/** A photo's card: its crops, the number and the name, and its state. */
 function CaptureCard({ card, slips, names, lang, onRetake, onKeep, onDownloadAgain }: CardProps) {
   const t = useT();
   if (card.status !== 'saved') {

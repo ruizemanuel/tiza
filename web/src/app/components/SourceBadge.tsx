@@ -10,14 +10,14 @@ export type SourceTask = 'read' | 'generate' | 'classify' | 'plan' | 'note' | 't
 
 type Source = 'ON_DEVICE' | 'IN_CLOUD' | 'RECORDED';
 
-/** Las tareas que siempre usan un modelo en la nube: el motivo de las lecturas (no hay modelo local, o se eligió la nube) no vale para ellas. */
+/** The tasks that always use a cloud model: the reason for readings (no local model, or the cloud was chosen) does not apply to them. */
 const CLOUD_ONLY: readonly SourceTask[] = ['generate', 'classify', 'plan', 'template'];
 
 /**
- * Por qué se usó esa ruta, verdadero para la tarea: las que siempre van a la nube tienen el suyo; la nota de un alumno
- * se escribe solo en uno de los dispositivos del docente; el mensaje del curso dice si Gemini Nano estaba disponible.
- * Las lecturas, el motivo de su fuente: una lectura en el dispositivo puede haberla hecho otro equipo del docente (la
- * compu, vista desde el teléfono), así que su motivo vale en cualquier equipo que la muestre.
+ * Why that route was used, true for the task: those that always go to the cloud have their own; a student's note is
+ * written only on one of the teacher's devices; the class message says whether Gemini Nano was available. For readings,
+ * the reason of their source: a reading on the device may have been made by another of the teacher's devices (the
+ * computer, seen from the phone), so its reason holds on any device that shows it.
  */
 function reasonKey(source: Source, task: SourceTask): StringKey {
   if (source === 'RECORDED') return 'source.why.RECORDED';
@@ -28,8 +28,8 @@ function reasonKey(source: Source, task: SourceTask): StringKey {
 }
 
 /**
- * Qué se envió, según la tarea. Una lectura grabada no envió nada; el mensaje del curso escrito en el dispositivo
- * tampoco: no salió de este equipo, como una nota. Una lectura en el dispositivo no fue a ningún modelo en la nube.
+ * What was sent, by task. A recorded reading sent nothing; neither did the class message written on the device: it did
+ * not leave this device, like a note. A reading on the device did not go to any cloud model.
  */
 function sentKey(source: Source, task: SourceTask): StringKey {
   if (source === 'RECORDED') return 'source.sent.RECORDED';
@@ -39,11 +39,10 @@ function sentKey(source: Source, task: SourceTask): StringKey {
 }
 
 /**
- * La etiqueta de la fuente real de una salida de IA: en un dispositivo, en la nube o una lectura grabada (solo en
- * la demo). "En un dispositivo" no dice cuál: una salida guardada se ve en todos los equipos del docente. Al tocarla
- * se despliega por qué se usó esa ruta, qué se envió según la tarea y, en la nube, el modelo.
- * Todo es <span> para que pueda ir dentro de un párrafo o de una celda. El botón mide 44 px de alto; la píldora que
- * se ve, menos.
+ * The label of the real source of an AI output: on a device, in the cloud or a recorded reading (only in the demo). "On
+ * a device" does not say which: a saved output is seen on all of the teacher's devices. Tapping it unfolds why that
+ * route was used, what was sent according to the task and, in the cloud, the model.
+ * Everything is <span> so that it can go in a paragraph or a cell. The button is 44 px tall; the visible pill, less.
  */
 export function SourceBadge({ source, task, model }: { source: Source; task: SourceTask; model?: string }): JSX.Element {
   const t = useT();
@@ -90,9 +89,9 @@ export function SourceBadge({ source, task, model }: { source: Source; task: Sou
 }
 
 /**
- * Una etiqueta por cada fuente real de unas lecturas: `summary` es `boxSources` o `slipSources` de `readings`, nunca
- * la receta en curso (Global Constraints). La de la nube lleva los modelos de nube de esas lecturas. Sin lecturas de
- * máquina, nada.
+ * One label for each real source of some readings: `summary` is `boxSources` or `slipSources` of `readings`, never the
+ * recipe in use (Global Constraints). The cloud one carries the cloud models of those readings. Without machine
+ * readings, nothing.
  */
 export function SourceBadges({ readings, summary }: { readings: readonly Reading[]; summary: { sources: ReadingSource[]; models: string[] } }): JSX.Element | null {
   if (summary.sources.length === 0) return null;
@@ -107,8 +106,8 @@ export function SourceBadges({ readings, summary }: { readings: readonly Reading
 }
 
 /**
- * La etiqueta de unas sugerencias de clasificación: la fuente guardada en cada una (siempre la nube) con sus modelos,
- * sin repetir. Sin sugerencias, nada.
+ * The label of some classification suggestions: the source saved in each one (always the cloud) with their models,
+ * without repeating. Without suggestions, nothing.
  */
 export function SuggestionBadge({ suggestions }: { suggestions: readonly Pick<SuggestionDoc, 'source' | 'model'>[] }): JSX.Element | null {
   if (suggestions.length === 0) return null;

@@ -15,8 +15,8 @@ type Section = 'images' | 'language' | 'account';
 type Status = { section: Section; state: 'saved' | 'error' } | null;
 
 /**
- * Los ajustes: la preferencia de imágenes (spec §6.4), el idioma de la interfaz y salir. Cada cambio se guarda al
- * elegirlo; "Guardado" quiere decir que quedó en este equipo, y sube cuando hay conexión.
+ * The settings: the image preference (spec §6.4), the interface language and sign-out. Each change is saved when it is
+ * chosen; "Saved" means it stayed on this device, and it uploads when there is a connection.
  */
 export function Settings() {
   const t = useT();
@@ -29,7 +29,7 @@ export function Settings() {
       await saveSettings(patch);
       setStatus({ section, state: 'saved' });
     } catch (error) {
-      console.error('No se pudieron guardar los ajustes', error);
+      console.error('could not save the settings', error);
       setStatus({ section, state: 'error' });
     }
   }
@@ -39,7 +39,7 @@ export function Settings() {
     try {
       await signOutUser();
     } catch (error) {
-      console.error('No se pudo salir', error);
+      console.error('could not sign out', error);
       setStatus({ section: 'account', state: 'error' });
     }
   }

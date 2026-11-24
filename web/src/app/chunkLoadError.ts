@@ -1,9 +1,9 @@
 /**
- * ¿Falló la carga del código de una página (un `import()` dinámico) y no su dibujo? Cada navegador lo dice con su
- * texto: Chrome "Failed to fetch dynamically imported module", Firefox "error loading dynamically imported module",
- * Safari "Importing a module script failed"; Vite agrega "Unable to preload" cuando falla la precarga de un chunk. Una
- * pestaña con una versión vieja cae acá cuando otra pestaña activó la versión nueva: el service worker nuevo borró de la
- * precarga los chunks viejos, y la red responde con index.html (tipo MIME equivocado) al pedirlos.
+ * Did the loading of a page's code (a dynamic `import()`) fail, and not its drawing? Each browser says it with its own
+ * text: Chrome "Failed to fetch dynamically imported module", Firefox "error loading dynamically imported module",
+ * Safari "Importing a module script failed"; Vite adds "Unable to preload" when the preload of a chunk fails. A tab
+ * with an old version lands here when another tab activated the new version: the new service worker deleted the old
+ * chunks from the precache, and the network answers with index.html (wrong MIME type) when they are requested.
  */
 export function isChunkLoadError(error: unknown): boolean {
   return (

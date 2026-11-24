@@ -18,7 +18,7 @@ import { useSession } from '../session';
 
 const LANGS: readonly Lang[] = ['en', 'es'];
 
-/** De 1 a 99, sin ceros a la izquierda: el campo del número de lista en el QR de la tira es `[1-9][0-9]?`. */
+/** From 1 to 99, without leading zeros: the seat number field in the slip's QR is `[1-9][0-9]?`. */
 const SEAT_COUNT = /^[1-9][0-9]?$/;
 
 interface Created {
@@ -32,9 +32,9 @@ interface Created {
 type ClassFields = Pick<ClassDoc, 'name' | 'grade' | 'language' | 'seatCount'>;
 
 /**
- * El orden importa: el id existe antes del sobre (que va atado a él), y la clave se guarda en este equipo antes de
- * crear el curso. Si no se puede guardar, no se crea nada (`key_not_saved`). La lista se sella siempre, también sin
- * nombres (`{ names: {} }`): así toda clave escaneada o tipeada después se puede comprobar contra ella.
+ * The order matters: the id exists before the envelope (which is tied to it), and the key is saved on this device
+ * before creating the class. If it cannot be saved, nothing is created (`key_not_saved`). The list is always sealed,
+ * also without names (`{ names: {} }`): so any key scanned or typed later can be checked against it.
  */
 async function createClassWithKey(uid: string, keys: ClassKeys, fields: ClassFields, roster: Roster): Promise<Created | 'key_not_saved'> {
   const classId = newClassId(uid);
@@ -42,7 +42,7 @@ async function createClassWithKey(uid: string, keys: ClassKeys, fields: ClassFie
   try {
     await keys.save(classId, key);
   } catch (error) {
-    console.error('No se pudo guardar la clave del curso en este equipo', error);
+    console.error('could not save the class key on this device', error);
     return 'key_not_saved';
   }
   const sealed = await sealRoster(key, classId, roster);
@@ -52,10 +52,10 @@ async function createClassWithKey(uid: string, keys: ClassKeys, fields: ClassFie
 }
 
 /**
- * Crear un curso: nombre, grado, idioma, cantidad de alumnos y, si se quiere, los nombres. Al crear: un id nuevo, la
- * clave del curso guardada en este equipo (si no se puede guardar, no se crea nada), la lista sellada con la clave y
- * atada al id (también sin nombres) y el curso guardado. Después, el código de recuperación con "Imprimir" y
- * "Lo guardé", que hace falta para seguir.
+ * Create a class: name, grade, language, number of students and, if wanted, the names. On creating: a new id, the
+ * class key saved on this device (if it cannot be saved, nothing is created), the list sealed with the key and tied to
+ * the id (also without names) and the class saved. Then, the recovery code with "Print" and "I saved it", which is
+ * needed to continue.
  */
 export function NewClass() {
   const t = useT();
@@ -65,8 +65,8 @@ export function NewClass() {
   const id = useId();
   const [name, setName] = useState('');
   const [grade, setGrade] = useState('');
-  // El idioma del curso sigue al de la interfaz hasta que el docente elige uno: al cargar la página directo, los
-  // ajustes guardados llegan después del primer render.
+  // The class language follows the interface's until the teacher chooses one: when loading the page directly, the
+  // saved settings arrive after the first render.
   const [chosenLanguage, setChosenLanguage] = useState<Lang | null>(null);
   const language = chosenLanguage ?? uiLang;
   const [seats, setSeats] = useState('');
@@ -104,7 +104,7 @@ export function NewClass() {
       if (result === 'key_not_saved') setFailure('key');
       else setCreated(result);
     } catch (error) {
-      console.error('No se pudo crear el curso', error);
+      console.error('could not create the class', error);
       setFailure('create');
     } finally {
       setBusy(false);
@@ -224,14 +224,14 @@ export function NewClass() {
   );
 }
 
-/** El código de recuperación del curso recién creado. "Ir al curso" pide marcar antes "Lo guardé". */
+/** The recovery code of the just-created class. "Go to the class" asks to tick "I saved it" first. */
 function RecoveryStep({ created }: { created: Created }) {
   const t = useT();
   const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
 
-  // El formulario desaparece: el foco pasa al título, así un lector de pantalla anuncia el paso nuevo.
+  // The form disappears: focus moves to the title, so a screen reader announces the new step.
   useEffect(() => title.current?.focus(), []);
 
   return (

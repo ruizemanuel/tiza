@@ -17,10 +17,10 @@ import { classMessageInput, settledGroups } from './actInputs';
 import { ShareText } from './ShareText';
 
 /**
- * El mensaje general del curso (spec §6.7): un texto para todas las familias, sin datos individuales, con
- * `class_message` por `prefer_on_device`. Va al modelo local si este navegador lo tiene disponible y a la nube si no;
- * la etiqueta muestra la fuente que respondió. Lleva los nombres de la lista como texto prohibido, como en la nube.
- * No se guarda: queda en la página para copiarlo o compartirlo.
+ * The message for the whole class (spec §6.7): a text for all the families, without individual data, with
+ * `class_message` on `prefer_on_device`. It goes to the local model if this browser has it available and to the cloud
+ * if not; the label shows the source that answered. It carries the names on the list as forbidden text, as in the
+ * cloud. It is not saved: it stays on the page to copy or share.
  */
 export function ClassMessage({ data, roster }: { data: TicketResults; roster: RosterView }): JSX.Element {
   const t = useT();
@@ -32,7 +32,8 @@ export function ClassMessage({ data, roster }: { data: TicketResults; roster: Ro
   const [failure, setFailure] = useState<TaskFailure | DemoFailure | null>(null);
 
   const hasGroups = settledGroups(data.diagnosis).length > 0;
-  // Pasado el tope diario de la demo, otro intento no saldría y contaría una llamada más: espera hasta cerrar el aviso.
+  // Past the demo's daily cap, another attempt would not go out and would count one more call: it waits until the
+  // notice is closed.
   const canWrite = roster.state !== 'loading' && !busy && hasGroups && failure !== 'demo_limit';
 
   async function write() {
@@ -40,13 +41,13 @@ export function ClassMessage({ data, roster }: { data: TicketResults; roster: Ro
     setBusy(true);
     setFailure(null);
     const input = classMessageInput(data.ticket, data.diagnosis, data.classDoc.seatCount);
-    // Con Gemini Nano listo en este equipo, la demo no cuenta la llamada: la responde el dispositivo (ver countedClient).
+    // With Gemini Nano ready on this device, the demo does not count the call: the device answers it (see countedClient).
     const budget = demoBudget(user, config, capability === 'ready');
-    const r = await runWithAppClient('No se pudo escribir el mensaje del curso', budget, (client) =>
+    const r = await runWithAppClient('could not write the class message', budget, (client) =>
       runTextTask(client, 'class_message', input, config.textModels, forbiddenNames(roster), 'prefer_on_device'),
     );
     setBusy(false);
-    // Gemini Nano no respondió a tiempo: cuenta como una falla local de la sesión, como las del motor.
+    // Gemini Nano did not answer in time: it counts as a local failure of the session, like the engine's.
     if (!r.ok && isDeviceTimeout(r.detail)) reportLocalFailure();
     if (!r.ok) setFailure(demoFailure(r) ?? r.failure);
     else setMessage({ text: r.json.text, source: r.source, model: r.model });

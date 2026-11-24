@@ -2,9 +2,9 @@ import { createPortal } from 'react-dom';
 import { useLang, useT } from '../../i18n/i18n';
 
 /**
- * La hoja impresa del código de recuperación: el curso, el grado, el código, la fecha y cómo usarlo. Nunca lleva
- * nombres de alumnos. Va directo en <body>, fuera de la app: en pantalla no se ve y, mientras está montada, al imprimir
- * (con "Imprimir" o desde el navegador) sale solo ella (theme.css, `.tz-recovery-sheet`).
+ * The printed sheet of the recovery code: the class, the grade, the code, the date and how to use it. It never carries
+ * student names. It goes directly in <body>, outside the app: it is not seen on screen and, while mounted, when
+ * printing (with "Print" or from the browser) only it comes out (theme.css, `.tz-recovery-sheet`).
  */
 export function RecoverySheet({ name, grade, code, createdAt }: { name: string; grade: string; code: string; createdAt: number }) {
   const t = useT();
@@ -17,7 +17,7 @@ export function RecoverySheet({ name, grade, code, createdAt }: { name: string; 
       <p>{t('recovery.sheet.class', { name })}</p>
       <p>{t('class.grade', { grade })}</p>
       <p>{t('recovery.sheet.date', { date })}</p>
-      {/* El código es un secreto: la traducción de la página no lo manda, como el que se ve en pantalla. */}
+      {/* The code is a secret: the page's translation does not send it, like the one shown on screen. */}
       <p className="tz-recovery-sheet__code" translate="no">
         {code}
       </p>

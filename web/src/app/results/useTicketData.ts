@@ -11,19 +11,19 @@ import { current, useTicketFeeds } from '../reading/useTicketSlips';
 import type { Feed } from '../reading/useTicketSlips';
 import { useSession } from '../session';
 
-/** Todo lo que muestran los resultados de un ticket. */
+/** Everything that a ticket's results show. */
 export interface TicketData {
   ticket: TicketDoc & { id: string };
   classDoc: ClassDoc & { id: string };
-  slips: TicketSlip[]; // por número de lista, con las lecturas de su captura vigente y sus estados
-  batches: ReadingBatchDoc[]; // los lotes del ticket, de todas las capturas
-  states: Map<string, BoxState[]>; // por id de tira
+  slips: TicketSlip[]; // by seat number, with the readings of their current capture and their states
+  batches: ReadingBatchDoc[]; // the ticket's batches, from all the captures
+  states: Map<string, BoxState[]>; // by slip id
   diagnosis: Diagnosis;
-  images: Map<string, SlipImagesDoc>; // por id de tira; llegan después del resto, y pueden faltar
-  suggestions: Entry<SuggestionDoc>[]; // con su id, para cambiarles el estado
+  images: Map<string, SlipImagesDoc>; // by slip id; they arrive after the rest, and may be missing
+  suggestions: Entry<SuggestionDoc>[]; // with their id, to change their state
 }
 
-/** Los documentos ya leídos de un ticket. */
+/** The documents already loaded for a ticket. */
 export interface TicketDocs {
   ticketId: string;
   ticket: TicketDoc;
@@ -33,7 +33,7 @@ export interface TicketDocs {
   suggestions: Entry<SuggestionDoc>[];
 }
 
-/** Las sugerencias en `status` que apuntan a un error del ticket; las de un error nuevo todavía no tienen id. */
+/** The suggestions in `status` that point to a ticket error; those of a new error do not have an id yet. */
 function classifications(suggestions: readonly Entry<SuggestionDoc>[], status: 'confirmed' | 'suggested'): Classification[] {
   return suggestions.flatMap(({ doc: { status: s, question, answer, misconceptionId } }) =>
     s === status && misconceptionId !== null ? [{ question, answer, misconceptionId }] : [],
@@ -41,10 +41,10 @@ function classifications(suggestions: readonly Entry<SuggestionDoc>[], status: '
 }
 
 /**
- * Los resultados a partir de los documentos, sin leer nada. Los estados salen de `ticketSlips` (displayStates con el
- * `exhaustedBoxes` guardado: no dependen de la receta de quien mira) y el diagnóstico, de `diagnose`, con los números
- * de lista de 1 a `seatCount`, los traslados del ticket, las sugerencias confirmadas como confirmadas y las sugeridas
- * con id de error como sugeridas. Las rechazadas y las de un error nuevo sin confirmar no entran.
+ * The results from the documents, without reading anything. The states come from `ticketSlips` (displayStates with the
+ * stored `exhaustedBoxes`: they do not depend on the viewer's recipe) and the diagnosis from `diagnose`, with the seat
+ * numbers from 1 to `seatCount`, the ticket's moves, the confirmed suggestions as confirmed and the suggested ones with
+ * an error id as suggested. The rejected ones and those of a new unconfirmed error do not go in.
  */
 export function buildTicketData(docs: TicketDocs, policy: ConsensusPolicy): Omit<TicketData, 'images'> {
   const { ticketId, ticket, classDoc, batches, suggestions } = docs;
@@ -69,14 +69,14 @@ export function buildTicketData(docs: TicketDocs, policy: ConsensusPolicy): Omit
   };
 }
 
-/** Los resultados de un ticket sin las imágenes de las tiras. */
+/** A ticket's results without the slips' images. */
 export type TicketResults = Omit<TicketData, 'images'>;
 
 /**
- * Los resultados del ticket, en vivo, de Firestore o de su caché: las suscripciones de las páginas de ticket
- * (`useTicketFeeds`) más las sugerencias, sin las imágenes. null mientras carga (también si el ticket no existe:
- * TicketLayout ya lo dice); 'failed' si no se pudo leer algo sin lo cual el diagnóstico saldría mal (el ticket, las
- * tiras, las lecturas, el curso o las sugerencias). Lo usan "Actuar" y los resultados.
+ * The ticket's results, live, from Firestore or its cache: the subscriptions of the ticket pages (`useTicketFeeds`)
+ * plus the suggestions, without the images. null while loading (also if the ticket does not exist: TicketLayout already
+ * says so); 'failed' if something could not be read without which the diagnosis would come out wrong (the ticket, the
+ * slips, the readings, the class or the suggestions). "Act" and the results use it.
  */
 export function useTicketResults(ticketId: string): TicketResults | 'failed' | null {
   const { user, config } = useSession();
@@ -101,13 +101,13 @@ export function useTicketResults(ticketId: string): TicketResults | 'failed' | n
   return useMemo(() => {
     if (feeds.status === 'failed' || found === 'failed') return 'failed';
     if (feeds.status !== 'ready' || found === undefined || feeds.classDoc === undefined) return null;
-    if (feeds.classDoc === null) return 'failed'; // sin el curso no hay número de alumnos
+    if (feeds.classDoc === null) return 'failed'; // without the class there is no number of students
     const { ticket, classDoc, slips, batches } = feeds;
     return buildTicketData({ ticketId, ticket, classDoc, slips, batches, suggestions: found }, { arbiterAutoAccept });
   }, [feeds, found, ticketId, arbiterAutoAccept]);
 }
 
-/** `useTicketResults` más las imágenes de las tiras, que no se esperan: lo que muestran los resultados. */
+/** `useTicketResults` plus the slips' images, which are not awaited: what the results show. */
 export function useTicketData(ticketId: string): TicketData | 'failed' | null {
   const { user } = useSession();
   const base = useTicketResults(ticketId);

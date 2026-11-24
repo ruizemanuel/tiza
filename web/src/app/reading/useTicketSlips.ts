@@ -9,12 +9,12 @@ import { useSession } from '../session';
 export type TicketSlips =
   | { status: 'loading' }
   | { status: 'failed' }
-  | { status: 'missing' } // el ticket no existe: TicketLayout ya lo dice
+  | { status: 'missing' } // the ticket does not exist: TicketLayout already says so
   | { status: 'ready'; ticket: TicketDoc; classDoc: ClassDoc | null; slips: TicketSlip[] };
 
 /**
- * Los documentos de un ticket tal como llegan. `batches` trae los lotes de todas las capturas. `classDoc` es
- * `undefined` mientras se lee la lista de cursos, y null si no se pudo leer o el curso no está.
+ * A ticket's documents as they arrive. `batches` brings the batches of all the captures. `classDoc` is `undefined`
+ * while the list of classes is read, and null if it could not be read or the class is not there.
  */
 export type TicketFeeds =
   | { status: 'loading' }
@@ -22,15 +22,15 @@ export type TicketFeeds =
   | { status: 'missing' }
   | { status: 'ready'; ticket: TicketDoc; classDoc: ClassDoc | null | undefined; slips: SlipEntry[]; batches: ReadingBatchDoc[] };
 
-/** Una suscripción, con la clave con que se pidió. */
+/** A subscription, with the key it was requested with. */
 export type Feed<T> = { key: string; value: T | 'failed' } | null;
 
-/** Lo leído vale solo para la clave con que se pidió: al cambiar de ticket o de usuario, se espera la primera lectura. */
+/** What was loaded is valid only for its requested key: on changing ticket or user, the first read is awaited. */
 export function current<T>(feed: Feed<T>, key: string): T | 'failed' | undefined {
   return feed && feed.key === key ? feed.value : undefined;
 }
 
-/** El ticket, sus tiras, sus lotes de lecturas y el curso, de Firestore o, sin conexión, de su caché. */
+/** The ticket, its slips, its reading batches and the class, from Firestore or, offline, from its cache. */
 export function useTicketFeeds(uid: string, ticketId: string): TicketFeeds {
   const key = `${uid}/${ticketId}`;
   const [ticket, setTicket] = useState<Feed<TicketDoc | null>>(null);
@@ -90,8 +90,8 @@ export function useTicketFeeds(uid: string, ticketId: string): TicketFeeds {
 }
 
 /**
- * El ticket, sus tiras y el estado de cada casillero (`ticketSlips`). El curso trae la lista cifrada de nombres; si no
- * está, no se puede leer o todavía no llegó, la página sigue, solo con números.
+ * The ticket, its slips and the state of each box (`ticketSlips`). The class brings the encrypted names list; if it is
+ * not there, cannot be read or has not arrived yet, the page goes on, with numbers only.
  */
 export function useTicketSlips(uid: string, ticketId: string): TicketSlips {
   const { config } = useSession();

@@ -3,10 +3,10 @@ import { useT } from '../../i18n/i18n';
 import { extraLine, parseNamesText } from './roster';
 
 /**
- * Los nombres de la lista, uno por línea, con los problemas a la vista mientras se escribe (las líneas que pasan de
- * `seatCount`; sin una cantidad válida, ninguno). Sin corrector ortográfico: el de Chrome, en su modo mejorado, manda
- * el texto a Google, y los nombres no salen del equipo sin cifrar. Por lo mismo, `translate="no"`: que la traducción
- * de la página no los mande.
+ * The names on the list, one per line, with the problems in view while typing (the lines beyond `seatCount`; without a
+ * valid count, none). No spellchecker: Chrome's, in its enhanced mode, sends the text to Google, and the names do not
+ * leave the device unencrypted. For the same reason, `translate="no"`: so that the page's translation does not send
+ * them.
  */
 export function NamesField({
   id: textareaId,

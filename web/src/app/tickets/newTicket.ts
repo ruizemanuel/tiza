@@ -3,14 +3,14 @@ import { saveTicket } from '../../data/repo';
 import type { TicketDoc } from '../../data/schema';
 import type { TicketDraft } from './draft';
 
-/** Un número en [0, 1) de `crypto.getRandomValues`, para el id del ticket. */
+/** A number in [0, 1) from `crypto.getRandomValues`, for the ticket id. */
 function cryptoRandom(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 }
 
 /**
- * Guarda un ticket nuevo del curso `c`: el borrador, todavía sin aprobar, bajo un id nuevo de 8 caracteres (el del
- * QR), y devuelve el id. Lo usan "Nuevo ticket" y "Abrir el próximo ticket en el editor" del plan de refuerzo.
+ * Saves a new ticket of the class `c`: the draft, not yet approved, under a new 8-character id (the QR's), and returns
+ * the id. "New ticket" and the reteach plan's "Open the next ticket in the editor" use it.
  */
 export async function saveDraftTicket(uid: string, draft: TicketDraft, c: { id: string; demo: boolean }, generatedBy: TicketDoc['generatedBy']): Promise<string> {
   const ticketId = newTicketId(cryptoRandom);

@@ -15,8 +15,8 @@ type Translate = ReturnType<typeof useT>;
 type LoadedClass = { classId: string } & ({ state: 'ready'; doc: ClassDoc } | { state: 'missing' } | { state: 'failed' });
 
 /**
- * La página de impresión de `/ticket/:ticketId/print`. TicketLayout ya muestra "no existe" y los errores de lectura
- * del ticket. Un borrador no se imprime: la página lleva a editarlo.
+ * The print page of `/ticket/:ticketId/print`. TicketLayout already shows "This ticket does not exist" and the ticket's
+ * read errors. A draft is not printed: the page leads to editing it.
  */
 export function TicketPrint() {
   const t = useT();
@@ -46,7 +46,7 @@ export function TicketPrint() {
   return <TicketClass uid={uid} ticketId={ticketId} ticket={current.doc} />;
 }
 
-/** El curso del ticket: su nombre, su cantidad de alumnos y su lista cifrada. */
+/** The ticket's class: its name, its number of students and its encrypted list. */
 function TicketClass({ uid, ticketId, ticket }: { uid: string; ticketId: string; ticket: TicketDoc }) {
   const t = useT();
   const { classId } = ticket;
@@ -69,11 +69,11 @@ function TicketClass({ uid, ticketId, ticket }: { uid: string; ticketId: string;
   if (!current) return <p className="tz-muted">{t('common.loading')}</p>;
   if (current.state === 'missing') return <p className="tz-muted">{t('ticketPrint.classMissing')}</p>;
   if (current.state === 'failed') return <p className="tz-muted">{t('ticketPrint.classLoadError')}</p>;
-  // Las opciones son de un ticket: al pasar a otro, vuelven a las de siempre.
+  // The options belong to one ticket: when moving to another, they go back to the usual ones.
   return <PrintView key={`${ticketId}/${classId}`} ticketId={ticketId} ticket={ticket} classId={classId} c={current.doc} />;
 }
 
-/** El aviso bajo "Nombres" cuando no se pueden imprimir: esperar, vincular este equipo o un curso sin nombres. */
+/** The notice under "Names" when they cannot be printed: wait, link this device or a class without names. */
 function RosterNote({ state, classId }: { state: RosterState; classId: string }) {
   const t = useT();
   if (state === 'ok') return null;
@@ -102,9 +102,9 @@ function summary(t: Translate, slips: number, sheets: number): string {
 }
 
 /**
- * Las opciones y la vista previa de las hojas, que es lo que se imprime (print.css). Con nombres solo si la lista
- * abre en este equipo; si no, solo números, con un aviso. "Imprimir" está apagado mientras los números tienen
- * problemas o no hay ninguno.
+ * The options and the preview of the sheets, which is what gets printed (print.css). With names only if the list opens
+ * on this device; if not, only numbers, with a notice. "Print" is off while the numbers have problems or there are
+ * none.
  */
 function PrintView({ ticketId, ticket, classId, c }: { ticketId: string; ticket: TicketDoc; classId: string; c: ClassDoc }) {
   const t = useT();
@@ -122,8 +122,8 @@ function PrintView({ ticketId, ticket, classId, c }: { ticketId: string; ticket:
       const slips = slipsForTicket({ ...ticket, id: ticketId }, c.name, roster.names, { names, statements, seats: parsed.seats });
       return { slips: slips.length, pages: pageSvgs(slips, qrMatrix), failed: false };
     } catch (error) {
-      // Los mensajes de slipSvg y del QR hablan de cantidades y de la carga del QR, nunca de nombres.
-      console.error('No se pudieron dibujar las tiras', error);
+      // The messages of slipSvg and the QR talk about quantities and the loading of the QR, never about names.
+      console.error('could not draw the slips', error);
       return { slips: 0, pages: [], failed: true };
     }
   }, [ticket, ticketId, c.name, roster.names, names, statements, parsed.seats]);
@@ -213,9 +213,9 @@ function PrintView({ ticketId, ticket, classId, c }: { ticketId: string; ticket:
           </p>
         ) : (
           result.pages.length > 0 && (
-            // Los nombres van en las hojas: que la traducción de la página no los mande afuera.
+            // The names go on the sheets: so that the page's translation does not send them out.
             <div className="print-root__sheets" translate="no" lang={ticket.language}>
-              {/* Solo entra la salida de renderPageSvg, que escapa todo el contenido; nada más se inyecta acá. */}
+              {/* Only renderPageSvg's output goes in, which escapes all the content; nothing else is injected here. */}
               {result.pages.map((svg, i) => (
                 <div
                   key={i}

@@ -20,12 +20,12 @@ import type { TicketSlip } from '../../reading/ticketSlips';
 import { useSession } from '../session';
 
 /**
- * La página de lectura de `/ticket/:ticketId/read`: cuántos casilleros hay en cada estado, el panel "Este equipo", los
- * avisos de la receta y la lista de tiras. Los estados salen de Firestore (displayStates con el `exhaustedBoxes`
- * guardado), así que todos los equipos, y las pestañas que no corren el motor, ven lo mismo. En la demo, si el motor de
- * esta pestaña tiene la nube en pausa por el tope diario del visitante o porque no puede contar sus llamadas (su
- * progreso lo dice), un aviso lo explica y "Leer ahora en la nube" queda apagado. TicketLayout ya muestra "no existe" y
- * los errores de lectura del ticket.
+ * The reading page of `/ticket/:ticketId/read`: how many boxes are in each state, the "This device" panel, the recipe
+ * notices and the list of slips. The states come from Firestore (displayStates with the stored `exhaustedBoxes`), so
+ * all devices, and the tabs that do not run the engine, see the same. In the demo, if this tab's engine has the cloud
+ * paused because of the visitor's daily cap or because it cannot count its calls (its progress says so), a notice
+ * explains it and "Read now in the cloud" stays off. TicketLayout already shows "This ticket does not exist" and the
+ * ticket's read errors.
  */
 export function Read() {
   const t = useT();
@@ -34,7 +34,7 @@ export function Read() {
   const uid = user?.uid ?? '';
   const data = useTicketSlips(uid, ticketId);
 
-  // "Activar la lectura" tiene que llegar a initDeviceModel dentro del gesto: el cliente se carga antes.
+  // "Turn on reading on this device" has to reach initDeviceModel within the gesture: the client is loaded beforehand.
   useEffect(preloadAppModelClient, []);
 
   if (data.status === 'loading') return <p className="tz-muted">{t('common.loading')}</p>;
@@ -43,7 +43,10 @@ export function Read() {
   return <ReadView uid={uid} ticketId={ticketId} classId={data.ticket.classId} roster={data.classDoc?.roster ?? null} slips={data.slips} />;
 }
 
-/** El orden de los conteos. Desempatados aparece solo si hay alguno: con el desempate apagado (así arranca), nunca. */
+/**
+ * The order of the counts. "Accepted by tiebreak" appears only if there is any: with the tiebreak off (how it
+ * starts), never.
+ */
 const COUNT_ORDER: readonly DisplayStatus[] = ['accepted', 'arbitrated', 'blank', 'pending', 'pending_retrying', 'to_review', 'reviewed'];
 
 const TAG_TONE: Record<DisplayStatus, string> = {
@@ -57,10 +60,10 @@ const TAG_TONE: Record<DisplayStatus, string> = {
 };
 
 /**
- * El aviso de una receta que no lee ahora en este equipo ni en la nube. Sin los ajustes guardados (`settingsLoaded`
- * false), el enrutador supone "Solo mis dispositivos" y la preferencia real no se sabe: "ningún equipo puede leer" o
- * "espera a la compu" podrían no ser ciertos. Sin conexión, las tiras esperan la conexión; con conexión, los ajustes
- * (tarea 2b: Firestore caído o un oyente que falló).
+ * The notice of a recipe that does not read now on this device or in the cloud. Without the saved settings
+ * (`settingsLoaded` false), the router assumes "Only my devices" and the real preference is not known: "No device can
+ * read" or "Your computer was active in the last 24 hours" might not be true. Offline, the slips wait for the
+ * connection; online, for the settings (task 2b: Firestore down or a listener that failed).
  */
 function waitNotice(decision: RecipeDecision, settingsLoaded: boolean, online: boolean): StringKey | null {
   if (decision.recipe !== 'wait' && decision.recipe !== 'none') return null;
@@ -70,9 +73,10 @@ function waitNotice(decision: RecipeDecision, settingsLoaded: boolean, online: b
 }
 
 /**
- * Demo: el aviso de la nube en pausa en el motor de esta pestaña, o null sin pausa. El tope diario del visitante la
- * pausa hasta el día local siguiente; una cuenta que falla sin ser la red, unos minutos (D5). La variante `.local`
- * (este equipo sigue leyendo) va solo con la receta local: con Nano listo, un ticket marcado para la nube no se lee acá.
+ * Demo: the notice of the cloud paused in this tab's engine, or null without a pause. The visitor's daily cap pauses it
+ * until the next local day; an account that fails without being the network, a few minutes (D5). The `.local` variant
+ * (this device keeps reading) goes only with the local recipe: with Nano ready, a ticket marked for the cloud is not
+ * read here.
  */
 function cloudPauseNotice(reading: ReadingSession, decision: RecipeDecision): StringKey | null {
   if (reading.engine !== 'running') return null;
@@ -96,7 +100,7 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
   const id = useId();
   const reading = useReading();
   const { config, settingsLoaded } = useSession();
-  // Las marcas que pidió esta página, hasta que las tiras las muestren (la escritura tarda un momento en volver).
+  // The marks this page asked for, until the slips show them (the write takes a moment to come back).
   const [rearms, setRearms] = useState<ReadonlyMap<string, CloudRearm>>(new Map());
   const roster = useRoster(classId, envelope);
   const names = roster.state === 'ok' ? roster.names : null;
@@ -112,23 +116,25 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
   const notice = waiting ? waitNotice(decision, settingsLoaded, online) : null;
   const otherTab = reading.engine === 'other_tab';
   const otherTabId = `${id}-other-tab`;
-  // Demo: la nube en pausa en el motor de esta pestaña. Su aviso es también el motivo del botón apagado.
+  // Demo: the cloud paused in this tab's engine. Its notice is also the reason for the disabled button.
   const pauseNotice = cloudPauseNotice(reading, decision);
   const cloudPaused = pauseNotice !== null;
   const pauseNoticeId = `${id}-cloud-pause`;
-  // Con todas las tiras resueltas, la nube no leería nada: ni el botón ni el aviso de que se leen ahí (tarea 18, m1).
+  // With all slips resolved, the cloud would read nothing: neither the button nor the notice that they are read there
+  // (task 18, m1).
   const anyOpen = slips.some((s) => readingOpen({ slip: s.doc, readings: s.readings, types: s.types }));
   const canForce = anyOpen && reading.routing.preference === 'auto' && imagesToCloud(reading.routing);
-  // "Se leen ahora en la nube" solo si la receta de nube tiene algo que leer; si no, lo dice y el botón vuelve.
+  // "This ticket's slips are read in the cloud now" only if the cloud recipe has something to read; if not, it says so
+  // and the button comes back.
   const policy = { arbiterAutoAccept: config.arbiterAutoAccept };
   const cloudWork = forced && slips.some((s) => cloudWorkLeft({ slip: s.doc, readings: s.readings, types: s.types }, rearms.get(s.id), config.models, policy));
-  // Sin conexión (`online`), la receta de nube espera: ni "se leen ahora en la nube" ni "no queda nada por probar";
-  // queda el aviso de sin conexión.
+  // Offline (`online`), the cloud recipe waits: neither "This ticket's slips are read in the cloud now" nor "No cloud
+  // reading is left to try"; the offline notice stays.
 
   /**
-   * "Leer ahora en la nube": un pedido nuevo. Marca el ticket para la nube y vuelve a armar una vez las lecturas de nube
-   * agotadas de sus tiras abiertas (la marca de cada una, en Firestore: una recarga no la deshace). Una marca que no se
-   * pudo escribir sale de la cuenta de la página: el motor no la va a ver.
+   * "Read now in the cloud": a new request. It marks the ticket for the cloud and re-arms, once, the exhausted cloud
+   * readings of its open slips (each one's mark, in Firestore: a reload does not undo it). A mark that could not be
+   * written is taken out of the page's tally: the engine will not see it.
    */
   function readInCloud() {
     const marks = new Map<string, CloudRearm>();
@@ -141,7 +147,7 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
     reading.forceCloud(ticketId);
     for (const [slipId, mark] of marks) {
       rearmCloudReads(uid, slipId, mark).catch((error: unknown) => {
-        console.error('No se pudo pedir otra vez la lectura en la nube de una tira', error);
+        console.error('could not re-request the cloud reading of a slip', error);
         setRearms((prev) => {
           const next = new Map(prev);
           next.delete(slipId);
@@ -184,7 +190,8 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
 
       {canForce &&
         (cloudPaused ? (
-          // La nube no lee nada mientras dura la pausa: ni "se leen ahora en la nube" ni un botón que no haría nada.
+          // The cloud reads nothing while the pause lasts: neither "This ticket's slips are read in the cloud now" nor
+          // a button that would do nothing.
           <div className="tz-actions">
             <Button variant="secondary" disabled aria-describedby={pauseNoticeId}>
               {t('read.forceCloud')}
@@ -216,7 +223,7 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
             {slips.map((slip, k) => (
               <li key={slip.id} className="tz-card tz-read-slip">
                 <div className="tz-card__head">
-                  {/* Los nombres en claro no van a la traducción de la página. */}
+                  {/* The names in the clear do not go to the page's translation. */}
                   <h3 className="tz-card__title" translate="no">
                     {displayName(slip.doc.seat, names, lang)}
                   </h3>
@@ -240,10 +247,10 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
 }
 
 /**
- * "Este equipo": si lee en local y el botón para activarlo (tras el gesto, con el progreso de la descarga), la receta
- * que sigue, cuánto lleva el motor y, si el motor corre en otra pestaña, ese aviso, que también explica por qué los
- * botones no se pueden usar acá. Con la nube en pausa en la demo (el tope, o una cuenta que falla), no dice que lee en
- * la nube.
+ * "This device": whether it reads locally and the button to turn it on (after the gesture, with the download
+ * progress), the recipe that follows, how far the engine has got and, if the engine runs in another tab, that notice,
+ * which also explains why the buttons cannot be used here. With the cloud paused in the demo (the cap, or an account
+ * that fails), it does not say that it reads in the cloud.
  */
 function DevicePanel({
   reading,
@@ -263,7 +270,7 @@ function DevicePanel({
   const checking = capability === 'unknown' || capability === 'checking';
   const state: StringKey = checking ? 'read.device.checking' : capability === 'ready' ? 'read.device.ready' : 'read.device.off';
   const next: StringKey | null = decision.recipe === 'local' ? 'read.next.local' : decision.recipe === 'cloud' && !cloudPaused ? 'read.next.cloud' : null;
-  // "Leyendo 12 de 36": solo mientras el motor de esta pestaña lee (slipId es la tira recién leída; null, sin nada que hacer).
+  // "Reading 12 of 36": only while this tab's engine reads (slipId is the slip just read; null, with nothing to do).
   const active =
     reading.engine === 'running' && progress?.slipId && (progress.recipe === 'local' || (progress.recipe === 'cloud' && !cloudPaused)) ? progress : null;
 

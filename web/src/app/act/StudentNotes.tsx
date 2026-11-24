@@ -32,10 +32,10 @@ interface Props {
   roster: RosterView;
 }
 
-/** `history`: se leen los tickets anteriores del curso; `writing`: se escriben las notas, de a una. */
+/** `history`: the earlier tickets of the class are read; `writing`: the notes are written, one at a time. */
 type Phase = { kind: 'idle' } | { kind: 'history' } | { kind: 'writing'; done: number; total: number };
 
-/** Una nota guardada, abierta con la clave de este equipo; `text` null si no abre. */
+/** A saved note, opened with this device's key; `text` null if it does not open. */
 interface OpenedNote {
   text: string | null;
   kind: NoteDoc['kind'];
@@ -43,8 +43,8 @@ interface OpenedNote {
 }
 
 /**
- * Las notas del ticket, abiertas con la clave del curso de este equipo y su `noteAad` (el curso y el ticket de esta
- * página): por número de lista. null mientras se leen o se abren, o sin clave. Una nota que no abre no se registra.
+ * The ticket's notes, opened with this device's class key and its `noteAad` (the class and ticket of this page): by
+ * seat number. null while they are read or opened, or without a key. A note that does not open is not logged.
  */
 function useOpenedNotes(uid: string, classId: string, ticketId: string, key: Uint8Array | null): Map<number, OpenedNote> | null {
   const [notes, setNotes] = useState<Entry<NoteDoc>[] | null>(null);
@@ -70,7 +70,7 @@ function useOpenedNotes(uid: string, classId: string, ticketId: string, key: Uin
         try {
           text = await open(key, doc.sealed, noteAad(classId, ticketId, doc.seat));
         } catch {
-          // Otra clave, o un sobre roto: se muestra que no abre, sin registrar nada.
+          // Another key, or a broken envelope: it shows that it does not open, without logging anything.
         }
         return [doc.seat, { text, kind: doc.kind, source: doc.source }];
       }),
@@ -86,18 +86,18 @@ function useOpenedNotes(uid: string, classId: string, ticketId: string, key: Uin
 }
 
 /**
- * Notas por alumno (spec §6.7). Cada nota se sella con la clave del curso y `noteAad` y se guarda con su `kind` y su
- * fuente: sin una clave que abra el curso en este equipo, no se ofrece escribir nada.
+ * Notes per student (spec §6.7). Each note is sealed with the class key and `noteAad` and saved with its `kind` and its
+ * source: without a key that opens the class on this device, nothing is offered to write.
  *
- * - Con la lectura local lista en esta pestaña, "Escribir las notas en este equipo": al pedirlas se leen los tickets
- *   aprobados anteriores del curso, y cada nota se escribe con `student_note` por el dispositivo (la tarea individual:
- *   lleva el nombre), de a una y con progreso, con `noteFacts`. Si Gemini Nano deja de responder (un plazo vencido, o
- *   dos fallas seguidas), las notas que faltan no se piden: un aviso lo dice, la sesión cuenta una falla local y la
- *   sección pasa a las plantillas hasta recargar la página. Las notas ya escritas quedan.
- * - Si no, "Escribir plantillas por grupo (en la nube, sin nombres)": `note_template` por grupo, y cada nombre se
- *   completa en este equipo con `fillTemplate`.
+ * - With local reading ready in this tab, "Write the notes on this device": when asked, the earlier approved tickets of
+ *   the class are read, and each note is written with `student_note` by the device (the individual task: it carries the
+ *   name), one at a time and with progress, with `noteFacts`. If Gemini Nano stops answering (an expired deadline, or
+ *   two failures in a row), the missing notes are not requested: a notice says so, the session counts a local failure
+ *   and the section switches to templates until the page is reloaded. The notes already written stay.
+ * - If not, "Write templates by group (in the cloud, without names)": `note_template` per group, and each name is
+ *   filled in on this device with `fillTemplate`.
  *
- * Reciben nota los alumnos de un grupo con resultado. El nombre de la lista solo con la lista abierta; si no, el número.
+ * Students of a group with a result get a note. The name from the list only with the list open; if not, the number.
  */
 export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Element {
   const t = useT();
@@ -110,9 +110,10 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
   const notes = useOpenedNotes(uid, classDoc.id, ticketId, key ?? null);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [failed, setFailed] = useState(0);
-  // Si la demo no dejó salir alguna llamada: su tope diario o, sin conexión, la cuenta.
+  // If the demo did not let some call out: its daily cap or, offline, the count.
   const [blocked, setBlocked] = useState<DemoFailure | null>(null);
-  // Gemini Nano dejó de responder en esta página: cuántas notas no se escribieron (el aviso) y, hasta recargar, plantillas.
+  // Gemini Nano stopped answering on this page: how many notes were not written (the notice) and, until reload,
+  // templates.
   const [stopped, setStopped] = useState<number | null>(null);
   const [nanoStopped, setNanoStopped] = useState(false);
   const alive = useRef(true);
@@ -130,25 +131,26 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
   const names = roster.state === 'ok' ? roster.names : null;
   const onDevice = capability === 'ready' && !nanoStopped;
   const sealKey = key instanceof Uint8Array && (roster.state === 'ok' || roster.state === 'empty') ? key : null;
-  // Pasado el tope diario de la demo, otro intento no saldría y contaría más llamadas: espera hasta cerrar el aviso.
+  // Past the demo's daily cap, another attempt would not go out and would count more calls: it waits until the notice
+  // is closed.
   const canWrite = sealKey !== null && phase.kind === 'idle' && seats.length > 0 && (onDevice || online) && blocked !== 'demo_limit';
 
-  /** El nombre que va en la nota: el de la lista abierta o, sin él, el número, en el idioma del curso. */
+  /** The name that goes in the note: the one from the open list or, without it, the number, in the class language. */
   const nameOf = (seat: number) => names?.[seat] ?? displayName(seat, null, ticket.language);
 
-  /** Sella la nota de `seat` y la guarda. false si no se pudo. */
+  /** Seals the note of `seat` and saves it. false if it could not. */
   async function saveSealed(k: Uint8Array, seat: number, text: string, kind: NoteDoc['kind'], source: NoteDoc['source']): Promise<boolean> {
     try {
       const sealed = await seal(k, text, noteAad(classDoc.id, ticketId, seat));
       await saveNote(uid, { ticketId, classId: classDoc.id, seat, sealed, kind, source, createdAt: Date.now() });
       return true;
     } catch (error) {
-      console.error('No se pudo guardar una nota', error);
+      console.error('could not save a note', error);
       return false;
     }
   }
 
-  /** Avanza el progreso, si la página sigue abierta. */
+  /** Advances the progress, if the page is still open. */
   const progress = (done: number) => {
     if (alive.current) setPhase({ kind: 'writing', done, total: seats.length });
   };
@@ -161,26 +163,26 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
     setPhase({ kind: 'idle' });
   };
   const budget = demoBudget(user, config);
-  /** La falla de la demo de `r`, si la hubo, o la que ya se tenía. */
+  /** The demo failure of `r`, if there was one, or the one already held. */
   const demoOf = (r: { ok: true } | TaskFailed, current: DemoFailure | null) => (r.ok ? current : (demoFailure(r) ?? current));
 
   async function writePersonal(k: Uint8Array, previous: TicketDiagnosis[]) {
     const current = { ticket, diagnosis };
     let failures = 0;
-    let inARow = 0; // fallas seguidas del modelo
+    let inARow = 0; // consecutive model failures
     let demo: DemoFailure | null = null;
     progress(0);
     for (const [i, seat] of seats.entries()) {
       if (!alive.current) return;
       const input: StudentNoteInput = { language: ticket.language, studentName: nameOf(seat), facts: noteFacts(current, previous, seat) };
-      const r = await runWithAppClient('No se pudo escribir la nota de un alumno en este equipo', budget, (client) =>
+      const r = await runWithAppClient('could not write the note of a student on this device', budget, (client) =>
         runTask(client, 'student_note', input, { route: 'on_device' }),
       );
       demo = demoOf(r, demo);
       inARow = r.ok ? 0 : inARow + 1;
       if (!r.ok || !(await saveSealed(k, seat, r.json.text, 'personal', r.source))) failures++;
       progress(i + 1);
-      // Gemini Nano colgado: cada nota más esperaría su plazo entero (120 s). Las que faltan no se piden.
+      // Gemini Nano hung: each further note would wait its whole deadline (120 s). The missing ones are not requested.
       if (!r.ok && (isDeviceTimeout(r.detail) || inARow >= 2)) {
         reportLocalFailure();
         finish(failures + seats.length - (i + 1), demo, true);
@@ -197,7 +199,7 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
     progress(0);
     for (const g of groups) {
       if (!alive.current) return;
-      const r = await runWithAppClient('No se pudo escribir la plantilla de un grupo', budget, (client) =>
+      const r = await runWithAppClient('could not write the template of a group', budget, (client) =>
         runTextTask(client, 'note_template', noteTemplateInput(ticket, g.key), config.textModels, forbiddenNames(roster)),
       );
       demo = demoOf(r, demo);
@@ -218,7 +220,7 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
     else void writeTemplates(sealKey);
   }
 
-  /** Con los tickets anteriores leídos, escribe las notas en el equipo. PreviousTickets la llama una sola vez. */
+  /** With the earlier tickets read, writes the notes on the device. PreviousTickets calls it only once. */
   const onHistory = (previous: TicketDiagnosis[]) => {
     if (sealKey) void writePersonal(sealKey, previous);
     else finish(0);
@@ -264,7 +266,7 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
         </div>
         {skipped && <p className="tz-hint">{t('act.notes.skipped')}</p>}
         {blocked === 'demo_limit' ? (
-          // Pasado el tope, otro intento no saldría hasta el día siguiente: un solo aviso, sin "Probá de nuevo".
+          // Past the cap, another attempt would not go out until the next day: a single notice, without "Try again".
           <Banner
             tone="error"
             alert
@@ -321,7 +323,10 @@ export function StudentNotes({ uid, ticketId, data, roster }: Props): JSX.Elemen
   );
 }
 
-/** Una nota: a quién es, el texto, su fuente real y cómo compartirla. Ni el nombre ni la nota van a la traducción. */
+/**
+ * A note: whose it is, the text, its real source and how to share it. Neither the name nor the note goes to
+ * translation.
+ */
 function NoteCard({ name, note, language }: { name: string; note: OpenedNote; language: 'es' | 'en' }) {
   const t = useT();
   const titleId = useId();
@@ -351,14 +356,14 @@ interface PreviousProps {
   uid: string;
   classId: string;
   ticketId: string;
-  before: number; // la aprobación del ticket actual: cuentan los aprobados antes
+  before: number; // the approval of the current ticket: those approved earlier count
   onLoaded(previous: TicketDiagnosis[]): void;
 }
 
 /**
- * Mientras está montado, lee los tickets aprobados anteriores del curso con las suscripciones de los resultados
- * (`useTicketResults`, que arma el diagnóstico con `buildTicketData`) y llama a `onLoaded` una sola vez, cuando todos
- * llegaron. Un ticket que no se pudo leer queda afuera: la nota sale sin esa parte del historial.
+ * While mounted, reads the earlier approved tickets of the class with the results subscriptions (`useTicketResults`,
+ * which builds the diagnosis with `buildTicketData`) and calls `onLoaded` only once, when all have arrived. A ticket
+ * that could not be read is left out: the note comes out without that part of the history.
  */
 function PreviousTickets({ uid, classId, ticketId, before, onLoaded }: PreviousProps) {
   const [tickets, setTickets] = useState<Entry<TicketDoc>[] | 'failed' | null>(null);
@@ -389,7 +394,7 @@ function PreviousTickets({ uid, classId, ticketId, before, onLoaded }: PreviousP
       const r = results.get(e.id);
       return r && r !== 'failed' ? [{ ticket: r.ticket, diagnosis: r.diagnosis }] : [];
     });
-    if (tickets === 'failed' || loaded.length < earlier.length) console.warn('No se pudieron leer todos los tickets anteriores del curso: las notas van sin esa parte del historial');
+    if (tickets === 'failed' || loaded.length < earlier.length) console.warn('could not read all the earlier tickets of the class: the notes go without that part of the history');
     onLoaded(loaded);
   });
 
@@ -402,7 +407,7 @@ function PreviousTickets({ uid, classId, ticketId, before, onLoaded }: PreviousP
   );
 }
 
-/** Los resultados de un ticket anterior, que entrega a quien los pidió apenas llegan. No muestra nada. */
+/** The results of an earlier ticket, which it hands to whoever asked as soon as they arrive. It shows nothing. */
 function PreviousResults({ ticketId, onResult }: { ticketId: string; onResult(id: string, r: TicketResults | 'failed'): void }) {
   const r = useTicketResults(ticketId);
   useEffect(() => {

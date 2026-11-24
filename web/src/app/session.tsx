@@ -10,14 +10,16 @@ import { saveSettings as saveSettingsDoc, subscribeSettings } from '../data/repo
 import type { SettingsDoc } from '../data/schema';
 import { getTizaApp } from '../firebase';
 
-/** Lo que toda página sabe de la sesión. */
+/** What every page knows about the session. */
 export interface Session {
   user: TizaUser | null;
   config: TizaConfig;
-  settings: SettingsDoc; // los guardados, o los por defecto si el docente todavía no guardó ninguno
-  settingsLoaded: boolean; // llegó la preferencia guardada (o que no hay: del servidor; en la demo, también de la caché) y su oyente no falló
+  settings: SettingsDoc; // the saved ones, or the defaults if the teacher has not saved any yet
+  // The saved preference arrived (or that there is none: from the server; in the demo, also from the cache) and its
+  // listener did not fail
+  settingsLoaded: boolean;
   deviceId: string;
-  online: boolean; // la conexión de la app (connectivity.ts): navigator.onLine y lo que la sesión vio de la red
+  online: boolean; // the app's connection (connectivity.ts): navigator.onLine and what the session saw of the network
   saveSettings(patch: Partial<SettingsDoc>): Promise<void>;
 }
 
@@ -25,14 +27,14 @@ const SessionContext = createContext<Session | null>(null);
 
 const IMAGE_PREFERENCES: readonly SettingsDoc['imagePreference'][] = ['devices_only', 'auto', 'cloud'];
 
-/** El idioma del navegador: español si `navigator.language` empieza con "es", inglés si no. */
+/** The browser's language: Spanish if `navigator.language` starts with "es", English if not. */
 function browserLanguage(): SettingsDoc['uiLanguage'] {
   return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
 }
 
 /**
- * Los ajustes guardados, campo por campo. Un campo ausente o con un valor que no corresponde toma su valor por
- * defecto: "Automático" para las imágenes, y para el idioma, `fallbackLang`.
+ * The saved settings, field by field. A field that is absent or has a value that does not fit takes its default value:
+ * "Automatic" for the images, and for the language, `fallbackLang`.
  */
 function withDefaults(saved: Partial<SettingsDoc> | null, fallbackLang: SettingsDoc['uiLanguage']): SettingsDoc {
   const imagePreference = saved?.imagePreference;
@@ -43,44 +45,44 @@ function withDefaults(saved: Partial<SettingsDoc> | null, fallbackLang: Settings
   };
 }
 
-/** Inicializa Firebase. Devuelve null, o el motivo por el que no se pudo (falta la configuración de web/.env.local). */
+/** Initializes Firebase. Returns null, or the reason it could not (the web/.env.local configuration is missing). */
 function startFirebase(): string | null {
   try {
     getTizaApp();
     return null;
   } catch (error) {
-    console.error('Tiza no pudo arrancar', error);
+    console.error('Tiza could not start', error);
     return error instanceof Error ? error.message : String(error);
   }
 }
 
 /**
- * Escucha el usuario, la configuración de Remote Config y los ajustes del usuario, y los ofrece con `useSession`.
- * No muestra nada hasta que Auth avisa el primer usuario (o que no hay), así ninguna página ve un "sin usuario" que
- * después cambia.
+ * Listens to the user, the Remote Config configuration and the user's settings, and offers them with `useSession`. It
+ * shows nothing until Auth announces the first user (or that there is none), so no page sees a "no user" that later
+ * changes.
  *
- * `settingsLoaded` dice si `settings` ya son los del usuario: false hasta que su oyente trae los ajustes guardados (de
- * la caché, con la preferencia de imágenes, o del servidor) o el servidor dice que no hay, y otra vez false si ese
- * oyente falla (Firestore no vuelve a avisar). Un "no hay" de la caché no alcanza: al arrancar sin conexión, la caché
- * puede no tener los ajustes que el docente guardó en otro equipo; tampoco un documento de la caché sin la preferencia
- * de imágenes, como el que deja un cambio de idioma sin conexión. Lo que dijo el servidor sigue valiendo si después se
- * corta la conexión y la caché avisa lo mismo. En la demo (la cuenta anónima), en cambio, cualquier foto de la caché
- * alcanza, también un "no hay" (tarea 2b): esa cuenta vive solo en este navegador, así que nadie pudo guardarle una
- * preferencia en otro equipo, y con Firestore caído una recarga no la deja en "Solo mis dispositivos". El enrutador no
- * lee en la nube mientras es false.
+ * `settingsLoaded` says whether `settings` are already the user's: false until their listener brings the saved
+ * settings (from the cache, with the image preference, or from the server) or the server says there are none, and false
+ * again if that listener fails (Firestore does not notify again). A "there are none" from the cache is not enough: when
+ * starting offline, the cache may not have the settings that the teacher saved on another device; nor is a cache
+ * document without the image preference, like the one an offline language change leaves. What the server said still
+ * holds if the connection later drops and the cache reports the same. In the demo (the anonymous account), on the other
+ * hand, any snapshot of the cache is enough, also a "there are none" (task 2b): that account lives only in this
+ * browser, so no one could have saved a preference for it on another device, and with Firestore down a reload does not
+ * leave it on "Only my devices". The router does not read in the cloud while it is false.
  *
- * Ajustes: cada campo que la cuenta no guardó vale su valor por defecto, "Automático" para las imágenes y, para el
- * idioma, el último que se eligió en esta pestaña (en la pantalla de ingreso o con otra cuenta) o el del navegador.
- * La preferencia de imágenes nunca pasa de una cuenta a otra. `saveSettings` escribe solo los campos que cambian, con
- * merge, así nunca pisa un campo guardado que este equipo todavía no leyó, y los por defecto no se escriben hasta que
- * el docente cambia algo. Sin usuario, solo cambia el idioma de esta pestaña.
+ * Settings: each field the account did not save takes its default value, "Automatic" for the images and, for the
+ * language, the last one chosen in this tab (on the sign-in screen or with another account) or the browser's. The image
+ * preference never passes from one account to another. `saveSettings` writes only the fields that change, with merge,
+ * so it never overwrites a saved field that this device has not read yet, and the defaults are not written until the
+ * teacher changes something. Without a user, it only changes this tab's language.
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<TizaUser | null | undefined>(undefined);
   const [config, setConfig] = useState<TizaConfig>(CONFIG_DEFAULTS);
   const [startError] = useState(startFirebase);
-  // `synced`: alguna foto de los ajustes de `uid` vino del servidor, no de la caché local. `failed`: su oyente falló;
-  // `doc` y `synced` quedan como estaban.
+  // `synced`: some snapshot of `uid`'s settings came from the server, not from the local cache. `failed`: its listener
+  // failed; `doc` and `synced` stay as they were.
   const [saved, setSaved] = useState<{ uid: string; doc: Partial<SettingsDoc> | null; synced: boolean; failed: boolean } | null>(null);
   const [localLang, setLocalLang] = useState(browserLanguage);
   const [deviceId] = useState(getDeviceId);
@@ -106,12 +108,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     );
   }, [uid]);
 
-  // Los ajustes leídos valen solo para el usuario que los leyó: al cambiar de cuenta no se mezclan.
+  // The settings read are valid only for the user who read them: when switching accounts they are not mixed.
   const savedDoc = saved && saved.uid === uid ? saved.doc : null;
   const settings = useMemo(() => withDefaults(savedDoc, localLang), [savedDoc, localLang]);
-  // Un documento de la caché cuenta solo si trae la preferencia de imágenes, la que usa el enrutador: una escritura de
-  // este equipo sin conexión (por ejemplo, solo el idioma) no es la preferencia guardada. En la demo cuenta cualquier
-  // foto de la caché, también un "no hay" (tarea 2b): la cuenta anónima vive solo en este navegador.
+  // A cache document counts only if it brings the image preference, the one the router uses: an offline write from this
+  // device (for example, only the language) is not the saved preference. In the demo any cache snapshot counts, also a
+  // "there are none" (task 2b): the anonymous account lives only in this browser.
   const demo = user?.isAnonymous === true;
   const settingsLoaded = saved !== null && saved.uid === uid && !saved.failed && (saved.synced || demo || saved.doc?.imagePreference !== undefined);
 
@@ -139,10 +141,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   return <SessionContext value={session}>{children}</SessionContext>;
 }
 
-/** La sesión vigente. Solo dentro de SessionProvider. */
-// oxlint-disable-next-line react/only-export-components -- un hook junto a su proveedor: al editarlo, la página se recarga entera
+/** The current session. Only inside SessionProvider. */
+// oxlint-disable-next-line react/only-export-components -- a hook next to its provider: when editing it, the whole page reloads
 export function useSession(): Session {
   const session = useContext(SessionContext);
-  if (!session) throw new Error('useSession necesita un SessionProvider más arriba');
+  if (!session) throw new Error('useSession needs a SessionProvider above it');
   return session;
 }

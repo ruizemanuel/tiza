@@ -9,10 +9,10 @@ import type { TicketResults } from '../results/useTicketData';
 import { useSession } from '../session';
 
 /**
- * "Actuar" en `/ticket/:ticketId/act` (spec §6.7): el plan de refuerzo por grupo (nube), las notas por alumno (en este
- * equipo, o plantillas de la nube sin nombres) y el mensaje para las familias (preferir el dispositivo). Cada salida
- * lleva la etiqueta de su fuente real. Mientras se abren los nombres del curso, nada llama a un modelo. TicketLayout ya
- * muestra "no existe" y los errores del ticket.
+ * "Act" at `/ticket/:ticketId/act` (spec §6.7): the reteach plan by group (cloud), the notes per student (on this
+ * device, or cloud templates without names) and the message for the families (prefer the device). Each output carries
+ * the label of its real source. While the class names are opened, nothing calls a model. TicketLayout already shows
+ * "This ticket does not exist" and the ticket's errors.
  */
 export function Act() {
   const t = useT();
@@ -20,7 +20,7 @@ export function Act() {
   const data = useTicketResults(ticketId);
   if (data === null) return <p className="tz-muted">{t('common.loading')}</p>;
   if (data === 'failed') return <p className="tz-error-text">{t('results.loadError')}</p>;
-  // Lo escrito y lo abierto son de un ticket: al cambiar, la página empieza de cero.
+  // What was written and opened belongs to one ticket: when it changes, the page starts from zero.
   return <ActView key={ticketId} ticketId={ticketId} data={data} />;
 }
 

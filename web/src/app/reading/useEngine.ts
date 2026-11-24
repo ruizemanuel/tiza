@@ -15,53 +15,54 @@ import { enableLocalReading, localFailureCounter, restoreLocalReading } from './
 import type { LocalCapability } from './capability';
 
 /*
- * La lectura de este equipo (D15), para todo el producto: la capacidad local, el latido del equipo y el motor.
+ * This device's reading (D15), for the whole product: the local capability, the device's heartbeat and the engine.
  *
- * - Con el primer usuario, `restoreLocalReading` averigua la capacidad, que es del navegador y no de la cuenta. El
- *   latido y el motor arrancan recién cuando se conoce (`ready` o `unavailable`): así la compu no queda esperándose a
- *   sí misma con la regla 5 del enrutador. Activar la lectura después no la vuelve a `checking`: el motor sigue y el
- *   latido avisa enseguida el cambio.
- * - Un solo motor por navegador: corre en la pestaña que tiene el lock `tiza-reading-engine` (un pedido en cola: al
- *   cerrarse esa pestaña, la siguiente lo toma). Sin `navigator.locks`, la pestaña corre el motor sin lock. Al salir de
- *   la cuenta o desmontar, el motor para y suelta el lock. El código del motor (con las tareas de lectura) se carga
- *   recién al arrancarlo, fuera del chunk principal.
- * - El latido también es solo de esa pestaña: si no, otra pestaña del mismo equipo escribiría su propia capacidad
- *   encima. Escribe al tomar el lock y con cada cambio de capacidad aunque la pestaña esté oculta (`writeNow`).
- * - Para el enrutador, la ficha de este equipo dice lo que sabe esta pestaña (`canReadLocal` = capacidad `ready`), no
- *   lo último escrito: una ficha vieja con `canReadLocal: true` no lo deja esperándose a sí mismo (reglas 5 y 6).
- * - El motor vuelve a mirar la cola (`poke`) al volver la conexión, con cada captura nueva de la cola y con cada
- *   cambio de lo que decide la receta (preferencia, Remote Config, capacidad, equipos, conexión).
- * - La conexión es la de la app (connectivity.ts): una llamada de nube que falla por la red la apaga si la sonda
- *   tampoco llega al origen (`confirmUnreachable`), y una que responde la enciende (`onReached`). El motor la lee en
- *   cada vuelta, la de ese momento.
- * - Tres fallas locales seguidas borran la marca y dejan la capacidad `unavailable`; el enrutador decide de nuevo. Cuentan
- *   las del motor y las que avisan otras tareas locales (`reportLocalFailure`: las notas, el mensaje del curso).
- * - "Leer ahora en la nube" marca un ticket, en memoria, mientras dure la sesión. La página de lectura, además, vuelve a
- *   armar las lecturas de nube agotadas de sus tiras (reading/rearm.ts), y eso sí queda guardado.
- * - Con la cuenta anónima, el motor es el de la demo: cada llamada de nube cuenta en el tope diario del visitante
- *   (`demoDailyCallLimit` de la configuración al arrancar el motor) y, si se agota ese tope o la cuota diaria de la
- *   nube, las tiras de "Usar fotos de ejemplo" reciben la lectura grabada (/demo/recorded.json, si está).
+ * - With the first user, `restoreLocalReading` finds out the capability, which belongs to the browser and not to the
+ *   account. The heartbeat and the engine start only once it is known (`ready` or `unavailable`): so the computer does
+ *   not end up waiting for itself with rule 5 of the router. Turning on reading afterwards does not put it back to
+ *   `checking`: the engine goes on and the heartbeat announces the change right away.
+ * - A single engine per browser: it runs in the tab that holds the `tiza-reading-engine` lock (a queued request: when
+ *   that tab closes, the next one takes it). Without `navigator.locks`, the tab runs the engine without a lock. On
+ *   signing out or unmounting, the engine stops and releases the lock. The engine code (with the reading tasks) is
+ *   loaded only when it starts, outside the main chunk.
+ * - The heartbeat is also only that tab's: otherwise, another tab of the same device would write its own capability
+ *   over it. It writes when taking the lock and on each capability change even if the tab is hidden (`writeNow`).
+ * - For the router, this device's record says what this tab knows (`canReadLocal` = capability `ready`), not the last
+ *   thing written: an old record with `canReadLocal: true` does not leave it waiting for itself (rules 5 and 6).
+ * - The engine looks at the queue again (`poke`) when the connection returns, with each new capture in the queue and
+ *   with each change of what the recipe decides (preference, Remote Config, capability, devices, connection).
+ * - The connection is the app's (connectivity.ts): a cloud call that fails because of the network turns it off if the
+ *   probe does not reach the origin either (`confirmUnreachable`), and one that answers turns it on (`onReached`). The
+ *   engine reads it on each round, the one of that moment.
+ * - Three local failures in a row erase the mark and leave the capability `unavailable`; the router decides again.
+ *   Those of the engine count, and those that other local tasks report (`reportLocalFailure`: the notes, the class
+ *   message).
+ * - "Read now in the cloud" marks a ticket, in memory, for as long as the session lasts. The reading page also re-arms
+ *   the exhausted cloud readings of its slips (reading/rearm.ts), and that one is saved.
+ * - With the anonymous account, the engine is the demo's: each cloud call counts in the visitor's daily cap
+ *   (`demoDailyCallLimit` of the configuration when the engine starts) and, if that cap or the cloud's daily quota runs
+ *   out, the slips of "Use sample photos" receive the recorded reading (/demo/recorded.json, if present).
  */
 
-/** El lock de Web Locks que tiene la pestaña que corre el motor. */
+/** The Web Locks lock held by the tab that runs the engine. */
 export const ENGINE_LOCK = 'tiza-reading-engine';
 
-/** Dónde corre el motor: `starting` mientras espera el lock; `other_tab`, si lo tiene otra pestaña de este navegador. */
+/** Where the engine runs: `starting` while it waits for the lock; `other_tab`, if another tab of this browser has it. */
 export type EngineHolder = 'off' | 'starting' | 'running' | 'other_tab';
 
 export type Routing = Omit<RoutingInput, 'forceCloud'>;
 
 export interface ReadingSession {
   capability: LocalCapability;
-  enabling: number | null; // la fracción descargada mientras se activa la lectura local; null si no se está activando
-  enableFailed: boolean; // el último "Activar la lectura en este equipo" no pudo
-  enable(): void; // solo tras un gesto del docente
+  enabling: number | null; // the fraction downloaded while local reading is turned on; null if it is not being turned on
+  enableFailed: boolean; // the last "Turn on reading on this device" failed
+  enable(): void; // only after a teacher's gesture
   engine: EngineHolder;
-  progress: EngineProgress | null; // del motor de esta pestaña
-  routing: Routing; // lo que este equipo le pasa al enrutador ahora, sin forceCloud
+  progress: EngineProgress | null; // from this tab's engine
+  routing: Routing; // what this device passes to the router now, without forceCloud
   isForced(ticketId: string): boolean;
   forceCloud(ticketId: string): void;
-  reportLocalFailure(): void; // una tarea local que no es del motor (las notas) falló: cuenta en las mismas fallas seguidas
+  reportLocalFailure(): void; // a non-engine local task (the notes) failed: it counts in the same consecutive failures
 }
 
 const NO_READING: ReadingSession = {
@@ -77,7 +78,7 @@ const NO_READING: ReadingSession = {
   reportLocalFailure: () => {},
 };
 
-/** La lectura de este equipo, para las páginas. Fuera del Shell, todo apagado. */
+/** This device's reading, for the pages. Outside the Shell, everything off. */
 export const ReadingContext = createContext<ReadingSession>(NO_READING);
 
 export function useReading(): ReadingSession {
@@ -85,7 +86,7 @@ export function useReading(): ReadingSession {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// El motor
+// The engine
 
 const CLOCK = { now: () => Date.now(), sleep: (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)) };
 
@@ -99,9 +100,9 @@ interface RoutingInputs {
 }
 
 /**
- * Lo que este equipo le pasa al enrutador. Los equipos cuentan este también ("este incluido"), pero con su
- * `canReadLocal` de ahora y no con el de su ficha, que puede ser viejo. Hasta que llegan los ajustes guardados (o si su
- * oyente falla), la preferencia es "Solo mis dispositivos": ninguna imagen va a la nube por una preferencia supuesta.
+ * What this device passes to the router. The devices count this one too ("this one included"), but with its current
+ * `canReadLocal` and not the one in its record, which may be old. Until the saved settings arrive (or if their
+ * listener fails), the preference is "Only my devices": no image goes to the cloud because of an assumed preference.
  */
 function routingOf({ settings, settingsLoaded, config, online, deviceId, devices }: RoutingInputs, capability: LocalCapability, now: number): Routing {
   const deviceCanReadLocal = capability === 'ready';
@@ -116,27 +117,27 @@ function routingOf({ settings, settingsLoaded, config, online, deviceId, devices
   };
 }
 
-/** Solo el Shell: arranca la lectura de este equipo para el usuario de la sesión y la ofrece en ReadingContext. */
+/** Only the Shell: starts this device's reading for the session's user and offers it in ReadingContext. */
 export function useEngine(): ReadingSession {
   const { user, config, settings, settingsLoaded, online, deviceId } = useSession();
   const uid = user?.uid ?? null;
   const signedIn = uid !== null;
   const demo = user?.isAnonymous === true;
 
-  // `unknown` hasta que termina restoreLocalReading; mientras corre, con un usuario, se muestra `checking`.
+  // `unknown` until restoreLocalReading ends; while it runs, with a user, `checking` is shown.
   const [capability, setCapability] = useState<LocalCapability>('unknown');
   const [enabling, setEnabling] = useState<number | null>(null);
   const [enableFailed, setEnableFailed] = useState(false);
-  // `off` hasta que el motor arranca o se sabe que corre en otra pestaña; mientras espera el lock, `starting`.
+  // `off` until the engine starts or it is known to run in another tab; while it waits for the lock, `starting`.
   const [holder, setHolder] = useState<EngineHolder>('off');
   const [progress, setProgress] = useState<EngineProgress | null>(null);
-  // Si esta pestaña es la del motor (tiene el lock, o no hay Web Locks): solo ella late.
+  // Whether this tab is the engine's (it holds the lock, or there are no Web Locks): only it beats.
   const [holding, setHolding] = useState(false);
-  // `at`: cuándo llegó la lista, la hora de referencia de las 24 h en pantalla. El motor usa la hora de cada vuelta.
+  // `at`: when the list arrived, the reference time for the on-screen 24 h. The engine uses the time of each round.
   const [devices, setDevices] = useState<{ uid: string; list: Entry<DeviceDoc>[]; at: number } | null>(null);
   const [forced, setForced] = useState<{ uid: string | null; tickets: ReadonlySet<string> }>({ uid: null, tickets: new Set() });
 
-  // Lo que el motor consulta en cada vuelta: siempre lo último, sin volver a arrancarlo.
+  // What the engine consults on each round: always the latest, without restarting it.
   const mine = devices && devices.uid === uid ? devices : null;
   const deviceList = useMemo(() => mine?.list ?? [], [mine]);
   const latest = useRef<RoutingInputs>({ settings, settingsLoaded, config, online, deviceId, devices: deviceList });
@@ -152,7 +153,7 @@ export function useEngine(): ReadingSession {
     capRef.current = capability;
   });
 
-  /** El cambio de capacidad lo ven enseguida el motor (capRef) y la pantalla. */
+  /** The capability change is seen right away by the engine (capRef) and by the screen. */
   const changeCapability = useCallback((next: LocalCapability) => {
     capRef.current = next;
     setCapability(next);
@@ -160,8 +161,9 @@ export function useEngine(): ReadingSession {
 
   const known = capability === 'ready' || capability === 'unavailable';
 
-  // La capacidad es del navegador, no de la cuenta: se averigua una vez, con el primer usuario (antes no hace falta
-  // cargar Firebase AI). El resultado vale aunque el componente ya no esté: no hay nada que limpiar.
+  // The capability belongs to the browser, not to the account: it is found out once, with the first user (before that,
+  // there is no need to load Firebase AI). The result holds even if the component is no longer there: nothing to
+  // clean up.
   useEffect(() => {
     if (!signedIn || restoring.current) return;
     restoring.current = true;
@@ -170,14 +172,14 @@ export function useEngine(): ReadingSession {
 
   useEffect(() => (uid ? subscribeDevices(uid, (list) => setDevices({ uid, list, at: Date.now() })) : undefined), [uid]);
 
-  // Solo en la pestaña del motor. Arranca de nuevo con cada cambio de capacidad: el primer latido escribe enseguida el
-  // valor nuevo, aunque la pestaña esté oculta.
+  // Only in the engine's tab. It starts again with each capability change: the first beat writes the new value right
+  // away, even if the tab is hidden.
   useEffect(
     () => (uid && known && holding ? startHeartbeat(uid, () => capability === 'ready', { writeNow: true }) : undefined),
     [uid, known, holding, capability],
   );
 
-  // Lo marcado con "Leer ahora en la nube" es de un usuario.
+  // What was marked with "Read now in the cloud" belongs to one user.
   useEffect(() => {
     forcedRef.current = new Set();
   }, [uid]);
@@ -186,16 +188,16 @@ export function useEngine(): ReadingSession {
     if (!uid || !known) return undefined;
     let closed = false;
     let engine: { stop(): void; poke(): void } | null = null;
-    let granted = false; // esta pestaña tiene el lock, aunque el motor todavía se esté cargando
+    let granted = false; // this tab holds the lock, even if the engine is still loading
     let release = () => {};
-    const ticketOf = new Map<string, string>(); // tira → ticket, de la cola
+    const ticketOf = new Map<string, string>(); // slip → ticket, from the queue
     const failures = localFailureCounter(() => {
       changeCapability('unavailable');
       engine?.poke();
     });
     failuresRef.current = failures;
 
-    /** Carga el motor y lo arranca, salvo que esta corrida haya terminado mientras se cargaba. */
+    /** Loads the engine and starts it, unless this run ended while it was loading. */
     const run = async () => {
       const [{ startEngine }, { createFirestoreStore }] = await Promise.all([import('../../reading/engine'), import('../../reading/firestoreStore')]);
       const recorded = demo ? await loadRecordedReadings() : null;
@@ -222,7 +224,8 @@ export function useEngine(): ReadingSession {
         client: lazyAppClient,
         clock: CLOCK,
         config: () => latest.current.config,
-        // La conexión, la de este momento: tras un corte confirmado el motor deja de planear la nube sin esperar otra vuelta.
+        // The connection, that of this moment: after a confirmed outage the engine stops planning the cloud without
+        // waiting for another round.
         routing: () => routingOf({ ...latest.current, online: isOnline() }, capRef.current, Date.now()),
         forceCloud: (slipId) => forcedRef.current.has(ticketOf.get(slipId) ?? ''),
         deviceId,
@@ -238,7 +241,7 @@ export function useEngine(): ReadingSession {
       setHolder('running');
     };
 
-    /** Esta pestaña pasa a ser la del motor: empieza a latir mientras el motor se carga. */
+    /** This tab becomes the engine's: it starts beating while the engine loads. */
     const take = () => {
       granted = true;
       setHolding(true);
@@ -256,15 +259,15 @@ export function useEngine(): ReadingSession {
           take();
           await run();
           if (closed) return;
-          // El lock dura lo que esta promesa: se suelta al parar.
+          // The lock lasts as long as this promise: it is released on stopping.
           await new Promise<void>((resolve) => {
             release = resolve;
           });
         })
         .catch((error: unknown) => {
-          if (!closed) console.error('El motor de lectura no pudo arrancar', error);
+          if (!closed) console.error('reading engine: could not start', error);
         });
-      // Mientras el pedido espera: si el lock ya lo tiene otra pestaña, la lectura corre allá.
+      // While the request waits: if another tab already holds the lock, reading runs there.
       locks.query().then(
         (state) => {
           if (!closed && !granted && state.held?.some((lock) => lock.name === ENGINE_LOCK)) setHolder('other_tab');
@@ -273,7 +276,7 @@ export function useEngine(): ReadingSession {
       );
     } else {
       take();
-      run().catch((error: unknown) => console.error('El motor de lectura no pudo arrancar', error));
+      run().catch((error: unknown) => console.error('reading engine: could not start', error));
     }
 
     return () => {
@@ -296,7 +299,7 @@ export function useEngine(): ReadingSession {
     [settings, settingsLoaded, config, online, deviceId, deviceList, capability, at],
   );
 
-  // Cambió lo que decide la receta: el motor vuelve a planear (latest y capRef ya están al día).
+  // What the recipe decides changed: the engine plans again (latest and capRef are already up to date).
   const routingKey = JSON.stringify(routing);
   useEffect(() => {
     engineRef.current?.poke();

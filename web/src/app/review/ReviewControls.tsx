@@ -12,7 +12,7 @@ interface Props {
   onSave(raw: string, mark: 'illegible' | null): void;
 }
 
-/** El teclado de "Otra…": numérico en los números. La fracción lleva "/", que los teclados numéricos no traen. */
+/** The keyboard of "Other…": numeric for numbers. The fraction carries "/", which numeric keyboards do not have. */
 const INPUT_MODE: Record<AnswerType, 'numeric' | 'decimal' | 'text'> = {
   integer: 'numeric',
   decimal: 'decimal',
@@ -22,16 +22,15 @@ const INPUT_MODE: Record<AnswerType, 'numeric' | 'decimal' | 'text'> = {
   word: 'text',
 };
 
-/** Las teclas de los candidatos: `1` a `4`. Un quinto candidato, si lo hubiera, va sin atajo. */
+/** The candidates' keys: `1` to `4`. A fifth candidate, if there were one, goes without a shortcut. */
 const CANDIDATE_KEYS = 4;
 
 /**
- * Las opciones de un casillero por revisar (spec §6.5): los candidatos, en el orden de resolveBox (en un `word` de la
- * receta local, la lectura de Nano primero), "Otra…", "En blanco" e "Ilegible", con sus atajos en toda la página
- * mientras está montado. "Otra…" abre un campo con el teclado del tipo, ya enfocado (se abre con un toque o con `o`,
- * para escribir enseguida): un texto que no es del tipo avisa, y un segundo Enter lo guarda igual, tal cual (Review
- * Focus 4); Escape lo cierra. Cada casillero empieza de cero: "Otra…" cerrada y sin aviso. Lo reusa la grilla de
- * evidencia (tarea 14a).
+ * The options of a box to review (spec §6.5): the candidates, in resolveBox's order (in a `word` of the local recipe,
+ * Nano's reading first), "Other…", "Blank" and "Illegible", with their shortcuts across the whole page while it is
+ * mounted. "Other…" opens a field with the type's keyboard, already focused (it opens with a tap or with `o`, to type
+ * right away): a text that is not of the type warns, and a second Enter saves it anyway, as is (Review Focus 4); Escape
+ * closes it. Each box starts from zero: "Other…" closed and without a notice. The evidence grid reuses it (task 14a).
  */
 export function ReviewControls(props: Props): JSX.Element {
   const { item } = props;
@@ -41,7 +40,8 @@ export function ReviewControls(props: Props): JSX.Element {
 function Controls({ item, onSave }: Props) {
   const t = useT();
   const id = useId();
-  // null: "Otra…" cerrada. `warned`: el texto que ya avisó que no es del tipo; otro Enter con ese texto lo guarda.
+  // null: "Other…" closed. `warned`: the text that already warned that it is not of the type; another Enter with that
+  // text saves it.
   const [other, setOther] = useState<{ text: string; warned: string | null } | null>(null);
   const { candidates } = item.state;
 

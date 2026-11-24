@@ -4,7 +4,7 @@ import { useT } from '../i18n/i18n';
 import { isChunkLoadError } from './chunkLoadError';
 import { Banner } from './components/ui';
 
-/** El aviso que ocupa el lugar de la página: de la versión nueva, o de una falla cualquiera, con Recargar a mano. */
+/** The notice that takes the page's place: for a new version, or for any other failure, with a manual Reload. */
 function BoundaryNotice({ chunk }: { chunk: boolean }) {
   const t = useT();
   return (
@@ -20,11 +20,11 @@ interface State {
 }
 
 /**
- * Atrapa lo que falla al cargar o dibujar una página perezosa. Si es la carga de su código, el aviso dice que Tiza se
- * actualizó en otra pestaña; si es otro error, que la página no se pudo mostrar (y el detalle va a la consola). En los
- * dos casos hay un botón Recargar y nada se recarga solo. Solo cambia el lugar de la página: el marco, sus avisos y el
- * motor de lectura siguen montados. Quien la usa le pone `key` (la ruta): al navegar a otra, la falla de una página no
- * sigue en la siguiente.
+ * Catches what fails when loading or drawing a lazy page. If it is the loading of its code, the notice says Tiza was
+ * updated in another tab; if it is another error, that the page could not be shown (and the detail goes to the
+ * console). In both cases there is a Reload button and nothing reloads by itself. It only replaces the page's place:
+ * the frame, its notices and the reading engine stay mounted. Whoever uses it gives it a `key` (the route): when
+ * navigating to another one, one page's failure does not carry over to the next.
  */
 export class PageBoundary extends Component<{ children: ReactNode }, State> {
   state: State = { failed: false, chunk: false };

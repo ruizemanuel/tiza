@@ -1,10 +1,10 @@
 /*
- * El aspecto del producto (spec §9): sobrio, con aire de papel y aula. Papel de fondo, tinta, y el verde del pizarrón
- * como acento: la barra de arriba es un pizarrón angosto. Tipografía del sistema con cifras tabulares, bordes de
- * 8 px, objetivos táctiles de 44 px como mínimo y foco siempre visible. Empieza por el teléfono; ancho máximo 1100 px.
+ * The product's look (spec §9): sober, with an air of paper and classroom. Paper background, ink, and the chalkboard
+ * green as an accent: the top bar is a narrow chalkboard. System typography with tabular figures, 8 px borders, touch
+ * targets of at least 44 px and an always-visible focus. It starts from the phone; maximum width 1100 px.
  *
- * Este archivo queda vigente en toda la aplicación una vez importado: cada regla se limita al producto con el prefijo
- * tz- (las variables, en :root) o con body:has(.tz-app), así /lab se ve como antes.
+ * This file stays in force across the whole application once imported: each rule is limited to the product with the
+ * tz- prefix (the variables, in :root) or with body:has(.tz-app), so /lab looks as before.
  */
 
 :root {
@@ -76,7 +76,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Arranque, antes de saber quién ingresó */
+ * Startup, before knowing who signed in */
 
 .tz-boot {
   display: grid;
@@ -85,7 +85,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Marco: la barra-pizarrón, los avisos y el contenido */
+ * Frame: the chalkboard bar, the notices and the content */
 
 .tz-skip-link {
   position: absolute;
@@ -106,7 +106,7 @@ body:has(.tz-app) {
 .tz-bar {
   background: var(--tz-chalk);
   color: var(--tz-paper);
-  /* El borde de tiza que queda en el pizarrón. */
+  /* The chalk edge left on the chalkboard. */
   box-shadow: inset 0 -2px 0 rgb(250 248 243 / 22%);
 }
 
@@ -196,7 +196,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Avisos */
+ * Notices */
 
 .tz-banner {
   display: flex;
@@ -244,7 +244,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Texto */
+ * Text */
 
 .tz-page-header {
   display: grid;
@@ -318,7 +318,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Botones */
+ * Buttons */
 
 .tz-actions {
   display: flex;
@@ -410,7 +410,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Ingreso */
+ * Sign-in */
 
 .tz-signin {
   max-width: 36rem;
@@ -469,7 +469,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Ajustes: grupos de opciones */
+ * Settings: groups of options */
 
 .tz-fieldset {
   margin: 0 0 32px;
@@ -569,7 +569,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Ticket: título y pestañas */
+ * Ticket: title and tabs */
 
 .tz-ticket__header {
   display: grid;
@@ -620,7 +620,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Etiqueta de la fuente de una salida de IA */
+ * Label of an AI output's source */
 
 .tz-source {
   --tz-source-color: var(--tz-chalk);
@@ -734,7 +734,7 @@ body:has(.tz-app) {
   display: block;
 }
 
-/* Los textos de "qué se envió" son frases que siguen al título: acá empiezan con mayúscula. */
+/* The "what was sent" texts are phrases that follow the title: here they start with a capital letter. */
 .tz-source__text::first-letter {
   text-transform: uppercase;
 }
@@ -749,7 +749,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Secciones de una página */
+ * Sections of a page */
 
 .tz-section {
   margin-top: 36px;
@@ -771,7 +771,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Formularios */
+ * Forms */
 
 .tz-form {
   display: grid;
@@ -785,7 +785,7 @@ body:has(.tz-app) {
   min-width: 0;
 }
 
-/* Un grupo de opciones (fieldset): la leyenda no es un elemento de la grilla, así que va flotando, como en Ajustes. */
+/* A group of options (fieldset): the legend is not a grid element, so it floats, as in Settings. */
 .tz-field--group {
   display: block;
   margin: 0;
@@ -878,7 +878,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Listas: cursos y tickets, números de lista */
+ * Lists: classes and tickets, seat numbers */
 
 .tz-list {
   display: grid;
@@ -933,7 +933,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Editor del ticket: una tarjeta por pregunta y por error conceptual, con su mapa de respuestas incorrectas */
+ * Ticket editor: one card per question and per misconception, with its map of wrong answers */
 
 .tz-editor {
   display: grid;
@@ -1061,7 +1061,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Captura: quiénes entregaron, la zona para soltar fotos (compu) o la cámara (teléfono) y una tarjeta por foto */
+ * Capture: who handed in, the zone to drop photos (computer) or the camera (phone) and one card per photo */
 
 .tz-tag--pending {
   background: var(--tz-slate-soft);
@@ -1145,7 +1145,7 @@ body:has(.tz-app) {
   gap: 6px;
 }
 
-/* Un recorte mide 29 x 19 mm: a 56 px de alto se ve la letra sin ocupar media pantalla del teléfono. */
+/* A crop measures 29 x 19 mm: at 56 px tall the letter is seen without taking up half the phone's screen. */
 .tz-capture-card__crops img {
   display: block;
   height: 56px;
@@ -1167,7 +1167,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Lectura: los conteos por estado, el panel "Este equipo" y la lista de tiras */
+ * Reading: the counts by state, the "This device" panel and the list of slips */
 
 .tz-read {
   display: grid;
@@ -1261,7 +1261,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Revisión de un toque: el recorte grande y las opciones, con sus teclas */
+ * One-tap review: the large crop and the options, with their keys */
 
 .tz-review {
   display: grid;
@@ -1273,8 +1273,8 @@ body:has(.tz-app) {
   gap: 16px;
 }
 
-/* El recorte de un casillero (review/Crop.tsx) mide 29 x 19 mm; sin imagen, el aviso ocupa el mismo lugar. El ancho
- * lo fija quien lo contiene. */
+/* A box's crop (review/Crop.tsx) measures 29 x 19 mm; without an image, the notice takes the same place. The width
+ * is set by whatever contains it. */
 .tz-crop {
   display: block;
   width: 100%;
@@ -1297,7 +1297,7 @@ body:has(.tz-app) {
   text-align: center;
 }
 
-/* En la revisión, grande sin pasar del ancho de la columna. */
+/* In the review, large without going past the column's width. */
 .tz-review-card .tz-crop {
   max-width: 29rem;
 }
@@ -1357,7 +1357,7 @@ body:has(.tz-app) {
   margin-top: 12px;
 }
 
-/* En pantalla táctil: botones grandes y sin las teclas. */
+/* On a touch screen: large buttons and without the keys. */
 @media (pointer: coarse) {
   .tz-review-controls__options {
     display: grid;
@@ -1376,7 +1376,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Resultados: cada pregunta con sus filas y la evidencia de un número, los grupos y el panel de transparencia */
+ * Results: each question with its rows and the evidence of a number, the groups and the transparency panel */
 
 .tz-results {
   display: grid;
@@ -1418,7 +1418,7 @@ body:has(.tz-app) {
   font-family: var(--tz-mono);
 }
 
-/* El número de cada fila es el botón que abre su evidencia. */
+/* Each row's number is the button that opens its evidence. */
 .tz-results-row__n {
   flex: none;
   min-width: var(--tz-target);
@@ -1490,7 +1490,7 @@ body:has(.tz-app) {
   overflow-wrap: anywhere;
 }
 
-/* El recorte abierto ocupa toda la fila, con el recorte grande y las opciones de la revisión. */
+/* The open crop takes the whole row, with the large crop and the review options. */
 .tz-evidence__item--open {
   grid-column: 1 / -1;
   gap: 10px;
@@ -1623,7 +1623,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Actuar: el plan de refuerzo por grupo, las notas por alumno y el mensaje para las familias */
+ * Act: the reteach plan by group, the notes per student and the message for the families */
 
 .tz-act {
   display: grid;
@@ -1646,7 +1646,7 @@ body:has(.tz-app) {
   gap: 8px;
 }
 
-/* Lo que escribe un modelo: sus saltos de línea se respetan. */
+/* What a model writes: its line breaks are respected. */
 .tz-act__text {
   white-space: pre-line;
 }
@@ -1678,7 +1678,7 @@ body:has(.tz-app) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Código de recuperación y QR de vínculo */
+ * Recovery code and link QR */
 
 .tz-code {
   max-width: 40rem;
@@ -1722,8 +1722,8 @@ body:has(.tz-app) {
 }
 
 /*
- * La hoja impresa del código de recuperación (classes/RecoverySheet.tsx), directo en <body>: en pantalla no se ve, y
- * mientras está montada se imprime solo ella.
+ * The printed sheet of the recovery code (classes/RecoverySheet.tsx), directly in <body>: it is not seen on screen, and
+ * while it is mounted only it is printed.
  */
 .tz-recovery-sheet {
   display: none;

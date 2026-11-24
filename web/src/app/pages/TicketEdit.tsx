@@ -12,7 +12,7 @@ import { useSession } from '../session';
 import { draftReducer } from '../tickets/draft';
 import type { DraftAction, TicketDraft } from '../tickets/draft';
 
-/** Espera desde el último cambio hasta guardar el borrador. */
+/** Wait from the last change until the draft is saved. */
 export const AUTOSAVE_MS = 1000;
 
 type Translate = ReturnType<typeof useT>;
@@ -22,7 +22,7 @@ function listOr<T>(value: T[] | undefined): T[] {
   return Array.isArray(value) ? value : [];
 }
 
-/** El contenido del documento. Una lista que falta (un documento dañado) queda vacía: se ve como un problema más. */
+/** The document's content. A missing list (a damaged document) is left empty: it shows up as one more problem. */
 function contentOf(doc: TicketDoc): TicketDraft {
   const { topic, grade, language } = doc;
   return { topic, grade, language, questions: listOr(doc.questions), misconceptions: listOr(doc.misconceptions), errorMap: listOr(doc.errorMap) };
@@ -36,12 +36,12 @@ function isAnswerType(value: string): value is AnswerType {
   return (ANSWER_TYPES as readonly string[]).includes(value);
 }
 
-/** Si la entrada del mapa es de una pregunta del ticket: si no, no se ve bajo ninguna. */
+/** Whether the map entry belongs to a question of the ticket: if not, it is not shown under any. */
 function shownUnderQuestion(entry: ErrorMapEntry, questionCount: number): boolean {
   return Number.isInteger(entry.question) && entry.question >= 1 && entry.question <= questionCount;
 }
 
-/** Los problemas por ruta, en el orden de parseTicketContent. */
+/** The problems by path, in the order of parseTicketContent. */
 function byPath(problems: readonly { path: string; code: TicketProblemCode }[]): Map<string, TicketProblemCode[]> {
   const index = new Map<string, TicketProblemCode[]>();
   for (const { path, code } of problems) index.set(path, [...(index.get(path) ?? []), code]);
@@ -49,8 +49,8 @@ function byPath(problems: readonly { path: string; code: TicketProblemCode }[]):
 }
 
 /**
- * Si el editor muestra los problemas de `path` junto a un campo. Los demás (tema, grado, idioma, un mapa dañado, una
- * respuesta incorrecta de una pregunta que no existe) van a la lista de arriba.
+ * Whether the editor shows the problems of `path` next to a field. The rest (topic, grade, language, a damaged map, a
+ * wrong answer of a question that does not exist) go to the list on top.
  */
 function hasField(path: string, draft: TicketDraft): boolean {
   if (/^questions(\[\d+\]\.(n|prompt|type|key))?$/.test(path)) return true;
@@ -71,7 +71,10 @@ function ProblemList({ id, codes }: { id?: string; codes: readonly TicketProblem
   );
 }
 
-/** La página de edición de `/ticket/:ticketId/edit`. TicketLayout ya muestra "no existe" y los errores de lectura. */
+/**
+ * The edit page of `/ticket/:ticketId/edit`. TicketLayout already shows "This ticket does not exist" and the read
+ * errors.
+ */
 export function TicketEdit() {
   const t = useT();
   const { ticketId = '' } = useParams();
@@ -91,10 +94,10 @@ export function TicketEdit() {
 }
 
 /**
- * El editor de un borrador. Arranca con el contenido que había al abrirlo; desde ahí manda lo local, y cada cambio se
- * guarda solo, un segundo después del último, y enseguida al salir de la página. Las escrituras se cumplen al quedar
- * en este equipo (sirven sin conexión); un rechazo del servidor lo avisa el marco de la app. Un ticket aprobado, acá o
- * en otro equipo, ya no se edita ni se guarda como borrador.
+ * The editor of a draft. It starts with the content that was there when opened; from then on the local one rules, and
+ * each change is saved by itself, one second after the last, and right away when leaving the page. The writes are
+ * fulfilled once they are on this device (they work offline); a rejection from the server is announced by the app's
+ * frame. An approved ticket, here or on another device, is no longer edited or saved as a draft.
  */
 function TicketEditor({ uid, ticketId, doc }: { uid: string; ticketId: string; doc: TicketDoc }) {
   const t = useT();
@@ -107,9 +110,9 @@ function TicketEditor({ uid, ticketId, doc }: { uid: string; ticketId: string; d
   useEffect(() => {
     docRef.current = doc;
   }, [doc]);
-  const touched = useRef(false); // el docente cambió algo: hasta entonces no hay nada que guardar
-  const pending = useRef<TicketDraft | null>(null); // cambios locales todavía sin guardar
-  const approved = useRef(false); // aprobado desde este editor: nada más se guarda como borrador
+  const touched = useRef(false); // the teacher changed something: until then there is nothing to save
+  const pending = useRef<TicketDraft | null>(null); // local changes not yet saved
+  const approved = useRef(false); // approved from this editor: nothing else is saved as a draft
   const writes = useRef(0);
 
   const flush = useCallback(() => {
@@ -122,7 +125,7 @@ function TicketEditor({ uid, ticketId, doc }: { uid: string; ticketId: string; d
         if (write === writes.current && pending.current === null) setSaveState('saved');
       },
       (error: unknown) => {
-        console.error('No se pudo guardar el borrador del ticket', error);
+        console.error('could not save the ticket draft', error);
         if (write === writes.current) setSaveState('error');
       },
     );
@@ -136,7 +139,7 @@ function TicketEditor({ uid, ticketId, doc }: { uid: string; ticketId: string; d
     return () => clearTimeout(timer);
   }, [draft, flush]);
 
-  // Al salir de la página (otra ruta, otra pestaña que la cierra, recargar), lo pendiente se guarda enseguida.
+  // When leaving the page (another route, another tab that closes it, reload), what is pending is saved right away.
   useEffect(() => {
     window.addEventListener('pagehide', flush);
     return () => {
@@ -166,7 +169,7 @@ function TicketEditor({ uid, ticketId, doc }: { uid: string; ticketId: string; d
     try {
       await saveTicket(uid, ticketId, { ...docRef.current, ...parsed.ticket, status: 'approved', approvedAt: Date.now() });
     } catch (error) {
-      console.error('No se pudo aprobar el ticket', error);
+      console.error('could not approve the ticket', error);
       approved.current = false;
       pending.current = draft;
       setApproveError(true);
@@ -234,7 +237,7 @@ function TicketEditor({ uid, ticketId, doc }: { uid: string; ticketId: string; d
 
 type At = (path: string) => TicketProblemCode[];
 
-/** Un campo de texto con su etiqueta y sus problemas debajo. */
+/** A text field with its label and its problems below. */
 function TextField(props: {
   label: string;
   value: string;
@@ -271,7 +274,7 @@ function TextField(props: {
   );
 }
 
-/** Subir, bajar y quitar, dentro de un grupo con el nombre del elemento. */
+/** "Move up", "Move down" and "Remove", inside a group with the item's name. */
 function ItemTools({ labelledBy, place, count, canRemove, onMove, onRemove }: {
   labelledBy: string;
   place: number;
@@ -389,12 +392,12 @@ function QuestionCard({ q, i, draft, at, change }: { q: Question; i: number; dra
   );
 }
 
-/** El nombre de un error en una lista de opciones: el suyo o, sin nombre todavía, su lugar. */
+/** The name of an error in a list of options: its own or, with no name yet, its place. */
 function misconceptionLabel(t: Translate, m: Misconception, place: number): string {
   return m.name.trim() || t('ticketEdit.mapUnnamed', { n: place });
 }
 
-/** Las respuestas incorrectas previsibles de la pregunta `n`, cada una con su error, y el formulario para sumar una. */
+/** The foreseeable wrong answers of question `n`, each with its error, and the form to add one. */
 function QuestionMap({ n, draft, at, change }: { n: number; draft: TicketDraft; at: At; change: Change }) {
   const t = useT();
   const id = useId();
@@ -551,7 +554,7 @@ function MisconceptionCard({ m, i, draft, at, change }: { m: Misconception; i: n
   );
 }
 
-/** Un ticket aprobado, sin campos: sus tiras pueden estar impresas. Lleva a imprimir. */
+/** An approved ticket, without fields: its slips may be printed. It leads to printing. */
 function ApprovedTicket({ ticketId, doc }: { ticketId: string; doc: TicketDoc }) {
   const t = useT();
   const content = contentOf(doc);

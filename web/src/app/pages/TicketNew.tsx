@@ -24,9 +24,9 @@ const LANGS: readonly Lang[] = ['en', 'es'];
 const COUNTS: readonly GenerateTicketInput['questionCount'][] = [4, 5];
 
 /**
- * "Nuevo ticket": curso, tema, grado e idioma (por defecto los del curso) y 4 o 5 preguntas. "Generar" escribe el
- * borrador en la nube con los modelos de texto de Remote Config, sin que salga ningún nombre de la lista; "Empezar en
- * blanco" sirve sin conexión. El borrador se guarda como ticket `draft` y se abre el editor.
+ * "New ticket": class, topic, grade and language (by default those of the class) and 4 or 5 questions. "Generate"
+ * writes the draft in the cloud with the Remote Config text models, without any name from the list going out; "Start
+ * blank" works offline. The draft is saved as a `draft` ticket and the editor is opened.
  */
 export function TicketNew() {
   const t = useT();
@@ -63,15 +63,15 @@ export function TicketNew() {
 }
 
 /**
- * `privacy_other`: un nombre en un campo que el docente no escribió; el texto no culpa al tema ni al grado. Las de la
- * demo (DemoFailure) tienen su propio texto, el mismo en todas las páginas.
+ * `privacy_other`: a name in a field that the teacher did not write; the text does not blame the topic or the grade.
+ * The demo's failures (DemoFailure) have their own text, the same on all pages.
  */
 type Failure = TaskFailure | 'privacy_other' | 'save' | DemoFailure;
 
-/** Los campos de la entrada que el docente escribe en esta página. */
+/** The fields of the input that the teacher types on this page. */
 const TYPED_FIELDS: readonly string[] = ['input.topic', 'input.grade'];
 
-/** La falla que se muestra: una privacy_violation fuera del tema y del grado tiene su propio texto. */
+/** The failure that is shown: a privacy_violation outside the topic and the grade has its own text. */
 function shownFailure(failure: TaskFailure, detail: string): Failure {
   if (failure !== 'privacy_violation') return failure;
   return TYPED_FIELDS.includes(privacyViolationField(detail) ?? '') ? failure : 'privacy_other';
@@ -83,7 +83,8 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
   const navigate = useNavigate();
   const { user, config, online } = useSession();
   const [classId, setClassId] = useState(() => (classes.some((c) => c.id === initialClassId) ? initialClassId! : classes[0].id));
-  // Grado e idioma siguen al curso elegido hasta que el docente los cambia; al elegir otro curso, vuelven a los suyos.
+  // Grade and language follow the chosen class until the teacher changes them; when choosing another class, they go
+  // back to its own.
   const [edited, setEdited] = useState<{ classId: string; grade?: string; language?: Lang }>({ classId });
   const [topic, setTopic] = useState('');
   const [questionCount, setQuestionCount] = useState<GenerateTicketInput['questionCount']>(5);
@@ -91,7 +92,7 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
   const [busy, setBusy] = useState<'generate' | 'blank' | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
 
-  // Si el curso elegido desaparece (borrado en otro equipo), queda el primero.
+  // If the chosen class disappears (deleted on another device), the first one remains.
   const chosen = classes.find((c) => c.id === classId) ?? classes[0];
   const own = edited.classId === chosen.id ? edited : { classId: chosen.id };
   const grade = own.grade ?? chosen.doc.grade;
@@ -102,7 +103,7 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
   const fieldId = (field: string) => `${id}-${field}`;
   const invalid = (field: keyof typeof errors) => showErrors && errors[field];
 
-  /** La entrada de la tarea, o null si falta el tema o el grado (y entonces se marcan). */
+  /** The task input, or null if the topic or the grade is missing (and then they are marked). */
   function ticketInput(): GenerateTicketInput | null {
     const firstInvalid = (Object.keys(errors) as (keyof typeof errors)[]).find((field) => errors[field]);
     if (firstInvalid) {
@@ -118,8 +119,8 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
     navigate(`/ticket/${ticketId}/edit`);
   }
 
-  // Pasado el tope diario de la demo, generar no puede salir hasta el día siguiente, y cada intento contaría una llamada
-  // más: el botón espera. "Empezar en blanco" sigue.
+  // Past the demo's daily cap, generating cannot go out until the next day, and each attempt would count one more call:
+  // the button waits. "Start blank" keeps working.
   const canGenerate = online && roster.state !== 'loading' && busy === null && failure !== 'demo_limit';
   const retry = failure !== null && failure !== 'save' && !isDemoFailure(failure);
 
@@ -131,7 +132,7 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
     setBusy('generate');
     setFailure(null);
     try {
-      const r = await runWithAppClient('No se pudo generar el ticket', demoBudget(user, config), (client) =>
+      const r = await runWithAppClient('could not generate the ticket', demoBudget(user, config), (client) =>
         runTextTask(client, 'generate_ticket', input, config.textModels, forbiddenNames(roster)),
       );
       if (!r.ok) {
@@ -140,7 +141,7 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
       }
       await create(draftFromOutput(r.json, input), { source: 'IN_CLOUD', model: r.model });
     } catch (error) {
-      console.error('No se pudo generar o guardar el ticket', error);
+      console.error('could not generate or save the ticket', error);
       setFailure('save');
     } finally {
       setBusy(null);
@@ -156,7 +157,7 @@ function TicketForm({ uid, classes, initialClassId }: { uid: string; classes: En
     try {
       await create(blankDraft(input), null);
     } catch (error) {
-      console.error('No se pudo guardar el ticket', error);
+      console.error('could not save the ticket', error);
       setFailure('save');
     } finally {
       setBusy(null);

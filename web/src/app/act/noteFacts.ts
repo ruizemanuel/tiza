@@ -1,19 +1,19 @@
 import type { Diagnosis, NoteFacts, TicketContent } from '@tiza/shared';
 
-/** Un ticket con su diagnóstico. */
+/** A ticket with its diagnosis. */
 export interface TicketDiagnosis {
   ticket: TicketContent;
   diagnosis: Diagnosis;
 }
 
-/** Para comparar nombres de errores entre tickets: sin mayúsculas, con los acentos de una sola forma. */
+/** To compare error names across tickets: case-insensitive, with accents in a single form. */
 function fold(name: string): string {
   return name.trim().normalize('NFC').toLowerCase();
 }
 
 /**
- * Los nombres de los errores que `seat` mostró en el ticket, una vez cada uno y en el orden del ticket: los del mapa o
- * confirmados y los sugeridos, como los cuenta el diagnóstico para armar los grupos.
+ * The names of the errors that `seat` showed in the ticket, once each and in the ticket's order: those of the map or
+ * confirmed and the suggested ones, as the diagnosis counts them to build the groups.
  */
 function shownIn({ ticket, diagnosis }: TicketDiagnosis, seat: number): string[] {
   const ids = new Set(
@@ -23,10 +23,10 @@ function shownIn({ ticket, diagnosis }: TicketDiagnosis, seat: number): string[]
 }
 
 /**
- * Lo que dice la nota de `seat` (spec §6.7): `correct` y `total` salen del ticket actual; `shown`, los errores que
- * mostró ahora; `repeated`, los de `shown` que el mismo número de lista mostró en algún ticket anterior del curso;
- * `overcome`, los que mostró antes, que el ticket actual también tiene y que ahora no mostró. Los nombres se comparan
- * sin distinguir mayúsculas, y salen como los escribe el ticket actual.
+ * What `seat`'s note says (spec §6.7): `correct` and `total` come from the current ticket; `shown`, the errors shown
+ * now; `repeated`, those of `shown` that the same seat number showed in some earlier ticket of the class; `overcome`,
+ * those shown before, that the current ticket also has and that were not shown now. The names are compared
+ * case-insensitively, and come out as the current ticket writes them.
  */
 export function noteFacts(current: TicketDiagnosis, previous: readonly TicketDiagnosis[], seat: number): NoteFacts {
   const correct = current.diagnosis.questions.filter((q) => q.correct.includes(seat)).length;

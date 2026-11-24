@@ -6,20 +6,22 @@ import type { KeyStore } from '../../crypto/keyStore';
 import type { Lang } from '../../i18n/strings';
 
 /*
- * La lista del curso en la app: el texto de nombres que pega el docente, el nombre que se muestra de cada número de
- * lista, y la lista abierta en este equipo con la clave del curso guardada acá.
+ * The class list in the app: the names text that the teacher pastes, the name shown for each seat number, and the list
+ * opened on this device with the class key stored here.
  *
- * Los nombres en claro existen solo en memoria, en este equipo: nunca se registran en la consola ni salen sin cifrar.
- * Por eso un sobre que no abre no se registra: el error de JSON.parse de un sobre roto puede citar el texto abierto.
+ * Names in the clear exist only in memory, on this device: they are never logged to the console or leave unencrypted.
+ * That is why an envelope that does not open is not logged: the JSON.parse error of a broken envelope can quote the
+ * opened text.
  */
 
 const SEAT_KEY = /^[1-9][0-9]*$/;
 
 /**
- * La línea k del texto es el número de lista k, con los espacios de los bordes recortados; una línea vacía es un número
- * sin nombre. Cada línea no vacía después de `seatCount` es un problema `extra_line:<línea>` (desde 1, en el texto
- * pegado). Acepta LF y CRLF. Un surrogate suelto (un emoji cortado al pegar) se guarda como U+FFFD: JSON.stringify lo
- * escribiría como un escape que iOS no acepta, y no abriría la lista entera.
+/**
+ * Line k of the text is seat number k, with the edge spaces trimmed; an empty line is a number without a name. Each
+ * non-empty line after `seatCount` is an `extra_line:<line>` problem (from 1, in the pasted text). It accepts LF and
+ * CRLF. A lone surrogate (an emoji cut off when pasting) is saved as U+FFFD: JSON.stringify would write it as an
+ * escape that iOS does not accept, and it would not open the whole list.
  */
 export function parseNamesText(text: string, seatCount: number): { roster: Roster; problems: string[] } {
   const names: Record<string, string> = {};
@@ -34,13 +36,13 @@ export function parseNamesText(text: string, seatCount: number): { roster: Roste
   return { roster: { names }, problems };
 }
 
-/** El número de línea de un problema de parseNamesText, o null si no es uno. */
+/** The line number of a parseNamesText problem, or null if it is not one. */
 export function extraLine(problem: string): number | null {
   const match = /^extra_line:([1-9][0-9]*)$/.exec(problem);
   return match ? Number(match[1]) : null;
 }
 
-/** El texto de la lista para editarla: una línea por número, hasta el último con nombre. */
+/** The list's text for editing it: one line per number, up to the last one with a name. */
 export function namesText(names: Record<number, string> | null): string {
   const seats = Object.keys(names ?? {}).map(Number);
   if (!names || seats.length === 0) return '';
@@ -50,7 +52,7 @@ export function namesText(names: Record<number, string> | null): string {
 
 const SEAT_LABEL: Record<Lang, string> = { en: 'No.', es: 'N.º' };
 
-/** "No. 17 · Ava M." / "N.º 17 · Ava M."; sin nombre o sin lista, solo "No. 17" / "N.º 17". */
+/** "No. 17 · Ava M." / "N.º 17 · Ava M."; without a name or without a list, only "No. 17" / "N.º 17". */
 export function displayName(seat: number, names: Record<number, string> | null, lang: Lang): string {
   const label = `${SEAT_LABEL[lang]} ${seat}`;
   const name = names?.[seat];
@@ -58,14 +60,14 @@ export function displayName(seat: number, names: Record<number, string> | null, 
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Claves de este equipo
+// Keys of this device
 
-/** El almacén de claves de la app, que avisa cada clave guardada: así una página ve la clave nueva sin recargar. */
+/** The app's key store, which announces each saved key: so a page sees the new key without reloading. */
 export interface ClassKeys {
   load(classId: string): Promise<Uint8Array | null>;
-  /** Guarda la clave del curso y avisa a quien escucha. */
+  /** Saves the class key and notifies whoever is listening. */
   save(classId: string, key: Uint8Array): Promise<void>;
-  /** Avisa el curso de cada clave guardada con `save`. Devuelve la función para cancelar. */
+  /** Announces the class of each key saved with `save`. Returns the function to cancel. */
   subscribe(cb: (classId: string) => void): () => void;
 }
 
@@ -86,7 +88,7 @@ export function classKeys(store: KeyStore): ClassKeys {
   };
 }
 
-/** Una sola instancia para toda la app: las claves en IndexedDB `tiza-keys`. Las pruebas ponen otra con un proveedor. */
+/** A single instance for the whole app: the keys in IndexedDB `tiza-keys`. Tests put another one with a provider. */
 export const ClassKeysContext = createContext<ClassKeys>(classKeys(indexedDbKeyStore('tiza-keys')));
 
 export function useClassKeys(): ClassKeys {
@@ -98,8 +100,8 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 /**
- * La clave del curso guardada en este equipo: `undefined` mientras se lee, `null` si no hay. Se vuelve a leer cuando
- * se guarda una clave de este curso; mientras tanto sigue la anterior. Si el almacén falla, cuenta como sin clave.
+ * The class key stored on this device: `undefined` while it is read, `null` if there is none. It is read again when a
+ * key of this class is saved; meanwhile the previous one stays. If the store fails, it counts as no key.
  */
 export function useClassKey(classId: string): Uint8Array | null | undefined {
   const keys = useClassKeys();
@@ -121,7 +123,7 @@ export function useClassKey(classId: string): Uint8Array | null | undefined {
         if (live) setLoaded({ keys, classId, key });
       },
       (error: unknown) => {
-        console.error('No se pudo leer la clave del curso en este equipo', error);
+        console.error('could not read the class key on this device', error);
         if (live) setLoaded({ keys, classId, key: null });
       },
     );
@@ -134,9 +136,9 @@ export function useClassKey(classId: string): Uint8Array | null | undefined {
 }
 
 /**
- * Si `key` abre la lista del curso. Todo curso nuevo guarda una lista sellada, aunque no tenga nombres, así que la
- * clave siempre se puede comprobar. Solo un documento sin lista (`null`: viejo o de la demo) acepta cualquier clave,
- * porque no hay con qué comprobarla.
+ * Whether `key` opens the class list. Every new class saves a sealed list, even if it has no names, so the key can
+ * always be checked. Only a document without a list (`null`: old or from the demo) accepts any key, because there is
+ * nothing to check it with.
  */
 export async function keyOpensRoster(classId: string, envelope: Uint8Array | null, key: Uint8Array): Promise<boolean> {
   if (!envelope) return true;
@@ -149,16 +151,16 @@ export async function keyOpensRoster(classId: string, envelope: Uint8Array | nul
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// La lista abierta
+// The open list
 
 /**
- * - `loading`: todavía se lee la clave o se abre el sobre (no está en la interfaz de la tarea 7: así ninguna página
- *   muestra "sin clave" un instante antes de los nombres).
- * - `empty`: la lista abre con la clave de este equipo y no tiene nombres; o el documento no trae lista (`roster:
- *   null`, un curso viejo o de la demo), y entonces no hace falta la clave.
- * - `no_key`: este equipo no tiene la clave del curso.
- * - `bad_key`: la clave de este equipo no abre la lista.
- * - `ok`: `names` tiene los nombres, por número de lista.
+ * - `loading`: the key is still being read or the envelope opened (it is not in task 7's interface: so no page shows
+ *   "no key" an instant before the names).
+ * - `empty`: the list opens with this device's key and has no names; or the document has no list (`roster:
+ *   null`, an old class or one from the demo), and then the key is not needed.
+ * - `no_key`: this device does not have the class key.
+ * - `bad_key`: this device's key does not open the list.
+ * - `ok`: `names` has the names, by seat number.
  */
 export type RosterState = 'loading' | 'no_key' | 'ok' | 'bad_key' | 'empty';
 
@@ -179,17 +181,17 @@ function seatNames(roster: Roster): Record<number, string> {
 }
 
 /**
- * Los textos que nunca salen en una tarea de texto: los nombres de la lista abierta, completos y tal como están
- * guardados. Sin la lista abierta en este equipo (sin clave, con otra clave o sin nombres) no hay nombres en claro acá.
+ * The texts that never go out in a text task: the names of the open list, whole and as they are stored. Without the
+ * list open on this device (no key, another key or no names) there are no names in the clear here.
  */
 export function forbiddenNames(roster: RosterView): string[] {
   return roster.state === 'ok' && roster.names ? Object.values(roster.names) : [];
 }
 
 /**
- * La lista del curso abierta con la clave de este equipo. Cambia sola cuando en esta pestaña se guarda una clave del
- * curso (al vincular o al tipear el código). Un sobre nuevo con los mismos bytes (otra lectura de Firestore) no vuelve
- * a `loading`.
+ * The class list opened with this device's key. It changes by itself when a class key is saved in this tab (when
+ * linking or typing the code). A new envelope with the same bytes (another Firestore read) does not go back to
+ * `loading`.
  */
 export function useRoster(classId: string, envelope: Uint8Array | null): RosterView {
   const key = useClassKey(classId);

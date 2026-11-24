@@ -4,26 +4,26 @@ import type { SlipImagesDoc } from '../../data/schema';
 import type { TicketSlip } from '../../reading/ticketSlips';
 
 /*
- * La revisión de un toque (spec §6.5): qué casilleros le llegan al docente y la lectura que guarda cada respuesta.
+ * The one-tap review (spec §6.5): which boxes reach the teacher and the reading that each answer saves.
  */
 
-/** Un casillero por revisar: la pregunta es el número del casillero (desde 1). */
+/** A box to review: the question is the box's number (from 1). */
 export interface ReviewItem {
   slipId: string;
   seat: number;
-  captureId: string; // la captura vigente: la lectura del docente va atada a ella
+  captureId: string; // the current capture: the teacher's reading is tied to it
   question: number;
   type: AnswerType;
   state: BoxState;
-  crop: Uint8Array | null; // el recorte del casillero; null si las imágenes no están o son de otra captura
+  crop: Uint8Array | null; // the box's crop; null if the images are not there or are from another capture
 }
 
-/** La clave de un casillero por revisar: la tira, su captura y la pregunta. */
+/** The key of a box to review: the slip, its capture and the question. */
 export function reviewItemKey(item: Pick<ReviewItem, 'slipId' | 'captureId' | 'question'>): string {
   return `${item.slipId}/${item.captureId}/${item.question}`;
 }
 
-/** La tira, con los tipos y los estados de sus casilleros en orden (el casillero i es la pregunta i + 1). */
+/** The slip, with the types and states of its boxes in order (box i is question i + 1). */
 export interface ReviewSlip {
   id: string;
   seat: number;
@@ -32,12 +32,12 @@ export interface ReviewSlip {
   states: BoxState[];
 }
 
-/** La tira de una página de ticket, vista para revisar. */
+/** A ticket page's slip, seen for review. */
 export function toReviewSlip(slip: TicketSlip): ReviewSlip {
   return { id: slip.id, seat: slip.doc.seat, captureId: slip.doc.captureId, types: slip.types, states: slip.states };
 }
 
-/** El casillero de la pregunta `question` (desde 1), con su recorte solo si las imágenes son de la captura vigente. */
+/** The box of question `question` (from 1), with its crop only if the images are from the current capture. */
 export function reviewItem(slip: ReviewSlip, question: number, images: Map<string, SlipImagesDoc>): ReviewItem {
   const i = question - 1;
   const doc = images.get(slip.id);
@@ -46,10 +46,10 @@ export function reviewItem(slip: ReviewSlip, question: number, images: Map<strin
 }
 
 /**
- * Los casilleros por revisar, por pregunta, en orden de número; dentro de cada pregunta, por número de lista. Entran
- * los `disputed` y los `needs_review`. Un `pending` (también el par del mismo modelo que todavía tiene reintentos)
- * entra solo con `includePending`, la carga a mano: si no, espera sus lecturas, y al agotar los reintentos resolveBox
- * ya lo manda a `needs_review`. Una pregunta sin nada por revisar no aparece.
+ * The boxes to review, by question in number order; within each question, by seat number. The `disputed` and the
+ * `needs_review` ones come in. A `pending` (also the same-model pair that still has retries) comes in only with
+ * `includePending`, manual entry: otherwise, it waits for its readings, and when the retries run out resolveBox already
+ * sends it to `needs_review`. A question with nothing to review does not appear.
  */
 export function reviewQueue(slips: ReviewSlip[], images: Map<string, SlipImagesDoc>, opts: { includePending: boolean } = { includePending: false }): Map<number, ReviewItem[]> {
   const items: ReviewItem[] = [];
@@ -70,14 +70,14 @@ export function reviewQueue(slips: ReviewSlip[], images: Map<string, SlipImagesD
 }
 
 /**
- * La lectura del docente: rol, modelo y fuente del docente y el texto tal cual (resolveBox lo normaliza, y si no es
- * del tipo lo guarda literal). "Ilegible" lleva la marca; "En blanco" es el texto vacío.
+ * The teacher's reading: the teacher's role, model and source, and the text as is (resolveBox normalizes it, and if it
+ * is not of the type it stores it literally). "Illegible" carries the mark; "Blank" is the empty text.
  */
 export function teacherReading(raw: string, mark: 'illegible' | null, now: number): Reading {
   return { readerId: 'teacher', kind: 'teacher', source: 'TEACHER', model: TEACHER_MODEL, raw, ...(mark ? { mark } : {}), at: now };
 }
 
-/** Si el texto de "Otra…" es una respuesta del tipo (o en blanco), con lo que queda después de normalizar. */
+/** Whether the text of "Other…" is an answer of the type (or blank), with what is left after normalizing. */
 export function checkOther(type: AnswerType, text: string): { valid: boolean; normalized: Normalized } {
   const normalized = normalizeAnswer(type, text);
   return { valid: normalized.kind !== 'invalid', normalized };

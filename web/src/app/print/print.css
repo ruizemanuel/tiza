@@ -1,13 +1,13 @@
 /*
- * La página de impresión de un ticket (pages/TicketPrint.tsx): las opciones, la vista previa de las hojas y, al
- * imprimir, solo las hojas. Este archivo queda vigente en toda la aplicación una vez importado: cada selector pasa por
- * `.print-root`, la raíz de la página, y las reglas de impresión piden además que la página tenga hojas
- * (`body:has(.print-root .print-root__sheet)`). Así ninguna otra página cambia, ni en pantalla ni al imprimir: ni
- * /lab/print (PrintLab.css, con sus clases print-sheet y su página print-a4) ni la hoja del código de recuperación
+ * A ticket's print page (pages/TicketPrint.tsx): the options, the preview of the sheets and, when printing, only the
+ * sheets. This file stays in force across the whole application once imported: every selector goes through
+ * `.print-root`, the page's root, and the print rules also require that the page has sheets
+ * (`body:has(.print-root .print-root__sheet)`). This way no other page changes, neither on screen nor when printing:
+ * not /lab/print (PrintLab.css, with its print-sheet classes and its print-a4 page) nor the recovery code sheet
  * (theme.css, `.tz-recovery-sheet`).
  */
 
-/* Hoja A4 exacta, sin márgenes: el SVG mide lo mismo que el papel. Es una página con nombre: solo la usan estas hojas. */
+/* Exact A4 sheet, without margins: the SVG measures the same as the paper. It is a named page: only these sheets use it. */
 @page tz-print-a4 {
   size: A4 portrait;
   margin: 0;
@@ -29,7 +29,7 @@
   margin-top: 8px;
 }
 
-/* La opción de nombres, apagada mientras la lista no abre en este equipo. */
+/* The names option, off while the list does not open on this device. */
 .print-root .tz-choice:has(input:disabled) {
   opacity: 0.55;
   cursor: default;
@@ -55,7 +55,7 @@
   font-weight: 650;
 }
 
-/* La vista previa: las hojas de papel sobre la mesa, del ancho que haya, hasta 210 mm. */
+/* The preview: the paper sheets on the table, as wide as there is room, up to 210 mm. */
 .print-root .print-root__preview {
   min-width: 0;
   padding: 12px;
@@ -78,7 +78,7 @@
   box-shadow: 0 1px 2px rgb(30 41 51 / 18%), 0 4px 14px rgb(30 41 51 / 10%);
 }
 
-/* Solo el SVG de la hoja, que tiene viewBox: llena la hoja sin el hueco de línea. Los recortes anidados de la tira, no. */
+/* Only the sheet's SVG, which has a viewBox: it fills the sheet without the line gap. The slip's nested crops do not. */
 .print-root .print-root__sheet > svg {
   display: block;
   width: 100%;
@@ -98,9 +98,9 @@
 }
 
 /*
- * Las opciones e "Imprimir" quedan a la vista mientras se recorren las hojas, solo si la pantalla tiene alto para la
- * columna entera (unos 900 px con el aviso más largo de los nombres): una columna fija más alta que la ventana
- * escondería "Imprimir" hasta la última hoja.
+ * The options and "Print" stay in view while the sheets are scrolled, only if the screen has height for the whole
+ * column (about 900 px with the longest names notice): a fixed column taller than the window would hide "Print" until
+ * the last sheet.
  */
 @media (min-width: 960px) and (min-height: 960px) {
   .print-root .print-root__controls {
@@ -111,16 +111,16 @@
 
 @media print {
   /*
-   * Mientras esta página tiene hojas, se imprimen solo ellas: se oculta todo lo que no las contiene ni está dentro de
-   * ellas (la barra, los avisos, el título y las pestañas del ticket, las opciones).
+   * While this page has sheets, only they are printed: everything that neither contains them nor is inside them is
+   * hidden (the bar, the notices, the ticket's title and tabs, the options).
    */
   body:has(.print-root .print-root__sheet) :not(:has(.print-root__sheet), .print-root__sheets *) {
     display: none !important;
   }
 
   /*
-   * Lo que contiene las hojas queda sin márgenes, sin fondo y en bloque: así cada hoja empieza en el borde del papel y
-   * puede pedir su página con nombre, que no funciona dentro de una grilla.
+   * What contains the sheets is left without margins, without background and as a block: so each sheet starts at the
+   * paper's edge and can ask for its named page, which does not work inside a grid.
    */
   body:has(.print-root .print-root__sheet),
   body:has(.print-root .print-root__sheet) :has(.print-root__sheet) {

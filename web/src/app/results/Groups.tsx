@@ -16,16 +16,16 @@ interface Props {
   names: Record<number, string> | null;
 }
 
-/** Si el docente movió a ese alumno y el traslado vale (diagnose ignora los que no). */
+/** Whether the teacher moved that student and the move holds (diagnose ignores those that do not). */
 function moved(seat: number, ticket: TicketDoc, diagnosis: Diagnosis): boolean {
-  const overrides = ticket.groupOverrides ?? {}; // un documento sin traslados puede traer null
+  const overrides = ticket.groupOverrides ?? {}; // a document without moves may bring null
   return Object.hasOwn(overrides, String(seat)) && overrides[String(seat)] === diagnosis.groupOf[seat];
 }
 
 /**
- * "Para mañana" (spec §6.6): cada grupo del diagnóstico con su cantidad y sus alumnos (el nombre solo con la lista
- * abierta; si no, el número), y la opción de mover a un alumno que entregó (`setGroupOverride`) o devolverlo a su grupo
- * automático.
+ * "For tomorrow" (spec §6.6): each group of the diagnosis with its count and its students (the name only with the list
+ * open; if not, the number), and the option to move a student who submitted (`setGroupOverride`) or send them back to
+ * their automatic group.
  */
 export function Groups({ uid, ticketId, ticket, diagnosis, names }: Props): JSX.Element {
   const t = useT();
@@ -45,7 +45,7 @@ export function Groups({ uid, ticketId, ticket, diagnosis, names }: Props): JSX.
             <ul className="tz-group__seats">
               {group.seats.map((seat) => (
                 <li key={seat} className="tz-group__seat">
-                  {/* Los nombres en claro no van a la traducción de la página. */}
+                  {/* The names in the clear do not go to the page's translation. */}
                   <span translate="no">{displayName(seat, names, lang)}</span>
                   {moved(seat, ticket, diagnosis) && <span className="tz-tag tz-tag--pending">{t('results.groups.moved')}</span>}
                 </li>
@@ -70,7 +70,7 @@ function MoveStudent({ uid, ticketId, ticket, diagnosis, names }: Props) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  // Los traslados que acepta diagnose: listos, un error del ticket o mirar de cerca.
+  // The moves that diagnose accepts: ready, a ticket error or take a closer look.
   const targets: GroupKey[] = ['ready', ...ticket.misconceptions.map((m): GroupKey => `m:${m.id}`), 'close_look'];
   const chosen = diagnosis.submitted.includes(seat) ? seat : diagnosis.submitted[0];
 
@@ -84,7 +84,7 @@ function MoveStudent({ uid, ticketId, ticket, diagnosis, names }: Props) {
       await setGroupOverride(uid, ticketId, chosen, target === AUTO ? null : target);
       setDone(target === AUTO ? t('results.move.undone', { seat: who }) : t('results.move.done', { seat: who, group: groupLabel(target, ticket, t) }));
     } catch (error) {
-      console.error('No se pudo mover al alumno de grupo', error);
+      console.error('could not move the student to another group', error);
       setFailed(true);
     } finally {
       setBusy(false);

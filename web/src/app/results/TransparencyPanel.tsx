@@ -19,9 +19,9 @@ function Counts({ rows, labelledBy }: { rows: [StringKey, number][]; labelledBy:
 }
 
 /**
- * El panel de transparencia, plegado al abrir la página (spec §9): cómo se resolvieron los casilleros y cuántas
- * llamadas de lectura fueron a cada ruta (las de las tareas de texto no cuentan), con las mismas etiquetas de fuente que el resto de la app. Las lecturas
- * grabadas aparecen solo en la demo o si las hay. Solo conteos: ningún porcentaje de acierto.
+ * The transparency panel, folded when the page opens (spec §9): how the boxes were resolved and how many reading calls
+ * went to each route (those of the text tasks do not count), with the same source labels as the rest of the app. The
+ * recorded readings appear only in the demo or if there are any. Only counts: no accuracy percentage.
  */
 export function TransparencyPanel({ counts, demo }: { counts: TransparencyCounts; demo: boolean }): JSX.Element {
   const t = useT();

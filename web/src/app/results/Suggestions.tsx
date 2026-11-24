@@ -25,15 +25,15 @@ interface Props {
   roster: RosterView;
 }
 
-/** `empty`: el modelo contestó, pero nada de lo que dio se puede guardar. Las de la demo tienen su propio texto. */
+/** `empty`: the model answered, but nothing it gave can be saved. The demo's have their own text. */
 type ClassifyFailure = TaskFailure | 'empty' | 'save' | DemoFailure;
 
 /**
- * Las respuestas imprevistas (spec §6.6). "Clasificar N respuestas imprevistas" manda las respuestas sin clasificar a
- * la nube (`classify_errors`, con los modelos de texto de Remote Config y los nombres de la lista como texto
- * prohibido), sin números de lista ni nombres, y guarda lo que vuelve como sugerencias. Una respuesta que contiene un
- * nombre de la lista no sale: queda sin clasificar. Mientras se abren los nombres, o sin conexión, el botón espera.
- * Debajo va cada sugerencia pendiente. Sin nada que clasificar ni sugerencias pendientes, la sección no se muestra.
+ * The unforeseen answers (spec §6.6). "Classify N unforeseen answers" sends the unclassified answers to the cloud
+ * (`classify_errors`, with the Remote Config text models and the names on the list as forbidden text), without seat
+ * numbers or names, and saves what comes back as suggestions. An answer that contains a name from the list does not go
+ * out: it stays unclassified. While the names are opened, or offline, the button waits. Below goes each pending
+ * suggestion. With nothing to classify and no pending suggestions, the section is not shown.
  */
 export function Suggestions({ uid, ticketId, ticket, diagnosis, suggestions, roster }: Props): JSX.Element | null {
   const t = useT();
@@ -46,7 +46,8 @@ export function Suggestions({ uid, ticketId, ticket, diagnosis, suggestions, ros
   const input = withoutNames(buildClassifyInput(ticket, diagnosis, suggestions.map((s) => s.doc)), names);
   const count = input?.questions.reduce((sum, q) => sum + q.answers.length, 0) ?? 0;
   const pending = suggestions.filter((s) => s.doc.status === 'suggested');
-  // Pasado el tope diario de la demo, otro intento no saldría y contaría una llamada más: espera hasta cerrar el aviso.
+  // Past the demo's daily cap, another attempt would not go out and would count one more call: it waits until the
+  // notice is closed.
   const canClassify = online && roster.state !== 'loading' && !busy && failure !== 'demo_limit';
 
   async function classify() {
@@ -54,7 +55,7 @@ export function Suggestions({ uid, ticketId, ticket, diagnosis, suggestions, ros
     setBusy(true);
     setFailure(null);
     try {
-      const r = await runWithAppClient('No se pudieron clasificar las respuestas', demoBudget(user, config), (client) =>
+      const r = await runWithAppClient('could not classify the answers', demoBudget(user, config), (client) =>
         runTextTask(client, 'classify_errors', input, config.textModels, names),
       );
       if (!r.ok) {
@@ -68,7 +69,7 @@ export function Suggestions({ uid, ticketId, ticket, diagnosis, suggestions, ros
       }
       await addSuggestions(uid, docs);
     } catch (error) {
-      console.error('No se pudieron guardar las sugerencias', error);
+      console.error('could not save the suggestions', error);
       setFailure('save');
     } finally {
       setBusy(false);
@@ -120,10 +121,10 @@ interface CardProps {
 }
 
 /**
- * Una sugerencia pendiente: la pregunta, la respuesta, el error propuesto y su fuente real. El docente puede
- * confirmarla (con un error nuevo, `addMisconception` lo agrega al final de los del ticket mientras haya menos de
- * MAX_MISCONCEPTIONS; con el máximo, pide elegir uno de los que hay), cambiarla a otro error del ticket (queda
- * confirmada con ese id) o rechazarla (la respuesta sigue sin clasificar y no se vuelve a enviar).
+ * A pending suggestion: the question, the answer, the proposed error and its real source. The teacher can confirm it
+ * (with a new error, `addMisconception` adds it at the end of the ticket's while there are fewer than
+ * MAX_MISCONCEPTIONS; at the maximum, it asks to choose one of those that exist), change it to another error of the
+ * ticket (it is left confirmed with that id) or reject it (the answer stays unclassified and is not sent again).
  */
 function SuggestionCard({ uid, ticketId, ticket, suggestion }: CardProps) {
   const t = useT();
@@ -136,7 +137,7 @@ function SuggestionCard({ uid, ticketId, ticket, suggestion }: CardProps) {
   const [target, setTarget] = useState(others[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<'offline' | 'save' | null>(null);
-  // Si el error elegido desaparece del ticket, queda el primero de los otros.
+  // If the chosen error disappears from the ticket, the first of the others remains.
   const chosen = others.some((m) => m.id === target) ? target : (others[0]?.id ?? '');
 
   async function save(work: () => Promise<void>) {
@@ -145,7 +146,7 @@ function SuggestionCard({ uid, ticketId, ticket, suggestion }: CardProps) {
     try {
       await work();
     } catch (error) {
-      console.error('No se pudo guardar la sugerencia', error);
+      console.error('could not save the suggestion', error);
       setFailure(error instanceof NeedsConnectionError ? 'offline' : 'save');
     } finally {
       setBusy(false);
