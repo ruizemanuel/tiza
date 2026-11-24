@@ -43,7 +43,7 @@ extension ImagingTests {
     @Suite("warp") struct WarpTests {
         let boxes = t1Boxes()
 
-        @Test("recorta cada casillero con su color, a 10 px por mm") func cropsEachBoxWithItsColour() {
+        @Test("crops each box with its color, at 10 px per mm") func cropsEachBoxWithItsColour() {
             let h: [Double] = [6, 0, 50, 0, 6, 70, 0, 0, 1]
             let photo = paintSlip(h)
             for (i, b) in boxes.enumerated() {
@@ -54,21 +54,21 @@ extension ImagingTests {
             }
         }
 
-        @Test("da el mismo recorte con la foto cabeza abajo") func sameCropUpsideDown() {
+        @Test("gives the same crop with the photo upside down") func sameCropUpsideDown() {
             let h: [Double] = [-6, 0, 1310, 0, -6, 664, 0, 0, 1]
             let out = warpRegion(paintSlip(h), h, boxes[3], pxPerMm: 10)
             #expect(pixelAt(out, 160, 110) == [160, 0, 0, 255])
         }
 
-        @Test("mide la escala de la foto") func measuresPhotoScale() {
+        @Test("measures the scale of the photo") func measuresPhotoScale() {
             #expect(abs(photoScaleAt([6, 0, 50, 0, 6, 70, 0, 0, 1], boxes[0]) - 6) < 0.0005)
         }
 
-        @Test("mide la escala por la dirección más comprimida") func scaleUsesMostCompressedDirection() {
+        @Test("measures the scale by the most compressed direction") func scaleUsesMostCompressedDirection() {
             #expect(abs(photoScaleAt([6, 0, 50, 0, 4, 70, 0, 0, 1], boxes[0]) - 4) < 0.0005)
         }
 
-        @Test("pinta de blanco opaco lo que cae fuera de la foto") func outsideIsOpaqueWhite() {
+        @Test("paints opaque white what falls outside the photo") func outsideIsOpaqueWhite() {
             let h: [Double] = [6, 0, -100, 0, 6, 70, 0, 0, 1]
             let out = warpRegion(paintSlip(h), h, rect(0, 69, 10, 10), pxPerMm: 10)
             #expect(pixelAt(out, 5, 5) == [255, 255, 255, 255])
@@ -185,7 +185,7 @@ private func intrusion(_ side: Side) -> CropIntrusion {
 
 extension ImagingTests {
     @Suite("boxEdges") struct BoxEdgesTests {
-        @Test("casilleros en su lugar: todos los bordes dentro de ±0,2 mm") func boxesInPlace() throws {
+        @Test("boxes in place: all the edges within ±0.2 mm") func boxesInPlace() throws {
             var photo = blankPhoto()
             drawBoxes(&photo)
             let e = measureBoxEdges(photo, H, boxCount: 5)
@@ -196,7 +196,7 @@ extension ImagingTests {
             #expect(maxAbs <= TOLERANCE_MM)
         }
 
-        @Test("casilleros corridos +2 mm en x: izquierdo y derecho cerca de +2, superior e inferior cerca de 0") func shiftedTwoMmInX() {
+        @Test("boxes shifted +2 mm in x: left and right near +2, top and bottom near 0") func shiftedTwoMmInX() {
             var photo = blankPhoto()
             drawBoxes(&photo, dx: 2, dy: 0)
             let e = measureBoxEdges(photo, H, boxCount: 5)
@@ -207,7 +207,7 @@ extension ImagingTests {
             #expect(abs((e.maxAbsMm ?? 0) - 2) <= TOLERANCE_MM)
         }
 
-        @Test("casilleros corridos -1,5 mm en y: superior e inferior cerca de -1,5, con signo") func shiftedInY() {
+        @Test("boxes shifted -1.5 mm in y: top and bottom near -1.5, with sign") func shiftedInY() {
             var photo = blankPhoto()
             drawBoxes(&photo, dx: 0, dy: -1.5)
             let e = measureBoxEdges(photo, H, boxCount: 5)
@@ -217,7 +217,7 @@ extension ImagingTests {
             expectNear(offsets(e, .right), 0)
         }
 
-        @Test("un trazo manuscrito oscuro a 3 mm del borde izquierdo no gana: el borde se sigue midiendo") func darkStrokeNearLeftEdge() {
+        @Test("a dark handwritten stroke 3 mm from the left edge does not win: the edge is still measured") func darkStrokeNearLeftEdge() {
             var photo = blankPhoto()
             drawBoxes(&photo)
             // Darker than the printed stroke and longer than the central 60 % of the edge: in the mean it weighs more.
@@ -229,7 +229,7 @@ extension ImagingTests {
             for edge in Side.allCases { expectNear(offsets(e, edge), 0) }
         }
 
-        @Test("un corrimiento que cambia a lo largo de la fila, con escritura a 1 mm del borde derecho") func driftAlongTheRow() {
+        @Test("a shift that changes along the row, with writing 1 mm from the right edge") func driftAlongTheRow() {
             // As in the Mac photos: -3 mm at box 1, falling in a straight line to 0 at the right edge of box 5.
             let drift = { (x: Double) in (-3 * (176 - x)) / 168 }
             var photo = blankPhoto()
@@ -247,7 +247,7 @@ extension ImagingTests {
             #expect(abs((e.maxAbsMm ?? 0) - 3) <= TOLERANCE_MM)
         }
 
-        @Test("un papel combado: el corrimiento hace una curva, con escritura a 1 mm del borde derecho") func bowedPaper() {
+        @Test("a warped paper: the shift makes a curve, with writing 1 mm from the right edge") func bowedPaper() {
             // -0.4 mm at the ends of the row and -1 mm in the middle.
             let bow = { (x: Double) in 0.6 * pow((x - 92) / 84, 2) - 1 }
             var photo = blankPhoto()
@@ -263,14 +263,14 @@ extension ImagingTests {
             }
         }
 
-        @Test("sin trazo: null en cada borde y maxAbsMm null") func noStroke() {
+        @Test("without strokes: null on every edge and maxAbsMm null") func noStroke() {
             let e = measureBoxEdges(blankPhoto(), H, boxCount: 5)
             #expect(e.boxes == Array(repeating: BoxEdgeOffsets(left: nil, right: nil, top: nil, bottom: nil), count: 5))
             #expect(e.missing == 20)
             #expect(e.maxAbsMm == nil)
         }
 
-        @Test("un casillero sin trazo: null solo en ese casillero, sin tomar el borde del vecino") func oneBoxWithoutStroke() {
+        @Test("a box without strokes: null only in that box, without taking the edge of the neighbor") func oneBoxWithoutStroke() {
             var photo = blankPhoto()
             drawBoxes(&photo, dx: 0, dy: 0, skip: [2])
             let e = measureBoxEdges(photo, H, boxCount: 5)
@@ -281,7 +281,7 @@ extension ImagingTests {
             #expect(e.maxAbsMm == nil)
         }
 
-        @Test("mide con 3 casilleros y con la homografía corrida 1 mm") func threeBoxesShiftedHomography() {
+        @Test("measures with 3 boxes and with the homography shifted 1 mm") func threeBoxesShiftedHomography() {
             // The homography takes slip mm x to pixel 10x + 10: what is drawn at x lands at x - 1.
             var photo = blankPhoto()
             drawBoxes(&photo)
@@ -295,7 +295,7 @@ extension ImagingTests {
 
         // --- Wrong homographies, like those from a QR detected tilted (review probes, round 1). ---
 
-        @Test("corrimientos uniformes de 4,2, 5 y -4,5 mm: se miden, sin tomar el borde del vecino") func uniformShifts() {
+        @Test("uniform shifts of 4.2, 5 and -4.5 mm: they are measured, without taking the edge of the neighbor") func uniformShifts() {
             var photo = blankPhoto()
             drawBoxes(&photo)
             for dx in [4.2, 5, -4.5] {
@@ -308,7 +308,7 @@ extension ImagingTests {
             }
         }
 
-        @Test("QR A inclinado 6° y -7°: cada borde, su verdad o null; nunca el borde del vecino") func qrATilted() {
+        @Test("QR A tilted 6° and -7°: each edge, its truth or null; never the edge of the neighbor") func qrATilted() {
             var photo = blankPhoto()
             drawBoxes(&photo)
             for deg in [6.0, -7] {
@@ -317,7 +317,7 @@ extension ImagingTests {
             }
         }
 
-        @Test("QR B inclinado 4°: el superior y el inferior se ajustan por separado") func qrBTilted() {
+        @Test("QR B tilted 4°: the top and the bottom are fitted separately") func qrBTilted() {
             var photo = blankPhoto()
             drawBoxes(&photo)
             let h = tilted(H, .b, 4)
@@ -326,7 +326,7 @@ extension ImagingTests {
             expectTruthOrNull(measureBoxEdges(photo, h, boxCount: 5), truth)
         }
 
-        @Test("foto cabeza abajo: exacta y con el QR A inclinado 2°") func upsideDownPhoto() {
+        @Test("photo upside down: exact and with QR A tilted 2°") func upsideDownPhoto() {
             var up = blankPhoto()
             drawBoxes(&up)
             let n = up.width * up.height
@@ -341,7 +341,7 @@ extension ImagingTests {
 
         // --- Review round 2: beyond 6 mm with writing near the edges, and the cut line. ---
 
-        @Test("prueba 50 de la revisión: el casillero 1 más allá de 6 mm, con escritura; cada borde, su verdad o null")
+        @Test("review probe 50: box 1 beyond 6 mm, with writing; each edge, its truth or null")
         func reviewProbe50() throws {
             // Same generator and same draw order as review probe 4 (section D, writing 1.2 mm from the edges): the draws
             // of probes 0 to 49 are repeated without painting and probe 50 is painted.
@@ -406,7 +406,7 @@ extension ImagingTests {
             for k in [2, 3, 4] { for edge in Side.allCases { #expect(value(e.boxes[k], edge) != nil, "casillero \(k + 1) \(edge)") } }
         }
 
-        @Test("la línea de corte no se toma por el borde inferior con los casilleros 3 mm más arriba") func cutLineIsNotTheBottomEdge() {
+        @Test("the cut line is not taken for the bottom edge with the boxes 3 mm higher") func cutLineIsNotTheBottomEdge() {
             var photo = blankPhoto(110)
             drawBoxes(&photo)
             drawCutLine(&photo)
@@ -420,7 +420,7 @@ extension ImagingTests {
             expectNear(offsets(e, .right), 0)
         }
 
-        @Test("un trazo corto a 2 mm adentro de un borde no hace par con él: el borde se sigue midiendo") func shortStrokeDoesNotPair() {
+        @Test("a short stroke 2 mm inside an edge does not pair with it: the edge is still measured") func shortStrokeDoesNotPair() {
             // 6 mm long: it does not cross the whole averaged span, so it is not an edge candidate.
             var photo = blankPhoto()
             drawBoxes(&photo)
@@ -430,7 +430,7 @@ extension ImagingTests {
             for edge in Side.allCases { expectNear(offsets(e, edge), 0) }
         }
 
-        @Test("un trazo largo a 2 mm adentro de un borde hace dos pares con un trazo en común: esos bordes, null, nunca el trazo")
+        @Test("a long stroke 2 mm inside an edge makes two pairs with a stroke in common: those edges, null, never the stroke")
         func longStrokeMakesAmbiguousPairs() {
             // 18 mm long: it crosses the span like an edge. (edge of 2, edge of 3) and (edge of 3, stroke) are pairs.
             var photo = blankPhoto()
@@ -446,7 +446,7 @@ extension ImagingTests {
             expectNear(others, 0)
         }
 
-        @Test("una sombra sobre la mitad de abajo de la fila: los bordes verticales se siguen midiendo, a no más de 0,15 mm")
+        @Test("a shadow over the bottom half of the row: the vertical edges are still measured, to within 0.15 mm")
         func shadowOverTheLowerHalf() {
             // From the middle of the box height down, the photo is at 40 % of its brightness. In the shadow the stroke stands
             // out about 38 levels from the paper, and outside it about 94: in levels, the lower bands do not reach 60 % of the
@@ -471,11 +471,11 @@ extension ImagingTests {
 
         // --- cropBorderIntrusion: synthetic 29 x 19 mm crops (a T1 box minus cropInset per side), 10 px per mm. ---
 
-        @Test("cropBorderIntrusion: un recorte limpio no tiene borde en ningún lado") func cleanCrop() {
+        @Test("cropBorderIntrusion: a clean crop has no edge on any side") func cleanCrop() {
             #expect(cropBorderIntrusion(blankBuffer(CROP_W, CROP_H)) == NO_INTRUSION)
         }
 
-        @Test("cropBorderIntrusion: un borde gris de 0,4 mm adentro, del lado %s, marca solo ese lado", arguments: [
+        @Test("cropBorderIntrusion: a 0.4 mm gray edge inside, on the %s side, flags only that side", arguments: [
             (Side.left, rect(0.8 - half, -1, STROKE_MM, CROP_H + 2)),
             (Side.right, rect(CROP_W - 0.5 - half, -1, STROKE_MM, CROP_H + 2)),
             (Side.top, rect(-1, 1.2 - half, CROP_W + 2, STROKE_MM)),
@@ -487,21 +487,21 @@ extension ImagingTests {
             #expect(cropBorderIntrusion(crop) == intrusion(side))
         }
 
-        @Test("cropBorderIntrusion: un borde que entra inclinado, como con la homografía torcida") func tiltedBorderEnters() {
+        @Test("cropBorderIntrusion: an edge that comes in tilted, as with the skewed homography") func tiltedBorderEnters() {
             var crop = blankBuffer(CROP_W, CROP_H)
             tiltedBorder(&crop, vertical: true, CROP_W - 0.7, 5) // from 1.5 to -0.1 mm off the right side
             tiltedBorder(&crop, vertical: false, 0.8, -2)
             #expect(cropBorderIntrusion(crop) == CropIntrusion(left: false, right: true, top: true, bottom: false))
         }
 
-        @Test("cropBorderIntrusion: un borde fuera de los 1,5 mm interiores no cuenta") func borderOutsideTheBand() {
+        @Test("cropBorderIntrusion: an edge outside the inner 1.5 mm does not count") func borderOutsideTheBand() {
             var crop = blankBuffer(CROP_W, CROP_H)
             fillRect(&crop, rect(2.5 - half, -1, STROKE_MM, CROP_H + 2), BOX_GRAY)
             fillRect(&crop, rect(-1, CROP_H - 1.8 - half, CROP_W + 2, STROKE_MM), BOX_GRAY) // 1.8 mm from the bottom
             #expect(cropBorderIntrusion(crop) == NO_INTRUSION)
         }
 
-        @Test("cropBorderIntrusion: la escritura que toca los lados no es un borde") func writingTouchingTheSides() {
+        @Test("cropBorderIntrusion: writing that touches the sides is not an edge") func writingTouchingTheSides() {
             var crop = blankBuffer(CROP_W, CROP_H)
             fillRect(&crop, rect(0, 9, 6, 0.6), INK) // crosses the left side
             fillRect(&crop, rect(0.3, 2, 0.6, 12), INK) // runs 12 mm along the left side: less than 70 %
@@ -511,7 +511,7 @@ extension ImagingTests {
             #expect(cropBorderIntrusion(crop) == NO_INTRUSION)
         }
 
-        @Test("cropBorderIntrusion: una sombra suave sobre un lado no es un borde") func softShadowOnASide() {
+        @Test("cropBorderIntrusion: a soft shadow over a side is not an edge") func softShadowOnASide() {
             var crop = blankBuffer(CROP_W, CROP_H)
             // Up to 60 levels darker at the left side, fading over 8 mm.
             for y in 0..<crop.height {
@@ -605,11 +605,11 @@ private func rotate180(_ photo: PixelBuffer) -> PixelBuffer {
 }
 
 extension ImagingTests {
-    @Suite("con el QR A detectado girado") struct TiltedQrATests {
+    @Suite("with QR A detected rotated") struct TiltedQrATests {
         static let photo = slipPhoto()
         static let truthCrops = try! rectified(photo, tiltedDetections(TRUTH, 0), false).boxes
 
-        @Test("%d°: en raw los bordes dan unos 3 mm o más y el recorte del casillero 1 tiene un borde", arguments: [-3.0, -6])
+        @Test("%d°: in raw the edges give about 3 mm or more and the crop of box 1 has an edge", arguments: [-3.0, -6])
         func rawIsOff(deg: Double) throws {
             let raw = try rectified(Self.photo, tiltedDetections(TRUTH, deg), false)
             #expect(raw.refinement == nil)
@@ -620,7 +620,7 @@ extension ImagingTests {
             #expect(meanAbsDiff(raw.boxes, Self.truthCrops) > 4)
         }
 
-        @Test("%d°: refinada, bordes en ±0,3 mm, sin bordes en los recortes y los recortes de la verdad", arguments: [3.0, -3, 6, -6])
+        @Test("%d°: refined, edges within ±0.3 mm, no edges in the crops and the crops of the truth", arguments: [3.0, -3, 6, -6])
         func refinedMatchesTruth(deg: Double) throws {
             let detections = tiltedDetections(TRUTH, deg)
             let slip = try rectified(Self.photo, detections, true)
@@ -643,21 +643,21 @@ extension ImagingTests {
             #expect(mad < meanAbsDiff(try rectified(Self.photo, detections, false).boxes, Self.truthCrops) / 5)
         }
 
-        @Test("refineFromBoxEdges da la misma homografía que rectifyFromDetections con refine") func refineMatchesRectify() throws {
+        @Test("refineFromBoxEdges gives the same homography as rectifyFromDetections with refine") func refineMatchesRectify() throws {
             let detections = tiltedDetections(TRUTH, -3)
             let qr = try qrFit(detections)
             let r = refineFromBoxEdges(Self.photo, qr.slipToImage, boxCount: 5, qrCorrespondences: qr.correspondences)
             #expect(refinedParts(r)?.slipToImage == (try rectified(Self.photo, detections, true)).slipToImage)
         }
 
-        @Test("por defecto, rectifyFromDetections refina") func refinesByDefault() {
+        @Test("by default, rectifyFromDetections refines") func refinesByDefault() {
             let detections = tiltedDetections(TRUTH, -3)
             let r = rectifyFromDetections(Self.photo, detections: detections, boxCount: 5)
             #expect(refinedParts(try? r.get().refinement) != nil)
             #expect(r == rectifyFromDetections(Self.photo, detections: detections, boxCount: 5, refine: true))
         }
 
-        @Test("%d°, con la foto al revés: refina igual y da los mismos recortes y la misma vista", arguments: [-3.0, 6])
+        @Test("%d°, with the upside-down photo: it refines anyway and gives the same crops and the same view", arguments: [-3.0, 6])
         func upsideDownRefinesTheSame(deg: Double) throws {
             // TRUTH followed by turning the photo 180°.
             let photo = Self.photo
@@ -672,7 +672,7 @@ extension ImagingTests {
 }
 
 extension ImagingTests {
-    @Suite("out_of_frame, too_small y la escala usan la homografía de la que salen los recortes") struct FrameAndScaleTests {
+    @Suite("out_of_frame, too_small and the scale use the homography the crops come from") struct FrameAndScaleTests {
         let view = try! layout.boxesViewRect(count: 5)
 
         /// The photo x, in pixels, of the left side of the boxes view: the smaller of its two corners.
@@ -687,7 +687,7 @@ extension ImagingTests {
             return (photo, [PX, 0, leftMm * PX, 0, PX, MARGIN_MM * PX, 0, 0, 1])
         }
 
-        @Test("6°, la foto empieza 1 mm antes que la tira: la de los QR saca la vista de la foto, la refinada no; se endereza")
+        @Test("6°, the photo starts 1 mm before the slip: the QR one takes the view out of the photo, the refined one does not; it is straightened")
         func refinedBringsTheViewIn() throws {
             let (photo, truth) = framed(1)
             let detections = tiltedDetections(truth, 6)
@@ -698,7 +698,7 @@ extension ImagingTests {
             #expect(viewLeftPx(slip.slipToImage) > 0)
         }
 
-        @Test("-6°, la foto corta 6,5 mm de la tira: la de los QR deja la vista adentro, la refinada no; out_of_frame")
+        @Test("-6°, the photo cuts 6.5 mm of the slip: the QR one leaves the view inside, the refined one does not; out_of_frame")
         func refinedTakesTheViewOut() throws {
             let (photo, truth) = framed(-6.5)
             let detections = tiltedDetections(truth, -6)
@@ -710,7 +710,7 @@ extension ImagingTests {
             #expect(failureOf(rectifyFromDetections(photo, detections: detections, boxCount: 5)) == .outOfFrame)
         }
 
-        @Test("la escala informada, la que mira too_small, es la de la homografía refinada") func reportedScaleIsTheRefinedOne() throws {
+        @Test("the reported scale, the one too_small looks at, is that of the refined homography") func reportedScaleIsTheRefinedOne() throws {
             let detections = tiltedDetections(TRUTH, -6)
             let slip = try rectified(slipPhoto(), detections, true)
             #expect(refinedParts(slip.refinement) != nil)
@@ -722,7 +722,7 @@ extension ImagingTests {
 }
 
 extension ImagingTests {
-    @Suite("si no hay vértices suficientes, no refina y deja la homografía de los QR") struct NotEnoughVerticesTests {
+    @Suite("if there are not enough vertices, it does not refine and keeps the QR homography") struct NotEnoughVerticesTests {
         /// The refinement is not done, with its reason, and the crops come from the matchSlip homography: by their edges the
         /// boxes `boxFit` says, and the rest equal to those of `refine: false`. All go to review.
         func expectNotRefined(
@@ -745,7 +745,7 @@ extension ImagingTests {
             #expect(slip.cropFlags == Array(repeating: true, count: 5), sourceLocation: sourceLocation)
         }
 
-        @Test("6 vértices (solo el superior de los casilleros 1, 3 y 5, sin inferiores): menos de 8") func sixVertices() throws {
+        @Test("6 vertices (only the top one of boxes 1, 3 and 5, no bottom ones): fewer than 8") func sixVertices() throws {
             let photo = slipPhoto(omit: { k, side in side == .bottom || (side == .top && k % 2 == 1) })
             // No box has its four edges.
             try expectNotRefined(photo, .tooFewVertices, 6, [1, 3, 5], Array(repeating: .slip, count: 5))
@@ -758,15 +758,15 @@ extension ImagingTests {
         // With the homography of QR A turned -3°, boxes 1, 2 and 3 look 1.09, 0.85 and 0.63 mm wider: more than
         // BOX_SIZE_TOL_MM, they are not cropped by their edges. Boxes 4 and 5 (0.40 and 0.19 mm) are, if they have all four.
 
-        @Test("sin vértices en los casilleros 1 y 2 (superior e inferior solo en el 3, el 4 y el 5)") func noFirstBoxes() throws {
+        @Test("no vertices in boxes 1 and 2 (top and bottom only in 3, 4 and 5)") func noFirstBoxes() throws {
             try expectNotRefined(slipPhoto(omit: horizontalOnly([2, 3, 4])), .noFirstBoxes, 12, [3, 4, 5], [.slip, .slip, .slip, .box, .box])
         }
 
-        @Test("sin vértices en los casilleros 4 y 5 (superior e inferior solo en el 1, el 2 y el 3)") func noLastBoxes() throws {
+        @Test("no vertices in boxes 4 and 5 (top and bottom only in 1, 2 and 3)") func noLastBoxes() throws {
             try expectNotRefined(slipPhoto(omit: horizontalOnly([0, 1, 2])), .noLastBoxes, 12, [1, 2, 3], Array(repeating: .slip, count: 5))
         }
 
-        @Test("8 vértices en 2 casilleros (superior e inferior solo en el 1 y el 5): menos de 3 casilleros") func tooFewBoxes() throws {
+        @Test("8 vertices in 2 boxes (top and bottom only in 1 and 5): fewer than 3 boxes") func tooFewBoxes() throws {
             let photo = slipPhoto(omit: horizontalOnly([0, 4]))
             try expectNotRefined(photo, .tooFewBoxes, 8, [1, 5], [.slip, .slip, .slip, .slip, .box])
         }
@@ -775,7 +775,7 @@ extension ImagingTests {
 
 extension ImagingTests {
     @Suite("refine") struct RefineTests {
-        @Test("con el izquierdo del casillero 1 y el superior del 3 sin trazo, refina con los 16 vértices que quedan")
+        @Test("with the left one of box 1 and the top one of 3 without stroke, it refines with the 16 vertices that remain")
         func refinesWithSixteenVertices() throws {
             let photo = slipPhoto(omit: { k, side in (k == 0 && side == .left) || (k == 2 && side == .top) })
             let detections = tiltedDetections(TRUTH, -3)
@@ -792,7 +792,7 @@ extension ImagingTests {
             for (k, crop) in slip.boxes.enumerated() { #expect(intruded(crop) == [], "casillero \(k + 1)") }
         }
 
-        @Test("escritura pegada al borde izquierdo y al superior del casillero 3 los corre 0,5 mm: rechaza esos vértices")
+        @Test("writing stuck to the left and top edges of box 3 shifts them 0.5 mm: it rejects those vertices")
         func rejectsShiftedVertices() throws {
             var photo = slipPhoto()
             let b = t1Boxes()[2]
@@ -829,11 +829,11 @@ extension ImagingTests {
         let inset = layout.cropInset
         let zero = BoxEdgeOffsets(left: 0, right: 0, top: 0, bottom: 0)
 
-        @Test("los cuatro bordes en 0: el casillero achicado 1,5 mm por lado") func allEdgesAtZero() {
+        @Test("all four edges at 0: the box shrunk 1.5 mm per side") func allEdgesAtZero() {
             #expect(perBoxCropRect(box, zero, insetMm: inset) == rect(77.5, 70.5, 29, 19))
         }
 
-        @Test("left y right corridos +0,8 mm: el rectángulo corrido 0,8 mm a la derecha, del mismo tamaño") func shiftedRight() {
+        @Test("left and right shifted +0.8 mm: the rectangle shifted 0.8 mm to the right, the same size") func shiftedRight() {
             var e = zero
             e.left = 0.8
             e.right = 0.8
@@ -841,7 +841,7 @@ extension ImagingTests {
             #expect(perBoxCropRect(box, BoxEdgeOffsets(left: -0.5, right: -0.5, top: 1.2, bottom: 1.2), insetMm: inset) == rect(77, 71.7, 29, 19))
         }
 
-        @Test("el borde %s sin medir: null", arguments: Side.allCases) func unmeasuredEdge(edge: Side) {
+        @Test("edge %s not measured: null", arguments: Side.allCases) func unmeasuredEdge(edge: Side) {
             var e = zero
             switch edge {
             case .left: e.left = nil
@@ -852,7 +852,7 @@ extension ImagingTests {
             #expect(perBoxCropRect(box, e, insetMm: inset) == nil)
         }
 
-        @Test("el casillero medido 1 mm más ancho o más alto que el diseño: null; hasta BOX_SIZE_TOL_MM, se acepta") func sizeTolerance() {
+        @Test("box measured 1 mm wider or taller than the design: null; up to BOX_SIZE_TOL_MM, accepted") func sizeTolerance() {
             #expect(boxSizeTolMm == 0.6)
             #expect(perBoxCropRect(box, BoxEdgeOffsets(left: 0, right: 1, top: 0, bottom: 0), insetMm: inset) == nil)
             #expect(perBoxCropRect(box, BoxEdgeOffsets(left: 0, right: 0, top: -0.5, bottom: 0.5), insetMm: inset) == nil)
@@ -861,7 +861,7 @@ extension ImagingTests {
             #expect(perBoxCropRect(box, BoxEdgeOffsets(left: 0, right: 0, top: 0.6, bottom: 0), insetMm: inset) == rect(77.5, 71.1, 29, 18.4))
         }
 
-        @Test("cada valor del rectángulo se redondea a 0,1 mm, un píxel a PX_PER_MM") func roundsToATenthOfAMm() {
+        @Test("each rectangle value is rounded to 0.1 mm, one pixel at PX_PER_MM") func roundsToATenthOfAMm() {
             // x' = 76.04 and w' = 32.09: 77.54 → 77.5 and 29.09 → 29.1. y' = 68.96 and h' = 22.07: 70.46 → 70.5 and 19.07 → 19.1.
             #expect(perBoxCropRect(box, BoxEdgeOffsets(left: 0.04, right: 0.13, top: -0.04, bottom: 0.03), insetMm: inset) == rect(77.5, 70.5, 29.1, 19.1))
             // With another inset: 76.26 + 2 = 78.26 → 78.3; 31.98 - 4 = 27.98 → 28.
@@ -874,7 +874,7 @@ extension ImagingTests {
 
 extension ImagingTests {
     @Suite("montage") struct MontageTests {
-        @Test("ordena los casilleros y deja separación blanca") func ordersAndLeavesWhiteGaps() {
+        @Test("orders the boxes and leaves a white separation") func ordersAndLeavesWhiteGaps() {
             let m = composeMontage([solid(10, 8, [255, 0, 0]), solid(10, 8, [0, 255, 0])], order: [1, 0], gapPx: 4)
             #expect([m.width, m.height] == [24, 8] as [Int])
             #expect(pixelAt(m, 2, 2) == [0, 255, 0, 255])
@@ -882,7 +882,7 @@ extension ImagingTests {
             #expect(pixelAt(m, 16, 2) == [255, 0, 0, 255])
         }
 
-        @Test("centra en vertical los casilleros más bajos") func centresShorterBoxes() {
+        @Test("vertically centers the shorter boxes") func centresShorterBoxes() {
             let m = composeMontage([solid(10, 8, [255, 0, 0]), solid(10, 4, [0, 255, 0])], order: [0, 1], gapPx: 4)
             #expect([m.width, m.height] == [24, 8] as [Int])
             #expect(pixelAt(m, 16, 0) == [255, 255, 255, 255])
@@ -890,7 +890,7 @@ extension ImagingTests {
             #expect(pixelAt(m, 16, 3) == [0, 255, 0, 255])
         }
 
-        @Test("sin gapPx deja 20 px de separación") func defaultGap() {
+        @Test("without gapPx leaves 20 px of separation") func defaultGap() {
             let m = composeMontage([solid(10, 8, [255, 0, 0]), solid(10, 8, [0, 255, 0])], order: [0, 1])
             #expect([m.width, m.height] == [40, 8] as [Int])
         }
@@ -953,21 +953,21 @@ private func texturedPhoto() -> PixelBuffer {
 
 extension ImagingTests {
     @Suite("rectifySlip") struct RectifySlipTests {
-        @Test("devuelve identidad, casilleros y vista") func returnsIdentityBoxesAndView() throws {
+        @Test("returns identity, boxes and view") func returnsIdentityBoxesAndView() throws {
             let h: [Double] = [6, 0, 50, 0, 6, 70, 0, 0, 1]
             let slip = try slipOf(rectifyFromDetections(paintSlip(h), detections: dets(h), boxCount: 5))
             #expect(slip.ticketId == "TEST0001" && slip.seat == 17 && slip.boxes.count == 5)
             #expect([slip.boxesView.width, slip.boxesView.height] == [1720, 300] as [Int])
         }
 
-        @Test("informa el residuo y la escala de la foto") func reportsResidualAndScale() throws {
+        @Test("reports the residual and the scale of the photo") func reportsResidualAndScale() throws {
             let h: [Double] = [6, 0, 50, 0, 6, 70, 0, 0, 1]
             let slip = try slipOf(rectifyFromDetections(paintSlip(h), detections: dets(h), boxCount: 5))
             #expect(abs(slip.residualPx) < 0.5e-6)
             #expect(abs(slip.scalePxPerMm - 6) < 0.0005)
         }
 
-        @Test("con { refine: false } devuelve la matriz de matchSlip y no refina") func rawReturnsTheMatchSlipMatrix() throws {
+        @Test("with { refine: false } returns the matchSlip matrix and does not refine") func rawReturnsTheMatchSlipMatrix() throws {
             let h: [Double] = [6, 0.2, 50, -0.1, 6, 70, 0.0001, 0, 1]
             let detections = dets(h)
             let slip = try slipOf(rectifyFromDetections(paintSlip(h), detections: detections, boxCount: 5, refine: false))
@@ -977,7 +977,7 @@ extension ImagingTests {
             #expect(slip.refinement == nil)
         }
 
-        @Test("por defecto intenta refinar; sin trazo impreso que medir, deja la matriz de matchSlip") func triesToRefineByDefault() throws {
+        @Test("by default it tries to refine; with no printed stroke to measure, it keeps the matchSlip matrix") func triesToRefineByDefault() throws {
             // paintSlip paints the boxes filled, without the grey outline of slipSvg: there are no edges to measure.
             let h: [Double] = [6, 0.2, 50, -0.1, 6, 70, 0.0001, 0, 1]
             let detections = dets(h)
@@ -987,17 +987,17 @@ extension ImagingTests {
             #expect(slip.slipToImage == m.slipToImage)
         }
 
-        @Test("rechaza una foto tomada de muy lejos") func rejectsAFarPhoto() {
+        @Test("rejects a photo taken from too far away") func rejectsAFarPhoto() {
             let h: [Double] = [3, 0, 50, 0, 3, 70, 0, 0, 1]
             #expect(failureOf(rectifyFromDetections(paintSlip(h), detections: dets(h), boxCount: 5)) == .tooSmall)
         }
 
-        @Test("propaga el motivo cuando hay dos tiras") func propagatesTwoSlips() {
+        @Test("propagates the reason when there are two slips") func propagatesTwoSlips() {
             let h: [Double] = [6, 0, 50, 0, 6, 70, 0, 0, 1]
             #expect(failureOf(rectifyFromDetections(paintSlip(h), detections: dets(h, seatB: 18), boxCount: 5)) == .multipleSlips)
         }
 
-        @Test("rechaza una tira que se sale de la foto") func rejectsASlipOutOfFrame() {
+        @Test("rejects a slip that goes out of the photo") func rejectsASlipOutOfFrame() {
             let h: [Double] = [6, 0, -100, 0, 6, 70, 0, 0, 1]
             #expect(failureOf(rectifyFromDetections(paintSlip(h), detections: dets(h), boxCount: 5)) == .outOfFrame)
         }
@@ -1008,7 +1008,7 @@ extension ImagingTests {
             return rectifyFromDetections(paintSlip(h), detections: dets(h), boxCount: 5)
         }
 
-        @Test("recortes de casillero, %s: miden 290 x 190, van en orden y cada uno es del color de su casillero de borde a borde",
+        @Test("box crops, %s: measure 290 x 190, are in order and each is the colour of its box from edge to edge",
               arguments: [nil, false] as [Bool?])
         func cropsAreInOrderAndUniform(refine: Bool?) throws {
             let slip = try slipOf(rectify(UPRIGHT, refine))
@@ -1018,7 +1018,7 @@ extension ImagingTests {
             #expect(slip.boxes.map(uniformColour) == BOX_COLOURS)
         }
 
-        @Test("recortes de casillero, %s: la foto al revés da los mismos recortes y la misma vista", arguments: [nil, false] as [Bool?])
+        @Test("box crops, %s: the upside-down photo gives the same crops and the same view", arguments: [nil, false] as [Bool?])
         func upsideDownGivesTheSameCrops(refine: Bool?) throws {
             let upright = try slipOf(rectify(UPRIGHT, refine))
             let upsideDown = try slipOf(rectify(UPSIDE_DOWN, refine))
@@ -1029,7 +1029,7 @@ extension ImagingTests {
 
         // --- Per-box fit, crop check and reversed view. ---
 
-        @Test("en la tira sintética exacta: refina, boxFit todo box, recortes de 290 x 190 y cropFlags todo false") func exactSyntheticSlip() throws {
+        @Test("on the exact synthetic slip: refines, boxFit all box, crops of 290 x 190 and cropFlags all false") func exactSyntheticSlip() throws {
             var photo = blankPhoto()
             drawBoxes(&photo)
             let slip = try slipOf(rectifyFromDetections(photo, detections: EXACT, boxCount: 5))
@@ -1039,7 +1039,7 @@ extension ImagingTests {
             #expect(slip.cropFlags == Array(repeating: false, count: 5))
         }
 
-        @Test("cropFlags marca solo el recorte que tiene un borde impreso adentro") func cropFlagsMarksOnlyTheIntrudedCrop() throws {
+        @Test("cropFlags marks only the crop that has a printed edge inside") func cropFlagsMarksOnlyTheIntrudedCrop() throws {
             // A grey line like the printed stroke, 1.2 mm inside the left side of box 2's crop: 2.7 mm from the edge, it does
             // not pair with it (2 ± 0.4 mm), so the edges are still measured.
             var photo = blankPhoto()
@@ -1052,7 +1052,7 @@ extension ImagingTests {
             #expect(slip.cropFlags == [false, true, false, false, false])
         }
 
-        @Test("cropBoxes: el casillero 3 con left y right en +0,8 mm sale 8 píxeles más a la derecha, con boxFit box") func cropBoxesShiftsBoxThree() {
+        @Test("cropBoxes: box 3 with left and right at +0.8 mm comes out 8 pixels further right, with boxFit box") func cropBoxesShiftsBoxThree() {
             let photo = texturedPhoto()
             let zero = BoxEdgeOffsets(left: 0, right: 0, top: 0, bottom: 0)
             let base = cropBoxes(photo, H, boxCount: 5, edges: edgesOf(Array(repeating: zero, count: 5)))
@@ -1070,7 +1070,7 @@ extension ImagingTests {
             for k in [0, 1, 3, 4] { #expect(shifted.boxes[k] == base.boxes[k]) }
         }
 
-        @Test("cropBoxes: con un borde del casillero 3 sin medir, su recorte sale de la matriz y boxFit es slip") func cropBoxesFallsBackToTheSlip() {
+        @Test("cropBoxes: with one edge of box 3 not measured, its crop comes from the matrix and boxFit is slip") func cropBoxesFallsBackToTheSlip() {
             let photo = texturedPhoto()
             let off = BoxEdgeOffsets(left: 0.8, right: 0.8, top: 0, bottom: 0)
             var unmeasured = off
@@ -1081,7 +1081,7 @@ extension ImagingTests {
             #expect(pixelAt(r.boxes[2], 0, 0) == pixelAt(photo, 775, 705))
         }
 
-        @Test("una foto sin casilleros impresos no se refina: boxFit todo slip y cropFlags todo true") func noPrintedBoxes() throws {
+        @Test("a photo without printed boxes is not refined: boxFit all slip and cropFlags all true") func noPrintedBoxes() throws {
             let slip = try slipOf(rectifyFromDetections(blankPhoto(), detections: EXACT, boxCount: 5))
             guard case .notRefined(let reason, _, _, _)? = slip.refinement else {
                 Issue.record("refinement: \(String(describing: slip.refinement))")
@@ -1092,7 +1092,7 @@ extension ImagingTests {
             #expect(slip.cropFlags == Array(repeating: true, count: 5))
         }
 
-        @Test("con { refine: false } no se miden los bordes: boxFit todo slip y cropFlags todo true") func rawDoesNotMeasure() throws {
+        @Test("with { refine: false } the edges are not measured: boxFit all slip and cropFlags all true") func rawDoesNotMeasure() throws {
             var photo = blankPhoto()
             drawBoxes(&photo)
             let slip = try slipOf(rectifyFromDetections(photo, detections: EXACT, boxCount: 5, refine: false))
@@ -1101,7 +1101,7 @@ extension ImagingTests {
             #expect(slip.cropFlags == Array(repeating: true, count: 5))
         }
 
-        @Test("boxesViewReversed tiene los recortes en orden inverso") func reversedViewHasTheCropsReversed() throws {
+        @Test("boxesViewReversed has the crops in reverse order") func reversedViewHasTheCropsReversed() throws {
             let slip = try slipOf(rectifyFromDetections(paintSlip(UPRIGHT), detections: dets(UPRIGHT), boxCount: 5))
             #expect(slip.boxesViewReversed == composeMontage(slip.boxes, order: [4, 3, 2, 1, 0]))
             // Box 5 first and then box 4: 290 px crops with 20 px gaps.
@@ -1115,7 +1115,7 @@ extension ImagingTests {
         // TizaCore has no detector (Vision detects the QR codes in the app), so only `rectifyFromDetections` is checked.
         // macOS only: exit tests are unavailable on iOS, where this declaration would not compile.
         #if os(macOS)
-        @Test("boxCount %d lanza RangeError antes de mirar los QR") func boxCountIsCheckedBeforeTheQrCodes() async {
+        @Test("boxCount %d throws RangeError before looking at the QR codes") func boxCountIsCheckedBeforeTheQrCodes() async {
             // Without QR codes matchSlip would answer no_qr: trapping shows that boxCount is checked first.
             await #expect(processExitsWith: .failure) {
                 _ = rectifyFromDetections(PixelBuffer(width: 1, height: 1, data: [0, 0, 0, 0]), detections: [], boxCount: 0)

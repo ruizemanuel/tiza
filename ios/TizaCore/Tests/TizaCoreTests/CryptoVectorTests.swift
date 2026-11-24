@@ -251,7 +251,7 @@ private func hasRecoveryShape(_ code: String) -> Bool {
         #expect(try open(key: key, envelope: empty, aad: rosterAad(classId: vectorClassId)) == #"{"names":{}}"#)
         #expect(try openRoster(key: key, classId: vectorClassId, envelope: empty) == Roster(names: [:]))
 
-        #expect(throws: EnvelopeError.authFailed) { try openRoster(key: key, classId: "otroCurso", envelope: envelope) }
+        #expect(throws: EnvelopeError.authFailed) { try openRoster(key: key, classId: "otherClass", envelope: envelope) }
     }
 
     @Test func openRosterRejectsWhatIsNotARoster() throws {

@@ -134,7 +134,7 @@ private func exhausted(_ seat: Int) -> QueueSlip {
 }
 
 /// When the saved settings count as loaded, as the web's `settingsLoaded` (web/src/app/session.tsx, 570cd7d and
-/// 253dd91, and web/test/appShell.test.tsx's "sesión: settingsLoaded" cases): a snapshot from the server, or a
+/// 253dd91, and web/test/appShell.test.tsx's "session: settingsLoaded" cases): a snapshot from the server, or a
 /// document with the image preference; never a cache's "no settings", which may only mean that the cache does not have
 /// what the teacher saved on another device.
 @Suite struct SettingsLoadedTests {
@@ -645,7 +645,7 @@ private func step(
 }
 
 /// How saveAttempts writes the log, as the web's saveAttempts since 4bb919e (web/test/repoFirestore.test.ts, "saveAttempts:
-/// por clave…"): with the same capture's attempts in the cache, or none, per key (`attempts.captureId`, the whole
+/// by key…"): with the same capture's attempts in the cache, or none, per key (`attempts.captureId`, the whole
 /// `attempts.exhaustedBoxes`, and `attempts.log.<key>` only for the keys this reading noted), so a key another reader
 /// noted meanwhile stays; with another capture's attempts, or without the slip in the cache, the whole field.
 @Suite struct AttemptsSaveTests {

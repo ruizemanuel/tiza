@@ -8,7 +8,7 @@ import Testing
 // ones with a fake detector and a fake encoder, and the captureSlip (browser) ones on pixelBuffer(fromImageData:), the
 // Swift decoding step. Also the `it`s of web/test/detectQr.test.ts on dedupeDetections, and the checks with no `it` on
 // the web: the quality rounds, an out-of-range box count, errors of `detect` and `encode`, and the JPEG metadata. The
-// names of the ported tests stay in Spanish so that each one can be found next to its original.
+// names of the ported tests are the web's titles, so that each one can be found next to its original.
 
 @Suite struct CaptureTests {}
 
@@ -109,7 +109,7 @@ private struct Boom: Error, Equatable {}
 
 extension CaptureTests {
     @Suite("captureFromPixels") struct CaptureFromPixelsTests {
-        @Test("camino feliz: la tira con los campos de la captura y las imágenes en JPEG, sin la foto original")
+        @Test("happy path: the slip with the capture fields and the images as JPEG, without the original photo")
         func happyPath() throws {
             let photo = printedPhoto()
             let detections = tiltedDetections(H, 0, seat: 3)
@@ -145,12 +145,12 @@ extension CaptureTests {
             #expect(!encoder.calls.contains { $0.width == photo.width && $0.height == photo.height })
         }
 
-        @Test("sample sale del contexto") func sampleFromContext() throws {
+        @Test("sample comes from the context") func sampleFromContext() throws {
             let captured = try capture(printedPhoto(), context(sample: true), tiltedDetections(H, 0, seat: 3)).get()
             #expect(captured.slip.sample == true)
         }
 
-        @Test("con boxCount 4: 4 recortes y boxCount 4 en la tira") func boxCountFour() throws {
+        @Test("with boxCount 4: 4 crops and boxCount 4 in the slip") func boxCountFour() throws {
             let captured = try capture(printedPhoto(), context(boxCount: 4), tiltedDetections(H, 0, seat: 3)).get()
             #expect(captured.slip.boxCount == 4)
             #expect(captured.images.boxes.count == 4)
@@ -158,7 +158,7 @@ extension CaptureTests {
             #expect(captured.slip.boxFit.count == 4)
         }
 
-        @Test("una tira de otro ticket → other_ticket con su id, antes de enderezar") func otherTicket() throws {
+        @Test("a slip from another ticket → other_ticket with its id, before straightening") func otherTicket() throws {
             let photo = printedPhoto()
             let encoder = FakeEncoder()
             let ids = NewId()
@@ -177,7 +177,7 @@ extension CaptureTests {
             #expect(ids.calls == 0)
         }
 
-        @Test("el N.º 15 con seatCount 14 → seat_out_of_range con el número, antes de enderezar") func seatOutOfRange() throws {
+        @Test("seat 15 with seatCount 14 → seat_out_of_range with the number, before straightening") func seatOutOfRange() throws {
             let photo = printedPhoto()
             let encoder = FakeEncoder()
             let both = tiltedDetections(H, 0, seat: 15)
@@ -188,13 +188,13 @@ extension CaptureTests {
             #expect(try capture(photo, context(seatCount: 14), tiltedDetections(H, 0, seat: 14), encoder).get().slip.seat == 14)
         }
 
-        @Test("un QR que no es de Tiza no cuenta como otro ticket") func foreignQrIsNotOtherTicket() throws {
+        @Test("a QR that is not Tiza does not count as another ticket") func foreignQrIsNotOtherTicket() throws {
             let square = [CGPoint(x: 0, y: 0), CGPoint(x: 9, y: 0), CGPoint(x: 9, y: 9), CGPoint(x: 0, y: 9)]
             let detections = tiltedDetections(H, 0, seat: 3) + [QrDetection(text: "https://example.com", corners: square)]
             #expect(try capture(printedPhoto(), context(), detections).get().slip.seat == 3)
         }
 
-        @Test("las fallas de enderezar pasan tal cual, sin codificar nada") func rectifyFailuresPassThrough() throws {
+        @Test("straightening failures pass through as they are, without encoding anything") func rectifyFailuresPassThrough() throws {
             let photo = printedPhoto()
             let encoder = FakeEncoder()
             let both = tiltedDetections(H, 0, seat: 3)
@@ -205,7 +205,7 @@ extension CaptureTests {
             #expect(encoder.calls.isEmpty)
         }
 
-        @Test("una foto sin casilleros impresos → refined: false, todo cropFlags en true y boxFit en slip, y se guarda igual")
+        @Test("a photo without printed boxes → refined: false, all cropFlags true and boxFit in slip, and it is saved anyway")
         func blankPhotoIsSavedUnrefined() throws {
             let captured = try capture(blankPhoto(), context(), tiltedDetections(H, 0, seat: 3)).get()
             #expect(captured.slip.refined == false)
@@ -214,7 +214,7 @@ extension CaptureTests {
             #expect(captured.images.boxes.count == 5)
         }
 
-        @Test("si el total pasa de MAX_IMAGES_BYTES, recodifica todo con 0,15 menos de calidad, sin bajar de 0,5")
+        @Test("if the total exceeds MAX_IMAGES_BYTES, it re-encodes everything with 0.15 less quality, never below 0.5")
         func reencodesWithLowerQuality() throws {
             #expect(maxImagesBytes == 900_000)
             // 7 images of 150 000 bytes (1 050 000) while the quality is above 0.6; at 0.6 or below, of 100 000 (700 000).
@@ -233,7 +233,7 @@ extension CaptureTests {
             #expect(images.boxes.map { [$0.count, Int($0[0])] } == Array(repeating: [100_000, 60], count: 5))
         }
 
-        @Test("un encode que devuelve 1 MB por imagen → images_too_large, después de bajar la calidad hasta 0,5")
+        @Test("an encode that returns 1 MB per image → images_too_large, after lowering the quality down to 0.5")
         func imagesTooLarge() throws {
             let encoder = FakeEncoder { _ in 1_000_000 }
             let photo = printedPhoto()
@@ -335,8 +335,8 @@ private func decodeRejection(_ decode: () throws -> PixelBuffer) -> CaptureRejec
 }
 
 extension CaptureTests {
-    @Suite("captureSlip (navegador)") struct DecodingTests {
-        @Test("un JPEG de 50 MP se rechaza con photo_too_large por su encabezado, sin decodificarlo")
+    @Suite("captureSlip (browser)") struct DecodingTests {
+        @Test("a 50 MP JPEG is rejected with photo_too_large by its header, without decoding it")
         func photoTooLargeBeforeDecoding() throws {
             let jpeg = try withFrameSize(smallJpeg(), width: 8160, height: 6120)
             var created = 0
@@ -351,7 +351,7 @@ extension CaptureTests {
             #expect(decodeRejection { try pixelBuffer(fromImageData: jpeg) } == .photoTooLarge)
         }
 
-        @Test("un JPEG de 12 MP pasa el encabezado y se decodifica; si no se puede → decode_failed")
+        @Test("a 12 MP JPEG passes the header check and is decoded; if it cannot be → decode_failed")
         func twelveMegapixelsIsDecoded() throws {
             let jpeg = try withFrameSize(smallJpeg(), width: 4000, height: 3000)
             var created = 0
@@ -372,7 +372,7 @@ extension CaptureTests {
             }
         }
 
-        @Test("sin tamaño en el encabezado (otro formato), el tope lo pone fileToPixelBuffer: PhotoTooLargeError → photo_too_large")
+        @Test("with no size in the header (another format), the cap is set by fileToPixelBuffer: PhotoTooLargeError → photo_too_large")
         func capOnTheImageWithoutHeaderSize() throws {
             let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
             let huge = try #require(oneBitImage(width: 9000, height: 6000))
@@ -404,17 +404,17 @@ private func described(_ detections: [QrDetection]) -> [String] {
 
 extension CaptureTests {
     @Suite("dedupeDetections") struct DedupeTests {
-        @Test("deja una sola de dos detecciones iguales") func keepsOneOfTwoEqual() {
+        @Test("keeps one of two equal detections") func keepsOneOfTwoEqual() {
             let first = square("T1:TEST0001:17:A", 100, 100)
             #expect(described(dedupeDetections([first, square("T1:TEST0001:17:A", 103, 98)])) == described([first]))
         }
 
-        @Test("conserva dos detecciones del mismo texto con los centros alejados") func keepsSameTextFarApart() {
+        @Test("keeps two detections of the same text with distant centers") func keepsSameTextFarApart() {
             let detections = [square("T1:TEST0001:17:A", 100, 100), square("T1:TEST0001:17:A", 600, 100)]
             #expect(described(dedupeDetections(detections)) == described(detections))
         }
 
-        @Test("conserva dos detecciones de distinto texto en el mismo lugar") func keepsOtherTextSamePlace() {
+        @Test("keeps two detections of different text in the same place") func keepsOtherTextSamePlace() {
             let detections = [square("T1:TEST0001:17:A", 100, 100), square("T1:TEST0001:17:B", 100, 100)]
             #expect(described(dedupeDetections(detections)) == described(detections))
         }

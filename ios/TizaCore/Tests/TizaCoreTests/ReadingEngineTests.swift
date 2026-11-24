@@ -412,7 +412,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
 // MARK: - startEngine
 
 @Suite struct ReadingEngineTests {
-    @Test("1. receta de nube, camino feliz: 3.1-lite y después 3.5-lite, dos lotes, todo aceptado y los intentos guardados")
+    @Test("1. cloud recipe, happy path: 3.1-lite and then 3.5-lite, two batches, everything accepted and the attempts saved")
     func cloudHappyPath() async throws {
         try await withEngine { h in
             await h.run()
@@ -429,7 +429,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("2. la lectura 2 falla una vez con model_error: sin lectura de ese rol, nextAt + 60 s, y se reintenta con 3.5-lite")
+    @Test("2. reading 2 fails once with model_error: no reading of that role, nextAt + 60 s, and it is retried with 3.5-lite")
     func readingTwoFailsOnceAndIsRetried() async throws {
         var o = Setup()
         o.reply = { c, ctx in
@@ -454,7 +454,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("3. 3.1-lite no responde en tres intentos de la lectura 1, que sale con 3.5-lite; el par del mismo modelo se relee con 3.1-lite")
+    @Test("3. 3.1-lite does not respond in three attempts of reading 1, which comes out with 3.5-lite; the pair of the same model is re-read with 3.1-lite")
     func sameModelPairTriggersRereadWithAnotherModel() async throws {
         let seenPending = Box<[[String]]>([])
         var o = Setup()
@@ -480,7 +480,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("4. cuatro fallas de la lectura 2 la agotan: a revisión con retries_exhausted y los 5 casilleros en exhaustedBoxes")
+    @Test("4. four failures of reading 2 exhaust it: to review with retries_exhausted and the 5 boxes in exhaustedBoxes")
     func exhaustedBoxesAreSavedWithTheLog() async throws {
         var o = Setup()
         o.reply = { c, _ in c.role == .cloudBoxesViewReversed ? .error(Boom("internal")) : .values(VALUES) }
@@ -498,7 +498,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("5. reclamo taken hasta t + 120 s: ninguna llamada para esa tira y un solo intento de reclamo hasta que vence")
+    @Test("5. claim taken until t + 120 s: no call for that slip and a single claim attempt until it expires")
     func takenClaimSkipsUntilLeaseEnds() async throws {
         var o = Setup()
         o.slips = [slipDoc(1, claim: SlipClaim(deviceId: "dev-b", until: T0 + 120_000))]
@@ -512,7 +512,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("Sin conexión, con la receta de nube (D5): ningún reclamo, ninguna llamada ni intento anotado; con conexión otra vez, la tira se lee")
+    @Test("Offline, with the cloud recipe (D5): no claim, no call and no attempt noted; with a connection again, the slip is read")
     func offlineMakesNoCloudCallAndNoAttempt() async throws {
         var o = Setup()
         o.routing.online = false
@@ -544,7 +544,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("7. otra captura en medio de la lectura: la segunda llamada no se hace y no queda ningún lote nuevo con la captura vieja")
+    @Test("7. another capture in the middle of the reading: the second call is not made and no new batch is left with the old capture")
     func newCaptureMidReadIsAbandoned() async throws {
         var o = Setup()
         o.prepare = { store, _ in
@@ -566,7 +566,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("8. una llamada fallida no agrega lecturas")
+    @Test("8. a failed call adds no readings")
     func failedCallAddsNoReadings() async throws {
         var o = Setup()
         o.reply = { c, _ in
@@ -583,7 +583,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("10. dos llamadas al mismo modelo empiezan con 4000 ms o más de diferencia")
+    @Test("10. two calls to the same model start 4000 ms or more apart")
     func pacerSpacesCallsToOneModelByFourSeconds() async throws {
         var o = Setup()
         o.slips = [slipDoc(1), slipDoc(2)]
@@ -603,7 +603,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
 
     /// Fix round 1, (b): R4 holds across engines. The app restarts the engine (background and back), and the new one
     /// takes its turns on the same pacer as the one before, so its first call to a model waits the 4 s since the last.
-    @Test("Un motor nuevo con el pacer de la app: su primera llamada a cada modelo espera 4 s desde la del motor anterior")
+    @Test("A new engine with the app's pacer: its first call to each model waits 4 s from the previous engine's")
     func aNewEngineOnTheAppPacerWaitsForTheEarlierEnginesCalls() async throws {
         var o = Setup()
         o.sharedPacer = true
@@ -619,12 +619,12 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         await h.engine.stop()
     }
 
-    @Test("13. el interruptor de Remote Config se apaga entre la primera y la segunda llamada de nube: la segunda no se hace y no se registra su intento")
+    @Test("13. the Remote Config switch turns off between the first and the second cloud call: the second is not made and its attempt is not recorded")
     func switchOffMidSlipStopsCloud() async throws {
         try await secondCallIsDropped { $0.config.cloudImagesEnabled = false }
     }
 
-    @Test("13. el docente pasa a \"Solo mis dispositivos\" entre la primera y la segunda llamada de nube: la segunda no se hace y no se registra su intento")
+    @Test("13. the teacher switches to \"Only my devices\" between the first and the second cloud call: the second is not made and its attempt is not recorded")
     func switchToDevicesOnlyMidSlipStopsCloud() async throws {
         try await secondCallIsDropped { $0.routing.preference = .devicesOnly }
     }
@@ -643,7 +643,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("El docente pasa a \"Solo mis dispositivos\" mientras una llamada espera el turno de su modelo: la llamada no sale y no se registra su intento")
+    @Test("The teacher switches to \"Only my devices\" while a call waits for its model's turn: the call does not go out and its attempt is not recorded")
     func switchDuringThePacerWaitDropsTheCall() async throws {
         // Slip 2's first call waits 4 s for its model's turn; the teacher switches at 2 s.
         var o = Setup()
@@ -665,12 +665,12 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         h.calls.filter { $0.role == .cloudBoxesViewReversed }.map { $0.at - T0 }
     }
 
-    @Test("Failed to fetch con navigator.onLine en true: ningún intento, nada agotado, sin conexión hasta que la sonda llega al servidor; entonces la tira se lee")
+    @Test("Failed to fetch with navigator.onLine true: no attempt, nothing exhausted, offline until the probe reaches the server; then the slip is read")
     func confirmedCutIsNotAnAttemptAndStopsCloud() async throws {
         try await cutUntilRecovered(at: 45_000) { _, net in net.value = false }
     }
 
-    @Test("Failed to fetch con navigator.onLine en true: ningún intento, nada agotado, sin conexión hasta que otra llamada de la sesión llega a la nube; entonces la tira se lee")
+    @Test("Failed to fetch with navigator.onLine true: no attempt, nothing exhausted, offline until another call of the session reaches the cloud; then the slip is read")
     func cutEndsWhenAnotherCallReachesTheCloud() async throws {
         try await cutUntilRecovered(at: 20_000) { h, _ in h.conn.reached() }
     }
@@ -707,7 +707,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("la misma falla con la sonda llegando al servidor (un endpoint bloqueado, CORS): un intento model_error, la sesión sigue con conexión y las fallas seguidas la agotan")
+    @Test("the same failure with the probe reaching the server (a blocked endpoint, CORS): one model_error attempt, the session keeps its connection and the consecutive failures exhaust it")
     func reachableProbeCountsTheFailure() async throws {
         var o = Setup()
         o.reply = { c, _ in c.role == .cloudBoxesViewReversed ? .error(URLError(.cannotConnectToHost)) : .values(VALUES) }
@@ -729,7 +729,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("una falla de red en la lectura 2 no anota nada de ella: la lectura 1 queda como estaba")
+    @Test("a network failure in reading 2 notes nothing of it: reading 1 stays as it was")
     func networkFailureOnReadingTwoNotesNothingOfIt() async throws {
         let net = Box(false)
         var o = Setup()
@@ -750,7 +750,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
 
     // MARK: Skips
 
-    @Test("imágenes que no cargan: ninguna llamada y un solo reclamo hasta que la tira cambia")
+    @Test("images that do not load: no call and a single claim until the slip changes")
     func missingImagesSkipUntilTheSlipChanges() async throws {
         var o = Setup()
         o.images = [nil]
@@ -764,7 +764,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("imágenes que no cargan: un poke vuelve a intentar")
+    @Test("images that do not load: a poke tries again")
     func pokeRetriesMissingImages() async throws {
         var o = Setup()
         o.images = [nil]
@@ -778,7 +778,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("reclamo stale: se saltea la tira hasta que cambia, y la misma vuelta sigue con la siguiente")
+    @Test("stale claim: the slip is skipped until it changes, and the same round goes on with the next one")
     func staleClaimSkipsUntilTheSlipChanges() async throws {
         var o = Setup()
         o.slips = [slipDoc(1), slipDoc(2)]
@@ -796,7 +796,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
 
     // MARK: The claim
 
-    @Test("renueva el reclamo cada 30 s mientras dura la tira y lo suelta al final")
+    @Test("renews the claim every 30 s while the slip lasts and releases it at the end")
     func renewsEveryThirtySecondsAndReleasesAtTheEnd() async throws {
         // The first call takes 70 s: the engine renews at 30 s and at 60 s.
         var o = Setup()
@@ -814,7 +814,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("stop: no hace más llamadas")
+    @Test("stop: makes no more calls")
     func stopMakesNoMoreCalls() async throws {
         var o = Setup()
         o.slips = [slipDoc(1), slipDoc(2)]
@@ -825,7 +825,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("dos lectores de una captura no se pisan los intentos (D3): saveAttempts recibe solo las claves que anotó esta lectura, y la que otro equipo anotó mientras queda")
+    @Test("two readers of a capture do not overwrite each other's attempts (D3): saveAttempts receives only the keys this reading noted, and the one another device noted meanwhile stays")
     func twoReadersOfACaptureKeepEachOthersKeys() async throws {
         // Another device noted a Nano key of this capture before the reading started, and another while it reads.
         let before = attempts(1, 0, nextAt: T0 + 60_000, ["gemini-nano"])
@@ -851,7 +851,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("iOS: un motor detenido mientras espera su reclamo no sondea la conexión cuando el reclamo vence (revisión final, menor 5)")
+    @Test("iOS: an engine stopped while waiting for its claim does not probe the connection when the claim expires (final review, minor 5)")
     func aStoppedEngineDoesNotProbe() async throws {
         let hold = Box<Gate?>(nil)
         var o = Setup()
@@ -878,7 +878,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
     /// Ledger 159 (2): the idle wait's token only moves forward. A deadline that fires before its wait starts marks
     /// it, and a stale interrupt of an older wait that arrives later does not overwrite that mark, so the wait still
     /// ends at once instead of parking until the next snapshot or poke.
-    @Test("iOS: una interrupción vieja no pisa la marca de una espera más nueva")
+    @Test("iOS: an old interrupt does not overwrite the mark of a newer wait")
     func aStaleInterruptDoesNotHideANewerOne() async {
         let activity = EngineActivity()
         let older = activity.newIdleToken()
@@ -898,7 +898,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         #expect(!parked, "the wait parked although its deadline had fired")
     }
 
-    @Test("stop durante una llamada de nube en curso: ni lote ni saveAttempts después, y el reclamo se suelta")
+    @Test("stop during a cloud call in progress: no batch or saveAttempts afterwards, and the claim is released")
     func stopDuringACloudCall() async throws {
         // The first call takes 10 s; the engine stops at 5 s.
         var o = Setup()
@@ -916,7 +916,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("stop durante la espera del pacer: ni llamada ni saveAttempts, y el reclamo se suelta")
+    @Test("stop during the pacer wait: no call or saveAttempts, and the claim is released")
     func stopDuringThePacerWait() async throws {
         // Slip 2 waits 4 s for its first call (the same model as slip 1's); the engine stops at 2 s.
         var o = Setup()
@@ -930,7 +930,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("las lecturas que resuelven la tira llegan entre el plan y el reclamo: ninguna llamada para esa tira")
+    @Test("the readings that resolve the slip arrive between the plan and the claim: no call for that slip")
     func readingsThatSettleTheSlipArriveDuringTheClaim() async throws {
         var o = Setup()
         o.prepare = { store, _ in
@@ -953,7 +953,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
 
     // MARK: A settled slip does not go back to a model (task 18, F3)
 
-    @Test("una tira cuyo único casillero a revisión es crop_flagged no vuelve a un modelo, ni forzada ni con otra receta")
+    @Test("a slip whose only box in review is crop_flagged does not go back to a model, neither forced nor with another recipe")
     func cropFlaggedSlipNeverGoesBackToAModel() async throws {
         var o = Setup()
         o.slips = [slipDoc(1, cropFlags: [false, true, false, false, false])]
@@ -977,7 +977,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
 
     // MARK: Lagging queue
 
-    @Test("La cola tarda en mostrar lo que escribió este equipo: el motor nunca repite una llamada que ya hizo")
+    @Test("The queue is slow to show what this device wrote: the engine never repeats a call it already made")
     func laggingQueueNeverRepeatsACall() async throws {
         var o = Setup()
         o.reply = { c, ctx in
@@ -1020,7 +1020,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         h.calls.filter { $0.role == .cloudBoxesViewReversed }.map { $0.at - T0 }
     }
 
-    @Test("una tira con la lectura 2 agotada recibe una ronda nueva por cada pedido, y solo una; las fallas anteriores siguen contadas")
+    @Test("a slip with reading 2 exhausted receives a new round for each request, and only one; the earlier failures stay counted")
     func rearmReopensExhaustedCloudKeysOnce() async throws {
         let fixed = Box(false)
         var o = Setup()
@@ -1066,7 +1066,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         return o
     }
 
-    @Test("la marca queda guardada en la tira: otra carga de la página (un motor nuevo) la aplica")
+    @Test("the mark stays saved in the slip: another page load (a new engine) applies it")
     func savedMarkIsAppliedByANewEngine() async throws {
         let mark = CloudRearm(captureId: "cap-1", keys: ["cloud:boxes_view_reversed": RearmKey(count: 4, nextAt: T0 - 1_000)])
         try await withEngine(exhaustedSlip(mark)) { h in
@@ -1077,19 +1077,19 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("una marca ya usada (la clave se agotó otra vez después) no rearma nada")
+    @Test("a mark already used (the key was exhausted again afterwards) rearms nothing")
     func usedMarkRearmsNothing() async throws {
         try await rearmsNothing(
             CloudRearm(captureId: "cap-1", keys: ["cloud:boxes_view_reversed": RearmKey(count: 4, nextAt: T0 - 9_000)]))
     }
 
-    @Test("la marca de otra captura no rearma nada")
+    @Test("the mark of another capture rearms nothing")
     func otherCapturesMarkRearmsNothing() async throws {
         try await rearmsNothing(
             CloudRearm(captureId: "cap-0", keys: ["cloud:boxes_view_reversed": RearmKey(count: 4, nextAt: T0 - 1_000)]))
     }
 
-    @Test("ninguna marca no rearma nada")
+    @Test("no mark rearms nothing")
     func noMarkRearmsNothing() async throws {
         try await rearmsNothing(nil)
     }
@@ -1102,7 +1102,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("cloudRearmFor: las claves de nube agotadas de la captura vigente, con su cuenta y su hora; sin ninguna, null")
+    @Test("cloudRearmFor: the exhausted cloud keys of the current capture, with their count and their time; with none, null")
     func cloudRearmForTakesTheExhaustedCloudKeys() throws {
         let slip = try #require(exhaustedSlip(nil).slips.first)
         #expect(
@@ -1128,12 +1128,12 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         h.store.events.filter { $0.hasPrefix("claim") || $0.hasPrefix("renew") || $0.hasPrefix("release") }
     }
 
-    // Fix round 3 (iOS, not the web's cases "una transacción de reclamo que nunca termina: a los 20 s el motor lee sin
-    // reclamo" and "un reclamo que se toma tarde queda a su plazo"): every call the iPhone plans is a cloud call, so the
-    // engine never reads a capture it has not claimed while online, and a claim that comes after its deadline is
-    // released. The web keeps both for its local recipe, which reads without a network.
+    // Fix round 3 (iOS, not the web's cases "a claim transaction that never finishes: at 20 s the engine reads a
+    // Nano-only slip without a claim" and "a claim that is taken late stays at its deadline"): every call the iPhone
+    // plans is a cloud call, so the engine never reads a capture it has not claimed while online, and a claim that
+    // comes after its deadline is released. The web keeps both for its local recipe, which reads without a network.
 
-    @Test("iOS: una transacción de reclamo que no termina no deja leer la tira sin reclamo; cuando termina, el reclamo tardío se suelta y la tira se reclama otra vez y se lee")
+    @Test("iOS: a claim transaction that does not finish does not let the slip be read without a claim; when it finishes, the late claim is released and the slip is claimed again and read")
     func aHungClaimNeverLetsTheSlipBeReadUnclaimed() async throws {
         let hold = Box<Gate?>(nil)
         var o = Setup()
@@ -1167,7 +1167,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("iOS: un reclamo que se toma después del plazo se suelta; la tira se vuelve a reclamar y se lee con reclamo")
+    @Test("iOS: a claim taken after its deadline is released; the slip is claimed again and read with a claim")
     func aLateClaimIsReleased() async throws {
         let hold = Box<Gate?>(nil)
         var o = Setup()
@@ -1190,7 +1190,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("iOS: un reclamo que da offline con la sesión en línea no deja leer la tira; si la sonda llega (una falla más), se saltea y se reclama otra vez a los 5 s")
+    @Test("iOS: a claim that answers offline with the session online does not let the slip be read; if the probe gets there (one more failure), it is skipped and claimed again after 5 s")
     func anOfflineClaimWhileOnlineSkipsTheSlipAndRetries() async throws {
         let offline = Box(2)
         var o = Setup()
@@ -1226,7 +1226,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
     // a Wi-Fi without an uplink) never went "No connection": no call was made, so nothing probed, and the engine
     // claimed slip after slip without end.
 
-    @Test("iOS: un reclamo que da offline sondea la conexión; si la sonda no llega, la sesión queda sin conexión: ningún reclamo más, ninguna llamada ni intento anotado; cuando la sonda llega, las tiras se reclaman y se leen")
+    @Test("iOS: a claim that answers offline probes the connection; if the probe does not get there, the session goes offline: no more claims, no call or attempt noted; when the probe gets there, the slips are claimed and read")
     func anOfflineClaimThatTheProbeConfirmsTakesTheSessionOffline() async throws {
         let cut = Box(true)
         var o = Setup()
@@ -1262,7 +1262,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("iOS: un reclamo que no termina en su plazo, con una red que no llega: a los 20 s la sonda deja la sesión sin conexión y no se reclama nada más; el reclamo tardío se suelta, y al volver la conexión las tiras se leen")
+    @Test("iOS: a claim that does not finish within its deadline, with a network that does not get through: at 20 s the probe puts the session offline and nothing more is claimed; the late claim is released, and when the connection returns the slips are read")
     func aClaimDeadlineThatTheProbeConfirmsTakesTheSessionOffline() async throws {
         let cut = Box(true)
         let hold = Box<Gate?>(nil)
@@ -1307,7 +1307,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("iOS: la sesión pierde la conexión entre el plan y el reclamo: la tira no se lee sin reclamo, aunque la conexión vuelva antes de su llamada; con conexión otra vez, se reclama y después se lee")
+    @Test("iOS: the session loses its connection between the plan and the claim: the slip is not read without a claim, even if the connection returns before its call; with a connection again, it is claimed and then read")
     func aSlipIsNotReadUnclaimedWhenTheSessionDropsAfterThePlan() async throws {
         var o = Setup()
         o.slips = [slipDoc(1), slipDoc(2)]
@@ -1343,7 +1343,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("la tira siguiente empieza aunque el reclamo de la anterior todavía se esté soltando")
+    @Test("the next slip starts even though the claim of the previous one is still being released")
     func nextSlipStartsWhileThePreviousClaimIsReleased() async throws {
         var o = Setup()
         o.slips = [slipDoc(1), slipDoc(2)]
@@ -1358,7 +1358,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("Mientras su reclamo se suelta, la misma tira no se vuelve a reclamar; al soltarse, sigue con su reintento (la web lo prueba con una falla local)")
+    @Test("While its claim is being released, the same slip is not claimed again; once released, it continues with its retry (the web tests it with a local failure)")
     func releasingSlipIsNotClaimedAgainUntilReleased() async throws {
         let hold = Box<Gate?>(nil)
         var o = Setup()
@@ -1389,7 +1389,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
         }
     }
 
-    @Test("una falla al soltar el reclamo va a la consola y el motor sigue con la tira siguiente")
+    @Test("a failure when releasing the claim goes to the console and the engine goes on with the next slip")
     func releaseFailureDoesNotStopTheEngine() async throws {
         var o = Setup()
         o.slips = [slipDoc(1), slipDoc(2)]
@@ -1405,7 +1405,7 @@ private func batch(_ role: ReaderRole, _ model: String, at: Double, seat: Int = 
 // MARK: - queueSlip
 
 @Suite struct QueueSlipTests {
-    @Test("lleva solo las lecturas de la captura vigente, con su casillero, y los tipos en el orden de las preguntas")
+    @Test("carries only the readings of the current capture, with their box, and the types in the order of the questions")
     func queueSlipTakesTheCurrentCaptureReadings() {
         let slip = slipDoc(1)
         func reading(_ box: Int, _ raw: String) -> BoxReading {
@@ -1447,14 +1447,14 @@ private final class RecordingClock: EngineClock, @unchecked Sendable {
 }
 
 @Suite struct PacerTests {
-    @Test("la primera llamada a un modelo no espera")
+    @Test("the first call to a model does not wait")
     func firstCallDoesNotWait() async {
         let clock = RecordingClock()
         await Pacer(clock: clock).wait(for: M35)
         #expect(clock.sleeps.isEmpty)
     }
 
-    @Test("la segunda llamada al mismo modelo espera hasta 4000 ms después de la primera")
+    @Test("the second call to the same model waits up to 4000 ms after the first")
     func secondCallWaitsUntilFourSecondsAfterTheFirst() async {
         let clock = RecordingClock()
         let pacer = Pacer(clock: clock)
@@ -1465,7 +1465,7 @@ private final class RecordingClock: EngineClock, @unchecked Sendable {
         #expect(clock.sleeps == [2_500])
     }
 
-    @Test("otro modelo no espera")
+    @Test("another model does not wait")
     func anotherModelDoesNotWait() async {
         let clock = RecordingClock()
         let pacer = Pacer(clock: clock)
@@ -1474,7 +1474,7 @@ private final class RecordingClock: EngineClock, @unchecked Sendable {
         #expect(clock.sleeps.isEmpty)
     }
 
-    @Test("si ya pasaron 4000 ms no espera")
+    @Test("if 4000 ms have already passed it does not wait")
     func noWaitOnceFourSecondsPassed() async {
         let clock = RecordingClock()
         let pacer = Pacer(clock: clock)
@@ -1484,7 +1484,7 @@ private final class RecordingClock: EngineClock, @unchecked Sendable {
         #expect(clock.sleeps.isEmpty)
     }
 
-    @Test("tres llamadas a la vez al mismo modelo empiezan a 0, 4000 y 8000 ms")
+    @Test("three simultaneous calls to the same model start at 0, 4000 and 8000 ms")
     func threeCallsAtOnceStartFourSecondsApart() async {
         let clock = RecordingClock()
         let pacer = Pacer(clock: clock)
@@ -1495,7 +1495,7 @@ private final class RecordingClock: EngineClock, @unchecked Sendable {
         #expect(clock.sleeps.sorted() == [4_000, 8_000])
     }
 
-    @Test("el intervalo se puede cambiar")
+    @Test("the interval can be changed")
     func theIntervalCanChange() async {
         let clock = RecordingClock()
         let pacer = Pacer(clock: clock, minIntervalMs: 1_000)
