@@ -12,7 +12,7 @@ export interface TransparencyCounts {
   arbitrated: number;
   reviewed: number; // resolved by the teacher
   pending: number;
-  toReview: number; // disputed y needs_review
+  toReview: number; // disputed and needs_review
   calls: { ON_DEVICE: number; IN_CLOUD: number; RECORDED: number; failed: number };
 }
 

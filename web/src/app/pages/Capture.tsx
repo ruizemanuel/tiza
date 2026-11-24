@@ -21,7 +21,6 @@ type LoadedClass = { classId: string } & ({ state: 'ready'; doc: ClassDoc } | { 
 type Slips = { state: 'loading' } | { state: 'ready'; list: SlipEntry[] } | { state: 'failed' };
 
 /**
-/**
  * The capture page of `/ticket/:ticketId/capture`: upload the slip photos on the computer, or take them with the
  * phone's camera. TicketLayout already shows "This ticket does not exist" and the ticket's read errors. A draft is not
  * captured: the page leads to editing it.

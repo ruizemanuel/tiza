@@ -17,7 +17,6 @@ import type { Lang } from '../../i18n/strings';
 const SEAT_KEY = /^[1-9][0-9]*$/;
 
 /**
-/**
  * Line k of the text is seat number k, with the edge spaces trimmed; an empty line is a number without a name. Each
  * non-empty line after `seatCount` is an `extra_line:<line>` problem (from 1, in the pasted text). It accepts LF and
  * CRLF. A lone surrogate (an emoji cut off when pasting) is saved as U+FFFD: JSON.stringify would write it as an
