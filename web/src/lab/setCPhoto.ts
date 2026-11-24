@@ -124,8 +124,9 @@ async function drawSlip(ctx: OffscreenCanvasRenderingContext2D, slip: SetCSlip, 
   const svg = renderSlipSvg(LAYOUT_T1, {
     ticketId: slip.ticketId,
     seat: slip.seat,
-    title: 'Set C',
-    className: 'Synthetic: single EMNIST digits',
+    // The header texts are part of the synthetic set's data: they stay in Spanish as measured, like the handwriting content.
+    title: 'Conjunto C',
+    className: 'Sintético: cifras sueltas de EMNIST',
     studentLabel: null,
     questions: slip.boxes.map(() => ''),
     language: 'es',
