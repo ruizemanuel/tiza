@@ -1,6 +1,6 @@
 # Tiza for iPhone
 
-The teacher's iPhone app for Tiza. It works on the same Firebase account and data as the web app: it photographs the paper slips of an approved ticket, has their answer boxes read in the cloud, and shows the review, the results and the notes for families. A value is accepted only when two independent readings, by two different cloud models, agree after normalization.
+The teacher's iPhone app for Tiza. It works on the same Firebase account and data as the web app: it photographs the paper slips of an approved ticket, has their answer boxes read in the cloud, and shows the review, the results and the notes for families. A value is accepted only when two independent readings, by two different cloud models, agree after normalization. Even then, an improper fraction without a whole part, such as 81/2, goes to the teacher: both models read a mixed number like "8 1/2" that way.
 
 This folder holds three things:
 
@@ -192,10 +192,10 @@ npm ci
 npm test
 ```
 
-**Checked** on 2026-11-23:
+**Checked** on 2026-11-24, at `b69d069`:
 
-- On macOS, `swift test` passed 374 tests in 46 suites.
-- On the iOS 26.2 simulator, `xcodebuild test` passed 373 tests and ended with `** TEST SUCCEEDED **`. The one test fewer is an exit test that runs only on macOS.
+- On macOS, `swift test` passed 405 tests in 49 suites.
+- On the iOS 26.2 simulator, `xcodebuild test` passed 404 tests and ended with `** TEST SUCCEEDED **`. The one test fewer is an exit test that runs only on macOS.
 - Two parity tests are skipped unless `TIZA_PARITY=1` is set. They compare the iOS rectification and QR detection with the web's batch of 184 photos ([R2](../docs/startup-validations.md#r2-printed-slip-detection)).
 - `npm test` runs the TypeScript tests of `shared/` and `web/`, and the scripts' tests, the leak check included. It needs `npm ci` first.
 
