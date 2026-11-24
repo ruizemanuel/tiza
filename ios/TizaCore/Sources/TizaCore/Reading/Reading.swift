@@ -52,10 +52,10 @@ public enum BoxStatus: String, Sendable {
     case pending, accepted, blank, disputed, arbitrated, needsReview = "needs_review", reviewed
 }
 
-/// Why a box was not accepted on its own.
+/// Why a box was not accepted on its own. `improper_fraction`: an improper fraction without a whole part, like 81/2.
 public enum BoxReason: String, Sendable {
     case disagree, arbiterUnconfirmed = "arbiter_unconfirmed", wordLocal = "word_local", cropFlagged = "crop_flagged"
-    case sameModel = "same_model", retriesExhausted = "retries_exhausted"
+    case sameModel = "same_model", retriesExhausted = "retries_exhausted", improperFraction = "improper_fraction"
 }
 
 public enum ResolvedBy: String, Sendable {

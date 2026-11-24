@@ -53,9 +53,11 @@ private let rereadable: [BoxReason] = [.retriesExhausted, .sameModel]
 
 /// Whether the slip may still lack a reading: some box pending, disputed without an arbiter, or to review because the
 /// attempts ran out (`retries_exhausted`, `same_model`), which belong to the recipe it was read with: another recipe
-/// or "Read now in the cloud" can finish it. To review because an arbiter does not confirm, a printed border or a
-/// Nano `word`, another reading changes nothing. It does not depend on the policy: `arbiterAutoAccept` only chooses
-/// between `arbitrated` and `needs_review` with `arbiter_unconfirmed`, and both are settled.
+/// or "Read now in the cloud" can finish it. To review because an arbiter does not confirm, a printed border, a Nano
+/// `word` or an improper fraction without a whole part (`improper_fraction`: in set B both cloud models made the same
+/// mistake), another reading changes nothing. It does not depend on the policy: `arbiterAutoAccept` only moves a box
+/// with an arbiter between settled states (`arbitrated`, or `needs_review` with `arbiter_unconfirmed` or
+/// `improper_fraction`).
 public func readingOpen(_ q: QueueSlip) -> Bool {
     displayStates(q.slip, readings: q.readings, types: q.types, policy: ConsensusPolicy(arbiterAutoAccept: false))
         .contains {

@@ -90,14 +90,32 @@ private func candidates(_ readings: [Normalized]) -> [String] {
     return out
 }
 
-/// The state of a box, derived from its readings in any order (rules of Nov 20, spec §6.4):
-/// - the teacher wins, even over later machine readings;
+/// A fraction canonical N/D without a whole part, with a numerator of two or more digits and N ≥ D, like 81/2 (the
+/// canonical has no leading zeros). Both cloud models read a mixed number written with the fraction glued to the
+/// whole that way, and agreed ("8 1/2" → "81/2"; set B, Nov 24). A one-digit N leaves no whole and numerator that
+/// could have been glued together.
+private func improperFraction(_ type: AnswerType, _ n: Normalized) -> Bool {
+    guard type == .fraction, case .value(let canonical) = n else { return false }
+    let parts = canonical.split(separator: "/", omittingEmptySubsequences: false)
+    func digits(_ part: Substring) -> Bool {
+        !part.isEmpty && part.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
+    }
+    guard parts.count == 2, digits(parts[0]), digits(parts[1]), parts[0].unicodeScalars.count >= 2,
+        let numerator = Int(parts[0]), let denominator = Int(parts[1])
+    else { return false }
+    return numerator >= denominator
+}
+
+/// The state of a box, derived from its readings in any order (rules of Nov 20 and Nov 24, spec §6.4):
+/// - the teacher wins, even over later machine readings, with any value;
 /// - with fewer than two primary roles it stays pending, or goes to review if the retries ran out;
-/// - two primaries that agree are accepted, except a same-model pair (pending, or review without retries), a `word`
-///   with a Nano reading or a crop with a printed border (review);
-/// - if they disagree, dispute; an arbiter breaks the tie only with `arbiterAutoAccept`, outside those two cases, and
-///   if it agrees with a primary of another model; otherwise review (`crop_flagged` with a printed border, else
-///   `arbiter_unconfirmed`).
+/// - two primaries that agree are accepted, except, in this order, a same-model pair (pending, or review without
+///   retries), a `word` with a Nano reading, a crop with a printed border or an improper fraction without a whole
+///   part, like 81/2 (the three, review);
+/// - if they disagree, dispute; an arbiter breaks the tie only with `arbiterAutoAccept`, if it agrees with a primary
+///   of another model, and outside a `word` with Nano, a crop with a printed border and a verdict that is an improper
+///   fraction without a whole part; otherwise review (`crop_flagged` with a printed border; else `improper_fraction`
+///   when only that stopped the tie-break; else `arbiter_unconfirmed`).
 public func resolveBox(
     _ type: AnswerType, _ readings: [Reading], _ policy: ConsensusPolicy, _ ctx: BoxContext = .none
 ) -> BoxState {
@@ -119,6 +137,7 @@ public func resolveBox(
         }
         if nanoWord, case .value = first { return review(.wordLocal, agreed) }
         if ctx.cropFlagged { return review(.cropFlagged, agreed) }
+        if improperFraction(type, first) { return review(.improperFraction, agreed) }
         return settled(first == .blank ? .blank : .accepted, .consensus, first)
     }
 
@@ -133,8 +152,9 @@ public func resolveBox(
         sameReading(verdict, n) && !codeUnitEqual(r.model, arbiter.model)
     }
     let confirms = backs(first, a) || backs(second, b)
-    if policy.arbiterAutoAccept && confirms && !nanoWord && !ctx.cropFlagged {
-        return settled(.arbitrated, .arbiter, verdict)
-    }
-    return review(ctx.cropFlagged ? .cropFlagged : .arbiterUnconfirmed, candidates([verdict] + primaries))
+    let tiebreak = policy.arbiterAutoAccept && confirms && !nanoWord
+    let improper = tiebreak && improperFraction(type, verdict)
+    if tiebreak && !ctx.cropFlagged && !improper { return settled(.arbitrated, .arbiter, verdict) }
+    let reason: BoxReason = ctx.cropFlagged ? .cropFlagged : improper ? .improperFraction : .arbiterUnconfirmed
+    return review(reason, candidates([verdict] + primaries))
 }
