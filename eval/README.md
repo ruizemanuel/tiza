@@ -43,6 +43,11 @@ The protocol of set B, the larger handwriting set that plan 4 photographs and me
 - To print it: `/lab/print` → "Conjunto B", at 100 % without fit to page.
 - `sets/B/photos/<phone>-<light>-<seat>.jpg`: `phone` is `iphone16` or `motog32`, `light` is `buena` (good) or `mala` (poor), and `seat` goes from 1 to 40 (160 files). Each of the 14 printed sheets was photographed whole with each phone, once in good light and once in poor light (56 sheet photos), so every slip has the same four photos. The files are crops of those sheet photos, not photos of cut slips: see "Crops of whole-sheet photos". The set was filled in as printed (the instrument follows the sheet row, so every marker slip is a seat divisible by 3, which `split` puts in `ajuste`).
 - `sets/B/crops.json`: for each crop, the sheet photo it comes from and the numbers of the crop (see "Crops of whole-sheet photos").
+- Results (plan 4, measured with `/lab/slip` on the PC's Chrome, the `refined` crops; see `docs/validaciones-arranque.md`, "Set B (plan 4)"):
+  - `results/B-local-2026-11-23-pc.json`: the local run, Gemini Nano per box + Nano on the boxes view, no arbiter. All 160 photos, 800 rows, 960 calls, 2 failed. Each row keeps its raw readings; the record also keeps each photo's crop flags.
+  - `results/B-cloud-2026-11-24-pc.json`: the cloud run, `gemini-3.1-flash-lite` on the boxes view + `gemini-3.5-flash-lite` on the reversed view, a 13 s pause. 160 photos, 320 calls, 29 failed (26 of them `gemini-3.1-flash-lite`, mostly in the last 21 slips).
+  - `results/B-report-2026-11-24.json` and `.md`: the report built from both runs with the product's box rules as of 2026-11-24, including the improper-fraction rule: the three recipes (local Nano + Nano, local with reading 2 in the cloud, cloud) by row and by written box, split into `medir` and `ajuste`, the `choice` boxes without a letter, the breakdowns, and the refinement on the web and on iOS.
+  - `results/B-report-2026-11-24-before-improper-fraction.json` and `.md`: the same report as first built, before that rule was added.
 
 ## Set C
 

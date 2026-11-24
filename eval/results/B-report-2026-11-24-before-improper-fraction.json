@@ -1,0 +1,1375 @@
+{
+  "runs": {
+    "local": {
+      "file": "B-local-2026-11-23-pc.json",
+      "startedAt": "2026-11-23T15:07:40.353Z",
+      "calls": 960,
+      "failures": 2
+    },
+    "cloud": {
+      "file": "B-cloud-2026-11-24-pc.json",
+      "startedAt": "2026-11-24T10:29:53.572Z",
+      "calls": 320,
+      "failures": 29
+    }
+  },
+  "compositions": {
+    "local_nano_nano": {
+      "medir": {
+        "summary": {
+          "n": 540,
+          "autoAccepted": 358,
+          "silentErrors": [
+            {
+              "sheet": "iphone16-buena-23.jpg",
+              "boxId": "N23-C3",
+              "expected": "3,61",
+              "got": "3.67"
+            },
+            {
+              "sheet": "iphone16-buena-26.jpg",
+              "boxId": "N26-C1",
+              "expected": "89,2",
+              "got": "89.12"
+            },
+            {
+              "sheet": "iphone16-buena-35.jpg",
+              "boxId": "N35-C4",
+              "expected": "77%",
+              "got": "97"
+            },
+            {
+              "sheet": "iphone16-mala-23.jpg",
+              "boxId": "N23-C3",
+              "expected": "3,61",
+              "got": "3.67"
+            },
+            {
+              "sheet": "iphone16-mala-32.jpg",
+              "boxId": "N32-C1",
+              "expected": "3 5/7",
+              "got": "3 3/7"
+            },
+            {
+              "sheet": "iphone16-mala-35.jpg",
+              "boxId": "N35-C4",
+              "expected": "77%",
+              "got": "97"
+            },
+            {
+              "sheet": "motog32-buena-23.jpg",
+              "boxId": "N23-C3",
+              "expected": "3,61",
+              "got": "3.67"
+            },
+            {
+              "sheet": "motog32-buena-32.jpg",
+              "boxId": "N32-C1",
+              "expected": "3 5/7",
+              "got": "3 3/7"
+            },
+            {
+              "sheet": "motog32-buena-35.jpg",
+              "boxId": "N35-C4",
+              "expected": "77%",
+              "got": "97"
+            },
+            {
+              "sheet": "motog32-mala-23.jpg",
+              "boxId": "N23-C3",
+              "expected": "3,61",
+              "got": "3.67"
+            },
+            {
+              "sheet": "motog32-mala-32.jpg",
+              "boxId": "N32-C1",
+              "expected": "3 5/7",
+              "got": "3 3/7"
+            },
+            {
+              "sheet": "motog32-mala-35.jpg",
+              "boxId": "N35-C4",
+              "expected": "77%",
+              "got": "97"
+            }
+          ],
+          "byStatus": {
+            "pending": 1,
+            "accepted": 355,
+            "blank": 3,
+            "disputed": 122,
+            "arbitrated": 0,
+            "needs_review": 59,
+            "reviewed": 0
+          },
+          "autoAcceptRate": 0.662962962962963,
+          "perReader": {
+            "nano:per_box|gemini-nano": {
+              "n": 539,
+              "correct": 445,
+              "avgMs": 3508.1317254196515
+            },
+            "nano:boxes_view|gemini-nano": {
+              "n": 540,
+              "correct": 445,
+              "avgMs": 6088.930555555556
+            }
+          },
+          "sharedWrongValues": 14
+        },
+        "rows": 540,
+        "writtenBoxes": 130,
+        "acceptedBoxes": 106,
+        "upperBound": null,
+        "blankBoxes": {
+          "boxes": 5,
+          "acceptedBlank": 2
+        },
+        "silentErrors": [
+          {
+            "photo": "iphone16-buena-23.jpg",
+            "boxId": "N23-C3",
+            "expected": "3,61",
+            "got": "3.67"
+          },
+          {
+            "photo": "iphone16-buena-26.jpg",
+            "boxId": "N26-C1",
+            "expected": "89,2",
+            "got": "89.12"
+          },
+          {
+            "photo": "iphone16-buena-35.jpg",
+            "boxId": "N35-C4",
+            "expected": "77%",
+            "got": "97"
+          },
+          {
+            "photo": "iphone16-mala-23.jpg",
+            "boxId": "N23-C3",
+            "expected": "3,61",
+            "got": "3.67"
+          },
+          {
+            "photo": "iphone16-mala-32.jpg",
+            "boxId": "N32-C1",
+            "expected": "3 5/7",
+            "got": "3 3/7"
+          },
+          {
+            "photo": "iphone16-mala-35.jpg",
+            "boxId": "N35-C4",
+            "expected": "77%",
+            "got": "97"
+          },
+          {
+            "photo": "motog32-buena-23.jpg",
+            "boxId": "N23-C3",
+            "expected": "3,61",
+            "got": "3.67"
+          },
+          {
+            "photo": "motog32-buena-32.jpg",
+            "boxId": "N32-C1",
+            "expected": "3 5/7",
+            "got": "3 3/7"
+          },
+          {
+            "photo": "motog32-buena-35.jpg",
+            "boxId": "N35-C4",
+            "expected": "77%",
+            "got": "97"
+          },
+          {
+            "photo": "motog32-mala-23.jpg",
+            "boxId": "N23-C3",
+            "expected": "3,61",
+            "got": "3.67"
+          },
+          {
+            "photo": "motog32-mala-32.jpg",
+            "boxId": "N32-C1",
+            "expected": "3 5/7",
+            "got": "3 3/7"
+          },
+          {
+            "photo": "motog32-mala-35.jpg",
+            "boxId": "N35-C4",
+            "expected": "77%",
+            "got": "97"
+          }
+        ],
+        "byPhone": {
+          "iphone16": {
+            "rows": 270,
+            "autoAccepted": 171,
+            "silentErrors": 6
+          },
+          "motog32": {
+            "rows": 270,
+            "autoAccepted": 187,
+            "silentErrors": 6
+          }
+        },
+        "byLight": {
+          "buena": {
+            "rows": 270,
+            "autoAccepted": 185,
+            "silentErrors": 6
+          },
+          "mala": {
+            "rows": 270,
+            "autoAccepted": 173,
+            "silentErrors": 6
+          }
+        },
+        "byInstrument": {
+          "lapiz": {
+            "rows": 280,
+            "autoAccepted": 182,
+            "silentErrors": 0
+          },
+          "lapicera": {
+            "rows": 260,
+            "autoAccepted": 176,
+            "silentErrors": 12
+          },
+          "marcador": {
+            "rows": 0,
+            "autoAccepted": 0,
+            "silentErrors": 0
+          }
+        },
+        "byStyle": {
+          "imprenta": {
+            "rows": 140,
+            "autoAccepted": 100,
+            "silentErrors": 0
+          },
+          "cursiva": {
+            "rows": 140,
+            "autoAccepted": 99,
+            "silentErrors": 1
+          },
+          "apurada": {
+            "rows": 120,
+            "autoAccepted": 85,
+            "silentErrors": 8
+          },
+          "mano_no_dominante": {
+            "rows": 140,
+            "autoAccepted": 74,
+            "silentErrors": 3
+          }
+        },
+        "byType": {
+          "integer": {
+            "rows": 156,
+            "autoAccepted": 130,
+            "silentErrors": 0
+          },
+          "decimal": {
+            "rows": 108,
+            "autoAccepted": 74,
+            "silentErrors": 5
+          },
+          "fraction": {
+            "rows": 108,
+            "autoAccepted": 73,
+            "silentErrors": 3
+          },
+          "percent": {
+            "rows": 60,
+            "autoAccepted": 48,
+            "silentErrors": 4
+          },
+          "choice": {
+            "rows": 56,
+            "autoAccepted": 31,
+            "silentErrors": 0
+          },
+          "word": {
+            "rows": 52,
+            "autoAccepted": 2,
+            "silentErrors": 0
+          }
+        },
+        "byFit": {
+          "box": {
+            "rows": 453,
+            "autoAccepted": 316,
+            "silentErrors": 12
+          },
+          "slip": {
+            "rows": 87,
+            "autoAccepted": 42,
+            "silentErrors": 0
+          }
+        }
+      },
+      "ajuste": {
+        "summary": {
+          "n": 260,
+          "autoAccepted": 162,
+          "silentErrors": [],
+          "byStatus": {
+            "pending": 6,
+            "accepted": 158,
+            "blank": 4,
+            "disputed": 65,
+            "arbitrated": 0,
+            "needs_review": 27,
+            "reviewed": 0
+          },
+          "autoAcceptRate": 0.6230769230769231,
+          "perReader": {
+            "nano:per_box|gemini-nano": {
+              "n": 260,
+              "correct": 206,
+              "avgMs": 3392.0361538492716
+            },
+            "nano:boxes_view|gemini-nano": {
+              "n": 254,
+              "correct": 208,
+              "avgMs": 7569.061811031319
+            }
+          },
+          "sharedWrongValues": 3
+        },
+        "rows": 260,
+        "writtenBoxes": 62,
+        "acceptedBoxes": 45,
+        "upperBound": 0.06666666666666667,
+        "blankBoxes": {
+          "boxes": 3,
+          "acceptedBlank": 2
+        },
+        "silentErrors": [],
+        "byPhone": {
+          "iphone16": {
+            "rows": 130,
+            "autoAccepted": 77,
+            "silentErrors": 0
+          },
+          "motog32": {
+            "rows": 130,
+            "autoAccepted": 85,
+            "silentErrors": 0
+          }
+        },
+        "byLight": {
+          "buena": {
+            "rows": 130,
+            "autoAccepted": 84,
+            "silentErrors": 0
+          },
+          "mala": {
+            "rows": 130,
+            "autoAccepted": 78,
+            "silentErrors": 0
+          }
+        },
+        "byInstrument": {
+          "lapiz": {
+            "rows": 0,
+            "autoAccepted": 0,
+            "silentErrors": 0
+          },
+          "lapicera": {
+            "rows": 0,
+            "autoAccepted": 0,
+            "silentErrors": 0
+          },
+          "marcador": {
+            "rows": 260,
+            "autoAccepted": 162,
+            "silentErrors": 0
+          }
+        },
+        "byStyle": {
+          "imprenta": {
+            "rows": 60,
+            "autoAccepted": 48,
+            "silentErrors": 0
+          },
+          "cursiva": {
+            "rows": 60,
+            "autoAccepted": 44,
+            "silentErrors": 0
+          },
+          "apurada": {
+            "rows": 80,
+            "autoAccepted": 29,
+            "silentErrors": 0
+          },
+          "mano_no_dominante": {
+            "rows": 60,
+            "autoAccepted": 41,
+            "silentErrors": 0
+          }
+        },
+        "byType": {
+          "integer": {
+            "rows": 84,
+            "autoAccepted": 70,
+            "silentErrors": 0
+          },
+          "decimal": {
+            "rows": 52,
+            "autoAccepted": 35,
+            "silentErrors": 0
+          },
+          "fraction": {
+            "rows": 52,
+            "autoAccepted": 35,
+            "silentErrors": 0
+          },
+          "percent": {
+            "rows": 20,
+            "autoAccepted": 8,
+            "silentErrors": 0
+          },
+          "choice": {
+            "rows": 24,
+            "autoAccepted": 14,
+            "silentErrors": 0
+          },
+          "word": {
+            "rows": 28,
+            "autoAccepted": 0,
+            "silentErrors": 0
+          }
+        },
+        "byFit": {
+          "box": {
+            "rows": 242,
+            "autoAccepted": 159,
+            "silentErrors": 0
+          },
+          "slip": {
+            "rows": 18,
+            "autoAccepted": 3,
+            "silentErrors": 0
+          }
+        }
+      }
+    },
+    "local_nano_cloud": {
+      "medir": {
+        "summary": {
+          "n": 540,
+          "autoAccepted": 317,
+          "silentErrors": [
+            {
+              "sheet": "iphone16-buena-35.jpg",
+              "boxId": "N35-C4",
+              "expected": "77%",
+              "got": "97"
+            },
+            {
+              "sheet": "iphone16-mala-23.jpg",
+              "boxId": "N23-C3",
+              "expected": "3,61",
+              "got": "3.67"
+            },
+            {
+              "sheet": "iphone16-mala-35.jpg",
+              "boxId": "N35-C4",
+              "expected": "77%",
+              "got": "97"
+            },
+            {
+              "sheet": "motog32-buena-23.jpg",
+              "boxId": "N23-C3",
+              "expected": "3,61",
+              "got": "3.67"
+            }
+          ],
+          "byStatus": {
+            "pending": 91,
+            "accepted": 309,
+            "blank": 8,
+            "disputed": 80,
+            "arbitrated": 0,
+            "needs_review": 52,
+            "reviewed": 0
+          },
+          "autoAcceptRate": 0.587037037037037,
+          "perReader": {
+            "nano:per_box|gemini-nano": {
+              "n": 539,
+              "correct": 445,
+              "avgMs": 3508.1317254196515
+            },
+            "cloud:boxes_view|gemini-3.1-flash-lite": {
+              "n": 450,
+              "correct": 420,
+              "avgMs": 17786.55888888571
+            }
+          },
+          "sharedWrongValues": 5
+        },
+        "rows": 540,
+        "writtenBoxes": 130,
+        "acceptedBoxes": 105,
+        "upperBound": null,
+        "blankBoxes": {
+          "boxes": 5,
+          "acceptedBlank": 4
+        },
+        "silentErrors": [
+          {
+            "photo": "iphone16-buena-35.jpg",
+            "boxId": "N35-C4",
+            "expected": "77%",
+            "got": "97"
+          },
+          {
+            "photo": "iphone16-mala-23.jpg",
+            "boxId": "N23-C3",
+            "expected": "3,61",
+            "got": "3.67"
+          },
+          {
+            "photo": "iphone16-mala-35.jpg",
+            "boxId": "N35-C4",
+            "expected": "77%",
+            "got": "97"
+          },
+          {
+            "photo": "motog32-buena-23.jpg",
+            "boxId": "N23-C3",
+            "expected": "3,61",
+            "got": "3.67"
+          }
+        ],
+        "byPhone": {
+          "iphone16": {
+            "rows": 270,
+            "autoAccepted": 170,
+            "silentErrors": 3
+          },
+          "motog32": {
+            "rows": 270,
+            "autoAccepted": 147,
+            "silentErrors": 1
+          }
+        },
+        "byLight": {
+          "buena": {
+            "rows": 270,
+            "autoAccepted": 186,
+            "silentErrors": 2
+          },
+          "mala": {
+            "rows": 270,
+            "autoAccepted": 131,
+            "silentErrors": 2
+          }
+        },
+        "byInstrument": {
+          "lapiz": {
+            "rows": 280,
+            "autoAccepted": 169,
+            "silentErrors": 0
+          },
+          "lapicera": {
+            "rows": 260,
+            "autoAccepted": 148,
+            "silentErrors": 4
+          },
+          "marcador": {
+            "rows": 0,
+            "autoAccepted": 0,
+            "silentErrors": 0
+          }
+        },
+        "byStyle": {
+          "imprenta": {
+            "rows": 140,
+            "autoAccepted": 84,
+            "silentErrors": 0
+          },
+          "cursiva": {
+            "rows": 140,
+            "autoAccepted": 89,
+            "silentErrors": 0
+          },
+          "apurada": {
+            "rows": 120,
+            "autoAccepted": 79,
+            "silentErrors": 4
+          },
+          "mano_no_dominante": {
+            "rows": 140,
+            "autoAccepted": 65,
+            "silentErrors": 0
+          }
+        },
+        "byType": {
+          "integer": {
+            "rows": 156,
+            "autoAccepted": 110,
+            "silentErrors": 0
+          },
+          "decimal": {
+            "rows": 108,
+            "autoAccepted": 69,
+            "silentErrors": 2
+          },
+          "fraction": {
+            "rows": 108,
+            "autoAccepted": 65,
+            "silentErrors": 0
+          },
+          "percent": {
+            "rows": 60,
+            "autoAccepted": 38,
+            "silentErrors": 2
+          },
+          "choice": {
+            "rows": 56,
+            "autoAccepted": 33,
+            "silentErrors": 0
+          },
+          "word": {
+            "rows": 52,
+            "autoAccepted": 2,
+            "silentErrors": 0
+          }
+        },
+        "byFit": {
+          "box": {
+            "rows": 453,
+            "autoAccepted": 277,
+            "silentErrors": 4
+          },
+          "slip": {
+            "rows": 87,
+            "autoAccepted": 40,
+            "silentErrors": 0
+          }
+        }
+      },
+      "ajuste": {
+        "summary": {
+          "n": 260,
+          "autoAccepted": 149,
+          "silentErrors": [],
+          "byStatus": {
+            "pending": 40,
+            "accepted": 143,
+            "blank": 6,
+            "disputed": 43,
+            "arbitrated": 0,
+            "needs_review": 28,
+            "reviewed": 0
+          },
+          "autoAcceptRate": 0.573076923076923,
+          "perReader": {
+            "nano:per_box|gemini-nano": {
+              "n": 260,
+              "correct": 206,
+              "avgMs": 3392.0361538492716
+            },
+            "cloud:boxes_view|gemini-3.1-flash-lite": {
+              "n": 220,
+              "correct": 204,
+              "avgMs": 16535.834090937267
+            }
+          },
+          "sharedWrongValues": 0
+        },
+        "rows": 260,
+        "writtenBoxes": 62,
+        "acceptedBoxes": 48,
+        "upperBound": 0.0625,
+        "blankBoxes": {
+          "boxes": 3,
+          "acceptedBlank": 3
+        },
+        "silentErrors": [],
+        "byPhone": {
+          "iphone16": {
+            "rows": 130,
+            "autoAccepted": 81,
+            "silentErrors": 0
+          },
+          "motog32": {
+            "rows": 130,
+            "autoAccepted": 68,
+            "silentErrors": 0
+          }
+        },
+        "byLight": {
+          "buena": {
+            "rows": 130,
+            "autoAccepted": 93,
+            "silentErrors": 0
+          },
+          "mala": {
+            "rows": 130,
+            "autoAccepted": 56,
+            "silentErrors": 0
+          }
+        },
+        "byInstrument": {
+          "lapiz": {
+            "rows": 0,
+            "autoAccepted": 0,
+            "silentErrors": 0
+          },
+          "lapicera": {
+            "rows": 0,
+            "autoAccepted": 0,
+            "silentErrors": 0
+          },
+          "marcador": {
+            "rows": 260,
+            "autoAccepted": 149,
+            "silentErrors": 0
+          }
+        },
+        "byStyle": {
+          "imprenta": {
+            "rows": 60,
+            "autoAccepted": 39,
+            "silentErrors": 0
+          },
+          "cursiva": {
+            "rows": 60,
+            "autoAccepted": 42,
+            "silentErrors": 0
+          },
+          "apurada": {
+            "rows": 80,
+            "autoAccepted": 32,
+            "silentErrors": 0
+          },
+          "mano_no_dominante": {
+            "rows": 60,
+            "autoAccepted": 36,
+            "silentErrors": 0
+          }
+        },
+        "byType": {
+          "integer": {
+            "rows": 84,
+            "autoAccepted": 65,
+            "silentErrors": 0
+          },
+          "decimal": {
+            "rows": 52,
+            "autoAccepted": 34,
+            "silentErrors": 0
+          },
+          "fraction": {
+            "rows": 52,
+            "autoAccepted": 30,
+            "silentErrors": 0
+          },
+          "percent": {
+            "rows": 20,
+            "autoAccepted": 7,
+            "silentErrors": 0
+          },
+          "choice": {
+            "rows": 24,
+            "autoAccepted": 13,
+            "silentErrors": 0
+          },
+          "word": {
+            "rows": 28,
+            "autoAccepted": 0,
+            "silentErrors": 0
+          }
+        },
+        "byFit": {
+          "box": {
+            "rows": 242,
+            "autoAccepted": 146,
+            "silentErrors": 0
+          },
+          "slip": {
+            "rows": 18,
+            "autoAccepted": 3,
+            "silentErrors": 0
+          }
+        }
+      }
+    },
+    "cloud": {
+      "medir": {
+        "summary": {
+          "n": 540,
+          "autoAccepted": 380,
+          "silentErrors": [
+            {
+              "sheet": "iphone16-buena-35.jpg",
+              "boxId": "N35-C4",
+              "expected": "77%",
+              "got": "97"
+            },
+            {
+              "sheet": "iphone16-buena-38.jpg",
+              "boxId": "N38-C5",
+              "expected": "8 1/2",
+              "got": "81/2"
+            },
+            {
+              "sheet": "iphone16-mala-4.jpg",
+              "boxId": "N4-C3",
+              "expected": "5 2/3",
+              "got": "52/3"
+            },
+            {
+              "sheet": "iphone16-mala-14.jpg",
+              "boxId": "N14-C4",
+              "expected": "6 5/10",
+              "got": "65/10"
+            },
+            {
+              "sheet": "iphone16-mala-23.jpg",
+              "boxId": "N23-C3",
+              "expected": "3,61",
+              "got": "3.67"
+            },
+            {
+              "sheet": "iphone16-mala-38.jpg",
+              "boxId": "N38-C5",
+              "expected": "8 1/2",
+              "got": "81/2"
+            },
+            {
+              "sheet": "motog32-buena-23.jpg",
+              "boxId": "N23-C3",
+              "expected": "3,61",
+              "got": "3.67"
+            },
+            {
+              "sheet": "motog32-buena-38.jpg",
+              "boxId": "N38-C5",
+              "expected": "8 1/2",
+              "got": "81/2"
+            },
+            {
+              "sheet": "motog32-mala-4.jpg",
+              "boxId": "N4-C3",
+              "expected": "5 2/3",
+              "got": "52/3"
+            },
+            {
+              "sheet": "motog32-mala-14.jpg",
+              "boxId": "N14-C4",
+              "expected": "6 5/10",
+              "got": "65/10"
+            }
+          ],
+          "byStatus": {
+            "pending": 105,
+            "accepted": 366,
+            "blank": 14,
+            "disputed": 26,
+            "arbitrated": 0,
+            "needs_review": 29,
+            "reviewed": 0
+          },
+          "autoAcceptRate": 0.7037037037037037,
+          "perReader": {
+            "cloud:boxes_view|gemini-3.1-flash-lite": {
+              "n": 450,
+              "correct": 420,
+              "avgMs": 17786.55888888571
+            },
+            "cloud:boxes_view_reversed|gemini-3.5-flash-lite": {
+              "n": 525,
+              "correct": 489,
+              "avgMs": 6988.731428575516
+            }
+          },
+          "sharedWrongValues": 10
+        },
+        "rows": 540,
+        "writtenBoxes": 130,
+        "acceptedBoxes": 126,
+        "upperBound": null,
+        "blankBoxes": {
+          "boxes": 5,
+          "acceptedBlank": 5
+        },
+        "silentErrors": [
+          {
+            "photo": "iphone16-buena-35.jpg",
+            "boxId": "N35-C4",
+            "expected": "77%",
+            "got": "97"
+          },
+          {
+            "photo": "iphone16-buena-38.jpg",
+            "boxId": "N38-C5",
+            "expected": "8 1/2",
+            "got": "81/2"
+          },
+          {
+            "photo": "iphone16-mala-4.jpg",
+            "boxId": "N4-C3",
+            "expected": "5 2/3",
+            "got": "52/3"
+          },
+          {
+            "photo": "iphone16-mala-14.jpg",
+            "boxId": "N14-C4",
+            "expected": "6 5/10",
+            "got": "65/10"
+          },
+          {
+            "photo": "iphone16-mala-23.jpg",
+            "boxId": "N23-C3",
+            "expected": "3,61",
+            "got": "3.67"
+          },
+          {
+            "photo": "iphone16-mala-38.jpg",
+            "boxId": "N38-C5",
+            "expected": "8 1/2",
+            "got": "81/2"
+          },
+          {
+            "photo": "motog32-buena-23.jpg",
+            "boxId": "N23-C3",
+            "expected": "3,61",
+            "got": "3.67"
+          },
+          {
+            "photo": "motog32-buena-38.jpg",
+            "boxId": "N38-C5",
+            "expected": "8 1/2",
+            "got": "81/2"
+          },
+          {
+            "photo": "motog32-mala-4.jpg",
+            "boxId": "N4-C3",
+            "expected": "5 2/3",
+            "got": "52/3"
+          },
+          {
+            "photo": "motog32-mala-14.jpg",
+            "boxId": "N14-C4",
+            "expected": "6 5/10",
+            "got": "65/10"
+          }
+        ],
+        "byPhone": {
+          "iphone16": {
+            "rows": 270,
+            "autoAccepted": 208,
+            "silentErrors": 6
+          },
+          "motog32": {
+            "rows": 270,
+            "autoAccepted": 172,
+            "silentErrors": 4
+          }
+        },
+        "byLight": {
+          "buena": {
+            "rows": 270,
+            "autoAccepted": 223,
+            "silentErrors": 4
+          },
+          "mala": {
+            "rows": 270,
+            "autoAccepted": 157,
+            "silentErrors": 6
+          }
+        },
+        "byInstrument": {
+          "lapiz": {
+            "rows": 280,
+            "autoAccepted": 203,
+            "silentErrors": 2
+          },
+          "lapicera": {
+            "rows": 260,
+            "autoAccepted": 177,
+            "silentErrors": 8
+          },
+          "marcador": {
+            "rows": 0,
+            "autoAccepted": 0,
+            "silentErrors": 0
+          }
+        },
+        "byStyle": {
+          "imprenta": {
+            "rows": 140,
+            "autoAccepted": 97,
+            "silentErrors": 0
+          },
+          "cursiva": {
+            "rows": 140,
+            "autoAccepted": 106,
+            "silentErrors": 5
+          },
+          "apurada": {
+            "rows": 120,
+            "autoAccepted": 90,
+            "silentErrors": 3
+          },
+          "mano_no_dominante": {
+            "rows": 140,
+            "autoAccepted": 87,
+            "silentErrors": 2
+          }
+        },
+        "byType": {
+          "integer": {
+            "rows": 156,
+            "autoAccepted": 117,
+            "silentErrors": 0
+          },
+          "decimal": {
+            "rows": 108,
+            "autoAccepted": 80,
+            "silentErrors": 2
+          },
+          "fraction": {
+            "rows": 108,
+            "autoAccepted": 76,
+            "silentErrors": 7
+          },
+          "percent": {
+            "rows": 60,
+            "autoAccepted": 42,
+            "silentErrors": 1
+          },
+          "choice": {
+            "rows": 56,
+            "autoAccepted": 33,
+            "silentErrors": 0
+          },
+          "word": {
+            "rows": 52,
+            "autoAccepted": 32,
+            "silentErrors": 0
+          }
+        },
+        "byFit": {
+          "box": {
+            "rows": 453,
+            "autoAccepted": 332,
+            "silentErrors": 7
+          },
+          "slip": {
+            "rows": 87,
+            "autoAccepted": 48,
+            "silentErrors": 3
+          }
+        }
+      },
+      "ajuste": {
+        "summary": {
+          "n": 260,
+          "autoAccepted": 194,
+          "silentErrors": [
+            {
+              "sheet": "iphone16-buena-18.jpg",
+              "boxId": "N18-C3",
+              "expected": "9 3/10",
+              "got": "93/10"
+            },
+            {
+              "sheet": "iphone16-mala-18.jpg",
+              "boxId": "N18-C3",
+              "expected": "9 3/10",
+              "got": "93/10"
+            },
+            {
+              "sheet": "motog32-buena-18.jpg",
+              "boxId": "N18-C3",
+              "expected": "9 3/10",
+              "got": "93/10"
+            },
+            {
+              "sheet": "motog32-mala-18.jpg",
+              "boxId": "N18-C3",
+              "expected": "9 3/10",
+              "got": "93/10"
+            }
+          ],
+          "byStatus": {
+            "pending": 40,
+            "accepted": 184,
+            "blank": 10,
+            "disputed": 12,
+            "arbitrated": 0,
+            "needs_review": 14,
+            "reviewed": 0
+          },
+          "autoAcceptRate": 0.7461538461538462,
+          "perReader": {
+            "cloud:boxes_view|gemini-3.1-flash-lite": {
+              "n": 220,
+              "correct": 204,
+              "avgMs": 16535.834090937267
+            },
+            "cloud:boxes_view_reversed|gemini-3.5-flash-lite": {
+              "n": 260,
+              "correct": 244,
+              "avgMs": 8322.688461551299
+            }
+          },
+          "sharedWrongValues": 4
+        },
+        "rows": 260,
+        "writtenBoxes": 62,
+        "acceptedBoxes": 59,
+        "upperBound": null,
+        "blankBoxes": {
+          "boxes": 3,
+          "acceptedBlank": 3
+        },
+        "silentErrors": [
+          {
+            "photo": "iphone16-buena-18.jpg",
+            "boxId": "N18-C3",
+            "expected": "9 3/10",
+            "got": "93/10"
+          },
+          {
+            "photo": "iphone16-mala-18.jpg",
+            "boxId": "N18-C3",
+            "expected": "9 3/10",
+            "got": "93/10"
+          },
+          {
+            "photo": "motog32-buena-18.jpg",
+            "boxId": "N18-C3",
+            "expected": "9 3/10",
+            "got": "93/10"
+          },
+          {
+            "photo": "motog32-mala-18.jpg",
+            "boxId": "N18-C3",
+            "expected": "9 3/10",
+            "got": "93/10"
+          }
+        ],
+        "byPhone": {
+          "iphone16": {
+            "rows": 130,
+            "autoAccepted": 104,
+            "silentErrors": 2
+          },
+          "motog32": {
+            "rows": 130,
+            "autoAccepted": 90,
+            "silentErrors": 2
+          }
+        },
+        "byLight": {
+          "buena": {
+            "rows": 130,
+            "autoAccepted": 119,
+            "silentErrors": 2
+          },
+          "mala": {
+            "rows": 130,
+            "autoAccepted": 75,
+            "silentErrors": 2
+          }
+        },
+        "byInstrument": {
+          "lapiz": {
+            "rows": 0,
+            "autoAccepted": 0,
+            "silentErrors": 0
+          },
+          "lapicera": {
+            "rows": 0,
+            "autoAccepted": 0,
+            "silentErrors": 0
+          },
+          "marcador": {
+            "rows": 260,
+            "autoAccepted": 194,
+            "silentErrors": 4
+          }
+        },
+        "byStyle": {
+          "imprenta": {
+            "rows": 60,
+            "autoAccepted": 41,
+            "silentErrors": 0
+          },
+          "cursiva": {
+            "rows": 60,
+            "autoAccepted": 55,
+            "silentErrors": 4
+          },
+          "apurada": {
+            "rows": 80,
+            "autoAccepted": 49,
+            "silentErrors": 0
+          },
+          "mano_no_dominante": {
+            "rows": 60,
+            "autoAccepted": 49,
+            "silentErrors": 0
+          }
+        },
+        "byType": {
+          "integer": {
+            "rows": 84,
+            "autoAccepted": 66,
+            "silentErrors": 0
+          },
+          "decimal": {
+            "rows": 52,
+            "autoAccepted": 41,
+            "silentErrors": 0
+          },
+          "fraction": {
+            "rows": 52,
+            "autoAccepted": 40,
+            "silentErrors": 4
+          },
+          "percent": {
+            "rows": 20,
+            "autoAccepted": 12,
+            "silentErrors": 0
+          },
+          "choice": {
+            "rows": 24,
+            "autoAccepted": 14,
+            "silentErrors": 0
+          },
+          "word": {
+            "rows": 28,
+            "autoAccepted": 21,
+            "silentErrors": 0
+          }
+        },
+        "byFit": {
+          "box": {
+            "rows": 242,
+            "autoAccepted": 188,
+            "silentErrors": 4
+          },
+          "slip": {
+            "rows": 18,
+            "autoAccepted": 6,
+            "silentErrors": 0
+          }
+        }
+      }
+    }
+  },
+  "noLetter": {
+    "local_nano_nano": {
+      "rows": 24,
+      "accepted": 0,
+      "silent": 0
+    },
+    "local_nano_cloud": {
+      "rows": 24,
+      "accepted": 0,
+      "silent": 0
+    },
+    "cloud": {
+      "rows": 24,
+      "accepted": 0,
+      "silent": 0
+    }
+  },
+  "refinement": {
+    "web": {
+      "photos": 160,
+      "refined": 151,
+      "notRefined": [
+        "iphone16-buena-1.jpg",
+        "iphone16-buena-37.jpg",
+        "iphone16-mala-3.jpg",
+        "iphone16-mala-8.jpg",
+        "iphone16-mala-9.jpg",
+        "iphone16-mala-15.jpg",
+        "iphone16-mala-16.jpg",
+        "iphone16-mala-25.jpg",
+        "iphone16-mala-28.jpg"
+      ],
+      "unrefinedAllFlagged": true
+    },
+    "ios": {
+      "photos": 160,
+      "refined": 151,
+      "notRefined": [
+        "iphone16-buena-37.jpg",
+        "iphone16-mala-3.jpg",
+        "iphone16-mala-8.jpg",
+        "iphone16-mala-9.jpg",
+        "iphone16-mala-10.jpg",
+        "iphone16-mala-15.jpg",
+        "iphone16-mala-16.jpg",
+        "iphone16-mala-25.jpg",
+        "iphone16-mala-28.jpg"
+      ],
+      "unrefinedAllFlagged": true
+    },
+    "differing": [
+      {
+        "photo": "iphone16-buena-1.jpg",
+        "refinedOn": "ios",
+        "web": {
+          "cropFlags": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "worstCorner": "≤ 0.1 mm"
+        },
+        "ios": {
+          "cropFlags": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "worstCorner": "1.4381 mm at box 1 BL"
+        }
+      },
+      {
+        "photo": "iphone16-mala-10.jpg",
+        "refinedOn": "web",
+        "web": {
+          "cropFlags": [
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "worstCorner": "≤ 0.1 mm"
+        },
+        "ios": {
+          "cropFlags": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "worstCorner": "3.0122 mm at box 1 BL"
+        }
+      }
+    ],
+    "webRefinedUnflaggedOver1mm": [],
+    "fitCounts": {
+      "box": 692,
+      "slip": 63,
+      "flagged": 0
+    }
+  }
+}
