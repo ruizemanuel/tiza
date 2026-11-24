@@ -1,6 +1,6 @@
 # E6 analysis (task 10)
 
-Mac scripts behind the geometry and orientation notes under "Vision (task 10)" in `docs/validaciones-arranque.md`. They read the photos and do not change the app. The `.txt` files are their output as run on 2026-11-17, on macOS with Vision.
+Mac scripts behind the geometry and orientation notes under "Vision (task 10)" in `docs/startup-validations.md`. They read the photos and do not change the app. The `.txt` files are their output as run on 2026-11-17, on macOS with Vision.
 
 The scripts were first written in a scratch folder on 2026-11-16. That folder was cleared overnight, so they were recreated as written then and run again. The numbers match the ones reported on 2026-11-16.
 

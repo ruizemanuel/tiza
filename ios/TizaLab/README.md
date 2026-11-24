@@ -1,6 +1,6 @@
 # TizaLab (iOS)
 
-A lab app that measures the startup risks of Tiza on iOS (R3, R5 and R11 in `docs/validaciones-arranque.md`). It is not the product: it has one screen with one button per experiment, a list of results and a JSON export.
+A lab app that measures the startup risks of Tiza on iOS (R3, R5 and R11 in `docs/startup-validations.md`). It is not the product: it has one screen with one button per experiment, a list of results and a JSON export.
 
 | Id | What it does |
 |---|---|
@@ -22,7 +22,7 @@ Every model call goes through Firebase AI Logic. The app never imports Apple's F
 
 ## Firebase SDK version
 
-The package is pinned to Firebase iOS SDK 12.x (`upToNextMajorVersion` from 12.13.0; `Package.resolved` has 12.19.3). Do not move it to 13.x: 13.0.0 removed `HybridModel`, `SystemLanguageModel` and `GenerativeModelSession`, which are the only way to reach the system model through Firebase. See "SDK differences" in `docs/validaciones-arranque.md`.
+The package is pinned to Firebase iOS SDK 12.x (`upToNextMajorVersion` from 12.13.0; `Package.resolved` has 12.19.3). Do not move it to 13.x: 13.0.0 removed `HybridModel`, `SystemLanguageModel` and `GenerativeModelSession`, which are the only way to reach the system model through Firebase. See "SDK differences" in `docs/startup-validations.md`.
 
 ## Build with your own Firebase project
 
@@ -44,7 +44,7 @@ The package is pinned to Firebase iOS SDK 12.x (`upToNextMajorVersion` from 12.1
      -destination 'generic/platform=iOS' DEVELOPMENT_TEAM=<your team id> -allowProvisioningUpdates build
    ```
 
-   The measurements in `docs/validaciones-arranque.md` used the unsigned build above with `-configuration Release`, signed afterwards with `codesign` and a development profile, and installed with `xcrun devicectl device install app`. The app uses no capability that needs an explicit App ID.
+   The measurements in `docs/startup-validations.md` used the unsigned build above with `-configuration Release`, signed afterwards with `codesign` and a development profile, and installed with `xcrun devicectl device install app`. The app uses no capability that needs an explicit App ID.
 
 ## Register the App Check debug token
 

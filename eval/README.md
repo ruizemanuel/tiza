@@ -2,6 +2,18 @@
 
 Handwritten answer boxes with their expected answers, used by the lab pages to measure the reading recipes.
 
+## Glossary of data identifiers
+
+The photo names, the protocol values and the JSON files of the evaluation sets and their results keep the Spanish identifiers they were recorded with. They are evidence: they are not renamed or rewritten, and the code that reads them uses the same values.
+
+- `buena` / `mala`: in a photo name (`<phone>-buena|mala-<n>.jpg`), good light and poor light.
+- `split`, which part of the protocol a seat belongs to:
+  - `medir`: the measured part (two thirds of the seats). The published numbers come from it.
+  - `ajuste`: the tuning part (seats divisible by 3), where prompts may be tuned.
+- `instrument`, what the slip was filled in with: `lapiz` is pencil, `lapicera` is pen and `marcador` is marker.
+- `style`, how it was written: `imprenta` is print, `cursiva` is cursive, `apurada` is hurried and `mano_no_dominante` is the non-dominant hand.
+- `note: "no_letter"`: a `choice` box that holds something other than a letter A to D.
+
 ## Set A
 
 24 answer boxes per sheet, cropped one by one from two photographed worksheets (they come from the spike that preceded this repository). Both sheets have the same 24 expected answers.
@@ -16,7 +28,7 @@ The `ms` of a view reading is the time of the whole call, shared by every box of
 
 ## Set E6
 
-Two photos of one printed T1 slip (ticket `TEST0001`, seat 1, five boxes answered in pencil by Emanuel), taken with an iPhone 16 for the E6 check of task 10 (`docs/validaciones-arranque.md`, "Vision (task 10)"). Public, in git.
+Two photos of one printed T1 slip (ticket `TEST0001`, seat 1, five boxes answered in pencil by Emanuel), taken with an iPhone 16 for the E6 check of task 10 (`docs/startup-validations.md`, "Vision (task 10)"). Public, in git.
 
 - `sets/E6/iphone16-up.jpg`: the slip upright, 4032x3024.
 - `sets/E6/iphone16-down.jpg`: the same slip upside down, 4032x3024.
@@ -26,7 +38,7 @@ The metadata was stripped with ImageIO (`CGImageDestinationCopyImageSource` with
 
 ## Set R2
 
-The 24 photos of task 11 (R2 and R12 in `docs/validaciones-arranque.md`): six printed T1 slips (ticket `TEST0001`, seats 1 to 6, five boxes each), printed without names and filled in by Emanuel, seats 1 to 3 in pencil and 4 to 6 in pen. Each slip was photographed four ways. Slip 1 is the same physical slip as set E6, which holds two more photos of it. Slip 1 was printed at a print shop, and the source file of that print was not recorded; whether slips 2 to 6 come from the same print was not recorded either (`docs/validaciones-arranque.md`: "The photos" under R2, and "QR corner order" under "Vision (task 10)"). Public, in git.
+The 24 photos of task 11 (R2 and R12 in `docs/startup-validations.md`): six printed T1 slips (ticket `TEST0001`, seats 1 to 6, five boxes each), printed without names and filled in by Emanuel, seats 1 to 3 in pencil and 4 to 6 in pen. Each slip was photographed four ways. Slip 1 is the same physical slip as set E6, which holds two more photos of it. Slip 1 was printed at a print shop, and the source file of that print was not recorded; whether slips 2 to 6 come from the same print was not recorded either (`docs/startup-validations.md`: "The photos" under R2, and "QR corner order" under "Vision (task 10)"). Public, in git.
 
 - `sets/R2/expected.json`: `{ note, ticketId, boxes: [{ id, seat, n, expected, type }] }`, with `id` = `N<seat>-C<n>`. Every type in it is one the reader handles.
 - `sets/R2/photos/<phone>-<light>-<seat>.jpg`: `phone` is `iphone16` or `motog32`, `light` is `buena` (good) or `mala` (poor), and `seat` goes from 1 to 6. Each file holds one slip; 18 of the 24 are crops Emanuel made from 6 wider shots with three slips each (all the Moto G32 files and the iPhone poor-light ones). The poor-light photos carry EXIF orientation 3: decoded with it applied, as the web lab does, the slip is upside down; the stored pixels have it upright. `iphone16-buena-6` was taken again, because the first crop cut box 1's left border.
@@ -43,7 +55,7 @@ The protocol of set B, the larger handwriting set that plan 4 photographs and me
 - To print it: `/lab/print` → "Conjunto B", at 100 % without fit to page.
 - `sets/B/photos/<phone>-<light>-<seat>.jpg`: `phone` is `iphone16` or `motog32`, `light` is `buena` (good) or `mala` (poor), and `seat` goes from 1 to 40 (160 files). Each of the 14 printed sheets was photographed whole with each phone, once in good light and once in poor light (56 sheet photos), so every slip has the same four photos. The files are crops of those sheet photos, not photos of cut slips: see "Crops of whole-sheet photos". The set was filled in as printed (the instrument follows the sheet row, so every marker slip is a seat divisible by 3, which `split` puts in `ajuste`).
 - `sets/B/crops.json`: for each crop, the sheet photo it comes from and the numbers of the crop (see "Crops of whole-sheet photos").
-- Results (plan 4, measured with `/lab/slip` on the PC's Chrome, the `refined` crops; see `docs/validaciones-arranque.md`, "Set B (plan 4)"):
+- Results (plan 4, measured with `/lab/slip` on the PC's Chrome, the `refined` crops; see `docs/startup-validations.md`, "Set B (plan 4)"):
   - `results/B-local-2026-11-23-pc.json`: the local run, Gemini Nano per box + Nano on the boxes view, no arbiter. All 160 photos, 800 rows, 960 calls, 2 failed. Each row keeps its raw readings; the record also keeps each photo's crop flags.
   - `results/B-cloud-2026-11-24-pc.json`: the cloud run, `gemini-3.1-flash-lite` on the boxes view + `gemini-3.5-flash-lite` on the reversed view, a 13 s pause. 160 photos, 320 calls, 29 failed (26 of them `gemini-3.1-flash-lite`, mostly in the last 21 slips).
   - `results/B-report-2026-11-24.json` and `.md`: the report built from both runs with the product's box rules as of 2026-11-24, including the improper-fraction rule: the three recipes (local Nano + Nano, local with reading 2 in the cloud, cloud) by row and by written box, split into `medir` and `ajuste`, the `choice` boxes without a letter, the breakdowns, and the refinement on the web and on iOS.

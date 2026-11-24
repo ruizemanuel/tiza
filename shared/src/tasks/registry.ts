@@ -300,7 +300,7 @@ const STRING = { type: 'string' } as const;
 
 /**
  * `questions` lleva exactamente `questionCount` elementos, y `type`, uno de los seis tipos: la nube respeta `enum`,
- * `minItems` y `maxItems` (docs/validaciones-arranque.md). Los valores los revisa después parseTicketContent.
+ * `minItems` y `maxItems` (docs/startup-validations.md). Los valores los revisa después parseTicketContent.
  */
 function generateTicketSchema(input: GenerateTicketInput): JsonSchema {
   return ticketSchema(input.questionCount);

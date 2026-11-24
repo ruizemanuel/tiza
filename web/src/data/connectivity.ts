@@ -4,7 +4,7 @@
  * Shell y /demo). `isOffline()` de writes.ts y el `online` de la sesión la leen de acá.
  *
  * - `navigator.onLine` solo no alcanza: en Windows con un adaptador virtual, o en un Wi-Fi sin internet, sigue en true
- *   durante un corte (medido; docs/validaciones-arranque.md). Por eso una llamada que falla con lo que parece un error
+ *   durante un corte (medido; docs/startup-validations.md). Por eso una llamada que falla con lo que parece un error
  *   de red (isNetworkFailure, isNetworkError) sondea enseguida el origen (`confirmUnreachable`): si no llega, la sesión
  *   queda `unreachable` hasta que algo demuestre lo contrario; si llega, la falla no era de la conexión (un endpoint
  *   bloqueado, CORS, un chunk que falta) y quien llamó la trata como una falla más.
