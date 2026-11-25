@@ -256,14 +256,14 @@ describe('new ticket', () => {
     expect(button('Start blank').disabled).toBe(false);
   });
 
-  it('in the demo, if the call could not be counted, it says that a connection is needed and lets generate again, without "Try again"', async () => {
+  it('in the demo, if the call could not be counted, it says that the call was not sent and lets generate again, without "Try again"', async () => {
     h.classes = [{ id: 'C1', doc: await classDoc('C1') }];
     h.runTextTask.mockResolvedValue({ ok: false, failure: 'model_error', detail: 'tiza demo: could not count the call: offline', ms: 0, tried: ['model-a'] });
     start('/ticket/new', await storeWithKey('C1'));
     type('Topic', 'fracciones');
     await waitFor(() => expect(button('Generate').disabled).toBe(false));
     await act(async () => fireEvent.click(button('Generate')));
-    expect(screen.getByRole('alert').textContent).toBe('The demo counts each cloud call, and counting needs a connection. Try again when you are online.');
+    expect(screen.getByRole('alert').textContent).toBe('The demo could not count this cloud call, so it was not sent. Try again in a moment.');
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(button('Generate').disabled).toBe(false);
   });

@@ -63,7 +63,7 @@ export const EN = {
   'demo.error.seed': 'The sample class could not be prepared. Try again.',
 
   'failure.demo_limit': "You reached the demo's daily limit of cloud calls.",
-  'failure.demo_offline': 'The demo counts each cloud call, and counting needs a connection. Try again when you are online.',
+  'failure.demo_offline': 'The demo could not count this cloud call, so it was not sent. Try again in a moment.',
 
   'class.grade': 'Grade: {grade}',
   'class.students.one': '{count} student',
@@ -644,7 +644,7 @@ export const ES: Record<StringKey, string> = {
   'demo.error.seed': 'No se pudo preparar el curso de ejemplo. Probá de nuevo.',
 
   'failure.demo_limit': 'Llegaste al límite diario de llamadas a la nube de la demo.',
-  'failure.demo_offline': 'La demo cuenta cada llamada a la nube, y para contarla necesita conexión. Probá de nuevo con conexión.',
+  'failure.demo_offline': 'La demo no pudo contar esta llamada a la nube, así que no se envió. Probá de nuevo en un momento.',
 
   'class.grade': 'Grado: {grade}',
   'class.students.one': '{count} alumno',
