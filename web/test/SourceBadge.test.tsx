@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SourceBadge } from '../src/app/components/SourceBadge';
+import { ON_DEVICE_MODEL } from '@tiza/shared';
+import type { Reading } from '@tiza/shared';
+import { SourceBadge, SourceBadges } from '../src/app/components/SourceBadge';
 import type { SourceTask } from '../src/app/components/SourceBadge';
 import { I18nProvider } from '../src/i18n/i18n';
 import type { Lang } from '../src/i18n/strings';
+import { boxSources, slipSources } from '../src/reading/boxStates';
 
 afterEach(cleanup);
 
@@ -136,6 +139,108 @@ describe('SourceBadge', () => {
     cleanup();
     fireEvent.click(renderBadge('es', 'IN_CLOUD', undefined, 'read'));
     expect(screen.getByText('No hay modelo local, o elegiste la nube')).toBeTruthy();
+  });
+
+  // The slip of the demo video (25 Nov): read with the local recipe, a disputed box went to the cloud arbiter. Its cloud
+  // badge said "There is no local model, or you chose the cloud", false there: a device had read it too.
+  describe('a reading with both sources', () => {
+    const M35 = 'gemini-3.5-flash-lite';
+    const WITH_DEVICE = {
+      en: 'One of your devices read it too; a cloud model added a reading of its own',
+      es: 'Uno de tus dispositivos también lo leyó; un modelo en la nube agregó una lectura propia',
+    };
+    const NO_LOCAL = { en: 'There is no local model, or you chose the cloud', es: 'No hay modelo local, o elegiste la nube' };
+    const SENT = { en: 'only the answer boxes, without questions, QR codes, seat numbers or names', es: 'solo los casilleros, sin enunciados, QR, números de lista ni nombres' };
+
+    type BoxReading = Reading & { box: number };
+    const nano = (box: number, raw: string, role: 'nano:per_box' | 'nano:boxes_view', at: number): BoxReading => ({
+      box,
+      readerId: role,
+      kind: role === 'nano:per_box' ? 'per_box' : 'boxes_view',
+      source: 'ON_DEVICE',
+      model: ON_DEVICE_MODEL,
+      raw,
+      at,
+    });
+    const cloud = (box: number, raw: string, role: 'cloud:boxes_view' | 'cloud:boxes_view_reversed' | 'cloud:arbiter', at: number): BoxReading => ({
+      box,
+      readerId: role,
+      kind: role === 'cloud:arbiter' ? 'arbiter' : 'boxes_view',
+      source: 'IN_CLOUD',
+      model: M35,
+      raw,
+      at,
+    });
+
+    /** Renders the badges of a summary and opens the cloud one. */
+    function openCloud(lang: Lang, readings: BoxReading[], summary = slipSources(readings)) {
+      render(
+        <I18nProvider lang={lang} onLangChange={() => {}}>
+          <SourceBadges readings={readings} summary={summary} />
+        </I18nProvider>,
+      );
+      fireEvent.click(screen.getByText(LABELS[lang].IN_CLOUD));
+    }
+
+    // The ways of getting both badges: the local recipe with a cloud arbiter on a disputed box (box 3 here), the local
+    // recipe with reading 2 in the cloud, "read now in the cloud" after local readings, a device that lost Nano part-way.
+    const CASES: [string, BoxReading[]][] = [
+      [
+        'a cloud arbiter on a disputed box of the local recipe',
+        [nano(1, '4', 'nano:per_box', 1), nano(1, '4', 'nano:boxes_view', 2), nano(3, '5', 'nano:per_box', 1), nano(3, '6', 'nano:boxes_view', 2), cloud(3, '5', 'cloud:arbiter', 3)],
+      ],
+      ['reading 2 of the local recipe in the cloud', [nano(1, '4', 'nano:per_box', 1), cloud(1, '4', 'cloud:boxes_view', 2)]],
+      [
+        '"read now in the cloud" after local readings, with the device and the cloud as the pair',
+        [nano(1, '4', 'nano:per_box', 1), cloud(1, '4', 'cloud:boxes_view', 2), cloud(1, '4', 'cloud:boxes_view_reversed', 3)],
+      ],
+      [
+        'a device that lost Nano part-way: box 1 by the device, box 2 by the cloud',
+        [nano(1, '4', 'nano:per_box', 1), nano(1, '4', 'nano:boxes_view', 2), cloud(2, '7', 'cloud:boxes_view', 3), cloud(2, '7', 'cloud:boxes_view_reversed', 4)],
+      ],
+    ];
+
+    it.each(CASES)('%s: the cloud badge says that a device read it too, not that there is no local model', (_name, readings) => {
+      expect(slipSources(readings).sources).toEqual(['ON_DEVICE', 'IN_CLOUD']);
+      for (const lang of ['en', 'es'] as const) {
+        openCloud(lang, readings);
+        expect(screen.getByText(WITH_DEVICE[lang])).toBeTruthy();
+        expect(screen.queryByText(NO_LOCAL[lang])).toBeNull();
+        expect(screen.getByText(SENT[lang])).toBeTruthy(); // what was sent does not change
+        expect(screen.getByText(M35)).toBeTruthy();
+        cleanup();
+      }
+    });
+
+    it('the same on one box: a box read on the device and by the cloud arbiter', () => {
+      const readings = [nano(3, '5', 'nano:per_box', 1), nano(3, '6', 'nano:boxes_view', 2), cloud(3, '5', 'cloud:arbiter', 3)];
+      openCloud('en', readings, boxSources(readings));
+      expect(screen.getByText(WITH_DEVICE.en)).toBeTruthy();
+      expect(screen.queryByText(NO_LOCAL.en)).toBeNull();
+    });
+
+    it('with the cloud as the only source it keeps its old reason', () => {
+      const readings = [cloud(1, '4', 'cloud:boxes_view', 1), cloud(1, '4', 'cloud:boxes_view_reversed', 2)];
+      expect(slipSources(readings).sources).toEqual(['IN_CLOUD']);
+      for (const lang of ['en', 'es'] as const) {
+        openCloud(lang, readings);
+        expect(screen.getByText(NO_LOCAL[lang])).toBeTruthy();
+        expect(screen.queryByText(WITH_DEVICE[lang])).toBeNull();
+        cleanup();
+      }
+    });
+
+    it('the badge of the device keeps its reason when the cloud also read it', () => {
+      const readings = [nano(1, '4', 'nano:per_box', 1), cloud(1, '4', 'cloud:boxes_view', 2)];
+      render(
+        <I18nProvider lang="en" onLangChange={() => {}}>
+          <SourceBadges readings={readings} summary={slipSources(readings)} />
+        </I18nProvider>,
+      );
+      fireEvent.click(screen.getByText('On a device'));
+      expect(screen.getByText('Gemini Nano read it on one of your devices')).toBeTruthy();
+      expect(screen.getByText('nothing went to a cloud model: Gemini Nano read the answer boxes on that device')).toBeTruthy();
+    });
   });
 
   // None of these tasks can say "There is no local model, or you chose the cloud": that reason belongs to the readings.

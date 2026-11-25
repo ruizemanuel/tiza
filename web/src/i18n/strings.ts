@@ -567,6 +567,7 @@ export const EN = {
   'source.model': 'Model',
   'source.why.ON_DEVICE': 'Gemini Nano read it on one of your devices',
   'source.why.IN_CLOUD': 'There is no local model, or you chose the cloud',
+  'source.why.read.IN_CLOUD.withDevice': 'One of your devices read it too; a cloud model added a reading of its own',
   'source.why.RECORDED':
     'These sample slips could not be read in the cloud now (the cloud failed, the demo could not count the call, or the daily limit of cloud calls ran out: yours as a demo visitor, or the shared quota): you are seeing a reading recorded earlier with these same slips',
   'source.why.generate': 'Writing a ticket always uses a cloud model',
@@ -1148,6 +1149,7 @@ export const ES: Record<StringKey, string> = {
   'source.model': 'Modelo',
   'source.why.ON_DEVICE': 'Gemini Nano lo leyó en uno de tus dispositivos',
   'source.why.IN_CLOUD': 'No hay modelo local, o elegiste la nube',
+  'source.why.read.IN_CLOUD.withDevice': 'Uno de tus dispositivos también lo leyó; un modelo en la nube agregó una lectura propia',
   'source.why.RECORDED':
     'Estas tiras de ejemplo no se pudieron leer en la nube ahora (la nube falló, la demo no pudo contar la llamada, o se agotó el límite diario de llamadas a la nube: el tuyo como visitante de la demo, o la cuota compartida): ves una lectura grabada antes con estas mismas tiras',
   'source.why.generate': 'Escribir un ticket siempre usa un modelo en la nube',
