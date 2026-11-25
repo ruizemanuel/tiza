@@ -590,6 +590,19 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
   }
 
   /**
+   * With a connection and without a claim, a slip with cloud calls is not read (D2): it would spend the cloud quota
+   * twice, and another device could claim and read the same capture. true if the slip is let go: like after a failure
+   * that looks like a network one, the origin is probed. If it does not reach, the session is already offline; if it
+   * does, the slip is claimed again in UNCLAIMED_RETRY_MS. A Nano-only slip is still read without a claim: it spends no
+   * quota (spec §6.4).
+   */
+  async function unclaimedCloud(id: string, calls: PlannedCall[]): Promise<boolean> {
+    if (!calls.some((c) => isCloud(c.role))) return false;
+    if (!(await cut())) skips.set(id, { until: clock.now() + UNCLAIMED_RETRY_MS });
+    return true;
+  }
+
+  /**
    * Claims, loads and reads the slip. false if it was skipped (someone else's claim, old capture, images that do not load,
    * error). In the demo it does not claim (task 2b): its anonymous account lives only in this browser and the engine runs
    * in one tab at a time (useEngine's lock), so no other device can read the same capture or spend the quota twice, which
@@ -615,15 +628,9 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
           skips.set(id, { unchanged: changeKey(slot.source) });
           return false;
         }
-        if (result === 'offline' && slot.calls.some((c) => isCloud(c.role))) {
-          // With a connection and without a claim, a slip with cloud calls is not read (D2): it would spend the cloud quota
-          // twice, and another device could claim and read the same capture. The transaction did not reach the server, did
-          // not finish in CLAIM_TIMEOUT_MS, or the own capture did not arrive in time: like a failure that looks like a
-          // network one, the origin is probed. If it does not reach, the session is already offline; if it does, it is claimed
-          // again in UNCLAIMED_RETRY_MS. A Nano-only slip is still read without a claim: it spends no quota (spec §6.4).
-          if (!(await cut())) skips.set(id, { until: clock.now() + UNCLAIMED_RETRY_MS });
-          return false;
-        }
+        // The transaction did not reach the server, did not finish in CLAIM_TIMEOUT_MS, or the own capture did not arrive
+        // in time.
+        if (result === 'offline' && (await unclaimedCloud(id, slot.calls))) return false;
         claimed = result === 'claimed';
         if (claimed) lease = keepClaim(id);
       }
@@ -640,6 +647,10 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
       if (!source || source.slip.captureId !== captureId) return false;
       const fresh = planOne(source, clock.now());
       if (!hasWork(fresh)) return false;
+      // The same rule as after the claim, on the plan that is read: while the claim waited, an unclaimed slip may have
+      // gained cloud calls ("Read now in the cloud", Nano no longer available, a box disputed by another device's
+      // readings), or the session may have come back online.
+      if (!claimed && !deps.isDemo && deps.routing().online && (await unclaimedCloud(id, fresh.calls))) return false;
       await readNow(fresh, toRead);
       return true;
     } catch (error) {

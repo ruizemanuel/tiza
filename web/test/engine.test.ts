@@ -1324,6 +1324,36 @@ describe('with a connection and no claim, a slip with cloud calls is not read (D
     expect(h.events.filter((e) => /^(renew|release)/.test(e))).toEqual([]);
     expect(statuses(h.states())).toEqual(accepted);
   });
+
+  it('online, the claim gives offline on a Nano-only plan that gains cloud calls while the claim waits: it does not read the new plan, and claims it again at UNCLAIMED_RETRY_MS', async () => {
+    let probes = 0;
+    let settle = () => {};
+    const h = setup({
+      routing: LOCAL_ROUTING,
+      prepare: (s) => {
+        s.forcedClaim = () => 'offline';
+        s.claimHold = new Promise<void>((resolve) => (settle = resolve));
+      },
+      probe: () => {
+        probes++;
+        return true;
+      },
+    });
+    // The survey planned the slip Nano-only; while its claim is on the way, the teacher presses "Read now in the cloud".
+    h.state.forced = true;
+    settle();
+    await h.clock.run(UNCLAIMED_RETRY_MS - 1);
+    expect(h.calls).toHaveLength(0);
+    expect(h.store.claims.map((c) => [c.result, c.at - T0])).toEqual([['offline', 0]]);
+    expect(probes).toBe(1);
+    expect(h.conn.online()).toBe(true);
+    await h.clock.run(1);
+    expect(h.store.claims.map((c) => [c.result, c.at - T0])).toEqual([
+      ['offline', 0],
+      ['offline', UNCLAIMED_RETRY_MS],
+    ]);
+    expect(h.calls).toHaveLength(0);
+  });
 });
 
 describe('two readers of a capture do not overwrite the attempts of each other (D3)', () => {
