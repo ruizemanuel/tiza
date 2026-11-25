@@ -4,7 +4,7 @@ import { qrMatrix } from '../../imaging/qrMatrix';
 /** Blank modules around the symbol: the quiet zone that the QR standard asks for. */
 const QUIET_MODULES = 4;
 
-/** One subpath per horizontal run of black modules, in module units (like the strips of shared/slipSvg). */
+/** One subpath per horizontal run of black modules, in module units (like the slips of shared/slipSvg). */
 function modulesPath(text: string): { size: number; d: string } {
   const m = qrMatrix(text);
   let d = '';

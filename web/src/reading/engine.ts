@@ -604,10 +604,11 @@ export function startEngine(deps: EngineDeps): { stop(): void; poke(): void } {
 
   /**
    * Claims, loads and reads the slip. false if it was skipped (someone else's claim, old capture, images that do not load,
-   * error). In the demo it does not claim (task 2b): its anonymous account lives only in this browser and the engine runs
-   * in one tab at a time (useEngine's lock), so no other device can read the same capture or spend the quota twice, which
-   * is the reason for the claim (D2). That way, with Firestore down and the origin responding, the slip reaches admit()
-   * and the count that fails leads to the `uncountable` pause (D5) instead of one skip after another.
+   * error). In the demo it does not claim (task 2b): its anonymous account lives only in this browser, so no other device
+   * can read the same capture or spend the quota twice, which is the reason for the claim (D2); where the browser has Web
+   * Locks, the engine also runs in one tab at a time (useEngine's lock; without them, each tab runs its own engine). That
+   * way, with Firestore down and the origin responding, the slip reaches admit() and the count that fails leads to the
+   * `uncountable` pause (D5) instead of one skip after another.
    */
   async function attempt(slot: Slot): Promise<boolean> {
     const { id } = slot.source;

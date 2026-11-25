@@ -32,9 +32,9 @@ import { NeedsConnectionError, cachedSnapshot, docWritesReachedServer, isOffline
  *   capture without pending writes and the server another one: never a false `stale`. Other pending writes of the slip
  *   (an unconfirmed saveAttempts) do not prevent claiming or renewing. Without a claim, two devices may read the same
  *   capture (offline, or a Nano-only slip): `saveAttempts` writes the log per key, so it does not overwrite the keys
- *   the other one noted. If its document has pending writes,
- *   `addMisconception`, `setImagesDeleteAfter` and `scheduleImagesDeletion` wait for all the device's pending writes to
- *   arrive (localWritesReachedServer, with waitForPendingWrites); `releaseClaim` waits only for those of its slip
+ *   the other one noted. If the document that their transaction reads has pending writes, `addMisconception`,
+ *   `setImagesDeleteAfter` and `scheduleImagesDeletion` wait for all the device's pending writes to arrive
+ *   (localWritesReachedServer, with waitForPendingWrites); `releaseClaim` waits only for those of its slip
  *   (docWritesReachedServer, with a listener on the document). Both waits have a cap, and offline they fail at once
  *   with the result that each function documents. `deleteExpiredImages` skips images with pending writes.
  *   `incrementUsage` does not need it: `meta/usage` is only written by transaction; its transaction has a deadline

@@ -128,8 +128,6 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
   // and the button comes back.
   const policy = { arbiterAutoAccept: config.arbiterAutoAccept };
   const cloudWork = forced && slips.some((s) => cloudWorkLeft({ slip: s.doc, readings: s.readings, types: s.types }, rearms.get(s.id), config.models, policy));
-  // Offline (`online`), the cloud recipe waits: neither "This ticket's slips are read in the cloud now" nor "No cloud
-  // reading is left to try"; the offline notice stays.
 
   /**
    * "Read now in the cloud": a new request. It marks the ticket for the cloud and re-arms, once, the exhausted cloud
@@ -198,6 +196,8 @@ function ReadView({ uid, ticketId, classId, roster: envelope, slips }: ViewProps
             </Button>
           </div>
         ) : cloudWork ? (
+          // Offline (`online` false), the cloud recipe waits: neither "This ticket's slips are read in the cloud now"
+          // here nor "No cloud reading is left to try" below; the offline notice stays.
           online && <p className="tz-status">{t('read.forced')}</p>
         ) : (
           <>
