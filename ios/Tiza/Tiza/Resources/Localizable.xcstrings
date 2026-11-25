@@ -4506,6 +4506,23 @@
         }
       }
     },
+    "source.why.read.IN_CLOUD.withDevice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One of your devices read it too; a cloud model added a reading of its own"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uno de tus dispositivos también lo leyó; un modelo en la nube agregó una lectura propia"
+          }
+        }
+      }
+    },
     "source.why.template.stored.ios" : {
       "extractionState" : "manual",
       "localizations" : {

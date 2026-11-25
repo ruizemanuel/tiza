@@ -14,12 +14,15 @@ struct SourceBadge: View {
     let source: InferenceSource
     let task: SourceTask
     let model: String?
+    /// The readings this badge summarizes were also read on a device (only for the cloud badge of a reading).
+    let alsoOnDevice: Bool
     @State private var open = false
 
-    init(source: InferenceSource, task: SourceTask, model: String?) {
+    init(source: InferenceSource, task: SourceTask, model: String?, alsoOnDevice: Bool = false) {
         self.source = source
         self.task = task
         self.model = model
+        self.alsoOnDevice = alsoOnDevice
     }
 
     var body: some View {
@@ -62,7 +65,7 @@ struct SourceBadge: View {
 
     private func details(_ route: Route) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            row(tr("source.why"), sentence(tr(Self.reasonKey(route, task))))
+            row(tr("source.why"), sentence(tr(Self.reasonKey(route, task, alsoOnDevice: alsoOnDevice))))
             row(tr("source.sent"), sentence(tr(Self.sentKey(route, task))))
             if route == .inCloud, let model, !model.isEmpty {
                 row(tr("source.model"), model, monospaced: true)
@@ -121,9 +124,13 @@ struct SourceBadge: View {
     /// (rulings R15c and R15d): a student's note takes the web's `source.why.note`, device-neutral since web 8efd66b;
     /// a template's keeps the iOS text, since the web's `source.why.template` still says its names were filled in on
     /// "this device". Readings take the reason of their source: one read on a device may have been read by the
-    /// teacher's computer, so that reason holds on any device that shows it.
-    static func reasonKey(_ route: Route, _ task: SourceTask) -> String {
+    /// teacher's computer, so that reason holds on any device that shows it. A cloud reading of something a device also
+    /// read (`alsoOnDevice`) cannot say that there was no local model: it was added to the device's readings, as the
+    /// arbiter of a disputed box, as reading 2, because the teacher asked for the cloud, or because a device lost Nano
+    /// (web 668414f).
+    static func reasonKey(_ route: Route, _ task: SourceTask, alsoOnDevice: Bool = false) -> String {
         switch (route, task) {
+        case (.inCloud, .read) where alsoOnDevice: "source.why.read.IN_CLOUD.withDevice"
         case (.inCloud, .classify), (.inCloud, .plan): "source.why.\(task.rawValue)"
         case (.inCloud, .template): "source.why.template.stored.ios"
         case (.onDevice, .note): "source.why.note"
@@ -146,6 +153,7 @@ struct SourceBadge: View {
 
 /// One badge per real source of some readings (slipSources; for the readings of one box, that box's boxSources), as
 /// the web's SourceBadges: the cloud's names the cloud models of those readings. Without machine readings, nothing.
+/// When a device also read them, the cloud's says so in its reason.
 struct SourceBadges: View {
     let readings: [BoxReading]
 
@@ -154,10 +162,14 @@ struct SourceBadges: View {
         let cloudModels = summary.models.filter { m in
             readings.contains { $0.reading.source == .inCloud && $0.reading.model.utf16.elementsEqual(m.utf16) }
         }.joined(separator: ", ")
+        let alsoOnDevice = summary.sources.contains(.onDevice)
         if !summary.sources.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(summary.sources, id: \.self) { source in
-                    SourceBadge(source: source, task: .read, model: source == .inCloud && !cloudModels.isEmpty ? cloudModels : nil)
+                    SourceBadge(
+                        source: source, task: .read,
+                        model: source == .inCloud && !cloudModels.isEmpty ? cloudModels : nil,
+                        alsoOnDevice: alsoOnDevice)
                 }
             }
         }
