@@ -115,7 +115,7 @@ Your own photos never get it. Past the daily limit or during that pause, what th
 | D, the demo class | The 12 sample photos of ticket `DEM00001`: 60 boxes | 1 adult (the author): pencil, pen and marker | Read in the cloud through the product (2026-11-21): 58 accepted, 2 blank, 0 to review; all 60 match the protocol. This reading is the demo's recorded reading. | [recorded reading](web/public/demo/recorded.json), [protocol](eval/sets/D/protocol.json) |
 | iOS captures, read on the web | 14 slips of `DEM00001`: 10 printed slips captured by the iPhone 16, 2 sample photos, 2 empty slips captured from a screen | 1 adult (the author) | The web read them with Nano: 56 accepted, 5 blank, 9 to review (the 9 include the 2 screen slips). No silent error in Nano's readings of slips 1 to 12. | No file: logs and Firestore reads ([doc](docs/startup-validations.md#cross-platform-reading-plan-3)) |
 | iOS reading in the cloud (R5) | The 12 sample photos, captured again on the iPhone 16: 60 boxes | 1 adult (the author) | Read in the cloud from the iPhone, with App Check's debug provider: 52 accepted, 2 blank, 6 to review, 0 silent errors. | No file: device log and Firestore reads ([R5](docs/startup-validations.md#r5-app-check-enforced)) |
-<!-- SET C: pending, filled by the controller after the C report -->
+| C, synthetic | 40 printed slips × 1 photo, generated in memory: 200 rows, 180 written `integer` boxes and 20 blank | Single EMNIST digits from NIST SD19 (many writers), composed by code; not handwriting on paper | Rows accepted, and silent errors: cloud 190 (95.0%), 0; Nano + Nano 164 (82.0%), 1; Nano + cloud 173 (86.5%), 0. Written boxes with an accepted row: 170, 148 and 154 of 180. | [report](eval/results/C-report-2026-11-24.md) ([JSON](eval/results/C-report-2026-11-24.json)), runs: [local](eval/results/C-local-2026-11-23-pc.json), [cloud](eval/results/C-cloud-2026-11-24-pc.json) |
 
 Notes on reading these numbers:
 
@@ -133,7 +133,7 @@ Notes on reading these numbers:
 
 - **One writer on the printed slips.** R2, set B and set D were written by one adult, the author. Set A adds a second adult, on grid paper.
 - **No children's handwriting** was measured. Nothing here is a claim about it.
-<!-- SET C: pending, filled by the controller after the C report -->
+- **Set C is synthetic.** It adds many writers only as single printed-slip digits composed by code, integer boxes only; it says nothing about children's handwriting, fractions, decimals, percentages or words, or about real paper and cameras.
 - **The acceptance criterion is not met.** The design asks for 0 silent errors among accepted values in set B `medir`. The recipes had 12 (Nano + Nano), 4 (Nano + cloud) and 3 (cloud). Two boxes fool every reader, and in the photos the written glyphs look like what the readers read (["Set B (plan 4)", "The silent errors"](docs/startup-validations.md#set-b-plan-4)):
   - N23-C3, "3,61": the final 1 has a long hooked flag and reads as 7. It was read "3,67" in 14 of its 15 readings across both runs.
   - N35-C4, "77%": the first 7 has a closed top and reads as 9. Nano read "97%" in 8 of 8 readings, `gemini-3.1-flash-lite` in 2 of 3, and `gemini-3.5-flash-lite` in 1 of 4.

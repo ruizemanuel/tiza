@@ -1,0 +1,7714 @@
+{
+  "set": "C",
+  "seed": 20261123,
+  "recipe": "local",
+  "arbiter": false,
+  "models": {
+    "readerA": "gemini-3.1-flash-lite",
+    "readerB": "gemini-3.5-flash-lite",
+    "arbiter": "gemini-3.5-flash-lite"
+  },
+  "equivalence": {
+    "acceptEquivalentFractions": false
+  },
+  "device": "pc",
+  "startedAt": "2026-11-23T20:22:47.661Z",
+  "finishedAt": "2026-11-24T13:18:09.495Z",
+  "error": null,
+  "stopped": null,
+  "pauseS": 0,
+  "calls": 240,
+  "rows": [
+    {
+      "sheet": "setc-1.jpg",
+      "boxId": "N1-C1",
+      "type": "integer",
+      "expected": "8",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 23414.299999952316,
+          "at": 1795465391278
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 5488,
+          "at": 1795465409953
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-1.jpg",
+      "boxId": "N1-C2",
+      "type": "integer",
+      "expected": "80",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 3241.5,
+          "at": 1795465394520
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 5488,
+          "at": 1795465409953
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "3",
+          "8"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-1.jpg",
+      "boxId": "N1-C3",
+      "type": "integer",
+      "expected": "161",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "161",
+          "ms": 3339.600000143051,
+          "at": 1795465397860
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "161",
+          "ms": 5488,
+          "at": 1795465409953
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "161",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-1.jpg",
+      "boxId": "N1-C4",
+      "type": "integer",
+      "expected": "298",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "298",
+          "ms": 3369.699999809265,
+          "at": 1795465401229
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "298",
+          "ms": 5488,
+          "at": 1795465409953
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "298",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-1.jpg",
+      "boxId": "N1-C5",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 3234.7000000476837,
+          "at": 1795465404464
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 5488,
+          "at": 1795465409953
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-2.jpg",
+      "boxId": "N2-C1",
+      "type": "integer",
+      "expected": "80",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "20",
+          "ms": 3379.5999999046326,
+          "at": 1795465413333
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "80",
+          "ms": 6099,
+          "at": 1795465432580
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "20",
+          "80"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-2.jpg",
+      "boxId": "N2-C2",
+      "type": "integer",
+      "expected": "869",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "869",
+          "ms": 3371.600000143051,
+          "at": 1795465416705
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "869",
+          "ms": 6099,
+          "at": 1795465432580
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "869",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-2.jpg",
+      "boxId": "N2-C3",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 3222.7999999523163,
+          "at": 1795465419928
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 6099,
+          "at": 1795465432580
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-2.jpg",
+      "boxId": "N2-C4",
+      "type": "integer",
+      "expected": "121",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "121",
+          "ms": 3331.5999999046326,
+          "at": 1795465423259
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "121",
+          "ms": 6099,
+          "at": 1795465432580
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "121",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-2.jpg",
+      "boxId": "N2-C5",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 3221,
+          "at": 1795465426480
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 6099,
+          "at": 1795465432580
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-3.jpg",
+      "boxId": "N3-C1",
+      "type": "integer",
+      "expected": "68",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6 8",
+          "ms": 3459.600000143051,
+          "at": 1795465436040
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "68",
+          "ms": 5231.299999952316,
+          "at": 1795465454324
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "68",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-3.jpg",
+      "boxId": "N3-C2",
+      "type": "integer",
+      "expected": "4",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "4",
+          "ms": 3232.399999856949,
+          "at": 1795465439272
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "4",
+          "ms": 5231.299999952316,
+          "at": 1795465454324
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-3.jpg",
+      "boxId": "N3-C3",
+      "type": "integer",
+      "expected": "386",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "386",
+          "ms": 3276.4000000953674,
+          "at": 1795465442549
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "386",
+          "ms": 5231.299999952316,
+          "at": 1795465454324
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "386",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-3.jpg",
+      "boxId": "N3-C4",
+      "type": "integer",
+      "expected": "47",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "47",
+          "ms": 3281.0999999046326,
+          "at": 1795465445830
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "47",
+          "ms": 5231.299999952316,
+          "at": 1795465454324
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "47",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-3.jpg",
+      "boxId": "N3-C5",
+      "type": "integer",
+      "expected": "21",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "21",
+          "ms": 3262.4000000953674,
+          "at": 1795465449092
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "21",
+          "ms": 5231.299999952316,
+          "at": 1795465454324
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "21",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-4.jpg",
+      "boxId": "N4-C1",
+      "type": "integer",
+      "expected": "146",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "146",
+          "ms": 3328.399999856949,
+          "at": 1795465457653
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "146",
+          "ms": 5995.700000047684,
+          "at": 1795465476598
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "146",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-4.jpg",
+      "boxId": "N4-C2",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 3152.5,
+          "at": 1795465460805
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 5995.700000047684,
+          "at": 1795465476598
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-4.jpg",
+      "boxId": "N4-C3",
+      "type": "integer",
+      "expected": "20",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "20",
+          "ms": 3257.2999999523163,
+          "at": 1795465464063
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "20",
+          "ms": 5995.700000047684,
+          "at": 1795465476598
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "20",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-4.jpg",
+      "boxId": "N4-C4",
+      "type": "integer",
+      "expected": "777",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "777",
+          "ms": 3321.0999999046326,
+          "at": 1795465467384
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "777",
+          "ms": 5995.700000047684,
+          "at": 1795465476598
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "777",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-4.jpg",
+      "boxId": "N4-C5",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3218.7000000476837,
+          "at": 1795465470603
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 5995.700000047684,
+          "at": 1795465476598
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-5.jpg",
+      "boxId": "N5-C1",
+      "type": "integer",
+      "expected": "430",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "430",
+          "ms": 3329.699999809265,
+          "at": 1795465479929
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "430",
+          "ms": 5445.099999904633,
+          "at": 1795465498259
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "430",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-5.jpg",
+      "boxId": "N5-C2",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 3162.800000190735,
+          "at": 1795465483092
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 5445.099999904633,
+          "at": 1795465498259
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-5.jpg",
+      "boxId": "N5-C3",
+      "type": "integer",
+      "expected": "40",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "40",
+          "ms": 3232,
+          "at": 1795465486324
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "40",
+          "ms": 5445.099999904633,
+          "at": 1795465498259
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "40",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-5.jpg",
+      "boxId": "N5-C4",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "48",
+          "ms": 3228.7999999523163,
+          "at": 1795465489553
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "48",
+          "ms": 5445.099999904633,
+          "at": 1795465498259
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "48",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-5.jpg",
+      "boxId": "N5-C5",
+      "type": "integer",
+      "expected": "784",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "784",
+          "ms": 3261.0999999046326,
+          "at": 1795465492814
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "784",
+          "ms": 5445.099999904633,
+          "at": 1795465498259
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "784",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-6.jpg",
+      "boxId": "N6-C1",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "0",
+          "ms": 3292.4000000953674,
+          "at": 1795465501552
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "0",
+          "ms": 5113.599999904633,
+          "at": 1795465519685
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-6.jpg",
+      "boxId": "N6-C2",
+      "type": "integer",
+      "expected": "241",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "241",
+          "ms": 3255.5999999046326,
+          "at": 1795465504808
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "241",
+          "ms": 5113.599999904633,
+          "at": 1795465519685
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "241",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-6.jpg",
+      "boxId": "N6-C3",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3202.7000000476837,
+          "at": 1795465508011
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "45",
+          "ms": 5113.599999904633,
+          "at": 1795465519685
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "45"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-6.jpg",
+      "boxId": "N6-C4",
+      "type": "integer",
+      "expected": "45",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "45",
+          "ms": 3258.7999999523163,
+          "at": 1795465511270
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "942",
+          "ms": 5113.599999904633,
+          "at": 1795465519685
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "45",
+          "942"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-6.jpg",
+      "boxId": "N6-C5",
+      "type": "integer",
+      "expected": "942",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "942",
+          "ms": 3301.5,
+          "at": 1795465514571
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 5113.599999904633,
+          "at": 1795465519685
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "942"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-7.jpg",
+      "boxId": "N7-C1",
+      "type": "integer",
+      "expected": "1",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "1",
+          "ms": 3240,
+          "at": 1795465522926
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "1",
+          "ms": 6141.899999856949,
+          "at": 1795465542078
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-7.jpg",
+      "boxId": "N7-C2",
+      "type": "integer",
+      "expected": "3",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 3196.2000000476837,
+          "at": 1795465526122
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 6141.899999856949,
+          "at": 1795465542078
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-7.jpg",
+      "boxId": "N7-C3",
+      "type": "integer",
+      "expected": "678",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "67x",
+          "ms": 3339.899999856949,
+          "at": 1795465529462
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "67x",
+          "ms": 6141.899999856949,
+          "at": 1795465542078
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-7.jpg",
+      "boxId": "N7-C4",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3187.7999999523163,
+          "at": 1795465532650
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 6141.899999856949,
+          "at": 1795465542078
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-7.jpg",
+      "boxId": "N7-C5",
+      "type": "integer",
+      "expected": "706",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "106",
+          "ms": 3286.100000143051,
+          "at": 1795465535936
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "706",
+          "ms": 6141.899999856949,
+          "at": 1795465542078
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "106",
+          "706"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-8.jpg",
+      "boxId": "N8-C1",
+      "type": "integer",
+      "expected": "1",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 48901.5,
+          "at": 1795523418587
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "1",
+          "ms": 6652.599999904633,
+          "at": 1795523439126
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "1"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-8.jpg",
+      "boxId": "N8-C2",
+      "type": "integer",
+      "expected": "61",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "61",
+          "ms": 3466.7000000476837,
+          "at": 1795523422054
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "61",
+          "ms": 6652.599999904633,
+          "at": 1795523439126
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "61",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-8.jpg",
+      "boxId": "N8-C3",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3390.5999999046326,
+          "at": 1795523425444
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 6652.599999904633,
+          "at": 1795523439126
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-8.jpg",
+      "boxId": "N8-C4",
+      "type": "integer",
+      "expected": "60",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "60",
+          "ms": 3511,
+          "at": 1795523428955
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "60",
+          "ms": 6652.599999904633,
+          "at": 1795523439126
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "60",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-8.jpg",
+      "boxId": "N8-C5",
+      "type": "integer",
+      "expected": "386",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "386",
+          "ms": 3516.899999856949,
+          "at": 1795523432473
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "386",
+          "ms": 6652.599999904633,
+          "at": 1795523439126
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "386",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-9.jpg",
+      "boxId": "N9-C1",
+      "type": "integer",
+      "expected": "252",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "252",
+          "ms": 3663,
+          "at": 1795523442791
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "252",
+          "ms": 6445.700000047684,
+          "at": 1795523463225
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "252",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-9.jpg",
+      "boxId": "N9-C2",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3438.5,
+          "at": 1795523446229
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "40",
+          "ms": 6445.700000047684,
+          "at": 1795523463225
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "40"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-9.jpg",
+      "boxId": "N9-C3",
+      "type": "integer",
+      "expected": "40",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "40",
+          "ms": 3516,
+          "at": 1795523449745
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "99",
+          "ms": 6445.700000047684,
+          "at": 1795523463225
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "40",
+          "99"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-9.jpg",
+      "boxId": "N9-C4",
+      "type": "integer",
+      "expected": "99",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "99",
+          "ms": 3512.9000000953674,
+          "at": 1795523453258
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "639",
+          "ms": 6445.700000047684,
+          "at": 1795523463225
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "99",
+          "639"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-9.jpg",
+      "boxId": "N9-C5",
+      "type": "integer",
+      "expected": "639",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "639",
+          "ms": 3520.600000143051,
+          "at": 1795523456779
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 6445.700000047684,
+          "at": 1795523463225
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "639"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-10.jpg",
+      "boxId": "N10-C1",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3470.7000000476837,
+          "at": 1795523466697
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": " ",
+          "ms": 5780.900000095367,
+          "at": 1795523486690
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-10.jpg",
+      "boxId": "N10-C2",
+      "type": "integer",
+      "expected": "282",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "282",
+          "ms": 3628.7999999523163,
+          "at": 1795523470326
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "282",
+          "ms": 5780.900000095367,
+          "at": 1795523486690
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "282",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-10.jpg",
+      "boxId": "N10-C3",
+      "type": "integer",
+      "expected": "184",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "18.4",
+          "ms": 3575,
+          "at": 1795523473901
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "18.4",
+          "ms": 5780.900000095367,
+          "at": 1795523486690
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-10.jpg",
+      "boxId": "N10-C4",
+      "type": "integer",
+      "expected": "3",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 3501.2999999523163,
+          "at": 1795523477402
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 5780.900000095367,
+          "at": 1795523486690
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-10.jpg",
+      "boxId": "N10-C5",
+      "type": "integer",
+      "expected": "32",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "32",
+          "ms": 3506.7999999523163,
+          "at": 1795523480909
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "32",
+          "ms": 5780.900000095367,
+          "at": 1795523486690
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "32",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-11.jpg",
+      "boxId": "N11-C1",
+      "type": "integer",
+      "expected": "902",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "902",
+          "ms": 3669.5999999046326,
+          "at": 1795523490362
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "902",
+          "ms": 5711.899999856949,
+          "at": 1795523510171
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "902",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-11.jpg",
+      "boxId": "N11-C2",
+      "type": "integer",
+      "expected": "69",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "64",
+          "ms": 3506,
+          "at": 1795523493868
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "69",
+          "ms": 5711.899999856949,
+          "at": 1795523510171
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "64",
+          "69"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-11.jpg",
+      "boxId": "N11-C3",
+      "type": "integer",
+      "expected": "57",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "57",
+          "ms": 3510.399999856949,
+          "at": 1795523497378
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "57",
+          "ms": 5711.899999856949,
+          "at": 1795523510171
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "57",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-11.jpg",
+      "boxId": "N11-C4",
+      "type": "integer",
+      "expected": "72",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "72",
+          "ms": 3507.0999999046326,
+          "at": 1795523500885
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "72",
+          "ms": 5711.899999856949,
+          "at": 1795523510171
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "72",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-11.jpg",
+      "boxId": "N11-C5",
+      "type": "integer",
+      "expected": "746",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "746",
+          "ms": 3573.5999999046326,
+          "at": 1795523504459
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "746",
+          "ms": 5711.899999856949,
+          "at": 1795523510171
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "746",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-12.jpg",
+      "boxId": "N12-C1",
+      "type": "integer",
+      "expected": "554",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "554",
+          "ms": 3641.7999999523163,
+          "at": 1795523513815
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "554",
+          "ms": 6694.899999856949,
+          "at": 1795523534519
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "554",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-12.jpg",
+      "boxId": "N12-C2",
+      "type": "integer",
+      "expected": "233",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "233",
+          "ms": 3532.100000143051,
+          "at": 1795523517347
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "233",
+          "ms": 6694.899999856949,
+          "at": 1795523534519
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "233",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-12.jpg",
+      "boxId": "N12-C3",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 3511.699999809265,
+          "at": 1795523520859
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 6694.899999856949,
+          "at": 1795523534519
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-12.jpg",
+      "boxId": "N12-C4",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 3430.300000190735,
+          "at": 1795523524289
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "0",
+          "ms": 6694.899999856949,
+          "at": 1795523534519
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "3",
+          "0"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-12.jpg",
+      "boxId": "N12-C5",
+      "type": "integer",
+      "expected": "643",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "643",
+          "ms": 3534.699999809265,
+          "at": 1795523527824
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "643",
+          "ms": 6694.899999856949,
+          "at": 1795523534519
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "643",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-13.jpg",
+      "boxId": "N13-C1",
+      "type": "integer",
+      "expected": "812",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "812",
+          "ms": 4325.100000143051,
+          "at": 1795523538846
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "812",
+          "ms": 6420.700000047684,
+          "at": 1795523559749
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "812",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-13.jpg",
+      "boxId": "N13-C2",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 3892.2000000476837,
+          "at": 1795523542738
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 6420.700000047684,
+          "at": 1795523559749
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-13.jpg",
+      "boxId": "N13-C3",
+      "type": "integer",
+      "expected": "1",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "0",
+          "ms": 3462.2999999523163,
+          "at": 1795523546200
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "/",
+          "ms": 6420.700000047684,
+          "at": 1795523559749
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "0"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-13.jpg",
+      "boxId": "N13-C4",
+      "type": "integer",
+      "expected": "26",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "26",
+          "ms": 3563,
+          "at": 1795523549763
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "26",
+          "ms": 6420.700000047684,
+          "at": 1795523559749
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "26",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-13.jpg",
+      "boxId": "N13-C5",
+      "type": "integer",
+      "expected": "26",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "2 6",
+          "ms": 3564.699999809265,
+          "at": 1795523553328
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "26",
+          "ms": 6420.700000047684,
+          "at": 1795523559749
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "26",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-14.jpg",
+      "boxId": "N14-C1",
+      "type": "integer",
+      "expected": "3",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 3670.0999999046326,
+          "at": 1795523563421
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 5371.400000095367,
+          "at": 1795523582735
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-14.jpg",
+      "boxId": "N14-C2",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 3451.5999999046326,
+          "at": 1795523566873
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 5371.400000095367,
+          "at": 1795523582735
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-14.jpg",
+      "boxId": "N14-C3",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9",
+          "ms": 3465.899999856949,
+          "at": 1795523570339
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9",
+          "ms": 5371.400000095367,
+          "at": 1795523582735
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-14.jpg",
+      "boxId": "N14-C4",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "48",
+          "ms": 3513.7000000476837,
+          "at": 1795523573852
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "48",
+          "ms": 5371.400000095367,
+          "at": 1795523582735
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "48",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-14.jpg",
+      "boxId": "N14-C5",
+      "type": "integer",
+      "expected": "33",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "33",
+          "ms": 3511.2000000476837,
+          "at": 1795523577364
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "33",
+          "ms": 5371.400000095367,
+          "at": 1795523582735
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "33",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-15.jpg",
+      "boxId": "N15-C1",
+      "type": "integer",
+      "expected": "4",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "4",
+          "ms": 3518.5999999046326,
+          "at": 1795523586257
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "4",
+          "ms": 6363.5,
+          "at": 1795523606685
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-15.jpg",
+      "boxId": "N15-C2",
+      "type": "integer",
+      "expected": "495",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "495",
+          "ms": 3595.7000000476837,
+          "at": 1795523589853
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "495",
+          "ms": 6363.5,
+          "at": 1795523606685
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "495",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-15.jpg",
+      "boxId": "N15-C3",
+      "type": "integer",
+      "expected": "4",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "4",
+          "ms": 3454,
+          "at": 1795523593307
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "4",
+          "ms": 6363.5,
+          "at": 1795523606685
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-15.jpg",
+      "boxId": "N15-C4",
+      "type": "integer",
+      "expected": "57",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "57",
+          "ms": 3578.100000143051,
+          "at": 1795523596885
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "57",
+          "ms": 6363.5,
+          "at": 1795523606685
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "57",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-15.jpg",
+      "boxId": "N15-C5",
+      "type": "integer",
+      "expected": "8",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 3436.199999809265,
+          "at": 1795523600321
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 6363.5,
+          "at": 1795523606685
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-16.jpg",
+      "boxId": "N16-C1",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "0",
+          "ms": 3513.2999999523163,
+          "at": 1795523610200
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "0",
+          "ms": 6422.299999952316,
+          "at": 1795523630669
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-16.jpg",
+      "boxId": "N16-C2",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9",
+          "ms": 3486.600000143051,
+          "at": 1795523613687
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9",
+          "ms": 6422.299999952316,
+          "at": 1795523630669
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-16.jpg",
+      "boxId": "N16-C3",
+      "type": "integer",
+      "expected": "934",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9 3 4",
+          "ms": 3650.0999999046326,
+          "at": 1795523617337
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "934",
+          "ms": 6422.299999952316,
+          "at": 1795523630669
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "934",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-16.jpg",
+      "boxId": "N16-C4",
+      "type": "integer",
+      "expected": "37",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "37",
+          "ms": 3502.2000000476837,
+          "at": 1795523620839
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "37",
+          "ms": 6422.299999952316,
+          "at": 1795523630669
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "37",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-16.jpg",
+      "boxId": "N16-C5",
+      "type": "integer",
+      "expected": "2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "2",
+          "ms": 3406.899999856949,
+          "at": 1795523624246
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "2",
+          "ms": 6422.299999952316,
+          "at": 1795523630669
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-17.jpg",
+      "boxId": "N17-C1",
+      "type": "integer",
+      "expected": "377",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "377",
+          "ms": 3633.899999856949,
+          "at": 1795523634304
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "377",
+          "ms": 5540.799999952316,
+          "at": 1795523654064
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "377",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-17.jpg",
+      "boxId": "N17-C2",
+      "type": "integer",
+      "expected": "16",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "16",
+          "ms": 3465.199999809265,
+          "at": 1795523637770
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "16",
+          "ms": 5540.799999952316,
+          "at": 1795523654064
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "16",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-17.jpg",
+      "boxId": "N17-C3",
+      "type": "integer",
+      "expected": "3",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 3724.2000000476837,
+          "at": 1795523641494
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 5540.799999952316,
+          "at": 1795523654064
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-17.jpg",
+      "boxId": "N17-C4",
+      "type": "integer",
+      "expected": "560",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "560",
+          "ms": 3512.199999809265,
+          "at": 1795523645006
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "560",
+          "ms": 5540.799999952316,
+          "at": 1795523654064
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "560",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-17.jpg",
+      "boxId": "N17-C5",
+      "type": "integer",
+      "expected": "94",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9.4",
+          "ms": 3517.300000190735,
+          "at": 1795523648524
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "94",
+          "ms": 5540.799999952316,
+          "at": 1795523654064
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "94"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-18.jpg",
+      "boxId": "N18-C1",
+      "type": "integer",
+      "expected": "29",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "29",
+          "ms": 3603.100000143051,
+          "at": 1795523657671
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "29",
+          "ms": 7106.100000143051,
+          "at": 1795523678841
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "29",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-18.jpg",
+      "boxId": "N18-C2",
+      "type": "integer",
+      "expected": "52",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "5~2",
+          "ms": 3553.199999809265,
+          "at": 1795523661224
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "5~2",
+          "ms": 7106.100000143051,
+          "at": 1795523678841
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-18.jpg",
+      "boxId": "N18-C3",
+      "type": "integer",
+      "expected": "41",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "41",
+          "ms": 3548.2000000476837,
+          "at": 1795523664772
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "41",
+          "ms": 7106.100000143051,
+          "at": 1795523678841
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "41",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-18.jpg",
+      "boxId": "N18-C4",
+      "type": "integer",
+      "expected": "3",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 3425.5999999046326,
+          "at": 1795523668198
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 7106.100000143051,
+          "at": 1795523678841
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-18.jpg",
+      "boxId": "N18-C5",
+      "type": "integer",
+      "expected": "123",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "123",
+          "ms": 3537.2000000476837,
+          "at": 1795523671735
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "1 2 3",
+          "ms": 7106.100000143051,
+          "at": 1795523678841
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "123",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-19.jpg",
+      "boxId": "N19-C1",
+      "type": "integer",
+      "expected": "99",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "99",
+          "ms": 3591.899999856949,
+          "at": 1795523682440
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "99",
+          "ms": 6423.100000143051,
+          "at": 1795523702814
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "99",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-19.jpg",
+      "boxId": "N19-C2",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9",
+          "ms": 3453.300000190735,
+          "at": 1795523685894
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 6423.100000143051,
+          "at": 1795523702814
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "9",
+          "7"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-19.jpg",
+      "boxId": "N19-C3",
+      "type": "integer",
+      "expected": "682",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "682",
+          "ms": 3580.899999856949,
+          "at": 1795523689474
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "682",
+          "ms": 6423.100000143051,
+          "at": 1795523702814
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "682",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-19.jpg",
+      "boxId": "N19-C4",
+      "type": "integer",
+      "expected": "68",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "68",
+          "ms": 3491.699999809265,
+          "at": 1795523692966
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "68",
+          "ms": 6423.100000143051,
+          "at": 1795523702814
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "68",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-19.jpg",
+      "boxId": "N19-C5",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3424.7000000476837,
+          "at": 1795523696391
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 6423.100000143051,
+          "at": 1795523702814
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-20.jpg",
+      "boxId": "N20-C1",
+      "type": "integer",
+      "expected": "19",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "19",
+          "ms": 3607.2000000476837,
+          "at": 1795523706424
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "19",
+          "ms": 5604.200000047684,
+          "at": 1795523726119
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "19",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-20.jpg",
+      "boxId": "N20-C2",
+      "type": "integer",
+      "expected": "557",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "557",
+          "ms": 3538.2999999523163,
+          "at": 1795523709962
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "557",
+          "ms": 5604.200000047684,
+          "at": 1795523726119
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "557",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-20.jpg",
+      "boxId": "N20-C3",
+      "type": "integer",
+      "expected": "871",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "871",
+          "ms": 3558.2999999523163,
+          "at": 1795523713521
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "87/",
+          "ms": 5604.200000047684,
+          "at": 1795523726119
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "871"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-20.jpg",
+      "boxId": "N20-C4",
+      "type": "integer",
+      "expected": "739",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "739",
+          "ms": 3598.100000143051,
+          "at": 1795523717119
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "739",
+          "ms": 5604.200000047684,
+          "at": 1795523726119
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "739",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-20.jpg",
+      "boxId": "N20-C5",
+      "type": "integer",
+      "expected": "8",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 3395.7000000476837,
+          "at": 1795523720515
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 5604.200000047684,
+          "at": 1795523726119
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-21.jpg",
+      "boxId": "N21-C1",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "G",
+          "ms": 23794.400000095367,
+          "at": 1795525320387
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null,
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-21.jpg",
+      "boxId": "N21-C2",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "0",
+          "ms": 3393.399999856949,
+          "at": 1795525323781
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null,
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-21.jpg",
+      "boxId": "N21-C3",
+      "type": "integer",
+      "expected": "4",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "4",
+          "ms": 3414.9000000953674,
+          "at": 1795525327196
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null,
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-21.jpg",
+      "boxId": "N21-C4",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "12",
+          "ms": 3512,
+          "at": 1795525330708
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null,
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-21.jpg",
+      "boxId": "N21-C5",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "0",
+          "ms": 3471.5,
+          "at": 1795525334179
+        }
+      ],
+      "state": {
+        "status": "pending",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null,
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-22.jpg",
+      "boxId": "N22-C1",
+      "type": "integer",
+      "expected": "302",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "301",
+          "ms": 18913.39999985695,
+          "at": 1795525853254
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "301",
+          "ms": 6381.400000095367,
+          "at": 1795525873533
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "301",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-22.jpg",
+      "boxId": "N22-C2",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 3442.9000000953674,
+          "at": 1795525856697
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 6381.400000095367,
+          "at": 1795525873533
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-22.jpg",
+      "boxId": "N22-C3",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 3455.4000000953674,
+          "at": 1795525860153
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 6381.400000095367,
+          "at": 1795525873533
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-22.jpg",
+      "boxId": "N22-C4",
+      "type": "integer",
+      "expected": "22",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "22",
+          "ms": 3509.9000000953674,
+          "at": 1795525863663
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "22",
+          "ms": 6381.400000095367,
+          "at": 1795525873533
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "22",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-22.jpg",
+      "boxId": "N22-C5",
+      "type": "integer",
+      "expected": "4",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "4",
+          "ms": 3488.2000000476837,
+          "at": 1795525867151
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "4",
+          "ms": 6381.400000095367,
+          "at": 1795525873533
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "4",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-23.jpg",
+      "boxId": "N23-C1",
+      "type": "integer",
+      "expected": "36",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "36",
+          "ms": 3665.2000000476837,
+          "at": 1795525877201
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "36",
+          "ms": 5285.599999904633,
+          "at": 1795525896313
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "36",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-23.jpg",
+      "boxId": "N23-C2",
+      "type": "integer",
+      "expected": "5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "5",
+          "ms": 3420.699999809265,
+          "at": 1795525880622
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "5",
+          "ms": 5285.599999904633,
+          "at": 1795525896313
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-23.jpg",
+      "boxId": "N23-C3",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3457.5,
+          "at": 1795525884079
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 5285.599999904633,
+          "at": 1795525896313
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-23.jpg",
+      "boxId": "N23-C4",
+      "type": "integer",
+      "expected": "5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "5",
+          "ms": 3422.5999999046326,
+          "at": 1795525887502
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "5",
+          "ms": 5285.599999904633,
+          "at": 1795525896313
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-23.jpg",
+      "boxId": "N23-C5",
+      "type": "integer",
+      "expected": "503",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "503",
+          "ms": 3525.600000143051,
+          "at": 1795525891028
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "503",
+          "ms": 5285.599999904633,
+          "at": 1795525896313
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "503",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-24.jpg",
+      "boxId": "N24-C1",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 3576.699999809265,
+          "at": 1795525899893
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 5383.799999952316,
+          "at": 1795525919431
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "7",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-24.jpg",
+      "boxId": "N24-C2",
+      "type": "integer",
+      "expected": "134",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "1 3 4",
+          "ms": 3657.800000190735,
+          "at": 1795525903551
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "134",
+          "ms": 5383.799999952316,
+          "at": 1795525919431
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "134",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-24.jpg",
+      "boxId": "N24-C3",
+      "type": "integer",
+      "expected": "90",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "90",
+          "ms": 3504.5,
+          "at": 1795525907056
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "90",
+          "ms": 5383.799999952316,
+          "at": 1795525919431
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "90",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-24.jpg",
+      "boxId": "N24-C4",
+      "type": "integer",
+      "expected": "88",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "88",
+          "ms": 3505,
+          "at": 1795525910561
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "88",
+          "ms": 5383.799999952316,
+          "at": 1795525919431
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "88",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-24.jpg",
+      "boxId": "N24-C5",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3486.199999809265,
+          "at": 1795525914047
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 5383.799999952316,
+          "at": 1795525919431
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-25.jpg",
+      "boxId": "N25-C1",
+      "type": "integer",
+      "expected": "455",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "455",
+          "ms": 3512.9000000953674,
+          "at": 1795525922947
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "455",
+          "ms": 5427.099999904633,
+          "at": 1795525941736
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "455",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-25.jpg",
+      "boxId": "N25-C2",
+      "type": "integer",
+      "expected": "44",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "44",
+          "ms": 3335.9000000953674,
+          "at": 1795525926283
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "444",
+          "ms": 5427.099999904633,
+          "at": 1795525941736
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "44",
+          "444"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-25.jpg",
+      "boxId": "N25-C3",
+      "type": "integer",
+      "expected": "283",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "283",
+          "ms": 3391.399999856949,
+          "at": 1795525929674
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "283",
+          "ms": 5427.099999904633,
+          "at": 1795525941736
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "283",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-25.jpg",
+      "boxId": "N25-C4",
+      "type": "integer",
+      "expected": "2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7",
+          "ms": 3294.600000143051,
+          "at": 1795525932969
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "2",
+          "ms": 5427.099999904633,
+          "at": 1795525941736
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "7",
+          "2"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-25.jpg",
+      "boxId": "N25-C5",
+      "type": "integer",
+      "expected": "26",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "2c",
+          "ms": 3340.5,
+          "at": 1795525936309
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "2l",
+          "ms": 5427.099999904633,
+          "at": 1795525941736
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-26.jpg",
+      "boxId": "N26-C1",
+      "type": "integer",
+      "expected": "894",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "894",
+          "ms": 3499.100000143051,
+          "at": 1795525945239
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "894",
+          "ms": 6243.900000095367,
+          "at": 1795525964945
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "894",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-26.jpg",
+      "boxId": "N26-C2",
+      "type": "integer",
+      "expected": "809",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "69",
+          "ms": 3334.399999856949,
+          "at": 1795525948573
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "P09",
+          "ms": 6243.900000095367,
+          "at": 1795525964945
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "69"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-26.jpg",
+      "boxId": "N26-C3",
+      "type": "integer",
+      "expected": "66",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "66",
+          "ms": 3393.4000000953674,
+          "at": 1795525951966
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "66",
+          "ms": 6243.900000095367,
+          "at": 1795525964945
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "66",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-26.jpg",
+      "boxId": "N26-C4",
+      "type": "integer",
+      "expected": "662",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "662",
+          "ms": 3424.7999999523163,
+          "at": 1795525955391
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "662",
+          "ms": 6243.900000095367,
+          "at": 1795525964945
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "662",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-26.jpg",
+      "boxId": "N26-C5",
+      "type": "integer",
+      "expected": "0",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "0",
+          "ms": 3309.800000190735,
+          "at": 1795525958701
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "0",
+          "ms": 6243.900000095367,
+          "at": 1795525964945
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "0",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-27.jpg",
+      "boxId": "N27-C1",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9",
+          "ms": 3426.899999856949,
+          "at": 1795525968375
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9",
+          "ms": 6301.199999809265,
+          "at": 1795525988234
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-27.jpg",
+      "boxId": "N27-C2",
+      "type": "integer",
+      "expected": "441",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "441",
+          "ms": 3390.5999999046326,
+          "at": 1795525971766
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "441",
+          "ms": 6301.199999809265,
+          "at": 1795525988234
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "441",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-27.jpg",
+      "boxId": "N27-C3",
+      "type": "integer",
+      "expected": "14",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "14",
+          "ms": 3346.2999999523163,
+          "at": 1795525975112
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "14",
+          "ms": 6301.199999809265,
+          "at": 1795525988234
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "14",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-27.jpg",
+      "boxId": "N27-C4",
+      "type": "integer",
+      "expected": "141",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "141",
+          "ms": 3412.399999856949,
+          "at": 1795525978525
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "141",
+          "ms": 6301.199999809265,
+          "at": 1795525988234
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "141",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-27.jpg",
+      "boxId": "N27-C5",
+      "type": "integer",
+      "expected": "893",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "893",
+          "ms": 3407.7000000476837,
+          "at": 1795525981932
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "893",
+          "ms": 6301.199999809265,
+          "at": 1795525988234
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "893",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-28.jpg",
+      "boxId": "N28-C1",
+      "type": "integer",
+      "expected": "19",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "19",
+          "ms": 3476.5,
+          "at": 1795525991713
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "19",
+          "ms": 5258.299999952316,
+          "at": 1795526010364
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "19",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-28.jpg",
+      "boxId": "N28-C2",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 3298.7999999523163,
+          "at": 1795525995012
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 5258.299999952316,
+          "at": 1795526010364
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-28.jpg",
+      "boxId": "N28-C3",
+      "type": "integer",
+      "expected": "625",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "625",
+          "ms": 3400.2000000476837,
+          "at": 1795525998412
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "625",
+          "ms": 5258.299999952316,
+          "at": 1795526010364
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "625",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-28.jpg",
+      "boxId": "N28-C4",
+      "type": "integer",
+      "expected": "76",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "76",
+          "ms": 3353.7000000476837,
+          "at": 1795526001766
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "76",
+          "ms": 5258.299999952316,
+          "at": 1795526010364
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "76",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-28.jpg",
+      "boxId": "N28-C5",
+      "type": "integer",
+      "expected": "73",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "73",
+          "ms": 3339,
+          "at": 1795526005105
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "73",
+          "ms": 5258.299999952316,
+          "at": 1795526010364
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "73",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-29.jpg",
+      "boxId": "N29-C1",
+      "type": "integer",
+      "expected": "98",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "98",
+          "ms": 3497.4000000953674,
+          "at": 1795526013864
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "98",
+          "ms": 6144.600000143051,
+          "at": 1795526033397
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "98",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-29.jpg",
+      "boxId": "N29-C2",
+      "type": "integer",
+      "expected": "423",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "423",
+          "ms": 3396.2999999523163,
+          "at": 1795526017261
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "423",
+          "ms": 6144.600000143051,
+          "at": 1795526033397
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "423",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-29.jpg",
+      "boxId": "N29-C3",
+      "type": "integer",
+      "expected": "3",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 3290.7999999523163,
+          "at": 1795526020551
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 6144.600000143051,
+          "at": 1795526033397
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-29.jpg",
+      "boxId": "N29-C4",
+      "type": "integer",
+      "expected": "2",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "2",
+          "ms": 3312.600000143051,
+          "at": 1795526023864
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "2",
+          "ms": 6144.600000143051,
+          "at": 1795526033397
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "2",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-29.jpg",
+      "boxId": "N29-C5",
+      "type": "integer",
+      "expected": "52",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "52",
+          "ms": 3387.899999856949,
+          "at": 1795526027252
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "52",
+          "ms": 6144.600000143051,
+          "at": 1795526033397
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "52",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-30.jpg",
+      "boxId": "N30-C1",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3495.2999999523163,
+          "at": 1795526036895
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 5475.299999952316,
+          "at": 1795526055993
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-30.jpg",
+      "boxId": "N30-C2",
+      "type": "integer",
+      "expected": "8",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 3361.2000000476837,
+          "at": 1795526040256
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 5475.299999952316,
+          "at": 1795526055993
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-30.jpg",
+      "boxId": "N30-C3",
+      "type": "integer",
+      "expected": "59",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "59",
+          "ms": 3378.699999809265,
+          "at": 1795526043635
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "59",
+          "ms": 5475.299999952316,
+          "at": 1795526055993
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "59",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-30.jpg",
+      "boxId": "N30-C4",
+      "type": "integer",
+      "expected": "376",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "376",
+          "ms": 3424.7000000476837,
+          "at": 1795526047060
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "376",
+          "ms": 5475.299999952316,
+          "at": 1795526055993
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "376",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-30.jpg",
+      "boxId": "N30-C5",
+      "type": "integer",
+      "expected": "958",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "958",
+          "ms": 3457.4000000953674,
+          "at": 1795526050517
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "958",
+          "ms": 5475.299999952316,
+          "at": 1795526055993
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "958",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-31.jpg",
+      "boxId": "N31-C1",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 3424.2999999523163,
+          "at": 1795526059422
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 5257.5,
+          "at": 1795526078122
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-31.jpg",
+      "boxId": "N31-C2",
+      "type": "integer",
+      "expected": "700",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "700",
+          "ms": 3413.5,
+          "at": 1795526062835
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "700",
+          "ms": 5257.5,
+          "at": 1795526078122
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "700",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-31.jpg",
+      "boxId": "N31-C3",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3298.2999999523163,
+          "at": 1795526066134
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 5257.5,
+          "at": 1795526078122
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-31.jpg",
+      "boxId": "N31-C4",
+      "type": "integer",
+      "expected": "88",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "48",
+          "ms": 3361.899999856949,
+          "at": 1795526069496
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 5257.5,
+          "at": 1795526078122
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "48",
+          "8"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-31.jpg",
+      "boxId": "N31-C5",
+      "type": "integer",
+      "expected": "3",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 3368.2000000476837,
+          "at": 1795526072864
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 5257.5,
+          "at": 1795526078122
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-32.jpg",
+      "boxId": "N32-C1",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9",
+          "ms": 3457.2000000476837,
+          "at": 1795526081583
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9",
+          "ms": 6595.400000095367,
+          "at": 1795526101763
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "9",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-32.jpg",
+      "boxId": "N32-C2",
+      "type": "integer",
+      "expected": "253",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "253",
+          "ms": 3493.399999856949,
+          "at": 1795526085076
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "253",
+          "ms": 6595.400000095367,
+          "at": 1795526101763
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "253",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-32.jpg",
+      "boxId": "N32-C3",
+      "type": "integer",
+      "expected": "17",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "17",
+          "ms": 3339.5,
+          "at": 1795526088415
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "17",
+          "ms": 6595.400000095367,
+          "at": 1795526101763
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "17",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-32.jpg",
+      "boxId": "N32-C4",
+      "type": "integer",
+      "expected": "768",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "768",
+          "ms": 3373.100000143051,
+          "at": 1795526091788
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "768",
+          "ms": 6595.400000095367,
+          "at": 1795526101763
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "768",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-32.jpg",
+      "boxId": "N32-C5",
+      "type": "integer",
+      "expected": "31",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "31",
+          "ms": 3379.5,
+          "at": 1795526095168
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "31",
+          "ms": 6595.400000095367,
+          "at": 1795526101763
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "31",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-33.jpg",
+      "boxId": "N33-C1",
+      "type": "integer",
+      "expected": "727",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7 2 7",
+          "ms": 3654.600000143051,
+          "at": 1795526105423
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "727",
+          "ms": 5258.900000095367,
+          "at": 1795526124113
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "727",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-33.jpg",
+      "boxId": "N33-C2",
+      "type": "integer",
+      "expected": "3",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 3318.5999999046326,
+          "at": 1795526108741
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "3",
+          "ms": 5258.900000095367,
+          "at": 1795526124113
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "3",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-33.jpg",
+      "boxId": "N33-C3",
+      "type": "integer",
+      "expected": "17",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "17",
+          "ms": 3423.7000000476837,
+          "at": 1795526112165
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "17",
+          "ms": 5258.900000095367,
+          "at": 1795526124113
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "17",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-33.jpg",
+      "boxId": "N33-C4",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3321.7000000476837,
+          "at": 1795526115487
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 5258.900000095367,
+          "at": 1795526124113
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-33.jpg",
+      "boxId": "N33-C5",
+      "type": "integer",
+      "expected": "67",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "67",
+          "ms": 3367.5999999046326,
+          "at": 1795526118854
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "67",
+          "ms": 5258.900000095367,
+          "at": 1795526124113
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "67",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-34.jpg",
+      "boxId": "N34-C1",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3464.399999856949,
+          "at": 1795526127584
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 6001.299999952316,
+          "at": 1795526146975
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-34.jpg",
+      "boxId": "N34-C2",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3320.100000143051,
+          "at": 1795526130904
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 6001.299999952316,
+          "at": 1795526146975
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-34.jpg",
+      "boxId": "N34-C3",
+      "type": "integer",
+      "expected": "6",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 3294.9000000953674,
+          "at": 1795526134199
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "6",
+          "ms": 6001.299999952316,
+          "at": 1795526146975
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "6",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-34.jpg",
+      "boxId": "N34-C4",
+      "type": "integer",
+      "expected": "37",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "37",
+          "ms": 3384,
+          "at": 1795526137583
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "37",
+          "ms": 6001.299999952316,
+          "at": 1795526146975
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "37",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-34.jpg",
+      "boxId": "N34-C5",
+      "type": "integer",
+      "expected": "44",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "44",
+          "ms": 3390.5999999046326,
+          "at": 1795526140974
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "44",
+          "ms": 6001.299999952316,
+          "at": 1795526146975
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "44",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-35.jpg",
+      "boxId": "N35-C1",
+      "type": "integer",
+      "expected": "54",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "54",
+          "ms": 4139.400000095367,
+          "at": 1795526151120
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "54",
+          "ms": 5250.700000047684,
+          "at": 1795526171387
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "54",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-35.jpg",
+      "boxId": "N35-C2",
+      "type": "integer",
+      "expected": "144",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "144",
+          "ms": 3945.0999999046326,
+          "at": 1795526155065
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "144",
+          "ms": 5250.700000047684,
+          "at": 1795526171387
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "144",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-35.jpg",
+      "boxId": "N35-C3",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3824.5,
+          "at": 1795526158889
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 5250.700000047684,
+          "at": 1795526171387
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-35.jpg",
+      "boxId": "N35-C4",
+      "type": "integer",
+      "expected": "5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "5",
+          "ms": 3579.2000000476837,
+          "at": 1795526162468
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "5",
+          "ms": 5250.700000047684,
+          "at": 1795526171387
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-35.jpg",
+      "boxId": "N35-C5",
+      "type": "integer",
+      "expected": "697",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "697",
+          "ms": 3667.4000000953674,
+          "at": 1795526166136
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "697",
+          "ms": 5250.700000047684,
+          "at": 1795526171387
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "697",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-36.jpg",
+      "boxId": "N36-C1",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3715.7999999523163,
+          "at": 1795526175107
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 6425.399999856949,
+          "at": 1795526195636
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-36.jpg",
+      "boxId": "N36-C2",
+      "type": "integer",
+      "expected": "868",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "868",
+          "ms": 3665.600000143051,
+          "at": 1795526178772
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "868 92",
+          "ms": 6425.399999856949,
+          "at": 1795526195636
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "868",
+          "86892"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-36.jpg",
+      "boxId": "N36-C3",
+      "type": "integer",
+      "expected": "92",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9a",
+          "ms": 3638.7999999523163,
+          "at": 1795526182411
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "92",
+          "ms": 6425.399999856949,
+          "at": 1795526195636
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "92"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-36.jpg",
+      "boxId": "N36-C4",
+      "type": "integer",
+      "expected": "709",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "709",
+          "ms": 3492.0999999046326,
+          "at": 1795526185903
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "709",
+          "ms": 6425.399999856949,
+          "at": 1795526195636
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "709",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-36.jpg",
+      "boxId": "N36-C5",
+      "type": "integer",
+      "expected": "1",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "1",
+          "ms": 3307,
+          "at": 1795526189210
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "1",
+          "ms": 6425.399999856949,
+          "at": 1795526195636
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-37.jpg",
+      "boxId": "N37-C1",
+      "type": "integer",
+      "expected": "8",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "10",
+          "ms": 3505.100000143051,
+          "at": 1795526199145
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 6110.5,
+          "at": 1795526218814
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "10"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-37.jpg",
+      "boxId": "N37-C2",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3370.2000000476837,
+          "at": 1795526202516
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "260",
+          "ms": 6110.5,
+          "at": 1795526218814
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "260"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-37.jpg",
+      "boxId": "N37-C3",
+      "type": "integer",
+      "expected": "260",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "260",
+          "ms": 3498.2999999523163,
+          "at": 1795526206014
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "260",
+          "ms": 6110.5,
+          "at": 1795526218814
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "260",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-37.jpg",
+      "boxId": "N37-C4",
+      "type": "integer",
+      "expected": "48",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "48",
+          "ms": 3369.199999809265,
+          "at": 1795526209383
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "48",
+          "ms": 6110.5,
+          "at": 1795526218814
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "48",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-37.jpg",
+      "boxId": "N37-C5",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3320.300000190735,
+          "at": 1795526212704
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 6110.5,
+          "at": 1795526218814
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-38.jpg",
+      "boxId": "N38-C1",
+      "type": "integer",
+      "expected": "374",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "374",
+          "ms": 3692.899999856949,
+          "at": 1795526222511
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "374",
+          "ms": 6171.600000143051,
+          "at": 1795526242148
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "374",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-38.jpg",
+      "boxId": "N38-C2",
+      "type": "integer",
+      "expected": "47",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "47",
+          "ms": 3393.5,
+          "at": 1795526225905
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "47",
+          "ms": 6171.600000143051,
+          "at": 1795526242148
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "47",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-38.jpg",
+      "boxId": "N38-C3",
+      "type": "integer",
+      "expected": "92",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "92",
+          "ms": 3383,
+          "at": 1795526229288
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "92",
+          "ms": 6171.600000143051,
+          "at": 1795526242148
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "92",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-38.jpg",
+      "boxId": "N38-C4",
+      "type": "integer",
+      "expected": "90",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "90",
+          "ms": 3378.399999856949,
+          "at": 1795526232666
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "90",
+          "ms": 6171.600000143051,
+          "at": 1795526242148
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "90",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-38.jpg",
+      "boxId": "N38-C5",
+      "type": "integer",
+      "expected": "",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 3310.5,
+          "at": 1795526235977
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "",
+          "ms": 6171.600000143051,
+          "at": 1795526242148
+        }
+      ],
+      "state": {
+        "status": "blank",
+        "value": null,
+        "blank": true,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-39.jpg",
+      "boxId": "N39-C1",
+      "type": "integer",
+      "expected": "155",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "155",
+          "ms": 3527,
+          "at": 1795526245680
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "155",
+          "ms": 6645.099999904633,
+          "at": 1795526266338
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "155",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-39.jpg",
+      "boxId": "N39-C2",
+      "type": "integer",
+      "expected": "87",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "87",
+          "ms": 3431.2000000476837,
+          "at": 1795526249111
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "87",
+          "ms": 6645.099999904633,
+          "at": 1795526266338
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "87",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-39.jpg",
+      "boxId": "N39-C3",
+      "type": "integer",
+      "expected": "9",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "4",
+          "ms": 3427.7999999523163,
+          "at": 1795526252539
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "9",
+          "ms": 6645.099999904633,
+          "at": 1795526266338
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [
+          "4",
+          "9"
+        ],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-39.jpg",
+      "boxId": "N39-C4",
+      "type": "integer",
+      "expected": "1",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "1",
+          "ms": 3428.2000000476837,
+          "at": 1795526255967
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "1",
+          "ms": 6645.099999904633,
+          "at": 1795526266338
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-39.jpg",
+      "boxId": "N39-C5",
+      "type": "integer",
+      "expected": "68",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "68",
+          "ms": 3726,
+          "at": 1795526259693
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "68",
+          "ms": 6645.099999904633,
+          "at": 1795526266338
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "68",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-40.jpg",
+      "boxId": "N40-C1",
+      "type": "integer",
+      "expected": "8",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 3628.5999999046326,
+          "at": 1795526269974
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "8",
+          "ms": 6104.5,
+          "at": 1795526289490
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "8",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-40.jpg",
+      "boxId": "N40-C2",
+      "type": "integer",
+      "expected": "1",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "1",
+          "ms": 3317.9000000953674,
+          "at": 1795526273292
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "1",
+          "ms": 6104.5,
+          "at": 1795526289490
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "1",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-40.jpg",
+      "boxId": "N40-C3",
+      "type": "integer",
+      "expected": "758",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "758",
+          "ms": 3459.2999999523163,
+          "at": 1795526276751
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "758",
+          "ms": 6104.5,
+          "at": 1795526289490
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "758",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    },
+    {
+      "sheet": "setc-40.jpg",
+      "boxId": "N40-C4",
+      "type": "integer",
+      "expected": "7",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7.",
+          "ms": 3346.5,
+          "at": 1795526280097
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "7.",
+          "ms": 6104.5,
+          "at": 1795526289490
+        }
+      ],
+      "state": {
+        "status": "disputed",
+        "value": null,
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": null,
+        "reason": "disagree"
+      }
+    },
+    {
+      "sheet": "setc-40.jpg",
+      "boxId": "N40-C5",
+      "type": "integer",
+      "expected": "5",
+      "readings": [
+        {
+          "readerId": "nano:per_box",
+          "kind": "per_box",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "5",
+          "ms": 3288.399999856949,
+          "at": 1795526283386
+        },
+        {
+          "readerId": "nano:boxes_view",
+          "kind": "boxes_view",
+          "source": "ON_DEVICE",
+          "model": "gemini-nano",
+          "raw": "5",
+          "ms": 6104.5,
+          "at": 1795526289490
+        }
+      ],
+      "state": {
+        "status": "accepted",
+        "value": "5",
+        "blank": false,
+        "illegible": false,
+        "candidates": [],
+        "resolvedBy": "consensus",
+        "reason": null
+      }
+    }
+  ],
+  "summary": {
+    "n": 200,
+    "autoAccepted": 164,
+    "silentErrors": [
+      {
+        "sheet": "setc-22.jpg",
+        "boxId": "N22-C1",
+        "expected": "302",
+        "got": "301"
+      }
+    ],
+    "byStatus": {
+      "pending": 5,
+      "accepted": 148,
+      "blank": 16,
+      "disputed": 31,
+      "arbitrated": 0,
+      "needs_review": 0,
+      "reviewed": 0
+    },
+    "autoAcceptRate": 0.82,
+    "perReader": {
+      "nano:per_box|gemini-nano": {
+        "n": 200,
+        "correct": 177,
+        "avgMs": 3957.4314999890325
+      },
+      "nano:boxes_view|gemini-nano": {
+        "n": 195,
+        "correct": 173,
+        "avgMs": 5942.943589736254
+      }
+    },
+    "sharedWrongValues": 1
+  },
+  "failures": [
+    {
+      "sheet": "setc-21.jpg",
+      "slip": 1,
+      "slipBoxIds": [
+        "N21-C1",
+        "N21-C2",
+        "N21-C3",
+        "N21-C4",
+        "N21-C5"
+      ],
+      "readerId": "nano:boxes_view",
+      "model": "gemini-nano",
+      "failure": "model_error",
+      "detail": "on-device call timed out after 120 s",
+      "ms": 120003.29999995232,
+      "at": 1795525454183
+    }
+  ],
+  "boxCount": 5,
+  "images": {
+    "boxes_view": "vista real de la tira enderezada (boxesView): casilleros con sus rótulos y bordes impresos, en orden 1..n",
+    "boxes_view_reversed": "montaje sin rótulos de los recortes en orden n..1 (composeMontage), como en el conjunto A",
+    "per_box": "recorte de cada casillero, cropInset 1,5 mm hacia adentro del borde",
+    "arbiter": "recorte del casillero en disputa, cropInset 1,5 mm hacia adentro del borde"
+  },
+  "rectification": "refined",
+  "cropFlags": {
+    "setc-1.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-2.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-3.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-4.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-5.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-6.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-7.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-8.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-9.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-10.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-11.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-12.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-13.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-14.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-15.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-16.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-17.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-18.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-19.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-20.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-21.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-22.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-23.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-24.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-25.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-26.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-27.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-28.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-29.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-30.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-31.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-32.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-33.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-34.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-35.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-36.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-37.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-38.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-39.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "setc-40.jpg": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "boxFit": {
+    "setc-1.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-2.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-3.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-4.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-5.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-6.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-7.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-8.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-9.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-10.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-11.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-12.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-13.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-14.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-15.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-16.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-17.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-18.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-19.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-20.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-21.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-22.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-23.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-24.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-25.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-26.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-27.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-28.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-29.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-30.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-31.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-32.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-33.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-34.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-35.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-36.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-37.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-38.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-39.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ],
+    "setc-40.jpg": [
+      "box",
+      "box",
+      "box",
+      "box",
+      "box"
+    ]
+  },
+  "photos": [
+    "setc-1.jpg",
+    "setc-2.jpg",
+    "setc-3.jpg",
+    "setc-4.jpg",
+    "setc-5.jpg",
+    "setc-6.jpg",
+    "setc-7.jpg",
+    "setc-8.jpg",
+    "setc-9.jpg",
+    "setc-10.jpg",
+    "setc-11.jpg",
+    "setc-12.jpg",
+    "setc-13.jpg",
+    "setc-14.jpg",
+    "setc-15.jpg",
+    "setc-16.jpg",
+    "setc-17.jpg",
+    "setc-18.jpg",
+    "setc-19.jpg",
+    "setc-20.jpg",
+    "setc-21.jpg",
+    "setc-22.jpg",
+    "setc-23.jpg",
+    "setc-24.jpg",
+    "setc-25.jpg",
+    "setc-26.jpg",
+    "setc-27.jpg",
+    "setc-28.jpg",
+    "setc-29.jpg",
+    "setc-30.jpg",
+    "setc-31.jpg",
+    "setc-32.jpg",
+    "setc-33.jpg",
+    "setc-34.jpg",
+    "setc-35.jpg",
+    "setc-36.jpg",
+    "setc-37.jpg",
+    "setc-38.jpg",
+    "setc-39.jpg",
+    "setc-40.jpg"
+  ],
+  "readWithQrHomography": [],
+  "skipped": []
+}

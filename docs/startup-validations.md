@@ -378,6 +378,37 @@ Risk: the two reading recipes meet the acceptance criterion of spec §10 on the 
   - The two boxes that every reader misread are published as a limit, with these numbers; no composition of these readers removes them, and sending every decimal and percentage to review would cut the cloud recipe's acceptance in `medir` from 69.1% to about 46% (controller's count from the report's breakdown by type).
   - `fitEdges` does not change (see "Box fit and printed borders").
 
+## Set C (plan 4)
+
+Source: the two runs `eval/results/C-local-2026-11-23-pc.json` and `eval/results/C-cloud-2026-11-24-pc.json`, and the report built from both with the lab's generator (`setCReport` and `setCMarkdown` in `web/src/lab/setCReport.ts`), `eval/results/C-report-2026-11-24.json` and `eval/results/C-report-2026-11-24.md`.
+
+- **What was measured:** a synthetic set. From seed 20261123, `/lab/set-c` plans 40 printed T1 slips (ticket `SETC0001`) of 5 `integer` boxes: 180 boxes hold a number of 1, 2 or 3 digits (60 of each) and 20 are blank. Each digit is a separate EMNIST sample (from NIST SD19, thousands of writers), placed by code in its box on the printed slip. Each photo is drawn in memory at 12 px/mm, with a perspective of up to 2 degrees, blur, noise, a light gradient and JPEG at quality 85, and goes through the same batch as the real photos (QR, rectification, refined fit). No photo is saved (`eval/README.md`, "Set C"). The whole set is the measured part: nothing was tuned with it. There is one photo per slip, so each of the 200 rows (one box in its photo) is a different box.
+- **How:** two runs in `/lab/set-c` on the PC, both reading the `refined` crops:
+  - **local run** (2026-11-23 and 24): Gemini Nano in Chrome per box + Nano on the boxes view, no arbiter. 240 calls, 1 failed. Nano stalled during the run, and it was resumed in later sessions: slips 1 to 7 were read on 2026-11-23, and slips 8 to 40 on 2026-11-24, between 12:30 and 13:18 UTC.
+  - **cloud run** (2026-11-24 on the PC's clock, 00:02 to 00:20 UTC on 2026-11-25): `gemini-3.1-flash-lite` on the boxes view + `gemini-3.5-flash-lite` on the reversed view, a 13 s pause between slips. 80 calls, 1 failed.
+  - As for set B, the report composes three recipes from those same readings, with the product's rules: a crop with a printed border goes to review, a pair from the same model is not accepted, and there is no tiebreak. `local_nano_cloud`, the local recipe with reading 2 in the cloud, pairs Nano's per-box reading with the cloud run's boxes-view reading. The lab does not retry a failed call: the boxes of a failed call stay pending.
+- **Results.** "Written boxes accepted" counts the written boxes with an auto-accepted row. The upper bound is the rule of three (3/n) over the written boxes accepted, given only when there is no silent error.
+
+  | Recipe | Rows | Written boxes | Rows auto-accepted | Written boxes accepted | Silent errors | Upper bound (3/n) | Blank boxes accepted as blank |
+  |---|---|---|---|---|---|---|---|
+  | local, Nano + Nano | 200 | 180 | 164 (82.0%) | 148 | 1 | – | 16 of 20 |
+  | local, reading 2 in the cloud | 200 | 180 | 173 (86.5%) | 154 | 0 | 1.9% (3/154) | 19 of 20 |
+  | cloud | 200 | 180 | 190 (95.0%) | 170 | 0 | 1.8% (3/170) | 20 of 20 |
+
+  The other rows are disputed (31, 22 and 5) or pending after a failed call (5 in each).
+
+- **The silent error:** `local_nano_nano`, setc-22 N22-C1: expected "302", accepted "301". Both Nano readings were "301": it is the report's one pair of equal wrong readings. Both cloud readings were "302", so the cloud recipe accepted the right value, and with reading 2 in the cloud the two readings disagree and the box is disputed.
+- **Crops:** all 40 photos were refined, all 200 boxes were cropped from their own printed edges, and none was flagged for a printed border.
+- **Call failures:**
+  - Local, 1 of 240: the boxes-view call of setc-21 timed out ("on-device call timed out after 120 s"). In `local_nano_nano`, its 5 boxes stayed pending with one reading, never accepted. `local_nano_cloud` takes reading 2 from the cloud run, so it has both readings of those boxes.
+  - Cloud, 1 of 80: the `gemini-3.1-flash-lite` boxes-view call of setc-11 failed after 60 s ("Timeout has expired."). In `cloud`, and in `local_nano_cloud`, which uses that reading, its 5 boxes stayed pending with one reading, never accepted.
+- **What it does not allow us to claim:**
+  - It is not children's handwriting.
+  - It has only integers: no fractions, decimals, words or percentages.
+  - The digits are single samples composed by code, not strokes written on paper. Writing flow, pen pressure, real paper, real light and real cameras are not measured.
+  - The digits of one number are different samples, so the set adds writer variety only at the level of single digits.
+  - It is one seed of 40 slips (180 written boxes), so the bounds are wide: 0 silent errors still admit up to about 1.8% (cloud) and 1.9% (reading 2 in the cloud) of the written boxes accepted.
+
 ## Cross-platform reading (plan 3)
 
 Source: the logs of the PC and Mac sessions of 2026-11-22 and 2026-11-23, and the Firestore documents they read. No file in `eval/results/`: iOS keeps no photo of its own, and the slips' images are deleted by the retention rule.

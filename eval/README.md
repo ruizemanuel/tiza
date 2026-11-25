@@ -70,6 +70,11 @@ An optional synthetic set with many writers: 40 printed T1 slips (ticket `SETC00
 - Slips (`planSetC` in `web/src/lab/setC.ts`, from a seed): 20 of the 200 boxes are blank, and the other 180 hold a number of 1, 2 or 3 digits (60 of each, no leading zero). Each digit is a different EMNIST sample with that label, so the expected answer is the number its samples' labels spell.
 - Photos (`web/src/lab/setCPhoto.ts`): the slip SVG used for printing (real QR codes and printed box borders) on paper on a table, at 12 px/mm; each digit in dark ink inside its box, upright (EMNIST stores its images transposed), with a little scale, rotation and offset, at least 3 mm from the printed border; then a perspective of up to 2 degrees, blur, noise, a light gradient and JPEG at quality 85. The photos go through the same batch as set B (QR, rectification, refinement) and are read with the same recipes. The run JSON files and the report (`setCReport`) hold no images.
 - What it is: isolated digits by the writers of NIST SD19, composed onto the slip by code. It is not children's handwriting, and it has no fractions, decimals or words.
+- Results (plan 4, seed 20261123, measured with `/lab/set-c` on the PC, the `refined` crops; see [`docs/startup-validations.md`, "Set C (plan 4)"](../docs/startup-validations.md#set-c-plan-4)):
+  - `results/C-local-2026-11-23-pc.json`: the local run, Gemini Nano per box + Nano on the boxes view, no arbiter. 40 slips, 200 rows, 240 calls, 1 failed.
+  - `results/C-cloud-2026-11-24-pc.json`: the cloud run, `gemini-3.1-flash-lite` on the boxes view + `gemini-3.5-flash-lite` on the reversed view, a 13 s pause. 40 slips, 200 rows, 80 calls, 1 failed.
+  - `results/C-report-2026-11-24.json` and `.md`: the report built from both runs with `setCReport` and `setCMarkdown` (`web/src/lab/setCReport.ts`): the three recipes (local Nano + Nano, local with reading 2 in the cloud, cloud) over the whole set, the silent errors, and the breakdowns by digits of the box and by crop fit.
+  - Rows auto-accepted, and silent errors: cloud 190 of 200 (95.0%), 0; local Nano + Nano 164 (82.0%), 1 (setc-22 N22-C1, "302" accepted as "301"); local with reading 2 in the cloud 173 (86.5%), 0.
 
 ## Set D
 

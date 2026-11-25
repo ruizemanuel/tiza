@@ -1,0 +1,256 @@
+{
+  "seed": 20261123,
+  "runs": {
+    "local": {
+      "file": "C-local-2026-11-23-pc.json",
+      "startedAt": "2026-11-23T20:22:47.661Z",
+      "calls": 240,
+      "failures": 1,
+      "photos": 40,
+      "boxes": 200
+    },
+    "cloud": {
+      "file": "C-cloud-2026-11-24-pc.json",
+      "startedAt": "2026-11-25T00:02:55.747Z",
+      "calls": 80,
+      "failures": 1,
+      "photos": 40,
+      "boxes": 200
+    }
+  },
+  "compositions": {
+    "local_nano_nano": {
+      "summary": {
+        "n": 200,
+        "autoAccepted": 164,
+        "silentErrors": [
+          {
+            "sheet": "setc-22.jpg",
+            "boxId": "N22-C1",
+            "expected": "302",
+            "got": "301"
+          }
+        ],
+        "byStatus": {
+          "pending": 5,
+          "accepted": 148,
+          "blank": 16,
+          "disputed": 31,
+          "arbitrated": 0,
+          "needs_review": 0,
+          "reviewed": 0
+        },
+        "autoAcceptRate": 0.82,
+        "perReader": {
+          "nano:per_box|gemini-nano": {
+            "n": 200,
+            "correct": 177,
+            "avgMs": 3957.4314999890325
+          },
+          "nano:boxes_view|gemini-nano": {
+            "n": 195,
+            "correct": 173,
+            "avgMs": 5942.943589736254
+          }
+        },
+        "sharedWrongValues": 1
+      },
+      "rows": 200,
+      "writtenBoxes": 180,
+      "acceptedBoxes": 148,
+      "upperBound": null,
+      "blankBoxes": {
+        "boxes": 20,
+        "acceptedBlank": 16
+      },
+      "silentErrors": [
+        {
+          "photo": "setc-22.jpg",
+          "boxId": "N22-C1",
+          "expected": "302",
+          "got": "301"
+        }
+      ],
+      "byDigits": {
+        "1": {
+          "rows": 60,
+          "autoAccepted": 48,
+          "silentErrors": 0
+        },
+        "2": {
+          "rows": 60,
+          "autoAccepted": 48,
+          "silentErrors": 0
+        },
+        "3": {
+          "rows": 60,
+          "autoAccepted": 52,
+          "silentErrors": 1
+        },
+        "blank": {
+          "rows": 20,
+          "autoAccepted": 16,
+          "silentErrors": 0
+        }
+      },
+      "byFit": {
+        "box": {
+          "rows": 200,
+          "autoAccepted": 164,
+          "silentErrors": 1
+        },
+        "slip": {
+          "rows": 0,
+          "autoAccepted": 0,
+          "silentErrors": 0
+        }
+      }
+    },
+    "local_nano_cloud": {
+      "summary": {
+        "n": 200,
+        "autoAccepted": 173,
+        "silentErrors": [],
+        "byStatus": {
+          "pending": 5,
+          "accepted": 154,
+          "blank": 19,
+          "disputed": 22,
+          "arbitrated": 0,
+          "needs_review": 0,
+          "reviewed": 0
+        },
+        "autoAcceptRate": 0.865,
+        "perReader": {
+          "nano:per_box|gemini-nano": {
+            "n": 200,
+            "correct": 177,
+            "avgMs": 3957.4314999890325
+          },
+          "cloud:boxes_view|gemini-3.1-flash-lite": {
+            "n": 195,
+            "correct": 193,
+            "avgMs": 5426.820512820799
+          }
+        },
+        "sharedWrongValues": 0
+      },
+      "rows": 200,
+      "writtenBoxes": 180,
+      "acceptedBoxes": 154,
+      "upperBound": 0.01948051948051948,
+      "blankBoxes": {
+        "boxes": 20,
+        "acceptedBlank": 19
+      },
+      "silentErrors": [],
+      "byDigits": {
+        "1": {
+          "rows": 60,
+          "autoAccepted": 51,
+          "silentErrors": 0
+        },
+        "2": {
+          "rows": 60,
+          "autoAccepted": 50,
+          "silentErrors": 0
+        },
+        "3": {
+          "rows": 60,
+          "autoAccepted": 53,
+          "silentErrors": 0
+        },
+        "blank": {
+          "rows": 20,
+          "autoAccepted": 19,
+          "silentErrors": 0
+        }
+      },
+      "byFit": {
+        "box": {
+          "rows": 200,
+          "autoAccepted": 173,
+          "silentErrors": 0
+        },
+        "slip": {
+          "rows": 0,
+          "autoAccepted": 0,
+          "silentErrors": 0
+        }
+      }
+    },
+    "cloud": {
+      "summary": {
+        "n": 200,
+        "autoAccepted": 190,
+        "silentErrors": [],
+        "byStatus": {
+          "pending": 5,
+          "accepted": 170,
+          "blank": 20,
+          "disputed": 5,
+          "arbitrated": 0,
+          "needs_review": 0,
+          "reviewed": 0
+        },
+        "autoAcceptRate": 0.95,
+        "perReader": {
+          "cloud:boxes_view|gemini-3.1-flash-lite": {
+            "n": 195,
+            "correct": 193,
+            "avgMs": 5426.820512820799
+          },
+          "cloud:boxes_view_reversed|gemini-3.5-flash-lite": {
+            "n": 200,
+            "correct": 195,
+            "avgMs": 7017.652500000037
+          }
+        },
+        "sharedWrongValues": 0
+      },
+      "rows": 200,
+      "writtenBoxes": 180,
+      "acceptedBoxes": 170,
+      "upperBound": 0.01764705882352941,
+      "blankBoxes": {
+        "boxes": 20,
+        "acceptedBlank": 20
+      },
+      "silentErrors": [],
+      "byDigits": {
+        "1": {
+          "rows": 60,
+          "autoAccepted": 58,
+          "silentErrors": 0
+        },
+        "2": {
+          "rows": 60,
+          "autoAccepted": 55,
+          "silentErrors": 0
+        },
+        "3": {
+          "rows": 60,
+          "autoAccepted": 57,
+          "silentErrors": 0
+        },
+        "blank": {
+          "rows": 20,
+          "autoAccepted": 20,
+          "silentErrors": 0
+        }
+      },
+      "byFit": {
+        "box": {
+          "rows": 200,
+          "autoAccepted": 190,
+          "silentErrors": 0
+        },
+        "slip": {
+          "rows": 0,
+          "autoAccepted": 0,
+          "silentErrors": 0
+        }
+      }
+    }
+  }
+}
