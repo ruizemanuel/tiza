@@ -570,11 +570,16 @@ function spellingRule(language: 'es' | 'en'): string {
 }
 
 /**
- * How the ticket is named in a note or in the class message: "el ticket de hoy", a short exit ticket, never an exam. In
- * Spanish, the notes and the message said "examen final" or "examen de salida" (session 11).
+ * How the ticket is named in a note or in the class message: a short exit ticket, never an exam. The instruction is in
+ * English, like the other rules, and only the quoted words are the ones of the language of the note: "today's exit
+ * ticket" in English, "el ticket de hoy" in Spanish. In Spanish, the notes and the message said "examen final" or
+ * "examen de salida" (session 11); and quoting the Spanish name in an English note leaked it into the text: an English
+ * note on the iPhone ended "Goodbye! El ticket de hoy." (video recording, 25 Nov).
  */
-export function ticketNameRule(): string {
-  return `- Call it "today's exit ticket" (in Spanish, "el ticket de hoy"): it is a short exit ticket, never an exam, a test or a final, so never write "examen", "prueba" or "evaluación".`;
+export function ticketNameRule(language: 'es' | 'en'): string {
+  return language === 'es'
+    ? `- Call it "el ticket de hoy": it is a short exit ticket, never an exam, a test or a final, so never write "examen", "prueba" or "evaluación".`
+    : `- Call it "today's exit ticket": it is a short exit ticket, never an exam, a test or a final, so never write "exam", "test" or "final".`;
 }
 
 /**
@@ -590,7 +595,8 @@ export function teacherVoiceRule(language: 'es' | 'en'): string | null {
 /** The rules of a note or of the class message that go next to the spelling one: the ticket's name and the teacher's voice. */
 function familyTextRules(language: 'es' | 'en'): string[] {
   const voice = teacherVoiceRule(language);
-  return voice ? [ticketNameRule(), voice] : [ticketNameRule()];
+  const ticket = ticketNameRule(language);
+  return voice ? [ticket, voice] : [ticket];
 }
 
 /** A list of mistake names in quotes. */

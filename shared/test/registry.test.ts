@@ -580,10 +580,13 @@ describe('class_message', () => {
  * How the ticket is named in the notes and the class message, and the teacher's voice in Spanish (plan 4, task 3): in
  * Spanish they said "examen final" or "examen de salida", and "Estoy muy orgulloso" (session 11).
  */
-const TICKET_NAME = `- Call it "today's exit ticket" (in Spanish, "el ticket de hoy"): it is a short exit ticket, never an exam, a test or a final, so never write "examen", "prueba" or "evaluación".`;
+const TICKET_NAME = {
+  en: `- Call it "today's exit ticket": it is a short exit ticket, never an exam, a test or a final, so never write "exam", "test" or "final".`,
+  es: `- Call it "el ticket de hoy": it is a short exit ticket, never an exam, a test or a final, so never write "examen", "prueba" or "evaluación".`,
+};
 const TEACHER_VOICE_ES = `- When you write as the teacher, never use a word whose form depends on the teacher's gender, such as orgulloso or orgullosa, or contento or contenta: write "me alegra", "es una alegría" or "felicitaciones" instead.`;
 
-describe('the notes and the class message: "el ticket de hoy" and, in Spanish, the teacher voice without gender', () => {
+describe('the notes and the class message: the ticket named in the language of the note and, in Spanish, the teacher voice without gender', () => {
   const misconception = { name: 'Suma partes', explanation: 'Suma numerador y denominador.', hint: 'Usá tiras.' };
   /** A student's note, the template of each group kind and the class message, in `language`. */
   const texts = (language: 'es' | 'en'): [string, string][] => [
@@ -608,13 +611,35 @@ describe('the notes and the class message: "el ticket de hoy" and, in Spanish, t
   ];
 
   it('the exact texts of the rules; in English there is no teacher-voice rule (the first person does not change with gender)', () => {
-    expect(ticketNameRule()).toBe(TICKET_NAME);
+    expect(ticketNameRule('en')).toBe(TICKET_NAME.en);
+    expect(ticketNameRule('es')).toBe(TICKET_NAME.es);
     expect(teacherVoiceRule('es')).toBe(TEACHER_VOICE_ES);
     expect(teacherVoiceRule('en')).toBeNull();
   });
 
-  it.each(['es', 'en'] as const)('in %s, the note, the per-group template and the class message call it "el ticket de hoy"', (language) => {
-    for (const [name, t] of texts(language)) expect(t, name).toContain(ticketNameRule());
+  it.each(['es', 'en'] as const)('in %s, the note, the per-group template and the class message carry the ticket-name rule of that language', (language) => {
+    for (const [name, t] of texts(language)) expect(t, name).toContain(ticketNameRule(language));
+  });
+
+  // The defect seen on the iPhone (25 Nov): an English note ended "… Goodbye! El ticket de hoy." because the rule
+  // quoted the Spanish name for every language. The quoted names are only the ones of the language of the note.
+  it("in English, the note, the template and the message name it 'today's exit ticket', never 'el ticket de hoy' or the Spanish forbidden words", () => {
+    for (const [name, t] of texts('en')) {
+      expect(t, name).toContain(`"today's exit ticket"`);
+      expect(t, name).toContain('never write "exam", "test" or "final"');
+      expect(t, name).not.toContain('el ticket de hoy');
+      expect(t, name).not.toContain('in Spanish');
+      expect(t, name).not.toMatch(/examen|prueba|evaluaci/);
+    }
+  });
+
+  it('in Spanish, they name it "el ticket de hoy" and forbid "examen", "prueba" and "evaluación", never the English-only phrase', () => {
+    for (const [name, t] of texts('es')) {
+      expect(t, name).toContain('"el ticket de hoy"');
+      expect(t, name).toContain('never write "examen", "prueba" or "evaluación"');
+      expect(t, name).not.toContain("today's exit ticket");
+      expect(t, name).not.toContain('"exam", "test" or "final"');
+    }
   });
 
   it('in Spanish they ask to write as a teacher without words that change with their gender; in English, no', () => {
