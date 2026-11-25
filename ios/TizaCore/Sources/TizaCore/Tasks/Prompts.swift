@@ -88,9 +88,16 @@ private func spellingRule(_ language: ClassLanguage) -> String {
     }
 }
 
-/// How a note or the class message names the ticket: "today's exit ticket", never an exam.
-private func ticketNameRule() -> String {
-    "- Call it \"today's exit ticket\" (in Spanish, \"el ticket de hoy\"): it is a short exit ticket, never an exam, a test or a final, so never write \"examen\", \"prueba\" or \"evaluación\"."
+/// How a note or the class message names the ticket: a short exit ticket, never an exam. The instruction is in English,
+/// like the other rules; only the quoted words are in the note's language. Quoting the Spanish name in an English note
+/// leaked it into the text: an English note on the iPhone ended "Goodbye! El ticket de hoy." (video, Nov 25).
+private func ticketNameRule(_ language: ClassLanguage) -> String {
+    switch language {
+    case .es:
+        "- Call it \"el ticket de hoy\": it is a short exit ticket, never an exam, a test or a final, so never write \"examen\", \"prueba\" or \"evaluación\"."
+    case .en:
+        "- Call it \"today's exit ticket\": it is a short exit ticket, never an exam, a test or a final, so never write \"exam\", \"test\" or \"final\"."
+    }
 }
 
 /// The teacher's voice: in Spanish, no words whose form depends on the teacher's gender. In English, nothing.
@@ -105,8 +112,9 @@ private func teacherVoiceRule(_ language: ClassLanguage) -> String? {
 
 /// The rules of a note or the class message that go next to the spelling rule.
 private func familyTextRules(_ language: ClassLanguage) -> [String] {
-    if let voice = teacherVoiceRule(language) { return [ticketNameRule(), voice] }
-    return [ticketNameRule()]
+    let ticket = ticketNameRule(language)
+    if let voice = teacherVoiceRule(language) { return [ticket, voice] }
+    return [ticket]
 }
 
 /// A list of misconception names between quotes.
