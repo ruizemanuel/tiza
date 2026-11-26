@@ -709,3 +709,24 @@ What spec §6.7 asks of the iPhone: a student's note is written only on the devi
   - R7 for notes, in both directions: pass.
   - The class message: it failed once before the response limit and passed 3 of 3 after it, offline and online, on the device.
 - **Design change:** Apple's answers are limited to 512 tokens on both sessions (commit `e0aa63a`). The online consequence (an answer cut short does not fall back to the cloud) is accepted (ruling R15g); see the SDK section above.
+
+### On-device notes in the demo-video take (plan 4, task 9)
+
+What the notes written on the iPhone said in the take of the demo video. This is one run, and the controller read the notes in the frames.
+
+- **Setup (2026-11-25):**
+  - Device: an iPhone 16 with build `054fb76` installed.
+  - Data: the English recording class "Grade 5 B (video)" with 14 fictitious names, and the ticket "Adding fractions with unlike denominators".
+  - Steps: airplane mode; Act, "Notes for each student", "Write the notes on this device". The Mac recorded the take.
+- **Result:** 12 of 12 notes were written on the device (each labelled "On a device"), about 4 s per note, with no failure banner.
+- **What some notes said** (only these facts; whole notes are not quoted):
+  - No. 8 repeated the same two or three sentences of praise about ten times.
+  - No. 11 said the student "scored 2 of 5" and later "did well on the other 3 questions".
+  - No. 12 said the student "has 3 questions left to answer"; that slip had 2 blank boxes and 1 wrong answer.
+  - No. 5 named mistakes that are not on the ticket ("Add vertically", "Add horizontally"); its "0 out of 5" was right.
+  - No. 1 ended with the Spanish ticket name, "El ticket de hoy.", in an English note.
+- **Notes with no such problem:** No. 4, No. 9 and No. 10. No. 9 said "your score was 2 out of 5…", which is consistent with its slip.
+- **The ticket name in No. 1.** The shared prompt rule gave both names of the ticket, "today's exit ticket" and "el ticket de hoy", whatever the note's language. After the take, it was fixed in `607a53c` (shared) and `4ac39f0` (iOS): the rule now names the ticket in the note's language only. The installed app still had the old prompt during the take, so the fix was not run on the device.
+- **Sharing a note.** Each note has a "Share…" button: on the iPhone it opens the system share sheet (`ios/Tiza/Tiza/Screens/ActView.swift`, `shareButton`, used for each note's card), and on the web it copies the text or opens the browser's share sheet (`web/src/app/act/ShareText.tsx`, used in `StudentNotes.tsx`). The source has no mail, SMS or messaging code, and the notes are saved only in the teacher's own class, sealed with the class key (R7); the share buttons are the only way a note's text leaves it. So the app does not send a note by itself; the teacher shares it.
+- **Not measured:** a rate (one run of 12 notes); notes written by Gemini Nano on the web were not reviewed in this take.
+- **Evidence:** no file. The results come from the frames of the take, checked by the controller.
