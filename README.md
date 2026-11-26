@@ -5,7 +5,7 @@ Tiza reads the handwritten answers on paper exit tickets, so that before the nex
 **The device reads, the cloud thinks, the code decides.**
 
 - App: https://tiza-e1a49.web.app. Try it without an account at [/demo](https://tiza-e1a49.web.app/demo).
-- Video: (link added on submission)
+- Video (2 minutes): https://youtu.be/mUoQYJ77eZE
 - iPhone app: how to build and run it is in [`ios/README.md`](ios/README.md).
 
 Tiza has two apps on one Firebase project, and all their AI goes through Firebase AI Logic. The web app (React) uses Gemini Nano in Chrome and Gemini models in the cloud. The iPhone app (SwiftUI) uses Apple's Foundation Models on the device and Gemini in the cloud. Both have an English and a Spanish interface.
